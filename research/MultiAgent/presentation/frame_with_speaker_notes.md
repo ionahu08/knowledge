@@ -227,69 +227,81 @@ All interconnected. Single-agent analysis = incomplete.
 
 **[SPEAKER NOTES]**
 
-- [PLACEHOLDER: Personal story—why did this question matter to you? 1-2 sentences]
-- Key insight: multiple interconnected factors need multiple specialists
+- **Personal story:** "Why sleepy after lunch?" → Five interconnected factors (glucose, sleep, nutrition, activity, timing)
+- **Gap:** Single-agent model can't reason across all domains simultaneously
+- **Insight:** Need specialists (metabolic, sleep, nutrition expert) working together
+- **Bridge:** Four user-facing features, but behind them: four different orchestration patterns
 
 ---
 
-### **[SLIDE 6] NomNom: The Solution**
+### **[SLIDE 6] Architecture - Subagents & Patterns**
 
 ```
-Architecture:
+4 ORCHESTRATION PATTERNS:
 
-User uploads photo of meal + describes symptoms
-    ↓
-Orchestrator (coordinator)
-    ├─ Metabolic Specialist (glucose patterns)
-    ├─ Sleep Specialist (sleep quality)
-    ├─ Nutrition Specialist (meal composition)
-    └─ Activity Specialist (exercise patterns)
-    ↓
-Synthesizer (integrates findings)
-    ↓
-Recommendation: "You're sleepy because X. Try Y."
+Feature          Pattern                  Subagents Involved
+─────────────────────────────────────────────────────────────────
+Log Food         Sequential Pipeline      Recognition → Web Search → Nutrition
 
-Key: Specialists work in parallel. Each is an expert in one domain.
-```
+Rating &         Cached + Parallel        Recognition (cached) → Nutrition (cached) 
+Recommendation                            → [Profile + Web Search || parallel]
 
----
+Weekly Recap     Aggregation Pipeline     History → Aggregation → Trend → Viz
 
-**[SPEAKER NOTES]**
+Chatbot          Routing with Specialists Classification → [Specialists] → Synthesizer
 
-- Split complex problem into independent specialties
-- Each specialist becomes expert in one domain
-- Synthesizer integrates findings into one recommendation
 
----
+SHARED SUBAGENTS (reused across features):
+─────────────────────────────────────────
+Food Recognition        Features 1-2, 4
+Web Search Subagent     Features 1-2, 4
+History Search Subagent Features 3-4
+Profile Agent           Features 2, 4
+Synthesizer Agent       Feature 4
 
-### **[SLIDE 7] High-Level Architecture**
-
-```
-┌─────────────┐
-│   User      │
-│  (asks Q)   │
-└──────┬──────┘
-       │
-┌──────▼──────────────────────────┐
-│      Orchestrator                │
-│  (coordinates + synthesizes)     │
-└┬─────────┬────────────┬─────────┬┘
- │         │            │         │
- │         │            │         │
-▼         ▼             ▼         ▼
-Metabolic  Sleep    Nutrition  Activity
-(glucose)  (sleep)  (macros)   (exercise)
-
-All four run in parallel (30s) vs. sequential (60s)
+KEY: Same toolkit, different orchestration patterns
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-- Centralized topology: simple to reason about, easy to debug
-- Parallel execution: 30s instead of 60s (2x speedup)
-- At scale (50+ agents), would switch to hierarchical
+- **Multi-agent system:** Main orchestrator coordinates shared subagents
+- **4 Patterns:** Sequential, Cached+Parallel, Aggregation, Routing
+- **Shared toolkit:** Food Recognition, Web Search, History Search, Profile, Synthesizer
+- **Key insight:** Same agents, different orchestration → different patterns solve different problems
+
+---
+
+### **[SLIDE 7] Three Core Challenges & Solutions**
+
+```
+RELIABILITY                    QUALITY                      COST & LATENCY
+─────────────────────────────────────────────────────────────────────────
+Problem:                       Problem:                      Problem:
+33% failure rate              Valid JSON ≠ correct          Sonnet-only too expensive
+(transient errors,            ("grapes" vs "cherries")      60s latency
+parsing failures)
+
+Solution:                      Solution:                     Solution:
+• LLM harness                 • Eval rubrics                • Task routing (Haiku/Sonnet)
+• Structured outputs          • Independent eval agent      • Prompt caching
+• Output validation           • 150 test meals              • Semantic cache + RAG
+• Retry-and-fallback          • Quality judge (Opus)        • Parallelization
+
+Result:                        Result:                       Result:
+Crashes → near zero           81% success rate              4x cheaper
+(10,000+ calls)               (high-quality recs)           60s → 18s (3.3x faster)
+```
+
+---
+
+**[SPEAKER NOTES]**
+
+- **Reliability:** Harness + validation → system stability (no crashes)
+- **Quality:** Data collection + eval rubrics + independent judge → correct outputs
+- **Cost & Latency:** Task routing + caching + parallelization → feasible daily use
+- **Key insight:** Each challenge solved by different architecture lever
 
 
 ---
