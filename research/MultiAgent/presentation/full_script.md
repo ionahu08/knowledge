@@ -110,38 +110,41 @@ hiring. This workshop teaches you how to build it.
 SLIDE 4: How to Build This Skillset: From Basics to Production-Ready
 ==================================================
 
-Two paths depending on your goals.
+This workshop teaches you four skill clusters that matter.
 
-**PhD research:**
-Multi-agent systems are an emerging frontier. Evaluation skills—ablation testing,
-failure taxonomy—apply directly to thesis projects. Publications increasingly
-feature agentic systems. "We built an AI agent for X" is becoming a core
-research contribution. System design thinking, reliability patterns, and
-production architecture are rare in academia.
+**Core Architecture:** Multi-agent design. Centralized vs. hierarchical topology?
+Star communication vs. tree vs. mesh? These choices lock in reliability.
 
-**Industry and job search:**
-Prompt engineering is commodity. Everyone can do that. Agent engineering is
-the premium skill—rare and valuable. Companies hire for AI product engineering
-(how do you ship to users?), agent research (design reliability?), and LLM
-systems architecture (scale it?). In interviews: "I've used ChatGPT" is expected.
-"I built and deployed a multi-agent system" is rare and valuable. This workshop
-gives you that portfolio piece.
+**Reliability & Production:** Failure prevention. Bounds and safety controls
+(token budgets, timeouts, recursion limits). Observability—tracing, logging,
+reproducibility. How to debug when something breaks.
+
+**Evaluation & Verification:** Ablation testing (prove multi-agent wins).
+Failure taxonomy (categorize errors, prioritize fixes). Offline and online
+evaluation. This separates shipped systems from demos.
+
+**Real-World Implementation:** Schema design and communication contracts. Cost
+optimization. Handling LLM quirks—hallucinations, context limits. Pragmatic
+stuff that matters when you deploy.
+
+Why these matter: Prompt engineering is commodity. Agent engineering is the
+rare skill. For research: agentic systems are the emerging frontier. For industry:
+companies actively hire for this.
+
+Market timing: Five years ago it was "who has the best model?" Claude, ChatGPT,
+Gemini are all good now. Differentiation moved to architecture. This skillset
+is rare. 2026 is when this shift is happening.
 
 **Getting started—two resources:**
 
-Claude Code (Anthropic): Development environment for AI agents. I used it for
-NomNom. Fast iteration, test quickly, deploy actually.
+Claude Code (Anthropic): Development environment. I used it for NomNom. Fast
+iteration, test quickly, actually deploy.
 
-Build Reliable AI Systems (CCAF): Structured curriculum. Same ground as this
-workshop but deeper. Multi-agent architecture, production patterns, evaluation.
-Six weeks, very thorough.
+Build Reliable AI Systems (CCAF): Structured curriculum. Same material but
+deeper. Production patterns, evaluation frameworks, architecture. Six weeks,
+comprehensive.
 
-**Why now:** LLM capabilities plateau. Five years ago it was "who has the best
-model?" Claude, ChatGPT, Gemini are all good now. Differentiation moved to
-architecture. This skillset is rare. Market is hiring. 2026 is exactly when
-this transition is happening.
-
-That's the "why" and "how" in one package.
+Pick one or both depending on your style. Either path gets you these skills.
 
 ---
 

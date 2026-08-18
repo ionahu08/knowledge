@@ -165,46 +165,52 @@ RIGHT COLUMN: THREE CONCRETE EXAMPLES
 ### **[SLIDE 4] How to Build This Skillset: From Basics to Production-Ready**
 
 ```
-CAREER PATHS:
+AI-ENGINEER SKILL SETS YOU'LL LOCK IN:
 
-For PhD Research:
-- Multi-agent systems = emerging research frontier
-- Evaluation skills (ablation, failure taxonomy) are novel
-- Publications increasingly feature agentic systems
-- Skills lock in: system design, reliability patterns, production thinking
+Core Architecture:
+- Multi-agent system design
+- Control topology (centralized, hierarchical, decentralized)
+- Communication patterns (star, tree, mesh)
 
-For Industry & Job Search:
-- "Prompt engineering" = table-stakes (everyone can do it)
-- "Agent engineering" = premium skill (rare, valuable)
-- Companies hiring: AI product engineering, agent research, LLM architecture
-- Job market signal: "I built and deployed a multi-agent system" beats "I use ChatGPT"
+Reliability & Production:
+- Failure mode prevention and detection
+- Bounds and safety controls (token budget, timeouts, depth limits)
+- Observability and debugging (tracing, logging, reproducibility)
+
+Evaluation & Verification:
+- Ablation testing (prove multi-agent wins)
+- Failure taxonomy (categorize and prioritize errors)
+- Offline/online evaluation
+
+Real-World Implementation:
+- Schema design and communication contracts
+- Cost optimization and resource management
+- Handling LLM limitations (hallucinations, context)
+
+Why these skills matter:
+- "Prompt engineering" is commodity. This is the rare skill.
+- Research: Agentic systems are emerging frontier.
+- Industry: Companies actively hire for these exact skills.
+- 2026: Architecture differentiates when model capabilities plateau.
 
 RESOURCES TO GET STARTED:
 
 1. Claude Code (Anthropic)
-   - Development environment for AI agents
-   - What I used to build NomNom
+   - Development environment I used for NomNom
    - Fast iteration and testing
 
 2. Build Reliable AI Systems (CCAF)
-   - Structured curriculum
-   - Multi-agent architecture deep dive
-   - Production patterns and evaluation
-
-Why Now?
-- LLM capabilities plateau; architecture is what differentiates
-- This skillset is rare and in high demand
-- 2026 job market is actively hiring for it
+   - Structured curriculum on agent systems
+   - Production patterns and evaluation deep dive
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-- **PhD path:** Systems thinking, evaluation methods, publications on agent architectures.
-- **Industry path:** Premium skill, rare market, strong salary signal for portfolios.
-- **Resources:** Claude Code (what I used for NomNom). CCAF (structured curriculum on agent systems).
-- **Why now:** Differentiation shifts from model to architecture. Agent engineering is the rare skill.
+- **Skills list:** Core architecture, reliability, evaluation, implementation—everything that makes systems work at scale.
+- **Why now:** Model capabilities plateau. Architecture is the differentiator. This skillset is rare.
+- **Resources:** Claude Code (what I used). CCAF (structured deep dive). Both teach the same material.
 
 ---
 

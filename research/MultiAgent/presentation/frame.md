@@ -32,14 +32,15 @@
   2. **Code Review:** 3 parallel agents (logic, implementation, style) = 30s vs. 90s
   3. **Job Search:** Real case (69 applications, 20 first interviews, 1 job offer via agent workflow, 5.5 months timeline)
 
-**SLIDE 4: How to Build This Skillset (4-5 min)**
+**SLIDE 4: AI-Engineer Skillset: What You'll Lock In (4-5 min)**
 
-- **For PhD Research:** Multi-agent systems = emerging frontier. Evaluation skills (ablation, failure taxonomy) novel. Publications increasingly feature agentic systems.
-- **For Industry:** Prompt engineering = commodity. Agent engineering = premium skill. Companies hiring for AI product engineering, agent research, LLM architecture.
-- **Resources to Get Started:**
-  1. Claude Code (Anthropic) — Development environment I used for NomNom
-  2. Build Reliable AI Systems (CCAF) — Structured curriculum
-- **Why Now:** LLM capabilities plateau. Architecture is the differentiator. Skillset is rare and in high demand (2026 job market actively hiring).
+- **Core Architecture:** Multi-agent design. Control topology (centralized, hierarchical, decentralized). Communication patterns.
+- **Reliability & Production:** Failure prevention. Bounds and safety controls. Observability, debugging, tracing.
+- **Evaluation & Verification:** Ablation testing. Failure taxonomy. Offline/online evaluation.
+- **Real-World Implementation:** Schema design. Cost optimization. Handling LLM limitations (hallucinations, context).
+- **Why:** Prompt engineering is commodity. Agent engineering is rare. Both research and industry hiring for this.
+- **Resources:** Claude Code (what I used for NomNom). Build Reliable AI Systems (CCAF) course. Pick one or both.
+- **Why Now:** Architecture differentiates when model capabilities plateau. 2026 is the transition year.
 
 ---
 
