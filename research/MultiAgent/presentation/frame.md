@@ -22,56 +22,24 @@
 ### **II. Why This Matters: LLM Harnessing (10-11 min)**
 (Research | Industry | Practice)
 
-**A. For PhD Research (2 min)**
-- Multi-agent systems = emerging research frontier
-- Skills you build here directly applicable to thesis projects
-- Example: How do you evaluate multi-agent systems reliably? (Ablation testing, failure taxonomy, offline vs. online)
-- Research publications: "We built an agentic system for X problem" is increasingly common
+**SLIDE 3: The Gap & Where It Applies (5-6 min)**
 
-**B. For Industry & Job Search (2 min)**
-- "Prompt engineering" is table-stakes; **agent engineering is the premium skill**
-- Companies hiring for: AI product engineering, agent research, LLM systems architecture
-- This project demonstrates: systems thinking + reliability + production-readiness
-- Job market signal: "I've shipped a multi-agent system" > "I've used ChatGPT"
+- **Interactive Opening:** Ask audience how they use AI now (ChatGPT, Copilot, Cursor, Claude). Listen to 2-3 responses.
+- **The Gap:** You use single models as tools. Industry builds multi-agent systems that work in parallel.
+- **Job Market Evidence:** AI Engineer roles exploding. SWE/MLE roles plateau. Salary premium for agent architecture.
+- **Three Concrete Examples:**
+  1. **Biostat Research:** 4 agents in parallel (search + extract methods + extract results + flag limits + synthesize) = hours vs. weeks
+  2. **Code Review:** 3 parallel agents (logic, implementation, style) = 30s vs. 90s
+  3. **Job Search:** Real case (69 applications, 20 first interviews, 1 job offer via agent workflow, 5.5 months timeline)
 
-**B2. Current vs. Industrial Practice: The Agent Gap (3 min)**
+**SLIDE 4: How to Build This Skillset (4-5 min)**
 
-*Where you are now (probably):*
-- Most of you use ChatGPT/Gemini as **"smarter autocomplete" or "Q&A bot"**
-  - Debug error messages, research questions, homework help (when allowed)
-- Why? Three reasons:
-  1. **Paywall:** Claude Code requires subscription
-  2. **Scale doesn't demand it:** School assignments are small
-  3. **Policy restrictions:** Many courses limit AI usage
-
-*Where industry is:*
-- Companies need **agents, not chatbots**
-- Job postings for "AI Engineer" / "AI Solution Engineer" require:
-  - [PLACEHOLDER: Job description screenshots showing agent/system architecture skills needed]
-
-*The gap:*
-- You're thinking "AI as a tool for homework"
-- Industry is thinking "AI as a system to ship to users"
-- This workshop closes that gap
-
-**C. Real Applications: Where Multi-Agent Systems Solve Problems (2-3 min)**
-
-*Three concrete examples:*
-
-1. **Application Development:** Code review pipeline (writer agent → implementation checker → style reviewer)
-2. **Research Tool:** Paper analysis (extract methods → extract results → extract limitations → synthesis)
-3. **Job Search Assistant:** Parse job → extract requirements → match resume → rank fit → suggest cover letter
-
-*Why agents work here:* Independent subtasks, transparent scoring, explainable recommendations
-
-**D. How to Build This Skillset (1-2 min)**
-
-*Two resources to get started:*
-
-1. **Anthropic Claude Code + Documentation** — Your development platform for building with LLMs
-2. **Course: Build Reliable AI Systems (CCAF)** — Structured curriculum on multi-agent architecture + evaluation
-
-*Why learn now:* LLM capabilities plateau; differentiation = architecture + reliability. This skillset is rare and valuable.
+- **For PhD Research:** Multi-agent systems = emerging frontier. Evaluation skills (ablation, failure taxonomy) novel. Publications increasingly feature agentic systems.
+- **For Industry:** Prompt engineering = commodity. Agent engineering = premium skill. Companies hiring for AI product engineering, agent research, LLM architecture.
+- **Resources to Get Started:**
+  1. Claude Code (Anthropic) — Development environment I used for NomNom
+  2. Build Reliable AI Systems (CCAF) — Structured curriculum
+- **Why Now:** LLM capabilities plateau. Architecture is the differentiator. Skillset is rare and in high demand (2026 job market actively hiring).
 
 ---
 
@@ -184,10 +152,10 @@
 | Section | Time |
 |---|---|
 | I. Opening | 2 min |
-| II. Problem & Solution | 6-7 min |
-| III. Why This Matters | 10-11 min |
+| II. Why This Matters | 10-11 min |
+| III. Case Study (NomNom) | 6-7 min |
 | IV. Technical Build | 13-16 min |
-| V. Limitations | 4-5 min |
+| V. Production Reality | 4-5 min |
 | VI. Takeaways | 1 min |
 | VII. Q&A | 2-3 min |
 | **TOTAL** | **36-42 min** |

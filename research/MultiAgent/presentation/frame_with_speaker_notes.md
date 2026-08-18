@@ -162,146 +162,148 @@ All four run in parallel (30s) vs. sequential (60s)
 
 ---
 
-## **[SECTION II DETAILED CONTENT - Move "Why This Matters" slides here]**
+## **[SECTION II DETAILED CONTENT - Why This Matters (2 slides)]**
 
-### **[SLIDE 3] For PhD Research**
-
-```
-Multi-agent systems:
-✓ Emerging research frontier
-✓ Directly applicable to thesis projects
-✓ Novel evaluation methods (ablation, failure taxonomy)
-✓ Publications: "We built an agentic system for X"
-
-Skills you learn here:
-├─ How to evaluate complex AI systems
-├─ Design tradeoffs and bottlenecks
-└─ Production-grade architecture thinking
-```
-
----
-
-**[SPEAKER NOTES]**
-
-- Multi-agent systems are hot in research papers
-- Skills transfer: evaluating systems, understanding tradeoffs, production thinking
-
----
-
-### **[SLIDE 4] For Industry & Job Search**
+### **[SLIDE 3] Why LLM Harnessing Matters - The Gap & Where It Applies**
 
 ```
-Job market signal:
+INTERACTIVE OPENING (pause for 2-3 responses):
+"Think about your last coding session or research task. Did you use AI?
+If so—ChatGPT, Copilot, Cursor, Claude—what did you use it for?"
 
-"Prompt engineering" = table-stakes (everyone can do it)
+================================================================================
 
-"Agent engineering" = premium skill (rare, valuable)
+LEFT COLUMN: THE GAP
 
-What companies want:
-├─ AI product engineering (how do you ship AI?)
-├─ Agent research (how do you design systems?)
-├─ LLM systems architecture (how do you scale?)
+WHERE YOU ARE NOW:
+- ChatGPT/Gemini/Cursor/Copilot
+- "Smarter autocomplete" or "Q&A bot"
+- Ask a question, get an answer, done
+- Works for: small scale, personal use
 
-Signal: "I've shipped a multi-agent system" beats "I've used ChatGPT"
-```
-
----
-
-**[SPEAKER NOTES]**
-
-- Prompt engineering is now commodity; agent engineering is rare + valuable
-- Companies need: reliability, delegation, failure detection, integration
-- This workshop gives you a portfolio piece for interviews
-
----
-
-### **[SLIDE 5] Current vs. Industrial Practice: The Agent Gap**
-
-```
-Where you are now:
-ChatGPT/Gemini → "smarter autocomplete"
-├─ Debug error messages
-├─ Research questions
-├─ Homework help (when allowed)
-└─ Why? Paywall, small scale, course restrictions
-
-Where industry is:
-AI systems → "agents that accomplish goals"
-├─ Multi-step workflows
-├─ Delegate independent tasks
-├─ Detect and handle failures
-└─ Why? That's how you ship
+WHERE INDUSTRY IS:
+- Multi-agent systems
+- Specialized agents running in parallel
+- Orchestrated workflows
+- Why: reliability, scale, real users
 
 THE GAP:
-"AI as a tool for me" → "AI as a system for users"
+"AI as a tool for me" vs. "AI as a system for users"
+
+================================================================================
+
+CENTER: JOB MARKET EVIDENCE
+
+[CHART PLACEHOLDER]
+Job postings: AI Engineer roles up
+SWE/MLE roles flat
+
+[CHART PLACEHOLDER]
+Salary premium: Agent engineering (rare skill)
+
+Insight: Skill gap = Market opportunity
+
+================================================================================
+
+RIGHT COLUMN: THREE CONCRETE EXAMPLES
+
+1. BIOSTAT RESEARCH - Literature Review
+
+   Agent 1: Search and retrieve papers
+   Agent 2: Extract methods and statistical tests
+   Agent 3: Extract results and identify contradictions
+   Agent 4: Flag limitations
+   Synthesizer: Integrate all findings into summary
+
+   Timeline: Hours (parallel) vs. weeks (manual reading)
+
+---
+
+2. CODE REVIEW - Industry Pipeline
+
+   Logic Agent: Is it correct?
+   Implementation Agent: Will it crash?
+   Style Agent: Conventions and readability?
+
+   Execution: Run in parallel (30s) vs. sequential (90s)
+   Quality: Faster feedback, higher accuracy
+
+---
+
+3. JOB SEARCH - Workflow Automation
+
+   Parse job posting
+   Evaluate fit against your profile
+   Draft tailored CV + cover letter
+   Reviewer agent: Research company, find gaps, critique
+   Revise based on feedback
+   Compile and ATS-verify PDFs
+
+   Real result: 69 applications, 20 first interviews, 1 job offer
+   Timeline: 5.5 months from start to hired (June 2026)
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-- You: autocomplete tool | Industry: systems that ship
-- This workshop bridges that gap
-- [PLACEHOLDER: Show job descriptions highlighting multi-agent, system design, reliability]
+- **Interactive opening:** Ask how they use AI now. Listen to 2-3 responses. Establishes current pattern (tools as Q&A, small scale).
+- **The Gap:** You use single models for personal tasks. Industry builds agent systems. This workshop shows why and how.
+- **Job Market:** AI Engineer roles exploding. SWE/MLE roles plateau. Salary premium for agent architecture skills.
+- **Three Examples:** Biostat (4 agents, parallel, hours vs weeks). Code review (3 lenses, parallel, 30s vs 90s). Job search (real-world case: 69 applications, 1 hire, 5.5 months).
+- **Takeaway:** Independent work parallelizes. Specialist agents outperform generalists. Systems think beats tool thinking.
 
 ---
 
-### **[SLIDE 6] Real Applications: Where Multi-Agent Systems Solve Problems**
+### **[SLIDE 4] How to Build This Skillset: From Basics to Production-Ready**
 
 ```
-Where multi-agent systems are useful:
+CAREER PATHS:
 
-1. CODE REVIEW PIPELINE
-   Writer Agent → Implementation Checker → Style Reviewer
-   Why: Each agent is an expert in one lens
+For PhD Research:
+- Multi-agent systems = emerging research frontier
+- Evaluation skills (ablation, failure taxonomy) are novel
+- Publications increasingly feature agentic systems
+- Skills lock in: system design, reliability patterns, production thinking
 
-2. RESEARCH PAPER ANALYSIS
-   Extract Methods → Extract Results → Extract Limits → Synthesize
-   Why: Different expertise for each step
+For Industry & Job Search:
+- "Prompt engineering" = table-stakes (everyone can do it)
+- "Agent engineering" = premium skill (rare, valuable)
+- Companies hiring: AI product engineering, agent research, LLM architecture
+- Job market signal: "I built and deployed a multi-agent system" beats "I use ChatGPT"
 
-3. JOB SEARCH ASSISTANT
-   Parse Job → Extract Requirements → Match Resume → Rank Fit
-   Why: Each step is independent; results are transparent
-```
+RESOURCES TO GET STARTED:
 
----
+1. Claude Code (Anthropic)
+   - Development environment for AI agents
+   - What I used to build NomNom
+   - Fast iteration and testing
 
-**[SPEAKER NOTES]**
+2. Build Reliable AI Systems (CCAF)
+   - Structured curriculum
+   - Multi-agent architecture deep dive
+   - Production patterns and evaluation
 
-- Code review: parallel agents (logic, implementation, style) beat sequential
-- Paper analysis: specialists (methods vs. results) better than one model
-- Job search: parallelism + transparency at scale
-
----
-
-### **[SLIDE 7] How to Build This Skillset**
-
-```
-Two resources:
-
-1. ANTHROPIC CLAUDE CODE + DOCUMENTATION
-   ├─ Your development environment
-   ├─ Reasoning tools built in
-   └─ Good for iterative development
-
-2. COURSE: BUILD RELIABLE AI SYSTEMS (CCAF)
-   ├─ Structured curriculum
-   ├─ Multi-agent architecture
-   └─ Evaluation and production patterns
-
-Why learn now?
-├─ LLM capabilities plateau (architecture = differentiation)
-├─ This skillset is rare
-└─ Job market is hiring for it
+Why Now?
+- LLM capabilities plateau; architecture is what differentiates
+- This skillset is rare and in high demand
+- 2026 job market is actively hiring for it
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-- Claude Code: what I used for NomNom (IDE for AI, fast iteration)
-- CCAF: structured course, same ground but deeper
-- Competition shifts: best model → best systems architecture
+- **PhD path:** Systems thinking, evaluation methods, publications on agent architectures.
+- **Industry path:** Premium skill, rare market, strong salary signal for portfolios.
+- **Resources:** Claude Code (what I used for NomNom). CCAF (structured curriculum on agent systems).
+- **Why now:** Differentiation shifts from model to architecture. Agent engineering is the rare skill.
+
+---
+
+## **Section III: Case Study - NomNom - Big Picture Overview (6-7 min)**
+
+Note: SLIDES 5-7 from old structure consolidated into SLIDE 3 and SLIDE 4. Section II now complete with 2 slides.
 
 ---
 
