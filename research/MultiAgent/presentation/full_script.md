@@ -107,10 +107,12 @@ That's LLM harnessing. Not tools. Systems. The skill gap is real. Market is
 hiring. This workshop teaches you how to build it.
 
 ==================================================
-SLIDE 4: How to Build This Skillset: From Basics to Production-Ready
+SLIDE 4: Key AI-Engineer Skills for Your Resume & Where to Learn Them
 ==================================================
 
-This workshop teaches you four skill clusters that matter.
+I want to show you what skills matter for an AI-engineer resume—not teach
+all of them today (that would take weeks), but show you what to focus on and
+where to learn them. Four skill clusters:
 
 **Core Architecture:** Multi-agent design. Centralized vs. hierarchical topology?
 Star communication vs. tree vs. mesh? These choices lock in reliability.

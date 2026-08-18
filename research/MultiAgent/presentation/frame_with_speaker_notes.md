@@ -162,7 +162,7 @@ RIGHT COLUMN: THREE CONCRETE EXAMPLES
 
 ---
 
-### **[SLIDE 4] How to Build This Skillset: From Basics to Production-Ready**
+### **[SLIDE 4] Key AI-Engineer Skills for Your Resume & Where to Learn Them**
 
 ```
 AI-ENGINEER SKILL SETS YOU'LL LOCK IN:
@@ -208,9 +208,10 @@ RESOURCES TO GET STARTED:
 
 **[SPEAKER NOTES]**
 
-- **Skills list:** Core architecture, reliability, evaluation, implementation—everything that makes systems work at scale.
-- **Why now:** Model capabilities plateau. Architecture is the differentiator. This skillset is rare.
-- **Resources:** Claude Code (what I used). CCAF (structured deep dive). Both teach the same material.
+- **Frame:** Show what AI-engineer resumes need, where to learn it. Not teaching full depth today—just map the landscape.
+- **Four clusters:** Architecture, Reliability, Evaluation, Implementation. All appear on hiring rubrics now.
+- **Why:** Model capabilities plateau. Architecture differentiates. Agent engineering is becoming the rare skill.
+- **Resources:** Claude Code (hands-on, practical). CCAF (structured curriculum, deeper). Pick based on your style.
 
 ---
 

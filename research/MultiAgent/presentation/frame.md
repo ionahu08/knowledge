@@ -32,15 +32,17 @@
   2. **Code Review:** 3 parallel agents (logic, implementation, style) = 30s vs. 90s
   3. **Job Search:** Real case (69 applications, 20 first interviews, 1 job offer via agent workflow, 5.5 months timeline)
 
-**SLIDE 4: AI-Engineer Skillset: What You'll Lock In (4-5 min)**
+**SLIDE 4: Key AI-Engineer Skills for Your Resume & Where to Learn Them (4-5 min)**
+
+Overview of skills that matter + where to gain them (not full teaching, just what to focus on):
 
 - **Core Architecture:** Multi-agent design. Control topology (centralized, hierarchical, decentralized). Communication patterns.
 - **Reliability & Production:** Failure prevention. Bounds and safety controls. Observability, debugging, tracing.
 - **Evaluation & Verification:** Ablation testing. Failure taxonomy. Offline/online evaluation.
 - **Real-World Implementation:** Schema design. Cost optimization. Handling LLM limitations (hallucinations, context).
-- **Why:** Prompt engineering is commodity. Agent engineering is rare. Both research and industry hiring for this.
-- **Resources:** Claude Code (what I used for NomNom). Build Reliable AI Systems (CCAF) course. Pick one or both.
-- **Why Now:** Architecture differentiates when model capabilities plateau. 2026 is the transition year.
+- **Why These Matter:** Prompt engineering is commodity. Agent engineering is the differentiator.
+- **Learning Resources:** Claude Code (practical, what I used for NomNom). Build Reliable AI Systems (CCAF) course (structured, deep curriculum).
+- **Market Timing:** Architecture differentiates when model capabilities plateau. 2026 is the transition year.
 
 ---
 
