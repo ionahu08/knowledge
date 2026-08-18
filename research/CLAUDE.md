@@ -256,14 +256,19 @@ Topics with external presentations have a `presentation/` subfolder containing t
 **Markup convention:**
 - `[SLIDE N] Title` - Content to display visually on slide N
 - `[SPEAKER NOTES]` - Delivery notes: how to explain, what to emphasize, timing cues
-- Transitions between sections show how to connect ideas in spoken delivery
+- Slide markers (==================================================) - Partition paragraphs in full scripts by slide number
+
+**File structure:**
+- `frame.md` - Concise presentation outline (structure only, no detailed content)
+- `frame_with_speaker_notes.md` - Slides + speaker notes (for Claude AI slide generation)
+- `full_script.md` - Complete practice/rehearsal script organized by slide markers
 
 **Example workflow for creating slides:**
 1. Read `frame.md` to understand overall structure and timing
-2. Read `frame_with_speaker_notes.md` to get full context, speaker cues, and detailed examples
-3. Pass both files to Claude AI (or Slidev, Reveal.js, PowerPoint) to auto-generate slides using `[SLIDE]` blocks
-4. Practice delivery using speaker notes
-5. Adjust timing based on dry run
+2. Read `frame_with_speaker_notes.md` to get slide content, speaker cues, and delivery guidance
+3. Pass `frame_with_speaker_notes.md` to Claude AI (or Slidev, Reveal.js, PowerPoint) to auto-generate slides using `[SLIDE]` blocks
+4. Use `full_script.md` to practice full delivery with slide markers showing where you are
+5. Adjust timing based on dry run, update both files accordingly
 
 ---
 

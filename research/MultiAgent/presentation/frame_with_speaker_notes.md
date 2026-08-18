@@ -1,7 +1,9 @@
 # **NomNom Development: LLM Harnessing Techniques & Multi-Agent Systems**
 # **Full Presentation with Speaker Notes**
 
-**Usage:** This file contains both slide content (marked with `[SLIDE]`) and speaker notes (marked with `[SPEAKER NOTES]`). When importing to Claude AI for slide generation, Claude will extract `[SLIDE]` blocks for the visual presentation and use `[SPEAKER NOTES]` for delivery guidance.
+**Usage:** This file contains slide content (marked with `[SLIDE]`) and speaker notes (marked with `[SPEAKER NOTES]`). When importing to Claude AI for slide generation, Claude will extract `[SLIDE]` blocks for the visual presentation and use `[SPEAKER NOTES]` for delivery guidance.
+
+**Full Script:** See `full_script.md` for the complete practice/rehearsal script organized by slide markers.
 
 ---
 
@@ -12,28 +14,70 @@
 ```
 NomNom Development:
 LLM Harnessing Techniques & Multi-Agent Systems
+LLM-Powered Food Tracking, Nutrition Analysis & Food Recommendation App
 
-A case study in building reliable AI systems
+Yiyao Hu
+- Biostat MPH, UCLA (2019)
+- Senior Statistical Programmer, Arrowhead Pharmaceuticals (2022-2026)
+- Anthropic Certified Claude Architect (2026)
+- MLE/AI Engineer (in transition, 2026-)
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-Welcome everyone. My name is [your name]. I'm a Biostat student, and I've spent the last few months building an AI system called NomNom that investigates "Why do I feel sleepy after lunch?" using multi-agent architecture.
-
-Today I want to share three things:
-1. What NomNom does and why multi-agent architecture made sense
-2. The key design and engineering decisions behind it
-3. Why these skills matter for research and industry
-
-By the end, you'll understand not just what agents are, but how to design systems that work reliably at scale.
+A: TITLE SLIDE - Personal Background & Career Journey
+- Thank Dr. Zhou, express honor to be here
+- Introduce: Yiyao Hu, Biostat MPH UCLA (2019)
+- Arrowhead Pharma: Senior Statistical Programmer (2022-2026)
+- 2023: Wanted more challenge → exploring ML projects (sales prediction, fraud detection, recommendation systems)
+- Jan/Feb 2026: LLM learning + formal training (CCAF, Claude Architect cert)
+- June 2026: Built NomNom (LLM-powered app)
+- March 2026: Left Arrowhead (family + intentional transition to MLE/AI field)
+- 2-year transition plan ahead
 
 ---
 
-## **Section II: The Problem & Solution (6-7 min)**
+### **[SLIDE 2] Today's Focus & Roadmap**
 
-### **[SLIDE 2] The Challenge: Complex Health Decisions**
+```
+Main Focus:
+- Why LLM harnessing matters & Application 
+- How to build Apps with LLM harnessing & Multi-Agent Systems
+
+How We'll Cover This:
+I. Opening
+II. Why This Matters: LLM Harnessing 
+   (Research | Industry | Daily Life Usage)
+III. Case Study: NomNom (Big Picture Overview)
+   (Vision & motivation | Key features | System architecture)
+IV. Technical Implementation: Building Reliable Multi-Agent Systems
+   (Design decisions | Patterns | Code-level details)
+V. Production Reality: Key Challenges & Next Steps
+VI. Key Takeaways
+VII. Q&A
+```
+
+---
+
+**[SPEAKER NOTES]**
+
+- Emphasize why it matters + applications (why LLM harnessing is critical in 2026)
+- Walk through each section: Why → Example → How → Reality → Takeaways → Q&A
+- Bridge: "Let's start with Section II: why this matters."
+
+---
+
+## **Section II: Why This Matters: LLM Harnessing Across Research, Industry & Practice (10-11 min)**
+
+[PLACEHOLDER: This section content will be moved here from current Section III - "For PhD Research", "For Industry", "Everyday Applications", "How to Build This Skillset"]
+
+---
+
+## **Section III: Case Study: NomNom - Big Picture Overview (6-7 min)**
+
+### **[SLIDE 8] The Challenge: Complex Health Decisions**
 
 ```
 Why do I feel sleepy after lunch?
@@ -52,13 +96,12 @@ All interconnected. Single-agent analysis = incomplete.
 
 **[SPEAKER NOTES]**
 
-[PLACEHOLDER: Fill in your personal story here. Why did this question matter to you? Was it personal experience? Research curiosity? A lab discussion? 1-2 sentences max.]
-
-The key insight: this isn't a simple cause-and-effect problem. You can't just ask "are my glucose levels normal?" because sleepiness isn't caused by glucose alone. It's an interaction of multiple factors. A single AI model would have to hold all of this in mind simultaneously and reason across domains. That's hard.
+- [PLACEHOLDER: Personal story—why did this question matter to you? 1-2 sentences]
+- Key insight: multiple interconnected factors need multiple specialists
 
 ---
 
-### **[SLIDE 3] NomNom: The Solution**
+### **[SLIDE 9] NomNom: The Solution**
 
 ```
 Architecture:
@@ -82,17 +125,13 @@ Key: Specialists work in parallel. Each is an expert in one domain.
 
 **[SPEAKER NOTES]**
 
-NomNom splits the problem into independent specialties. One agent analyzes glucose patterns. Another analyzes sleep. Another analyzes what you ate. Another looks at your exercise.
-
-Each specialist becomes really good at one thing. The Orchestrator coordinates them and asks the same question to each: "Given your data, does this explain the sleepiness?"
-
-Then a Synthesizer reads all four answers and integrates them into a final recommendation.
-
-The beauty: instead of one model struggling with four domains, you have four focused models, each expert in its domain.
+- Split complex problem into independent specialties
+- Each specialist becomes expert in one domain
+- Synthesizer integrates findings into one recommendation
 
 ---
 
-### **[SLIDE 4] High-Level Architecture**
+### **[SLIDE 10] High-Level Architecture**
 
 ```
 ┌─────────────┐
@@ -117,42 +156,15 @@ All four run in parallel (30s) vs. sequential (60s)
 
 **[SPEAKER NOTES]**
 
-This is the topology I chose: one Orchestrator in the middle, four specialists radiating out. All communication flows through the Orchestrator. Specialists never talk to each other directly.
-
-Why centralized? Simple to reason about. Easy to debug. When you have 4-5 agents, this is clean. (If you had 50 agents, you'd switch to a hierarchical structure—team leads under the Orchestrator—but that's future work.)
-
-Key advantage: all four specialists run in parallel. Wall-clock time is ~30 seconds (the slowest specialist) instead of 60 seconds (if running sequentially). Users tolerate 30s. They don't tolerate 60s.
+- Centralized topology: simple to reason about, easy to debug
+- Parallel execution: 30s instead of 60s (2x speedup)
+- At scale (50+ agents), would switch to hierarchical
 
 ---
 
-### **[SLIDE 5] Today's Main Topic: LLM Harnessing**
+## **[SECTION II DETAILED CONTENT - Move "Why This Matters" slides here]**
 
-```
-This is NOT just "using Claude"
-
-This IS architecting a system that:
-├─ Delegates work reliably
-├─ Detects failures early
-├─ Debugs when things break
-├─ Proves it works before shipping
-└─ Scales without breaking
-
-Core pattern: multi-agent systems
-```
-
----
-
-**[SPEAKER NOTES]**
-
-I want to be clear about the scope. I'm not here to say "Claude is great, use it for everything." I'm here to show you how to use Claude (or any LLM) as a building block in a larger system that's reliable enough to ship.
-
-The key question we'll explore: **How do you go from "a model that generates text" to "a system I can trust with health decisions"?**
-
----
-
-## **Section III: Why This Matters (10-11 min)**
-
-### **[SLIDE 6] For PhD Research**
+### **[SLIDE 3] For PhD Research**
 
 ```
 Multi-agent systems:
@@ -171,18 +183,12 @@ Skills you learn here:
 
 **[SPEAKER NOTES]**
 
-If you're doing research, multi-agent systems are becoming a first-class topic. Papers on "AI agent swarms," "multi-agent reinforcement learning," "decentralized coordination"—these are all hot.
-
-And the skills transfer directly. When you're designing your research system, you'll ask:
-- Should I use one big model or split into specialists?
-- How do I measure if the system actually works? (This is harder with agents than single models.)
-- What failure modes should I protect against?
-
-These are the questions we're answering today.
+- Multi-agent systems are hot in research papers
+- Skills transfer: evaluating systems, understanding tradeoffs, production thinking
 
 ---
 
-### **[SLIDE 7] For Industry & Job Search**
+### **[SLIDE 4] For Industry & Job Search**
 
 ```
 Job market signal:
@@ -203,17 +209,13 @@ Signal: "I've shipped a multi-agent system" beats "I've used ChatGPT"
 
 **[SPEAKER NOTES]**
 
-Let me be direct about job market trends. A year ago, companies wanted "prompt engineers." Now everyone can write prompts. It's commodity skill.
-
-What companies actually struggle with: building systems that work reliably. How do you delegate work to AI? How do you detect when AI fails? How do you integrate AI into larger workflows?
-
-Those skills are rare. And they're what we're learning today.
-
-By the time you finish this workshop, you'll understand multi-agent architecture. You'll understand bounds, observability, evaluation. You'll have a GitHub repo with a working system. That's a portfolio piece. That's what gets interviews.
+- Prompt engineering is now commodity; agent engineering is rare + valuable
+- Companies need: reliability, delegation, failure detection, integration
+- This workshop gives you a portfolio piece for interviews
 
 ---
 
-### **[SLIDE 8] Current vs. Industrial Practice: The Agent Gap**
+### **[SLIDE 5] Current vs. Industrial Practice: The Agent Gap**
 
 ```
 Where you are now:
@@ -238,17 +240,13 @@ THE GAP:
 
 **[SPEAKER NOTES]**
 
-I surveyed your class. Most of you use ChatGPT or Gemini as a smarter search engine or autocomplete. That's fine for homework. But it's fundamentally different from how companies use AI.
-
-Companies ask: "Can I build a system that does X for my users?" That's not a chat interface. That's an agentic system—one that breaks the problem into steps, tries different approaches, detects failures, and reports progress.
-
-[PLACEHOLDER: Show job descriptions here. Paste 2-3 job descriptions for "AI Engineer" or "AI Solutions Engineer" roles. Highlight the parts about "multi-agent," "system design," "reliability."]
-
-This workshop closes that gap. By the end, you'll understand how industry builds AI systems.
+- You: autocomplete tool | Industry: systems that ship
+- This workshop bridges that gap
+- [PLACEHOLDER: Show job descriptions highlighting multi-agent, system design, reliability]
 
 ---
 
-### **[SLIDE 9] Everyday Applications**
+### **[SLIDE 6] Real Applications: Where Multi-Agent Systems Solve Problems**
 
 ```
 Where multi-agent systems are useful:
@@ -270,19 +268,13 @@ Where multi-agent systems are useful:
 
 **[SPEAKER NOTES]**
 
-These are not hypothetical. Companies are building exactly this, right now.
-
-Code review: A PR comes in. Writer agent checks "is the logic clear?" Implementation agent checks "does it actually work?" Style agent checks "follows conventions." All three run in parallel. Results are merged.
-
-Benefits: faster feedback, multiple perspectives, each agent specializes.
-
-Paper analysis: Researchers get 200 papers per week. AI agent reads each one. One agent extracts methods. Another extracts results. Another extracts limitations. Why separate agents? Because "extracting results" requires different reasoning than "extracting methods." Specialists beat generalists.
-
-Job search: You're looking for jobs. Agent parses each job posting. Another agent maps your skills to requirements. Another ranks fit. Why agents? Because at 100 job postings, you want to parallelize. And you want transparency: "this job needs X, you have Y, score is Z." That's easier with independent agents than one black-box model.
+- Code review: parallel agents (logic, implementation, style) beat sequential
+- Paper analysis: specialists (methods vs. results) better than one model
+- Job search: parallelism + transparency at scale
 
 ---
 
-### **[SLIDE 10] How to Build This Skillset**
+### **[SLIDE 7] How to Build This Skillset**
 
 ```
 Two resources:
@@ -307,19 +299,13 @@ Why learn now?
 
 **[SPEAKER NOTES]**
 
-If you want to go deeper after this workshop, these are the resources I recommend.
-
-Claude Code is what I used to build NomNom. It's an IDE for AI development. You write prompts, iterate quickly, get reasoning traces. Way better than chatting in a browser.
-
-CCAF (Build Reliable AI Systems) is a structured course. It covers the same ground we're covering today, but with more depth, homework, and production patterns.
-
-And practically speaking: LLM capabilities are hitting diminishing returns. The next wave of competition isn't "who has the best model" (they're all pretty good). It's "who can build systems with LLMs that actually work reliably?"
-
-That's where you get an edge.
+- Claude Code: what I used for NomNom (IDE for AI, fast iteration)
+- CCAF: structured course, same ground but deeper
+- Competition shifts: best model → best systems architecture
 
 ---
 
-## **Section IV: The Technical Build (13-16 min)**
+## **Section IV: Technical Implementation: Building Reliable Multi-Agent Systems (13-16 min)**
 
 ### **[SLIDE 11] What is an Agent?**
 
@@ -519,19 +505,10 @@ When to switch?
 
 **[SPEAKER NOTES]**
 
-Walk through each option:
-
-**Centralized (your choice):** "One coordinator. It decides what each specialist does. All decisions go through this one point."
-- **Why:** Simple to reason about. Auditable (everything in one place). No circular waits (no deadlock). For 4-5 agents, this is clean.
-- **Trade-off:** Orchestrator is a bottleneck. If you had 50 agents all reporting to one Orchestrator, it would struggle.
-
-**Hierarchical (future):** "If we scale to 50 agents, we'd create team leads. A Metabolic Lead manages 5 glucose specialists. Each lead reports to Orchestrator. Spreads the load."
-- Diagram: Orchestrator → Team Leads → Specialists
-- When? When bottleneck becomes real (50+ agents).
-
-**Decentralized (why NOT):** "Every agent talks to every agent. n² message pairs. How do you know when you're done? Who aggregates? Overkill for your use case."
-
-**Conclusion:** "For NomNom, Centralized is the clear win. Simple. Debuggable."
+- Centralized: one coordinator, simple, no deadlock, auditable (bottleneck at scale)
+- Hierarchical: team leads for 50+ agents (future)
+- Decentralized: n² complexity, overkill
+- Choice: Centralized is clear win for 4-5 agents
 
 ---
 
@@ -556,16 +533,10 @@ YOUR CHOICE: Star
 
 **[SPEAKER NOTES]**
 
-This is quick because it follows naturally from Centralized control.
-
-"When you have Centralized control (one coordinator), communication is automatically Star. Here's why:"
-
-**Why Star:**
-- **Linear scaling:** 4 specialists need 4 paths (Orch ↔ Spec1, Orch ↔ Spec2, etc.). If they also talked to each other, you'd need 6 paths (n(n-1)/2). More paths = more complexity.
-- **Easy to log:** All messages through one point. Log everything. Replay anything.
-- **Natural fit:** "If Orchestrator decides everything, specialists shouldn't talk to each other. Report to Orchestrator, Orchestrator decides next."
-
-**Trade-off:** Orchestrator sees all messages, so full picture. But also a bottleneck—latency = specialist time + sending result to Orch.
+- Follows naturally from Centralized control
+- Linear scaling: n-1 paths vs. n² (mesh)
+- Easy to log: all messages through one point
+- Trade-off: bottleneck at Orchestrator
 
 ---
 
@@ -594,7 +565,7 @@ Stateless
 
 **[SPEAKER NOTES]**
 
-Short explanation:
+-
 
 **Ephemeral:** "Each user question gets fresh agents. They investigate, return results, disappear. No persistent memory."
 - Why: Simplicity. If agents remember previous investigations, you need memory management. Defer to V2.
@@ -1061,7 +1032,7 @@ But: you own it. Improve over time."
 
 ---
 
-## **Section V: Limitations & Real-World Constraints (4-5 min)**
+## **Section V: Production Reality: Key Challenges & Next Steps (4-5 min)**
 
 ### **[SLIDE 28] Scalability**
 

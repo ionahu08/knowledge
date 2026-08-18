@@ -1,43 +1,26 @@
 # **NomNom Development: LLM Harnessing Techniques & Multi-Agent Systems**
 
-## **Presentation Frame (25-35 min) - FINAL**
+## **Presentation Frame (30-35 min) - FINAL**
+
+---
+
+## **Main Focus**
+
+- Why LLM harnessing matters & Applications
+- How to build Apps with LLM harnessing & Multi-Agent Systems
 
 ---
 
 ### **I. Opening (2 min)**
 - **Who I am & what we're building today**
   - Background: Biostat student × LLM engineering
-  - Today's focus: **LLM harnessing techniques**, with multi-agent systems as the core architecture
+  - Today's focus
   - Audience takeaway: How to build reliable, production-ready systems using LLMs
 
 ---
 
-### **II. The Problem & Solution (6-7 min)**
-
-**A. NomNom: Why Build It?**
-- [PLACEHOLDER: Your story here - what triggered the idea? Personal experience? Research inspiration?]
-- Context: Health/nutrition decision-making is complex, multi-faceted
-
-**B. What NomNom Does (Features)**
-- User takes photo of meal → Nutrition specialist identifies food items, estimates portions, extracts macros
-- Connects to your lab's research: Image timestamps + CGM data → correlation analysis for glucose-food relationships
-- 4 specialists analyze independently: Metabolic, Sleep, Nutrition, Activity
-- Synthesizer integrates findings → actionable recommendation
-- User-facing: Structured input (image or manual), explainable output
-
-**C. High-Level Architecture**
-- *[Simple diagram: User → Orchestrator → {Metabolic, Sleep, Nutrition, Activity} → Synthesizer → User]*
-- Centralized topology (one coordinator, stateless specialists)
-- Why this design: simplicity, debuggability, scalability for V1
-
-**D. Today's Main Topic: LLM Harnessing**
-- NomNom is a **case study in LLM harnessing techniques**
-- Not just "using Claude," but architecting reliable systems with it
-- Multi-agent systems = the architecture pattern we use to demonstrate these techniques
-
----
-
-### **III. Why This Matters: LLM Harnessing in Research, Industry & Applications (10-11 min)**
+### **II. Why This Matters: LLM Harnessing (10-11 min)**
+(Research | Industry | Practice)
 
 **A. For PhD Research (2 min)**
 - Multi-agent systems = emerging research frontier
@@ -71,7 +54,7 @@
 - Industry is thinking "AI as a system to ship to users"
 - This workshop closes that gap
 
-**C. Everyday Applications: Where Multi-Agents Solve Real Problems (2-3 min)**
+**C. Real Applications: Where Multi-Agent Systems Solve Problems (2-3 min)**
 
 *Three concrete examples:*
 
@@ -83,7 +66,7 @@
 
 **D. How to Build This Skillset (1-2 min)**
 
-*Two resources to close the gap:*
+*Two resources to get started:*
 
 1. **Anthropic Claude Code + Documentation** — Your development platform for building with LLMs
 2. **Course: Build Reliable AI Systems (CCAF)** — Structured curriculum on multi-agent architecture + evaluation
@@ -92,62 +75,89 @@
 
 ---
 
-### **IV. The Technical Build: LLM Harnessing in Practice (13-16 min)**
+### **III. Case Study: NomNom - Big Picture Overview (6-7 min)**
 
-**A. Foundation - Agent to Multi-Agent (2-3 min)**
-- LLM = stateless function; Agent = LLM + tool + memory + loop
-- Single agent hits 5 limits: bounded memory, attention dilution, latency, single identity, privilege coupling
-- Decision rule: Split work when (benefit of parallelism) >> (communication cost)
-- Why multi-agent: Parallelize independent work, compartmentalize expertise, reduce latency
+**A. Vision & Motivation**
+- Investigation question: "Why do I feel sleepy after lunch?"
+- [PLACEHOLDER: Personal story - what triggered this research question?]
+- Multiple interconnected factors: glucose, sleep, nutrition, activity, timing
+- Why multi-agent: Single model can't reason across all domains simultaneously
 
-**B. Design - How to Structure Multi-Agent Systems (4-5 min)**
-- Control Topology: Why Centralized? (vs. Hierarchical/Decentralized)
-- Communication: Why Star? (natural consequence of centralized)
-- Agent Properties: Ephemeral, Specialized, Stateless
-- Named Patterns: Orchestrator-Workers (your system), Generator-Critic, Pipeline, Router, Debate
+**B. Key Features**
+- User takes photo of meal → Orchestrator coordinates 4 parallel specialists
+- Metabolic, Sleep, Nutrition, Activity specialists analyze independently
+- Synthesizer integrates findings → actionable recommendation
+- Connects to your lab's CGM research: Food image timestamps + glucose data = correlation insights
+- Result: 50% latency reduction (30s vs 60s), higher quality through specialization
 
-**C. Interface & Communication Contract (2 min)**
-- 5 Message Types: Task, Result, Question, Status, Error
-- Schema enforcement via tool use
-- Why it matters: Prevents silent failures via explicit status reporting
-
-**D. Reliability - Preventing & Detecting Failures (3-4 min)**
-- Failure Modes: cascading, amplification, decay
-- Bounds & Control: token budget, call count, wall-clock timeout, recursion depth
-- Observability: trace ID, attribution, reproducibility
-- Evaluation: ablation baseline, failure taxonomy
-
-**E. Deep Dive - Food Image Processing (2-3 min)**
-- User photo → Claude Vision API → nutrition database → macros + timestamp → Metabolic specialist
-- Why: Vision API vs. custom model (speed to market)
-- Why it matters for CGM research: Better data quality
+**C. System Architecture Overview**
+- High-level design: Orchestrator-Workers topology (centralized control)
+- Communication: Star pattern (all through Orchestrator)
+- Agent properties: Ephemeral, Specialized, Stateless
+- Why this design: simplicity, debuggability, reliability for V1
+- (Implementation details covered in Section IV)
 
 ---
 
-### **V. Limitations & Real-World Constraints (4-5 min)**
+### **IV. Technical Implementation: Building Reliable Multi-Agent Systems (13-16 min)**
 
-**A. Scalability**
-- Current: 1 investigation per user
-- Challenge: 100 users → 400 concurrent agents
-- Solution: Message queuing, rate limiting, or higher server costs
+**A. Foundation - LLM to Agent to Multi-Agent (2-3 min)**
+- LLM = stateless function; Agent = LLM + tool + memory + loop
+- Single agent hits 5 limits: bounded memory, attention dilution, latency, single identity, privilege coupling
+- Decision rule: Split work when (benefit of parallelism) >> (communication cost)
+- When to use multi-agent: Parallelize independent work, compartmentalize expertise, reduce latency
+
+**B. Design Space - Choosing Your Architecture (4-5 min)**
+- Control Topology: Why Centralized? Tradeoffs vs. Hierarchical/Decentralized
+- Communication Topology: Why Star? Natural consequence of centralized control
+- Agent Properties: Ephemeral, Specialized, Stateless—and why these choices matter
+- Named Patterns: Orchestrator-Workers (your system), Generator-Critic, Pipeline, Router, Debate
+
+**C. Building Blocks - Communication & Schema (2 min)**
+- 5 Message Types: Task, Result, Question, Status, Error
+- JSON schema enforcement via tool use (prevents model deviation)
+- Why it matters: Explicit status prevents silent failures
+
+**D. Making It Reliable - Failures, Bounds & Observability (3-4 min)**
+- Failure Modes: cascading, amplification, specification decay—and how to prevent each
+- Bounds & Control: token budget, call count, wall-clock timeout, recursion depth limits
+- Observability: trace ID, attribution, reproducibility for debugging
+- Evaluation: ablation testing, failure taxonomy to prove your system works
+
+**E. Real Implementation - Food Image Processing Pipeline (2-3 min)**
+- End-to-end: Photo → Claude Vision API → nutrition DB → macros + timestamp → specialist
+- API vs. Custom Model: Why Vision API for V1 (speed to market), custom model for V2 (fine-tuning)
+- Data quality impact: Better food logging → better glucose correlation → better research
+
+---
+
+### **V. Production Reality: Key Challenges & Next Steps (4-5 min)**
+
+**A. Scalability Challenges**
+- Current: 1 investigation per user at a time
+- At scale: 100 users → 400 concurrent agents
+- Next steps: Message queuing, rate limiting, or server infrastructure upgrade
 
 **B. Quality & Reliability**
-- Specialist accuracy: ~85-90%. End-to-end: ~75-80%
+- Current performance: Specialist accuracy ~85-90%, end-to-end ~75-80%
 - Challenge: Medical domain is high-stakes
-- Mitigation: Human-in-the-loop, confidence thresholds, ablation testing
+- Next steps: Human-in-the-loop review, confidence thresholds, ablation testing, failure taxonomy
 
-**C. Food Image Recognition Challenges**
-- [PLACEHOLDER: Add specific challenges with food image processing, Vision API limitations, portion estimation accuracy, etc. Will fill in details later]
+**C. Food Image Recognition**
+- [PLACEHOLDER: Specific challenges with Vision API, portion accuracy, lighting, mixed dishes, etc.]
+- Next steps: Test with beta users, iterate on edge cases
 
-**D. Cost & Economics**
-- Token-per-investigation: ~60-70k tokens (~$0.60 at current API pricing)
-- At scale: 1000 investigations/day → $600/day in API costs
+**D. Cost Economics**
+- Current: ~60-70k tokens per investigation (~$0.60)
+- At scale: 1000 investigations/day → $600/day API costs
+- Next steps: Model optimization, caching, batch processing
 
-**E. Other Production Constraints**
-- Latency: 30-60s (appropriate for health decisions)
-- Data privacy: HIPAA compliance required
-- Explainability: Regulatory requirement if positioning as medical advice
-- Model reliability: LLMs hallucinate—need extensive testing + human review layers
+**E. Regulatory & Technical Constraints**
+- Latency: 30-60s (acceptable for health context)
+- Privacy: HIPAA compliance needed for deployment
+- Explainability: Must trace decisions through agents
+- Model behavior: LLMs hallucinate; need human review layer
+- Next steps: Full compliance audit, user testing, deployment plan
 
 ---
 
