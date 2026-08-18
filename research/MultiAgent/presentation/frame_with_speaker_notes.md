@@ -139,12 +139,12 @@ RIGHT COLUMN: THREE CONCRETE EXAMPLES
 
 3. JOB SEARCH - Workflow Automation
 
-   Parse job posting
-   Evaluate fit against your profile
-   Draft tailored CV + cover letter
-   Reviewer agent: Research company, find gaps, critique
-   Revise based on feedback
-   Compile and ATS-verify PDFs
+   Agent 1: Fetch & parse job posting
+   Agent 2: Evaluate fit against profile
+   Agent 3: Draft tailored CV
+   Agent 4: Research company (LinkedIn, web search)
+   Agent 5: Reviewer—critique drafts, find gaps
+   Agent 6: Compile PDFs & ATS-verify
 
    Real result: 69 applications, 20 first interviews, 1 job offer
    Timeline: 5.5 months from start to hired (June 2026)

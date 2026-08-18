@@ -98,10 +98,11 @@ Style agent (conventions). Run in parallel. 30 seconds instead of 90. Each
 agent is expert in one lens.
 
 **Job search—I tested this myself:**
-Parse job posting, evaluate fit, draft CV and cover letter, research company,
-get feedback, revise, compile PDFs, ATS-verify. One drafter agent + one reviewer
-agent working in parallel. I used this workflow for 69 tailored applications,
-20 first interviews, 1 job offer. Hired as AI engineer in 5.5 months (June 2026).
+Six agents in parallel. Fetcher retrieves the posting. Evaluator checks fit.
+Drafter writes CV. Researcher finds company intel. Reviewer critiques the drafts.
+Compiler makes PDFs and verifies they're ATS-readable. Six independent tasks,
+all running together. I used this workflow for 69 applications, 20 first
+interviews, 1 job offer. Hired as AI engineer in 5.5 months (June 2026).
 
 That's LLM harnessing. Not tools. Systems. The skill gap is real. Market is
 hiring. This workshop teaches you how to build it.
