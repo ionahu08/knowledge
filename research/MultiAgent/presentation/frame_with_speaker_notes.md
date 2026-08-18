@@ -165,53 +165,44 @@ RIGHT COLUMN: THREE CONCRETE EXAMPLES
 ### **[SLIDE 4] Key AI-Engineer Skills for Your Resume & Where to Learn Them**
 
 ```
-AI-ENGINEER SKILL SETS YOU'LL LOCK IN:
+AI-ENGINEER JOB MARKET KEYWORDS:
 
-Core Architecture:
-- Multi-agent system design
-- Control topology (centralized, hierarchical, decentralized)
-- Communication patterns (star, tree, mesh)
+What's on hiring rubrics right now:
 
-Reliability & Production:
-- Failure mode prevention and detection
-- Bounds and safety controls (token budget, timeouts, depth limits)
-- Observability and debugging (tracing, logging, reproducibility)
-
-Evaluation & Verification:
-- Ablation testing (prove multi-agent wins)
-- Failure taxonomy (categorize and prioritize errors)
-- Offline/online evaluation
-
-Real-World Implementation:
-- Schema design and communication contracts
-- Cost optimization and resource management
-- Handling LLM limitations (hallucinations, context)
-
-Why these skills matter:
-- "Prompt engineering" is commodity. This is the rare skill.
-- Research: Agentic systems are emerging frontier.
-- Industry: Companies actively hire for these exact skills.
-- 2026: Architecture differentiates when model capabilities plateau.
+- Prompt engineering
+- LLM engineering
+- Agentic workflows
+- Multi-agent systems
+- Tool use / Skills
+- Subagent orchestration
+- RAG (Retrieval-Augmented Generation)
+- MCP (Model Context Protocol)
+- Production reliability
+- Failure detection & handling
+- Evaluation & testing
+- System design & architecture
 
 RESOURCES TO GET STARTED:
 
 1. Claude Code (Anthropic)
-   - Development environment I used for NomNom
-   - Fast iteration and testing
+   - Development environment
+   - What I used for NomNom
 
 2. Build Reliable AI Systems (CCAF)
-   - Structured curriculum on agent systems
-   - Production patterns and evaluation deep dive
+   - Structured curriculum
+   - Deep dive on production systems
+
+Pick one or both. Focus on these keywords as you learn.
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-- **Frame:** Show what AI-engineer resumes need, where to learn it. Not teaching full depth today—just map the landscape.
-- **Four clusters:** Architecture, Reliability, Evaluation, Implementation. All appear on hiring rubrics now.
-- **Why:** Model capabilities plateau. Architecture differentiates. Agent engineering is becoming the rare skill.
-- **Resources:** Claude Code (hands-on, practical). CCAF (structured curriculum, deeper). Pick based on your style.
+- **Landscape view:** Show job market keywords from hiring rubrics. Not teaching depth today—just the map.
+- **Keywords:** These 12 skills appear on AI-engineer job postings. Prompt engineering is commodity; these are differentiators.
+- **Why:** LLM capabilities plateau. System architecture and reliability matter more than model choice.
+- **Resources:** Claude Code (hands-on) or CCAF (structured). Use these keywords to guide your learning path.
 
 ---
 

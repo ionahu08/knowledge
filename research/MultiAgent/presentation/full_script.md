@@ -110,43 +110,33 @@ hiring. This workshop teaches you how to build it.
 SLIDE 4: Key AI-Engineer Skills for Your Resume & Where to Learn Them
 ==================================================
 
-I want to show you what skills matter for an AI-engineer resume—not teach
-all of them today (that would take weeks), but show you what to focus on and
-where to learn them. Four skill clusters:
+I want to show you what skills appear on AI-engineer job postings—not teach
+all of them today, but show you the landscape. Here are the keywords you'll
+see on hiring rubrics right now:
 
-**Core Architecture:** Multi-agent design. Centralized vs. hierarchical topology?
-Star communication vs. tree vs. mesh? These choices lock in reliability.
+Prompt engineering. LLM engineering. Agentic workflows. Multi-agent systems.
+Tool use and skills. Subagent orchestration. RAG (Retrieval-Augmented
+Generation). MCP (Model Context Protocol). Production reliability. Failure
+detection and handling. Evaluation and testing. System design and architecture.
 
-**Reliability & Production:** Failure prevention. Bounds and safety controls
-(token budgets, timeouts, recursion limits). Observability—tracing, logging,
-reproducibility. How to debug when something breaks.
+These are the clusters that matter. Some you'll use constantly (prompt
+engineering, LLM engineering). Some are specialized (RAG, MCP). Some are
+essential for shipping (production reliability, failure handling).
 
-**Evaluation & Verification:** Ablation testing (prove multi-agent wins).
-Failure taxonomy (categorize errors, prioritize fixes). Offline and online
-evaluation. This separates shipped systems from demos.
+Why these? Prompt engineering is commodity—everyone can do it. But orchestrating
+multiple agents, building systems that don't break, handling LLM limitations at
+scale? That's what differentiates.
 
-**Real-World Implementation:** Schema design and communication contracts. Cost
-optimization. Handling LLM quirks—hallucinations, context limits. Pragmatic
-stuff that matters when you deploy.
-
-Why these matter: Prompt engineering is commodity. Agent engineering is the
-rare skill. For research: agentic systems are the emerging frontier. For industry:
-companies actively hire for this.
-
-Market timing: Five years ago it was "who has the best model?" Claude, ChatGPT,
-Gemini are all good now. Differentiation moved to architecture. This skillset
-is rare. 2026 is when this shift is happening.
-
-**Getting started—two resources:**
+**Where to learn:**
 
 Claude Code (Anthropic): Development environment. I used it for NomNom. Fast
-iteration, test quickly, actually deploy.
+iteration, test quickly, deploy.
 
-Build Reliable AI Systems (CCAF): Structured curriculum. Same material but
-deeper. Production patterns, evaluation frameworks, architecture. Six weeks,
-comprehensive.
+Build Reliable AI Systems (CCAF): Structured curriculum. Covers the same ground
+deeper. Production patterns, architecture, evaluation. Six weeks.
 
-Pick one or both depending on your style. Either path gets you these skills.
+Pick one or both depending on your style. As you learn, focus on these keywords.
+They're the roadmap for what matters in 2026.
 
 ---
 

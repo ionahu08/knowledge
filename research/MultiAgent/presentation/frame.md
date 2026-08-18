@@ -34,15 +34,28 @@
 
 **SLIDE 4: Key AI-Engineer Skills for Your Resume & Where to Learn Them (4-5 min)**
 
-Overview of skills that matter + where to gain them (not full teaching, just what to focus on):
+Job market keywords (what appears on hiring rubrics):
 
-- **Core Architecture:** Multi-agent design. Control topology (centralized, hierarchical, decentralized). Communication patterns.
-- **Reliability & Production:** Failure prevention. Bounds and safety controls. Observability, debugging, tracing.
-- **Evaluation & Verification:** Ablation testing. Failure taxonomy. Offline/online evaluation.
-- **Real-World Implementation:** Schema design. Cost optimization. Handling LLM limitations (hallucinations, context).
-- **Why These Matter:** Prompt engineering is commodity. Agent engineering is the differentiator.
-- **Learning Resources:** Claude Code (practical, what I used for NomNom). Build Reliable AI Systems (CCAF) course (structured, deep curriculum).
-- **Market Timing:** Architecture differentiates when model capabilities plateau. 2026 is the transition year.
+- Prompt engineering
+- LLM engineering
+- Agentic workflows
+- Multi-agent systems
+- Tool use / Skills
+- Subagent orchestration
+- RAG (Retrieval-Augmented Generation)
+- MCP (Model Context Protocol)
+- Production reliability
+- Failure detection & handling
+- Evaluation & testing
+- System design & architecture
+
+**Why:** Prompt engineering is commodity. These are the differentiators.
+
+**Where to Learn:**
+- Claude Code (hands-on, practical)
+- Build Reliable AI Systems (CCAF) - structured curriculum
+
+Pick one or both. Focus on these keywords as your learning roadmap.
 
 ---
 
