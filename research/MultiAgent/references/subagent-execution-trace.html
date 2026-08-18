@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subagent execution trace — "Why do I feel sleepy after lunch?"</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F7F6F1;
+    --panel: #FFFFFF;
+    --ink: #1E2024;
+    --muted: #6C6F76;
+    --hairline: #E4E2DA;
+    --main-agent: #4F46B8;      /* purple — main agent */
+    --main-agent-bg: #EEEDFB;
+    --ext-agent: #0E6E55;       /* teal — external subagent */
+    --ext-agent-bg: #E2F3EC;
+    --int-agent: #955211;       /* amber — internal subagent */
+    --int-agent-bg: #FAEFDC;
+    --harness: #C6E6C0;         /* code on dark terminal */
+    --term-bg: #16181D;
+    --term-muted: #7B828E;
+    --term-key: #8FB8E8;
+    --term-str: #C6E6C0;
+    --new: #B8860B;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sans: "IBM Plex Sans", -apple-system, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    padding: 0 20px 96px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  /* ---------- header ---------- */
+  header { padding: 64px 0 40px; border-bottom: 1px solid var(--hairline); }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    max-width: 24ch;
+  }
+  h1 .q { color: var(--main-agent); }
+  .lede { margin-top: 18px; max-width: 62ch; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .chip {
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+    padding: 4px 12px; border-radius: 999px; border: 1px solid;
+  }
+  .chip.main { color: var(--main-agent); background: var(--main-agent-bg); border-color: #C9C5F0; }
+  .chip.ext  { color: var(--ext-agent);  background: var(--ext-agent-bg);  border-color: #A9DCC8; }
+  .chip.int  { color: var(--int-agent);  background: var(--int-agent-bg);  border-color: #EFD3A6; }
+  .chip.harn { color: #E8EAED; background: var(--term-bg); border-color: var(--term-bg); }
+
+  /* ---------- timeline steps ---------- */
+  .step { display: grid; grid-template-columns: 128px 1fr; gap: 28px; padding: 52px 0; border-bottom: 1px solid var(--hairline); }
+  .step-rail { position: relative; }
+  .step-num {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em;
+    color: var(--muted); text-transform: uppercase; position: sticky; top: 24px;
+  }
+  .step-num b { display: block; font-size: 26px; font-weight: 600; color: var(--ink); letter-spacing: 0; margin-top: 2px; }
+  .step-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .step-sub { color: var(--muted); max-width: 64ch; margin-bottom: 22px; }
+  .actor {
+    display: inline-block; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    letter-spacing: 0.06em; padding: 2px 10px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .actor.main { color: var(--main-agent); background: var(--main-agent-bg); }
+  .actor.ext  { color: var(--ext-agent);  background: var(--ext-agent-bg); }
+  .actor.int  { color: var(--int-agent);  background: var(--int-agent-bg); }
+
+  /* ---------- panels ---------- */
+  .panel { background: var(--panel); border: 1px solid var(--hairline); border-radius: 10px; margin-bottom: 18px; overflow: hidden; }
+  .panel-head {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 10px 16px; border-bottom: 1px solid var(--hairline);
+    font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .panel-head .note { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  .panel.ctx  .panel-head { color: var(--ink); }
+  .panel.think .panel-head { color: var(--main-agent); }
+  .panel-body { padding: 16px; }
+
+  /* message cards inside a context window */
+  .msg { border: 1px solid var(--hairline); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; background: #FDFDFB; }
+  .msg:last-child { margin-bottom: 0; }
+  .msg .role {
+    font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: flex; gap: 8px; align-items: center;
+  }
+  .msg pre { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+  .msg.appended { border-color: var(--new); border-left-width: 3px; background: #FFFBF0; }
+  .tag-new {
+    font-family: var(--mono); font-size: 10px; font-weight: 600; color: #FFF;
+    background: var(--new); border-radius: 4px; padding: 1px 6px; letter-spacing: 0.06em;
+  }
+  .dim { color: var(--muted); }
+
+  /* thinking */
+  .panel.think { border-left: 3px solid var(--main-agent); }
+  .panel.think.ext { border-left-color: var(--ext-agent); }
+  .panel.think.ext .panel-head { color: var(--ext-agent); }
+  .panel.think.int { border-left-color: var(--int-agent); }
+  .panel.think.int .panel-head { color: var(--int-agent); }
+  .panel.think .panel-body { font-family: var(--mono); font-size: 13px; line-height: 1.7; color: #3C3F46; }
+
+  /* model output (JSON) */
+  .panel.out .panel-head { color: var(--ink); }
+  .panel.out pre { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .panel.out .k { color: var(--main-agent); }
+  .panel.out .s { color: #0E6E55; }
+
+  /* harness terminal */
+  .panel.harn { background: var(--term-bg); border-color: var(--term-bg); }
+  .panel.harn .panel-head { color: #E8EAED; border-bottom-color: #2A2D34; }
+  .panel.harn .panel-head .note { color: var(--term-muted); }
+  .panel.harn pre { font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: #D8DBE0; white-space: pre-wrap; word-break: break-word; }
+  .panel.harn .c { color: var(--term-muted); font-style: italic; }
+  .panel.harn .fn { color: var(--term-key); }
+  .panel.harn .st { color: var(--term-str); }
+
+  /* parallel lanes */
+  .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .lane { border-radius: 12px; padding: 18px; }
+  .lane.ext { background: var(--ext-agent-bg); }
+  .lane.int { background: var(--int-agent-bg); }
+  .lane .lane-title { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .lane.ext .lane-title { color: var(--ext-agent); }
+  .lane.int .lane-title { color: var(--int-agent); }
+  .lane .lane-sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .turn-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+  .turn-label:first-of-type { margin-top: 0; }
+
+  .callout {
+    border-left: 3px solid var(--main-agent); background: var(--main-agent-bg);
+    border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 6px 0 18px; font-size: 14px;
+  }
+  .callout b { font-weight: 600; }
+
+  .final-answer { border: 1px solid #C9C5F0; background: var(--main-agent-bg); border-radius: 10px; padding: 18px 20px; }
+  .final-answer .role { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--main-agent); margin-bottom: 8px; }
+
+  footer { padding-top: 40px; color: var(--muted); font-size: 13.5px; max-width: 70ch; }
+
+  @media (max-width: 860px) {
+    .step { grid-template-columns: 1fr; gap: 8px; padding: 40px 0; }
+    .step-num { position: static; display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .step-num b { font-size: 20px; }
+    .lanes { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Multi-agent execution trace · one full request</div>
+  <h1>What each agent actually sees when the user asks <span class="q">"Why do I feel sleepy after lunch?"</span></h1>
+  <p class="lede">A turn-by-turn trace of the whole run: the exact context window sent to each LLM call, the model's thinking and raw output, and the Python harness code that executes that output between turns. Anything highlighted in gold was appended to a context window since the previous turn.</p>
+  <div class="legend">
+    <span class="chip main">Main agent</span>
+    <span class="chip ext">Subagent · external knowledge</span>
+    <span class="chip int">Subagent · internal knowledge</span>
+    <span class="chip harn">Python harness (your code)</span>
+  </div>
+</header>
+
+<!-- ============================== STEP 0 ============================== -->
+<section class="step">
+  <div class="step-rail"><div class="step-num">Step <b>00</b></div></div>
+  <div>
+    <div class="step-title">The harness that runs everything</div>
+    <p class="step-sub">Before any model is called, this loop exists in your code. Every agent in this trace — main and sub — is just an invocation of this same function with a different starting context and tool set. <code style="font-family:var(--mono);font-size:13px">Create_SubAgent</code> is the one special tool: executing it recursively starts another copy of the loop.</p>
+
+    <div class="panel harn">
+      <div class="panel-head">harness.py <span class="note">— the only loop in the system</span></div>
+      <div class="panel-body"><pre><span class="fn">async def</span> run_agent(system_prompt, first_message, tools):
+    context = [{<span class="st">"role"</span>: <span class="st">"system"</span>, <span class="st">"content"</span>: system_prompt},
+               {<span class="st">"role"</span>: <span class="st">"user"</span>,   <span class="st">"content"</span>: first_message}]
+    <span class="fn">while</span> True:
+        output = <span class="fn">await</span> llm(context, tools)        <span class="c"># one model turn</span>
+        context.append(output)                     <span class="c"># model's turn goes into history</span>
+        <span class="fn">if not</span> output.tool_calls:
+            <span class="fn">return</span> output.text                     <span class="c"># no tools requested → this IS the final answer</span>
+        results = <span class="fn">await</span> asyncio.gather(            <span class="c"># independent calls run in parallel</span>
+            *[execute_tool(tc) <span class="fn">for</span> tc <span class="fn">in</span> output.tool_calls])
+        <span class="fn">for</span> tc, r <span class="fn">in</span> zip(output.tool_calls, results):
+            context.append({<span class="st">"role"</span>: <span class="st">"tool_result"</span>,
+                            <span class="st">"tool_call_id"</span>: tc.id, <span class="st">"content"</span>: r})
+
+<span class="fn">async def</span> execute_tool(tc):
+    <span class="fn">if</span> tc.name == <span class="st">"Create_SubAgent"</span>:              <span class="c"># ← the recursion</span>
+        <span class="fn">return await</span> run_agent(
+            system_prompt = SUBAGENT_PROMPTS[tc.params[<span class="st">"agent_name"</span>]],
+            first_message = tc.params[<span class="st">"task_description"</span>],
+            tools         = SUBAGENT_TOOLS[tc.params[<span class="st">"agent_name"</span>]])
+    <span class="fn">if</span> tc.name == <span class="st">"web_search"</span>:
+        <span class="fn">return</span> search_api.query(tc.params[<span class="st">"search_string"</span>])
+    <span class="fn">if</span> tc.name == <span class="st">"meal_history_search"</span>:
+        <span class="fn">return</span> db.query_meals(**tc.params)</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== STEP 1 ============================== -->
+<section class="step">
+  <div class="step-rail"><div class="step-num">Step <b>01</b></div></div>
+  <div>
+    <span class="actor main">Main agent · turn 1</span>
+    <div class="step-title">Plan and fan out</div>
+    <p class="step-sub">The app calls <code style="font-family:var(--mono);font-size:13px">run_agent(MAIN_PROMPT, user_request, tools=[Create_SubAgent])</code>. This is the entire context window for the first LLM call — nothing more, nothing less.</p>
+
+    <div class="panel ctx">
+      <div class="panel-head">Context window <span class="note">— what the LLM receives</span></div>
+      <div class="panel-body">
+        <div class="msg">
+          <div class="role">system</div>
+          <pre>You are the main health assistant agent. You answer user health questions.
+You cannot call data tools directly. To gather information, delegate by
+calling Create_SubAgent. Available subagents:
+  - External_Knowledge_Agent: searches the public web
+  - Internal_Knowledge_Agent: searches this user's private logged data
+When delegating, write a self-contained task_description — the subagent
+sees ONLY that text, none of this conversation.</pre>
+        </div>
+        <div class="msg">
+          <div class="role">user</div>
+          <pre>[User health profile]
+Age 34, male. Desk job, mostly sedentary. Avg sleep 6.5h/night.
+No diagnosed conditions. No medications.
+
+[User question]
+Why do I feel sleepy after lunch?</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel think">
+      <div class="panel-head">Model thinking</div>
+      <div class="panel-body">The user reports post-lunch sleepiness. To answer well I need (a) general
+medical/physiological causes of post-lunch drowsiness, and (b) what this
+specific user has actually been eating for lunch, to see which causes
+apply. These two lookups don't depend on each other, so I should launch
+both subagents in a single turn and let them run in parallel. Each task
+description must be self-contained since subagents can't see this context.</div>
+    </div>
+
+    <div class="panel out">
+      <div class="panel-head">Model output <span class="note">— raw, exactly what the API returns</span></div>
+      <div class="panel-body"><pre>{
+  <span class="k">"text"</span>: <span class="s">""</span>,
+  <span class="k">"tool_calls"</span>: [
+    { <span class="k">"id"</span>: <span class="s">"call_001"</span>,
+      <span class="k">"name"</span>: <span class="s">"Create_SubAgent"</span>,
+      <span class="k">"params"</span>: {
+        <span class="k">"agent_name"</span>: <span class="s">"External_Knowledge_Agent"</span>,
+        <span class="k">"task_description"</span>: <span class="s">"Search the web for the common physiological
+          causes of feeling sleepy after lunch (post-lunch drowsiness) in a
+          healthy adult. Return a short structured summary of the top causes
+          and, for each, what kind of meal or habit triggers it."</span> } },
+    { <span class="k">"id"</span>: <span class="s">"call_002"</span>,
+      <span class="k">"name"</span>: <span class="s">"Create_SubAgent"</span>,
+      <span class="k">"params"</span>: {
+        <span class="k">"agent_name"</span>: <span class="s">"Internal_Knowledge_Agent"</span>,
+        <span class="k">"task_description"</span>: <span class="s">"Search the user's logged meal history for all
+          LUNCH entries in the last 30 days. Summarize: typical foods, average
+          calories, carb-heaviness, portion size, and eating speed if logged.
+          Return a short structured summary, not raw records."</span> } }
+  ]
+}</pre></div>
+    </div>
+
+    <div class="panel harn">
+      <div class="panel-head">Harness executes <span class="note">— what your code does with that output</span></div>
+      <div class="panel-body"><pre><span class="c"># output.tool_calls has 2 entries → the while-loop does NOT return.</span>
+<span class="c"># asyncio.gather fires both execute_tool() calls concurrently.</span>
+<span class="c"># Each one hits the Create_SubAgent branch, which starts a brand-new</span>
+<span class="c"># run_agent() loop with a FRESH context. The main agent's loop is now</span>
+<span class="c"># suspended at the await, waiting for two return values.</span>
+results = <span class="fn">await</span> asyncio.gather(
+    execute_tool(call_001),   <span class="c"># → run_agent(EXTERNAL_PROMPT, task_A, [web_search])</span>
+    execute_tool(call_002))   <span class="c"># → run_agent(INTERNAL_PROMPT, task_B, [meal_history_search])</span></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== STEP 2 ============================== -->
+<section class="step">
+  <div class="step-rail"><div class="step-num">Step <b>02</b></div></div>
+  <div>
+    <div class="step-title">Two subagent loops run in parallel</div>
+    <p class="step-sub">Each lane below is an independent <code style="font-family:var(--mono);font-size:13px">run_agent()</code> instance with its own context. Notice what's <em>missing</em> from both: the user's health profile, the original question, and the main agent's reasoning. Each subagent knows only its task description.</p>
+
+    <div class="lanes">
+
+      <!-- ===== LANE A ===== -->
+      <div class="lane ext">
+        <div class="lane-title">Lane A — External_Knowledge_Agent</div>
+        <div class="lane-sub">Fresh context · tools: web_search</div>
+
+        <div class="turn-label">Turn A1 · context window</div>
+        <div class="panel ctx">
+          <div class="panel-body">
+            <div class="msg">
+              <div class="role">system</div>
+              <pre>You are a research subagent. Use web_search to
+complete the task you are given, then reply with
+a concise final summary. Your reply is consumed
+by another agent, not shown to a person.</pre>
+            </div>
+            <div class="msg">
+              <div class="role">user</div>
+              <pre>Search the web for the common physiological
+causes of feeling sleepy after lunch… <span class="dim">(task_description
+from call_001, verbatim — this is ALL it knows)</span></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel think ext">
+          <div class="panel-head">Thinking</div>
+          <div class="panel-body">Task asks for causes of post-lunch drowsiness. I have no user data and don't need any — one broad search should cover it.</div>
+        </div>
+
+        <div class="panel out">
+          <div class="panel-head">Output A1</div>
+          <div class="panel-body"><pre>{ <span class="k">"tool_calls"</span>: [{
+    <span class="k">"id"</span>: <span class="s">"call_a1"</span>,
+    <span class="k">"name"</span>: <span class="s">"web_search"</span>,
+    <span class="k">"params"</span>: { <span class="k">"search_string"</span>:
+      <span class="s">"causes of sleepiness after
+       lunch postprandial somnolence"</span> } }] }</pre></div>
+        </div>
+
+        <div class="panel harn">
+          <div class="panel-head">Harness</div>
+          <div class="panel-body"><pre><span class="c"># plain function call, no recursion</span>
+r = search_api.query(<span class="st">"causes of…"</span>)
+context.append(tool_result(r))
+<span class="c"># loop continues → LLM called again</span></pre></div>
+        </div>
+
+        <div class="turn-label">Turn A2 · context window</div>
+        <div class="panel ctx">
+          <div class="panel-body">
+            <div class="msg"><div class="role">system</div><pre class="dim">(unchanged)</pre></div>
+            <div class="msg"><div class="role">user</div><pre class="dim">(task, unchanged)</pre></div>
+            <div class="msg appended">
+              <div class="role">assistant <span class="tag-new">appended</span></div>
+              <pre class="dim">(its own tool call from turn A1)</pre>
+            </div>
+            <div class="msg appended">
+              <div class="role">tool_result · call_a1 <span class="tag-new">appended</span></div>
+              <pre>[1] sleepfoundation.org — "Postprandial
+somnolence": insulin response to high-carb
+meals raises brain tryptophan → serotonin…
+[2] health.harvard.edu — large meals divert
+blood flow to digestion; circadian alertness
+naturally dips ~1–3pm regardless of food…
+[3] ncbi.nlm.nih.gov — high-fat + high-carb
+combined meals show strongest drowsiness…
+<span class="dim">(~4,000 tokens of snippets, truncated here)</span></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel think ext">
+          <div class="panel-head">Thinking</div>
+          <div class="panel-body">Results converge on 4 causes. That's sufficient — no second search needed. I'll compress ~4k tokens of snippets into a short report and finish.</div>
+        </div>
+
+        <div class="panel out">
+          <div class="panel-head">Output A2 · final (no tool calls)</div>
+          <div class="panel-body"><pre><span class="k">"text"</span>: <span class="s">"CAUSES OF POST-LUNCH SLEEPINESS:
+1. Glucose spike→crash — high-carb /
+   high-GI meals (rice, bread, sugar).
+2. Circadian dip — alertness naturally
+   falls ~1–3pm, food-independent.
+3. Large portions — blood flow shifts
+   to digestion; worst >800 kcal.
+4. Sleep debt — amplifies all of the
+   above if sleeping &lt;7h."</span></pre></div>
+        </div>
+
+        <div class="panel harn">
+          <div class="panel-head">Harness</div>
+          <div class="panel-body"><pre><span class="c"># tool_calls empty → loop returns.</span>
+<span class="c"># This string is Lane A's entire</span>
+<span class="c"># legacy. Its context (snippets and</span>
+<span class="c"># all) is garbage-collected.</span></pre></div>
+        </div>
+      </div>
+
+      <!-- ===== LANE B ===== -->
+      <div class="lane int">
+        <div class="lane-title">Lane B — Internal_Knowledge_Agent</div>
+        <div class="lane-sub">Fresh context · tools: meal_history_search</div>
+
+        <div class="turn-label">Turn B1 · context window</div>
+        <div class="panel ctx">
+          <div class="panel-body">
+            <div class="msg">
+              <div class="role">system</div>
+              <pre>You are a data subagent. Use
+meal_history_search to query the user's
+logged meals, then reply with a concise
+summary. Never return raw records.</pre>
+            </div>
+            <div class="msg">
+              <div class="role">user</div>
+              <pre>Search the user's logged meal history for
+all LUNCH entries in the last 30 days…
+<span class="dim">(task_description from call_002, verbatim)</span></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel think int">
+          <div class="panel-head">Thinking</div>
+          <div class="panel-body">Need 30 days of lunch records. The tool takes days + meal_type filters — one call gets everything, then I aggregate.</div>
+        </div>
+
+        <div class="panel out">
+          <div class="panel-head">Output B1</div>
+          <div class="panel-body"><pre>{ <span class="k">"tool_calls"</span>: [{
+    <span class="k">"id"</span>: <span class="s">"call_b1"</span>,
+    <span class="k">"name"</span>: <span class="s">"meal_history_search"</span>,
+    <span class="k">"params"</span>: { <span class="k">"days"</span>: 30,
+      <span class="k">"meal_type"</span>: <span class="s">"lunch"</span> } }] }</pre></div>
+        </div>
+
+        <div class="panel harn">
+          <div class="panel-head">Harness</div>
+          <div class="panel-body"><pre>rows = db.query_meals(days=30,
+    meal_type=<span class="st">"lunch"</span>)
+context.append(tool_result(rows))
+<span class="c"># loop continues → LLM called again</span></pre></div>
+        </div>
+
+        <div class="turn-label">Turn B2 · context window</div>
+        <div class="panel ctx">
+          <div class="panel-body">
+            <div class="msg"><div class="role">system</div><pre class="dim">(unchanged)</pre></div>
+            <div class="msg"><div class="role">user</div><pre class="dim">(task, unchanged)</pre></div>
+            <div class="msg appended">
+              <div class="role">assistant <span class="tag-new">appended</span></div>
+              <pre class="dim">(its own tool call from turn B1)</pre>
+            </div>
+            <div class="msg appended">
+              <div class="role">tool_result · call_b1 <span class="tag-new">appended</span></div>
+              <pre>{date: 06-20, items: [white rice 2 cups,
+ orange chicken], kcal: 980, mins: 12}
+{date: 06-21, items: [chow mein, egg
+ rolls x2], kcal: 1050, mins: 14}
+{date: 06-22, items: [salad, chicken
+ breast], kcal: 520, mins: 22}
+<span class="dim">…27 more records (~3,000 tokens)</span></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel think int">
+          <div class="panel-head">Thinking</div>
+          <div class="panel-body">Aggregating 30 rows: refined-carb mains dominate (24/30), mean ≈ 930 kcal, median eating time 13 min. The 6 lighter days average 540 kcal. Summarize and finish.</div>
+        </div>
+
+        <div class="panel out">
+          <div class="panel-head">Output B2 · final (no tool calls)</div>
+          <div class="panel-body"><pre><span class="k">"text"</span>: <span class="s">"USER LUNCH PATTERN (30 days):
+- 24/30 days: refined-carb-heavy mains
+  (white rice, noodles, fried items)
+- Avg 930 kcal; carb-heavy days ~1000,
+  the 6 lighter/salad days ~540
+- Eats fast: median 13 minutes
+- Lunch usually 12:00–12:30pm"</span></pre></div>
+        </div>
+
+        <div class="panel harn">
+          <div class="panel-head">Harness</div>
+          <div class="panel-body"><pre><span class="c"># tool_calls empty → loop returns.</span>
+<span class="c"># 3k tokens of raw rows reduced to a</span>
+<span class="c"># ~60-token report. Context discarded.</span></pre></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:22px">
+      <b>Both loops have now returned.</b> <code style="font-family:var(--mono);font-size:13px">asyncio.gather</code> in the main agent's suspended loop resolves with two strings — the two final reports. The harness appends each one as a <code style="font-family:var(--mono);font-size:13px">tool_result</code> to the main agent's context, matched by <code style="font-family:var(--mono);font-size:13px">tool_call_id</code>, and the main loop continues.
+    </div>
+  </div>
+</section>
+
+<!-- ============================== STEP 3 ============================== -->
+<section class="step" style="border-bottom:none">
+  <div class="step-rail"><div class="step-num">Step <b>03</b></div></div>
+  <div>
+    <span class="actor main">Main agent · turn 2</span>
+    <div class="step-title">Synthesize and answer</div>
+    <p class="step-sub">Same loop, same context object as step 01 — now grown by three messages. The main agent never saw the search snippets or the raw meal rows; it sees only what its subagents chose to report.</p>
+
+    <div class="panel ctx">
+      <div class="panel-head">Context window <span class="note">— main agent, turn 2</span></div>
+      <div class="panel-body">
+        <div class="msg"><div class="role">system</div><pre class="dim">(unchanged from step 01)</pre></div>
+        <div class="msg"><div class="role">user</div><pre class="dim">(health profile + question, unchanged)</pre></div>
+        <div class="msg appended">
+          <div class="role">assistant <span class="tag-new">appended</span></div>
+          <pre class="dim">(its own two Create_SubAgent tool calls from turn 1)</pre>
+        </div>
+        <div class="msg appended">
+          <div class="role">tool_result · call_001 <span class="tag-new">appended</span></div>
+          <pre>CAUSES OF POST-LUNCH SLEEPINESS:
+1. Glucose spike→crash — high-carb / high-GI meals (rice, bread, sugar).
+2. Circadian dip — alertness naturally falls ~1–3pm, food-independent.
+3. Large portions — blood flow shifts to digestion; worst &gt;800 kcal.
+4. Sleep debt — amplifies all of the above if sleeping &lt;7h.</pre>
+        </div>
+        <div class="msg appended">
+          <div class="role">tool_result · call_002 <span class="tag-new">appended</span></div>
+          <pre>USER LUNCH PATTERN (30 days):
+- 24/30 days: refined-carb-heavy mains (white rice, noodles, fried items)
+- Avg 930 kcal; carb-heavy days ~1000, the 6 lighter/salad days ~540
+- Eats fast: median 13 minutes
+- Lunch usually 12:00–12:30pm</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel think">
+      <div class="panel-head">Model thinking</div>
+      <div class="panel-body">Now I can cross-reference. Cause 1 (glucose spike) matches the user's data
+directly: refined carbs 24/30 days. Cause 3 matches: 930 kcal &gt; the 800 kcal
+threshold. Cause 4 matches the profile: 6.5h sleep &lt; 7h. Cause 2 applies to
+everyone at that hour. Fast eating (13 min) worsens the glucose spike. All
+four causes fire for this user — I'll rank them by their specific evidence
+and give targeted fixes. No more tools needed; answer directly.</div>
+    </div>
+
+    <div class="panel out">
+      <div class="panel-head">Model output <span class="note">— no tool calls → the loop returns this to the app</span></div>
+      <div class="panel-body">
+        <div class="final-answer">
+          <div class="role">Final answer shown to the user</div>
+          <p>Your sleepiness after lunch is very likely diet-driven, and your own meal log points at the cause. On 24 of the last 30 days your lunch was built around refined carbs — white rice, noodles, fried items — averaging about 930 calories eaten in around 13 minutes. That combination produces a sharp blood-glucose spike and crash, which is the single strongest known trigger of post-lunch drowsiness. A large portion also shifts blood flow toward digestion, and your ~6.5 hours of nightly sleep amplifies the dip. There's also a natural circadian lull between 1–3pm that hits everyone, but your meals are making it much worse.</p>
+          <p style="margin-top:10px">The evidence is in your own data: on the six days you logged lighter, protein-forward lunches (~540 kcal), every trigger except the circadian dip was absent. Try making that your default — swap half the rice or noodles for protein and vegetables, slow down to 20+ minutes, and take a 10-minute walk after eating. Getting closer to 7.5 hours of sleep would help everything else too.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel harn">
+      <div class="panel-head">Harness <span class="note">— end of the run</span></div>
+      <div class="panel-body"><pre><span class="c"># output.tool_calls is empty → run_agent() returns output.text.</span>
+<span class="c"># This return happens at the TOP-level loop, so the string goes to the</span>
+<span class="c"># app layer and is rendered to the user. Total LLM calls: 2 (main) +</span>
+<span class="c"># 2 (lane A) + 2 (lane B) = 6. Wall-clock ≈ main turn 1 +</span>
+<span class="c"># max(lane A, lane B) + main turn 2 — the lanes overlapped.</span></pre></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Three things to notice across the whole trace: the main agent's context never contained the ~7,000 tokens of search snippets and database rows — the subagents absorbed that noise in disposable contexts and returned ~120 tokens of reports. The task descriptions were the only channel into each subagent, which is why turn 1 wrote them self-contained. And every actor here ran the identical Python loop; the hierarchy exists only in which tool names each context was allowed to call.
+</footer>
+
+</div>
+</body>
+</html>
