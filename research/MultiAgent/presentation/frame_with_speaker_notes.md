@@ -71,99 +71,6 @@ VII. Q&A
 
 ## **Section II: Why This Matters: LLM Harnessing Across Research, Industry & Practice (10-11 min)**
 
-[PLACEHOLDER: This section content will be moved here from current Section III - "For PhD Research", "For Industry", "Everyday Applications", "How to Build This Skillset"]
-
----
-
-## **Section III: Case Study: NomNom - Big Picture Overview (6-7 min)**
-
-### **[SLIDE 8] The Challenge: Complex Health Decisions**
-
-```
-Why do I feel sleepy after lunch?
-
-Multiple factors involved:
-• Blood glucose levels (glucose spikes → energy dips)
-• Sleep quality (was last night good?)
-• Meal composition (carbs vs. protein affects digestion)
-• Physical activity (exercise pre-lunch affects energy)
-• Circadian timing (natural afternoon dip?)
-
-All interconnected. Single-agent analysis = incomplete.
-```
-
----
-
-**[SPEAKER NOTES]**
-
-- [PLACEHOLDER: Personal story—why did this question matter to you? 1-2 sentences]
-- Key insight: multiple interconnected factors need multiple specialists
-
----
-
-### **[SLIDE 9] NomNom: The Solution**
-
-```
-Architecture:
-
-User uploads photo of meal + describes symptoms
-    ↓
-Orchestrator (coordinator)
-    ├─ Metabolic Specialist (glucose patterns)
-    ├─ Sleep Specialist (sleep quality)
-    ├─ Nutrition Specialist (meal composition)
-    └─ Activity Specialist (exercise patterns)
-    ↓
-Synthesizer (integrates findings)
-    ↓
-Recommendation: "You're sleepy because X. Try Y."
-
-Key: Specialists work in parallel. Each is an expert in one domain.
-```
-
----
-
-**[SPEAKER NOTES]**
-
-- Split complex problem into independent specialties
-- Each specialist becomes expert in one domain
-- Synthesizer integrates findings into one recommendation
-
----
-
-### **[SLIDE 10] High-Level Architecture**
-
-```
-┌─────────────┐
-│   User      │
-│  (asks Q)   │
-└──────┬──────┘
-       │
-┌──────▼──────────────────────────┐
-│      Orchestrator                │
-│  (coordinates + synthesizes)     │
-└┬─────────┬────────────┬─────────┬┘
- │         │            │         │
- │         │            │         │
-▼         ▼             ▼         ▼
-Metabolic  Sleep    Nutrition  Activity
-(glucose)  (sleep)  (macros)   (exercise)
-
-All four run in parallel (30s) vs. sequential (60s)
-```
-
----
-
-**[SPEAKER NOTES]**
-
-- Centralized topology: simple to reason about, easy to debug
-- Parallel execution: 30s instead of 60s (2x speedup)
-- At scale (50+ agents), would switch to hierarchical
-
----
-
-## **[SECTION II DETAILED CONTENT - Why This Matters (2 slides)]**
-
 ### **[SLIDE 3] Why LLM Harnessing Matters - The Gap & Where It Applies**
 
 ```
@@ -301,15 +208,97 @@ Why Now?
 
 ---
 
-## **Section III: Case Study - NomNom - Big Picture Overview (6-7 min)**
+## **Section III: Case Study: NomNom - Big Picture Overview (6-7 min)**
 
-Note: SLIDES 5-7 from old structure consolidated into SLIDE 3 and SLIDE 4. Section II now complete with 2 slides.
+### **[SLIDE 5] The Challenge: Complex Health Decisions**
+
+```
+Why do I feel sleepy after lunch?
+
+Multiple factors involved:
+• Blood glucose levels (glucose spikes → energy dips)
+• Sleep quality (was last night good?)
+• Meal composition (carbs vs. protein affects digestion)
+• Physical activity (exercise pre-lunch affects energy)
+• Circadian timing (natural afternoon dip?)
+
+All interconnected. Single-agent analysis = incomplete.
+```
+
+---
+
+**[SPEAKER NOTES]**
+
+- [PLACEHOLDER: Personal story—why did this question matter to you? 1-2 sentences]
+- Key insight: multiple interconnected factors need multiple specialists
+
+---
+
+### **[SLIDE 6] NomNom: The Solution**
+
+```
+Architecture:
+
+User uploads photo of meal + describes symptoms
+    ↓
+Orchestrator (coordinator)
+    ├─ Metabolic Specialist (glucose patterns)
+    ├─ Sleep Specialist (sleep quality)
+    ├─ Nutrition Specialist (meal composition)
+    └─ Activity Specialist (exercise patterns)
+    ↓
+Synthesizer (integrates findings)
+    ↓
+Recommendation: "You're sleepy because X. Try Y."
+
+Key: Specialists work in parallel. Each is an expert in one domain.
+```
+
+---
+
+**[SPEAKER NOTES]**
+
+- Split complex problem into independent specialties
+- Each specialist becomes expert in one domain
+- Synthesizer integrates findings into one recommendation
+
+---
+
+### **[SLIDE 7] High-Level Architecture**
+
+```
+┌─────────────┐
+│   User      │
+│  (asks Q)   │
+└──────┬──────┘
+       │
+┌──────▼──────────────────────────┐
+│      Orchestrator                │
+│  (coordinates + synthesizes)     │
+└┬─────────┬────────────┬─────────┬┘
+ │         │            │         │
+ │         │            │         │
+▼         ▼             ▼         ▼
+Metabolic  Sleep    Nutrition  Activity
+(glucose)  (sleep)  (macros)   (exercise)
+
+All four run in parallel (30s) vs. sequential (60s)
+```
+
+---
+
+**[SPEAKER NOTES]**
+
+- Centralized topology: simple to reason about, easy to debug
+- Parallel execution: 30s instead of 60s (2x speedup)
+- At scale (50+ agents), would switch to hierarchical
+
 
 ---
 
 ## **Section IV: Technical Implementation: Building Reliable Multi-Agent Systems (13-16 min)**
 
-### **[SLIDE 11] What is an Agent?**
+### **[SLIDE 8] What is an Agent?**
 
 ```
 LLM (Large Language Model)
@@ -348,7 +337,7 @@ Example: Metabolic specialist makes 10 turns in one investigation. That's one ag
 
 ---
 
-### **[SLIDE 12] Why Single Agent Hits Limits**
+### **[SLIDE 9] Why Single Agent Hits Limits**
 
 ```
 ┌─────────────────────┬──────────────────────────────────────┐
@@ -387,7 +376,7 @@ Walk through each limit:
 
 ---
 
-### **[SLIDE 13] The Decision Rule**
+### **[SLIDE 10] The Decision Rule**
 
 ```
 WHEN TO SPLIT WORK:
@@ -417,7 +406,7 @@ For tiny homework problems: Maybe 30s vs. 32s difference. Not worth the complexi
 
 ---
 
-### **[SLIDE 14] Why Multi-Agent?**
+### **[SLIDE 11] Why Multi-Agent?**
 
 ```
 Multi-agent solves all five limits:
@@ -456,7 +445,7 @@ Useful for intuition. But don't over-rely on it—it breaks in places (agents ar
 
 ---
 
-### **[SLIDE 15] The Design Space: Three Axes**
+### **[SLIDE 12] The Design Space: Three Axes**
 
 ```
 CONTROL TOPOLOGY         COMMUNICATION         AGENT PROPERTIES
@@ -482,7 +471,7 @@ For NomNom, we chose specific combinations. Let's walk through why.
 
 ---
 
-### **[SLIDE 16] Axis 1: Control Topology - Why Centralized?**
+### **[SLIDE 13] Axis 1: Control Topology - Why Centralized?**
 
 ```
 CENTRALIZED                HIERARCHICAL              DECENTRALIZED
@@ -514,7 +503,7 @@ When to switch?
 
 ---
 
-### **[SLIDE 17] Axis 2: Communication - Why Star?**
+### **[SLIDE 14] Axis 2: Communication - Why Star?**
 
 ```
 STAR                     TREE                    MESH
@@ -542,7 +531,7 @@ YOUR CHOICE: Star
 
 ---
 
-### **[SLIDE 18] Axis 3: Agent Properties**
+### **[SLIDE 15] Axis 3: Agent Properties**
 
 ```
 YOUR CHOICES:
@@ -580,7 +569,7 @@ Stateless
 
 ---
 
-### **[SLIDE 19] Named Patterns: Your System in Design Space**
+### **[SLIDE 16] Named Patterns: Your System in Design Space**
 
 ```
 YOUR DESIGN CHOICES PLACE YOU HERE:
@@ -614,7 +603,7 @@ Other patterns (useful at scale):
 
 ---
 
-### **[SLIDE 20] Orchestrator-Workers: Your System**
+### **[SLIDE 17] Orchestrator-Workers: Your System**
 
 ```
 FLOW:
@@ -663,7 +652,7 @@ This whole process takes 30 seconds (parallel) vs. 60 seconds (sequential). That
 
 ---
 
-### **[SLIDE 21] The Communication Contract: 5 Message Types**
+### **[SLIDE 18] The Communication Contract: 5 Message Types**
 
 ```
 TYPE 1: TASK (Orch → Specialist)
@@ -711,7 +700,7 @@ Walk through briefly:
 
 ---
 
-### **[SLIDE 22] What Can Go Wrong? (Failure Modes)**
+### **[SLIDE 19] What Can Go Wrong? (Failure Modes)**
 
 ```
 1. CASCADING FAILURE
@@ -778,7 +767,7 @@ Leaf extracts all readings, including night. Doesn't know lunch readings matter 
 
 ---
 
-### **[SLIDE 23] Safety Brakes: Bounds & Control**
+### **[SLIDE 20] Safety Brakes: Bounds & Control**
 
 ```
 TOKEN BUDGET
@@ -816,7 +805,7 @@ WHY: Prevent runaway costs + cascading failures
 
 ---
 
-### **[SLIDE 24] How to Debug: Observability**
+### **[SLIDE 21] How to Debug: Observability**
 
 ```
 WHEN SOMETHING BREAKS, YOU NEED A TRACE:
@@ -872,7 +861,7 @@ Now fix upstream: improve data, not specialist."
 
 ---
 
-### **[SLIDE 25] Proof It Works: Evaluation**
+### **[SLIDE 22] Proof It Works: Evaluation**
 
 ```
 ABLATION STUDY (Baseline):
@@ -929,7 +918,7 @@ Without taxonomy: you flail. With it: you know exactly where to invest."
 
 ---
 
-### **[SLIDE 26] Food Image Processing Pipeline**
+### **[SLIDE 23] Food Image Processing Pipeline**
 
 ```
 USER UPLOADS PHOTO OF MEAL
@@ -983,7 +972,7 @@ Using image recognition makes logging easier (just photograph) and more accurate
 
 ---
 
-### **[SLIDE 27] Why Vision API vs. Custom Model?**
+### **[SLIDE 24] Why Vision API vs. Custom Model?**
 
 ```
 VISION API (Claude Vision)
@@ -1036,7 +1025,7 @@ But: you own it. Improve over time."
 
 ## **Section V: Production Reality: Key Challenges & Next Steps (4-5 min)**
 
-### **[SLIDE 28] Scalability**
+### **[SLIDE 25] Scalability**
 
 ```
 Current Architecture:
@@ -1067,7 +1056,7 @@ Solutions:
 
 ---
 
-### **[SLIDE 29] Quality & Reliability**
+### **[SLIDE 26] Quality & Reliability**
 
 ```
 Current Performance:
@@ -1097,7 +1086,7 @@ Mitigations:
 
 ---
 
-### **[SLIDE 30] Food Image Recognition Challenges**
+### **[SLIDE 27] Food Image Recognition Challenges**
 
 ```
 [PLACEHOLDER: Add specific challenges]
@@ -1122,7 +1111,7 @@ Status: Will test and iterate in V1 beta
 
 ---
 
-### **[SLIDE 31] Cost & Economics**
+### **[SLIDE 28] Cost & Economics**
 
 ```
 Cost per Investigation:
@@ -1153,7 +1142,7 @@ Optimization:
 
 ---
 
-### **[SLIDE 32] Other Production Constraints**
+### **[SLIDE 29] Other Production Constraints**
 
 ```
 Latency:
@@ -1194,7 +1183,7 @@ Model Reliability:
 
 ## **Section VI: Key Takeaways (1 min)**
 
-### **[SLIDE 33] Summary**
+### **[SLIDE 30] Summary**
 
 ```
 1. LLM HARNESSING IS ARCHITECTURE, NOT JUST PROMPTING
@@ -1228,7 +1217,7 @@ Model Reliability:
 
 ## **Section VII: Q&A (2-3 min)**
 
-### **[SLIDE 34] Q&A**
+### **[SLIDE 31] Q&A**
 
 ```
 Questions?
