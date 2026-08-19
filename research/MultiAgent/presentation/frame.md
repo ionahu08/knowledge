@@ -85,17 +85,18 @@ Pick one or both. Focus on these keywords as your learning roadmap.
 
 ### **IV. Technical Implementation: Building Reliable Multi-Agent Systems (13-16 min)**
 
-**A. Foundation - LLM to Agent to Multi-Agent (2-3 min)**
-- LLM = stateless function; Agent = LLM + tool + memory + loop
-- Single agent hits 5 limits: bounded memory, attention dilution, latency, single identity, privilege coupling
+**A. Foundation - LLM to Agent to Multi-Agent (2 min)**
+- Define: LLM = stateless function; Agent = LLM + loop + memory + tools
+- Problem: Single agent hits 5 limits (bounded memory, attention dilution, latency, single identity, privilege coupling)
 - Decision rule: Split work when (benefit of parallelism) >> (communication cost)
-- When to use multi-agent: Parallelize independent work, compartmentalize expertise, reduce latency
+- Bridge: Now apply this rule to the design space
 
 **B. Design Space - Choosing Your Architecture (4-5 min)**
-- Control Topology: Why Centralized? Tradeoffs vs. Hierarchical/Decentralized
-- Communication Topology: Why Star? Natural consequence of centralized control
-- Agent Properties: Ephemeral, Specialized, Stateless—and why these choices matter
-- Named Patterns: Orchestrator-Workers (your system), Generator-Critic, Pipeline, Router, Debate
+- **Control Topology:** Centralized (simple, auditable, bottleneck) vs. Hierarchical (scales, complex) vs. Decentralized (flexible, hard to debug)
+- **Communication Topology:** Star (linear scaling, all through orchestrator) vs. Tree (hierarchical layers) vs. Mesh (n² complexity, parallelism)
+- **Agent Properties:** Ephemeral vs. Persistent | Specialized vs. Generalist | Stateless vs. Stateful
+- **For NomNom:** Why Centralized + Star + Ephemeral/Specialized/Stateless? Applied to specific features (logging, recommendations, chatbot)
+- **Named Patterns:** How these dimensions combine: Orchestrator-Workers (your system), Generator-Critic, Pipeline, Router, Debate
 
 **C. Building Blocks - Communication & Schema (2 min)**
 - 5 Message Types: Task, Result, Question, Status, Error

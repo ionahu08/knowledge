@@ -308,42 +308,31 @@ Crashes → near zero           81% success rate              4x cheaper
 
 ## **Section IV: Technical Implementation: Building Reliable Multi-Agent Systems (13-16 min)**
 
-### **[SLIDE 8] What is an Agent?**
+### **[SLIDE 8] Foundation - LLM vs. Agent**
 
 ```
 LLM (Large Language Model)
 ├─ Stateless function (text in, text out)
 ├─ No memory between calls
-├─ Runs exactly once per invocation
-└─ Example: Claude.api.messages.create()
+├─ Each invocation starts fresh
+└─ Example: claude.messages.create()
 
 AGENT (LLM + Harness)
 ├─ LLM = the intelligence
-├─ Harness = the machinery (memory + tools + loop)
-├─ Loop = keeps calling LLM until it says "stop"
-├─ Memory = context list that grows each turn
-└─ Tools = what the harness actually executes
+├─ Harness = loop + memory + tools
+├─ Loop: call LLM → read request → execute → append → repeat
+├─ Memory = growing context list
+└─ Tools = executable actions
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-Let me start with fundamentals. This distinction is critical.
-
-An LLM is a function. You pass it text. It outputs text. That's it. It has no memory of previous calls. If you call Claude twice, the second call starts from scratch. Claude doesn't remember what happened in call 1.
-
-An agent is different. It's an LLM wrapped in a loop. The loop:
-1. Calls the LLM
-2. Reads what the LLM asked for (a tool call)
-3. Actually executes that tool
-4. Appends the result to the context
-5. Calls the LLM again
-6. Repeats until LLM says "stop"
-
-The harness is the code you write to do steps 2-5. It's not the LLM. The harness is what makes an LLM into an agent.
-
-Example: Metabolic specialist makes 10 turns in one investigation. That's one agent (one context list, one loop) calling the LLM 10 times. Not 10 agents.
+- **LLM:** Stateless function. Pass text, get text. No memory. Claude forgets call 1 by call 2.
+- **Agent:** LLM wrapped in a loop. Loop calls LLM, executes tools, appends results, repeats until LLM says "stop."
+- **Harness:** The machinery (loop code). Harness + LLM = Agent.
+- **Example:** Metabolic specialist, 10 turns = one agent (one context, one loop) × 10 LLM calls. Not 10 agents.
 
 ---
 
@@ -386,98 +375,90 @@ Walk through each limit:
 
 ---
 
-### **[SLIDE 10] The Decision Rule**
+### **[SLIDE 10] The Decision Rule: When to Split**
 
 ```
-WHEN TO SPLIT WORK:
-
 Split when: (benefit of parallelism) >> (communication cost)
 
-For NomNom:
-└─ Benefit: ~30s (parallel) vs. ~55s (sequential) = 2x speedup
-└─ Cost: Task handoff overhead (minimal, simple protocol)
-└─ Verdict: Worth it
+FOR NOMNOM:
+Benefit: 30s (parallel) vs. 60s (sequential) = 2x speedup
+Cost: Simple orchestration overhead
+Verdict: SPLIT - clear win
 
-For homework assignment with 2 agents:
-└─ Benefit: 30s (parallel) vs. 32s (sequential) = 1.07x
-└─ Cost: Complex coordination
-└─ Verdict: Not worth it
+FOR HOMEWORK (2 agents):
+Benefit: 30s (parallel) vs. 32s (sequential) = 1.07x
+Cost: Coordination complexity
+Verdict: DON'T SPLIT - not worth it
+
+→ Now apply this rule to the design choices
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-This is the key decision rule. Don't split work just because you can. Split when the parallelism benefit exceeds the coordination cost.
-
-For NomNom: We save 25 seconds by parallelizing. The coordination cost is tiny (just passing results through a simple protocol). Clear win.
-
-For tiny homework problems: Maybe 30s vs. 32s difference. Not worth the complexity.
+- **Decision rule:** Split when benefit >> cost. Don't split just because you can.
+- **NomNom:** Save 25s by parallelizing. Orchestration overhead is tiny. Clear win.
+- **Small problem:** 30s→32s gain. Not worth the coordination complexity.
+- **Bridge:** Now we apply this rule. What are our design choices?
 
 ---
 
-### **[SLIDE 11] Why Multi-Agent?**
+### **[SLIDE 11] Design Space - Three Orthogonal Dimensions**
 
 ```
-Multi-agent solves all five limits:
-✓ Parallelize independent work (latency)
-✓ Compartmentalize expertise (quality)
-✓ Reduce wall-clock time by 50%+ (latency)
-✓ Isolate access (security)
-✓ Expand memory through specialization
+Dimension 1: CONTROL TOPOLOGY       Dimension 2: COMMUNICATION        Dimension 3: AGENT PROPERTIES
+(How work gets decided)               (How agents talk)                (What are they?)
 
-Trade-off: Coordination overhead
-└─ For NomNom: minimal (centralized, 5 agents)
-└─ Acceptable cost
+Centralized (simple)              Star (hub-and-spoke)              Ephemeral (fresh start)
+  └─ One coordinator                └─ Linear scaling                  └─ V1 simplicity
+  
+Hierarchical (scales)             Tree (layered)                    Persistent (learning)
+  └─ Team leads                      └─ Multi-level                    └─ Cross-run memory
 
-ANALOGY (intuition):
-Like a company: one director (Orchestrator) + specialists
-├─ Director decides what each specialist does
-├─ Specialists report back
-└─ Director synthesizes recommendations
+Decentralized (flexible)          Mesh (fully connected)            Specialized vs. Generalist
+  └─ n² complexity                   └─ n² scaling                     └─ Expert vs. jack-of-all
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-Here's the payoff: multi-agent solves all five limits simultaneously.
-
-You get parallelism. You get specialization. You get lower latency. You get compartmentalized access.
-
-The trade-off: coordination is complex. But for 5 agents under a centralized coordinator, it's manageable.
-
-Optional analogy (use if helpful): Think of a company. CEO (Orchestrator) decides what departments do. Sales team (specialist) analyzes market. Engineering (specialist) builds product. Finance (specialist) manages budget. CEO gathers reports and decides strategy.
-
-That's what NomNom does. CEO = Orchestrator. Departments = specialists.
-
-Useful for intuition. But don't over-rely on it—it breaks in places (agents are amnesiac, no learning across runs, etc.). Use as a mental model, not as law.
+- **Three independent dimensions:** Control, Communication, Properties. You mix and match.
+- **Each choice has tradeoffs:** Centralized is simple but bottlenecks at scale. Star is linear but all traffic through hub.
+- **For NomNom:** Centralized (simple, debuggable) + Star (natural follow-up) + Ephemeral/Specialized (V1 priorities).
+- **Each dimension shapes architecture:** Now let's see why we chose what we did.
 
 ---
 
-### **[SLIDE 12] The Design Space: Three Axes**
+### **[SLIDE 12] Control Topology: Centralized vs. Alternatives**
 
 ```
-CONTROL TOPOLOGY         COMMUNICATION         AGENT PROPERTIES
-(How is work decided?)    (How do they talk?)   (What are they?)
+CENTRALIZED (NomNom)       HIERARCHICAL (future)        DECENTRALIZED (avoid)
+    Orch                        Orch                     Agent A ←→ Agent B
+    ↙ ↓ ↖ ↗                     ↙ ↓ ↖                        ↕
+ Specialists              Team Leads              (every agent talks
+   (4-5)                  ↙ ↓ ↖                   to every agent)
+                      Specialists                  n² complexity
+                         (50+)
 
-Centralized           Star                 Ephemeral
-Hierarchical          Tree                 Specialized
-Decentralized         Mesh                 Stateless
+CENTRALIZED: Simple, auditable, no deadlock
+Trade-off: Orchestrator bottleneck at 50+ agents
 
-YOUR CHOICES:
-Centralized           Star                 Ephemeral + Specialized
+HIERARCHICAL: Scales with layer management
+Trade-off: More complex coordination
+
+→ For NomNom V1: Centralized is the clear choice
 ```
 
 ---
 
 **[SPEAKER NOTES]**
 
-Every multi-agent system makes choices on three independent axes.
-
-Think of them as three separate dimensions. You can mix and match: Centralized + Star + Ephemeral. Or Hierarchical + Tree + Persistent. Each combination has different tradeoffs.
-
-For NomNom, we chose specific combinations. Let's walk through why.
+- **Centralized:** One coordinator decides everything. Simple, auditable, no deadlock. Bottleneck at scale (50+ agents).
+- **Hierarchical:** Team leads manage sub-teams. Scales, but coordination gets complex.
+- **Decentralized:** Every agent talks to every agent. n² complexity. Avoid unless you need it.
+- **For NomNom:** Centralized. Simple. We control everything through one orchestrator. No hidden failures.
 
 ---
 
