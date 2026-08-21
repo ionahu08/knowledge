@@ -11,6 +11,14 @@
 
 ---
 
+## **Navigation (added 2026-08-18)**
+
+- Slide 2 = Today's Focus & Roadmap, no section highlighted.
+- The same roadmap replays as a divider before each section with that section's row highlighted: slides 3 (II), 6 (III), 11 (IV), 28 (V), 31 (VI), 33 (VII). Each divider is a 5-10 second signpost.
+- Deck total: 34 slides (28 content + 6 dividers; axis-1 merged, Section-V condensed, photo-pipeline dropped). Renumbered sequentially on 2026-08-18 (original had duplicate SLIDE 10 and SLIDE 24 numbers; Section III restructured to 4 slides; Three Core Challenges moved to slide 31).
+
+---
+
 ### **I. Opening (2 min)**
 - **Who I am & what we're building today**
   - Background: Biostat student × LLM engineering
@@ -22,19 +30,19 @@
 ### **II. Why This Matters: LLM Harnessing (10-11 min)**
 (Research | Industry | Practice)
 
-**SLIDE 3: The Gap & Where It Applies (5-6 min)**
+**SLIDE 4: The Gap & Where It Applies (5-6 min)**
 
 - **Interactive Opening:** Ask audience how they use AI now (ChatGPT, Copilot, Cursor, Claude). Listen to 2-3 responses.
 - **The Gap:** You use single models as tools. Industry builds multi-agent systems that work in parallel.
-- **Job Market Evidence:** AI Engineer roles exploding. SWE/MLE roles plateau. Salary premium for agent architecture.
+- **Job Market Evidence:** Native chart from Indeed Hiring Lab AI Tracker (CC BY 4.0): share of US postings mentioning AI nearly doubled Aug 2025 - Jul 2026 (3.2% -> 6.3%). Salary-premium chart removed.
 - **Three Concrete Examples:**
   1. **Biostat Research:** 4 agents in parallel (search + extract methods + extract results + flag limits + synthesize) = hours vs. weeks
-  2. **Code Review:** 3 parallel agents (logic, implementation, style) = 30s vs. 90s
+  2. **Code Review:** 3 parallel agents (Agent 1 logic, Agent 2 implementation, Agent 3 style) = 30s vs. 90s
   3. **Job Search:** Real case (69 applications, 20 first interviews, 1 job offer via agent workflow, 5.5 months timeline)
 
-**SLIDE 4: Key AI-Engineer Skills for Your Resume & Where to Learn Them (4-5 min)**
+**SLIDE 5: Key AI-Engineer Skills for Your Resume & Learning Sources (4-5 min)** — CONFIRMED
 
-Job market keywords (what appears on hiring rubrics):
+Job market keywords (ATS-screening keywords; representative, not complete):
 
 - Prompt engineering
 - LLM engineering
@@ -49,118 +57,102 @@ Job market keywords (what appears on hiring rubrics):
 - Evaluation & testing
 - System design & architecture
 
-**Why:** Prompt engineering is commodity. These are the differentiators.
+**Pharma anchor:** Pfizer "AI Data Engineer: LLMs / Agentic Systems" JD (job #4952924) asks for these exact keywords (cited panel on slide; optional screenshot from live mirror).
 
-**Where to Learn:**
-- Claude Code (hands-on, practical)
-- Build Reliable AI Systems (CCAF) - structured curriculum
-
-Pick one or both. Focus on these keywords as your learning roadmap.
+**Learning Sources:** Anthropic courses + Claude Certified Architect path, free at anthropic.skilljar.com (screenshots on slide).
+**Key message:** The certificate is not the purpose; systematic learning of LLM harnessing is.
 
 ---
 
-### **III. Case Study: NomNom - Big Picture Overview (6-7 min)**
+### **III. Case Study: NomNom - Big Picture Overview (6-7 min)** — SLIDES 7-10 CONFIRMED
 
-**A. Vision & Motivation**
-- Investigation question: "Why do I feel sleepy after lunch?"
-- [PLACEHOLDER: Personal story - what triggered this research question?]
-- Multiple interconnected factors: glucose, sleep, nutrition, activity, timing
-- Why multi-agent: Single model can't reason across all domains simultaneously
+**SLIDE 7: Three Key Features** (screens: NomNom02/03, 06/07, 08; light/dark/light cards)
+1. Log Food: photo -> recognition -> nutrition breakdown, auto-logged
+2. Weekly / Monthly / 6M Recap: narrative wins & improvements + macro trend lines vs targets
+3. Health Chatbot: multi-specialist investigation ("Why do I feel sleepy after lunch?")
+- Opening hook: the sleepy-after-lunch question; one model failed; architecture > model
+- (Rating & Recommendation removed as standalone feature 2026-08-18)
 
-**B. Key Features**
-- User takes photo of meal → Orchestrator coordinates 4 parallel specialists
-- Metabolic, Sleep, Nutrition, Activity specialists analyze independently
-- Synthesizer integrates findings → actionable recommendation
-- Connects to your lab's CGM research: Food image timestamps + glucose data = correlation insights
-- Result: 50% latency reduction (30s vs 60s), higher quality through specialization
+**SLIDE 8: Inside the App** (screens: NomNom04/05/09)
+- Food Diary calendar + daily view (calorie ring, macro targets, entries)
+- Health profile: goal, biometrics, allergies, medical conditions = the personalization layer
+- "Same question, different user: different answer"
 
-**C. System Architecture Overview**
-- High-level design: Orchestrator-Workers topology (centralized control)
-- Communication: Star pattern (all through Orchestrator)
-- Agent properties: Ephemeral, Specialized, Stateless
-- Why this design: simplicity, debuggability, reliability for V1
-- (Implementation details covered in Section IV)
+**SLIDE 9: One Toolkit, Three Orchestration Patterns**
+- Table: Log Food = Sequential | Recap = Aggregation | Chatbot = Routing w/ Specialists
+- Shared-subagent matrix: 5 reusable subagents across 3 features
+- Key: the pattern choice, not the agents, is the design decision
+
+**SLIDE 10: The Three Patterns, Visualized**
+- Flow diagrams for all three patterns (routing fan-out = the multi-factor investigation)
+- Cross-cutting techniques card: caching (compute once at log time) + parallelism
+- (Absorbs the removed Cached+Parallel pattern as techniques, not a feature)
+
+**NOTE:** "Three Core Challenges & Solutions" (reliability / quality / cost results) moved to open Section V as SLIDE 31.
 
 ---
 
-### **IV. Technical Implementation: Building Reliable Multi-Agent Systems (13-16 min)**
+### **IV. Technical Implementation: Building Reliable Multi-Agent Systems (13-17.5 min)**
 
-**A. Foundation - LLM to Agent to Multi-Agent (2 min)**
-- Define: LLM = stateless function; Agent = LLM + loop + memory + tools
-- Problem: Single agent hits 5 limits (bounded memory, attention dilution, latency, single identity, privilege coupling)
-- Decision rule: Split work when (benefit of parallelism) >> (communication cost)
+**Section Overview (1 min)** — SLIDE 12 CONFIRMED
+- A-E path with time chips; B (Design Space) and D (Reliability) flagged as the meat
+- 17 slides, 13.5-17.5 min
+
+**A. Foundation - LLM to Agent to Multi-Agent (2 min)** — SLIDES 13-15 CONFIRMED
+- SLIDE 13: LLM = stateless function vs. Agent = LLM + harness (loop diagram); "10 turns = 1 agent x 10 calls, not 10 agents"
+- SLIDE 14: 5 limits as rows with NomNom examples (bounded memory, attention dilution, latency, single identity, privilege coupling)
+- SLIDE 15: Decision rule as formula banner + two verdict cards with common-scale duration bars (NomNom: SPLIT; homework: DON'T)
 - Bridge: Now apply this rule to the design space
 
 **B. Design Space - Choosing Your Architecture (4-5 min)**
-- **Control Topology:** Centralized (simple, auditable, bottleneck) vs. Hierarchical (scales, complex) vs. Decentralized (flexible, hard to debug)
-- **Communication Topology:** Star (linear scaling, all through orchestrator) vs. Tree (hierarchical layers) vs. Mesh (n² complexity, parallelism)
-- **Agent Properties:** Ephemeral vs. Persistent | Specialized vs. Generalist | Stateless vs. Stateful
+- **SLIDE 16 (CONFIRMED):** Design space overview: 3 orthogonal axes with mini topology glyphs; NomNom's position gold-marked
+- **SLIDE 17 (CONFIRMED, merged):** Axis 1 Control: tradeoff table (scaling ~50-agent bottleneck / debuggability / failure behavior) + verdict; switch to Hierarchical at ~50+
+- **SLIDE 18 (CONFIRMED):** Axis 2 Communication: same table shape (links n-1 vs n(n-1)/2 / logging / hub load); "communication follows control"
+- **SLIDE 19 (CONFIRMED):** Axis 3 Properties: 3 versus-rows (Ephemeral/Specialized/Stateless picks vs fair alternatives); "fixing your random seed" analogy for stateless
 - **For NomNom:** Why Centralized + Star + Ephemeral/Specialized/Stateless? Applied to specific features (logging, recommendations, chatbot)
-- **Named Patterns:** How these dimensions combine: Orchestrator-Workers (your system), Generator-Critic, Pipeline, Router, Debate
+- **SLIDE 20 (CONFIRMED):** Named patterns derived from the axes (derivation strip -> Orchestrator-Workers); mini-cards for Generator-Critic / Pipeline / Router / Debate with NomNom callback tags
+- **SLIDE 21 (CONFIRMED):** One real investigation, steps 1-5 with actual specialist findings and the synthesized answer; 30s vs 60s timing chip
 
-**C. Building Blocks - Communication & Schema (2 min)**
-- 5 Message Types: Task, Result, Question, Status, Error
-- JSON schema enforcement via tool use (prevents model deviation)
-- Why it matters: Explicit status prevents silent failures
+**C. Building Blocks - Communication & Schema (2 min)** — SLIDE 22 CONFIRMED
+- 5 message types with real examples; ERROR row highlighted as the Part-D segue
+- Anthropic tool-use wire diagram embedded (source-attributed)
+- Schema enforcement via tool use: no deviation, no silent failures, automatic routing
 
-**D. Making It Reliable - Failures, Bounds & Observability (3-4 min)**
-- Failure Modes: cascading, amplification, specification decay—and how to prevent each
-- Bounds & Control: token budget, call count, wall-clock timeout, recursion depth limits
-- Observability: trace ID, attribution, reproducibility for debugging
-- Evaluation: ablation testing, failure taxonomy to prove your system works
+**D. Making It Reliable - Failures, Bounds & Observability (3-4 min)** — SLIDES 23-25 CONFIRMED
+- SLIDE 23: 3 failure-mode story columns (cascading / amplification / decay), each with a PREVENT footer; "in code failures throw; in agents they're silent"
+- SLIDE 24: 4 bound cards (100k tokens / 10 turns / 60s / depth 1); "bounded failure is recoverable; unbounded failure is a bill"
+- SLIDE 25: trace-ID terminal excerpt, attribution blame-stack, replay steps; stateless-agents callback
+- (Evaluation/ablation content: covered in Section V results, not a separate Part-D slide)
 
-**E. Real Implementation - Food Image Processing Pipeline (2-3 min)**
-- End-to-end: Photo → Claude Vision API → nutrition DB → macros + timestamp → specialist
-- API vs. Custom Model: Why Vision API for V1 (speed to market), custom model for V2 (fine-tuning)
-- Data quality impact: Better food logging → better glucose correlation → better research
+**E. Real Implementation (2-2.5 min)** — SLIDES 26-28 CONFIRMED
+- SLIDE 26: 3-layer stack (iOS / Backend gold-bordered w/ semantic tool chips / PostgreSQL+pgvector); "everything from Parts A-D is one box"; security-by-structure card
+- SLIDE 27: repo tree (CLAUDE.md + rules/ + iterations/ w/ PLAN, PHASES, BUGLOG, SUMMARY); two real BUGLOG entries; "context preservation, not project management"
+- (SLIDE 28 DROPPED 2026-08-19: pipeline redundant with slides 9-10 + slide-7 screens; portions/CGM points parked in slide 30 speaker notes for Q&A)
+- **E.1 (original): System Architecture** - Three layers (iOS → Backend → Database) + semantic tools (Claude, Cache, Embeddings)
+- **E.2: Development Workflow** - CLAUDE.md (context), iterations/ (features), BUGLOG.md (continuity lifeline)
 
 ---
 
 ### **V. Production Reality: Key Challenges & Next Steps (4-5 min)**
 
-**A. Scalability Challenges**
-- Current: 1 investigation per user at a time
-- At scale: 100 users → 400 concurrent agents
-- Next steps: Message queuing, rate limiting, or server infrastructure upgrade
+**SLIDE 29 (opens the section): Three Core Challenges & Solutions (What We Achieved)** — CONFIRMED; moved from Section III
+- Reliability: LLM harness -> crashes near zero across 10,000+ calls
+- Quality: 150-meal eval set + rubrics + independent judge -> 81% success
+- Cost & latency: routing + caching + parallelization -> 4x cheaper, 60s -> 18s
 
-**B. Quality & Reliability**
-- Current performance: Specialist accuracy ~85-90%, end-to-end ~75-80%
-- Challenge: Medical domain is high-stakes
-- Next steps: Human-in-the-loop review, confidence thresholds, ablation testing, failure taxonomy
-
-**C. Food Image Recognition**
-- [PLACEHOLDER: Specific challenges with Vision API, portion accuracy, lighting, mixed dishes, etc.]
-- Next steps: Test with beta users, iterate on edge cases
-
-**D. Cost Economics**
-- Current: ~60-70k tokens per investigation (~$0.60)
-- At scale: 1000 investigations/day → $600/day API costs
-- Next steps: Model optimization, caching, batch processing
-
-**E. Regulatory & Technical Constraints**
-- Latency: 30-60s (acceptable for health context)
-- Privacy: HIPAA compliance needed for deployment
-- Explainability: Must trace decisions through agents
-- Model behavior: LLMs hallucinate; need human review layer
-- Next steps: Full compliance audit, user testing, deployment plan
+**SLIDE 30: Still Hard: Future Considerations** — CONFIRMED; single ~20s slide (condensed from 5 planned slides 2026-08-18)
+- Six compact cards: scalability (400 agents @ 100 users) / quality at stakes (human-in-the-loop) / vision robustness / cost (~$0.60 per investigation) / privacy & HIPAA / hallucination + explainability upside
+- "Engineering problems with known levers, not research mysteries"
 
 ---
 
-### **VI. Key Takeaways (1 min)**
+### **VI. Key Takeaways (1 min)** — SLIDES 31-32 CONFIRMED
+- SLIDE 31: divider (VI highlighted)
+- SLIDE 32: "The Talk in Ten Points": section-structured takeaways (II: 1-3 why it matters / III-IV: 4-8 the how, incl. silent-failures + decision rule / V: 9-10 results & responsibility) + closing line: "the harness is the skill, and it's learnable" (restructured 2026-08-19)
 
-1. **LLM harnessing is architecture, not just prompting** — Design decisions determine reliability
-2. **Multi-agent systems solve real problems** — But only if designed with production gotchas in mind
-3. **Evaluation is non-negotiable** — Ablation, failure taxonomy, offline/online testing separate research from shipping
-4. **For biostat + health data** — Regulation, liability, user trust, and human oversight matter from day 1
-
----
-
-### **VII. Q&A (2-3 min)**
-
-- Architecture questions ("How would you scale this?" "Could you use a single model?")
-- LLM harnessing questions ("What if a specialist fails?" "How do you handle hallucinations?")
-- Food image & CGM integration ("How correlate timestamps with CGM?" "What about image quality?")
-- Career/learning questions ("Where do these skills apply?" "What should I learn next?")
+### **VII. Q&A (2-3 min)** — SLIDES 33-34 CONFIRMED
+- SLIDE 33: divider (VII highlighted)
+- SLIDE 34: Questions? + 4 prompt cards (architecture / harnessing / food images & CGM / career gold-bordered) + thank-you footer
 
 ---
 
@@ -171,19 +163,19 @@ Pick one or both. Focus on these keywords as your learning roadmap.
 | I. Opening | 2 min |
 | II. Why This Matters | 10-11 min |
 | III. Case Study (NomNom) | 6-7 min |
-| IV. Technical Build | 13-16 min |
+| IV. Technical Build | 13-17.5 min |
 | V. Production Reality | 4-5 min |
 | VI. Takeaways | 1 min |
 | VII. Q&A | 2-3 min |
-| **TOTAL** | **36-42 min** |
+| **TOTAL** | **37-43 min** |
 
 **To compress to 30-32 min:**
 - Cut IV.B patterns detail: -1 min
 - Cut IV.D evaluation example: -0.5 min
-- Cut IV.E food image deep dive (move to Q&A): -2 min
+- Skip IV.E.2 (BUGLOG details, mention briefly): -1 min
 - Compress III.C applications: -1.5 min
-- **Result: 31-33 min** ✅
+- **Result: 32-34 min** ✅
 
 ---
 
-**Last updated:** 2026-08-18
+**Last updated:** 2026-08-18 (ALL 34 SLIDES CONFIRMED; photo-pipeline dropped 2026-08-19; deck complete; 34-slide scheme; deck: NomNom_UCLA_Biostat.pptx via build_deck.js)
