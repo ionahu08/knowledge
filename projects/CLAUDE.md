@@ -218,46 +218,101 @@ study_plan/
 
 ## Folder structure per project
 
-Each project subfolder follows this pattern:
+Each project subfolder follows this pattern (organized by topic, same as study plan):
+
 ```
 projects/{PROJECT}/
-  |-- qa.md                (learning record: questions & settled answers)
-  |-- core.md              (consolidated + reorganized knowledge)
-  |-- trajectory.md        (learning progression & patterns)
-  |-- weakness.md          (learning gaps, misconceptions, fixes)
-  |-- references/          (optional: links to code, papers, external docs)
-  |   |-- README.md
-  |   `-- ...
-  `-- notes/               (optional: scratch work, design explorations)
-      |-- design-*.md
-      `-- ...
+├── trajectory.md                    (learning progression - stays single file, minimal)
+├── study_plan/                      (learning roadmap)
+│   ├── 00-TOC.md
+│   ├── 01-XX.md
+│   └── ...
+├── qa/                              (learning record - Q&As split by topic)
+│   ├── 00-INDEX.md                 (list of all Q&A entries + topics)
+│   ├── 01-foundation-theory.md     (Q&As from modules 1.1-1.4)
+│   ├── 02-data-pipeline.md         (Q&As from module 2.x)
+│   ├── 03-retrieval-stage.md       (Q&As from modules 3.1-3.9)
+│   ├── 04-ranking-stage.md         (Q&As from modules 4.1-4.11)
+│   ├── 05-re-ranking.md            (Q&As from module 5.x)
+│   ├── 06-evaluation-production.md (Q&As from modules 6.x)
+│   └── 07-reflection.md            (Q&As from modules 7.x)
+├── core/                            (consolidated knowledge - split by topic)
+│   ├── 00-INDEX.md                 (canonical reference index + structure)
+│   ├── 01-foundation-theory.md     (textbook for part 1)
+│   ├── 02-data-pipeline.md         (textbook for part 2)
+│   ├── 03-retrieval-stage.md       (textbook for part 3)
+│   ├── 04-ranking-stage.md         (textbook for part 4)
+│   ├── 05-re-ranking.md            (textbook for part 5)
+│   ├── 06-evaluation-production.md (textbook for part 6)
+│   └── 07-reflection.md            (textbook for part 7)
+├── weakness/                        (learning gaps - split by topic)
+│   ├── 00-INDEX.md                 (tracked gaps index + status)
+│   ├── 01-foundation-theory.md     (gaps in part 1 concepts)
+│   ├── 02-data-pipeline.md         (gaps in part 2 concepts)
+│   ├── 03-retrieval-stage.md       (gaps in part 3 concepts)
+│   ├── 04-ranking-stage.md         (gaps in part 4 concepts)
+│   ├── 05-re-ranking.md            (gaps in part 5 concepts)
+│   ├── 06-evaluation-production.md (gaps in part 6 concepts)
+│   └── 07-reflection.md            (gaps in part 7 concepts)
+├── references/                      (optional: links to code, papers)
+│   |-- README.md
+│   `-- ...
+└── notes/                           (optional: scratch work, design explorations)
+    |-- design-*.md
+    `-- ...
 ```
+
+**Why this structure:**
+- **Mirrors study plan:** Same topic organization across all files
+- **Scalable:** No monolithic files (easy to navigate, search, update)
+- **Cross-referenced:** Easy to find related Q&A, core knowledge, and gaps for any topic
+- **INDEX files:** Each directory has 00-INDEX.md that lists all entries (helps with navigation and search)
 
 **File purposes:**
 
-- **`qa.md`** - Temporal record of all questions and settled answers (append-only).
-  - Raw learning in chronological order, exactly as asked.
-  - Each entry: original question (verbatim) + settled answer + context.
-  - Purpose: *Provenance layer*. Grounds all knowledge in your actual learning.
+**`qa/` folder** - Temporal record of all questions and settled answers (append-only, split by topic)
+  - Each file (01-07) corresponds to study plan parts
+  - **00-INDEX.md:** Lists all Q&A entries (title, topic, date) for quick lookup
+  - Raw learning in chronological order, exactly as asked
+  - Each entry: original question (verbatim) + settled answer + context
+  - Purpose: *Provenance layer*. Grounds all knowledge in your actual learning journey
+  - **Append-only rule:** Never delete or rewrite entries (old entries provide context for new understanding)
 
-- **`trajectory.md`** - Your learning *pattern* and *progression* (minimal, focused on sequence).
-  - What order you understood concepts (basic → complex).
-  - What prerequisites you needed.
-  - Your thinking style: how you learn best, what confuses you.
-  - **Minimal and focused** on learning order/pattern, NOT comprehensive knowledge.
-  - Purpose: *Help Claude learn your learning style*. As we work, I learn patterns like: "User needs examples before formulas," "User confuses X and Y," "User learns via code-first."
+**`trajectory.md`** - Your learning *pattern* and *progression* (single file, minimal)
+  - What order you understood concepts (basic → complex)
+  - What prerequisites you needed
+  - Your thinking style: how you learn best, what confuses you
+  - **Minimal and focused** on learning order/pattern, NOT comprehensive knowledge
+  - Purpose: *Help Claude learn your learning style*. As we work, I learn patterns like: "needs examples before formulas," "confuses X and Y," "learns via code-first"
 
-- **`core.md`** - Consolidated textbook-style knowledge (detailed, comprehensive, rewritable).
-  - **Contains more detail** than trajectory.md (formulas, complete explanations, all connections).
-  - Reorganized for *efficiency and understanding*, NOT for learning order.
-  - Shows complete mental model, how concepts relate, all nuances.
-  - **Project-specific**: grounded in your implementation, not abstract.
-  - Purpose: *Reference + comprehensive context*. Helps Claude understand the full scope of what you've learned.
+**`core/` folder** - Consolidated textbook-style knowledge (split by topic, rewritable)
+  - Each file (01-07) corresponds to study plan parts (same topics as qa/)
+  - **00-INDEX.md:** Canonical reference index (shows structure, which parts have drafts)
+  - **Contains more detail** than trajectory.md (formulas, complete explanations, all connections)
+  - Reorganized for *efficiency and understanding*, NOT for learning order
+  - Shows complete mental model, how concepts relate, all nuances
+  - **Project-specific:** grounded in your implementation, not abstract
+  - **Draft marker** on each file until reviewed: `> **DRAFT - not yet reviewed.** Structure may change; banner comes off when satisfied.`
+  - Purpose: *Reference + comprehensive context*. Helps Claude understand the full scope of what you've learned
 
-- **`weakness.md`** - Concepts, distinctions, and skills that are hard to grasp or require repeated explanation.
-  - Tracks what didn't work, what helped, and status (in-progress or resolved).
-  - Auto-detected by Claude during teaching; also manual entries you add.
-  - Purpose: *Targeted review and better teaching*. Highlights where to slow down and reinforce.
+**`weakness/` folder** - Concepts that are hard to grasp or need repeated explanation (split by topic)
+  - Each file (01-07) corresponds to study plan parts
+  - **00-INDEX.md:** Index of all tracked gaps with status (in-progress | resolved)
+  - Tracks what didn't work, what helped, current status
+  - Auto-detected by Claude during teaching; also manual entries you add
+  - Entry format:
+    ```markdown
+    ### <concept name>
+    **The confusion:** <what was hard or counterintuitive>
+    **What helped:** <explanation, analogy, code example, or approach that clicked>
+    **Status:** [in-progress | resolved]
+    ```
+  - Purpose: *Targeted review and better teaching*. Highlights where to slow down and reinforce
+
+**Navigation across files:**
+- INDEX files (qa/00-INDEX.md, core/00-INDEX.md, weakness/00-INDEX.md) let you find any topic
+- Same topic number (01-07) across all three folders means related Q&As, core knowledge, and gaps cluster together
+- When consolidating qa → core, you know which core file to update (same number)
 
 ---
 
