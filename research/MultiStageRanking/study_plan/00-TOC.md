@@ -4,7 +4,30 @@
 **Examples:** Kuailive (live streaming), YouTube (video recs), TikTok, e-commerce, job matching, etc.
 
 **Last updated:** 2026-08-27  
-**Status:** In progress - Phase 1 complete, Phases 2-7 ready to write
+**Status:** Partial - Part 1 partially complete, Part 2 complete, Parts 3-7 not yet written
+
+## Writing Status Summary
+
+| Part | Topic | Modules | Status |
+|------|-------|---------|--------|
+| **1** | Foundation & Theory | 4 | ✅ 3/4 written (missing 1.4 MTL) |
+| **2** | Data Pipeline | 1 file | ✅ Complete |
+| **3** | Retrieval Stage | 9 | 🚧 Not written |
+| **4** | Ranking Stage | 11 | 🚧 Not written |
+| **5** | Re-Ranking Stage | 3 | 🚧 Not written |
+| **6** | Evaluation & Production | 6 | 🚧 Not written |
+| **7** | Reflection & Integration | 2 | 🚧 Not written |
+| **TOTAL** | **Generic Knowledge** | **36+ modules** | **~10% complete** |
+
+**What's written:**
+- ✅ 01-problem-and-objectives.md
+- ✅ 02-data-pipeline.md
+- ✅ 03-fundamentals-neural-networks.md
+- ✅ 04-fundamentals-contrastive-learning.md
+
+**What needs to be written (after you finish Part 1):**
+- 1.4 Multi-Task Learning Theory (completes Part 1)
+- 05-17 modules (Parts 3-7 entire)
 
 ## Key Principle
 
