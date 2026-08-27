@@ -7,15 +7,53 @@ This folder contains a curated knowledge base built through structured learning.
 
 ## Special Note: Generic Knowledge Bases with Examples
 
-Some folders (e.g., `multi_stage_ranking/`) contain **generic, reusable knowledge** organized as learning resources, not project-specific documentation.
+Some folders (e.g., `MultiStageRanking/`) contain **generic, reusable knowledge** organized as learning resources, NOT project-specific documentation or case studies.
+
+### Key Distinction: Generic Knowledge vs Case Study
+
+**This is NOT a case study repository:**
+- ❌ NOT: "Here's how Kuailive implemented multi-stage ranking"
+- ✅ YES: "Here's how multi-stage ranking systems work (using Kuailive as an example)"
+
+**Examples are teaching tools, not the subject:**
+- Kuailive is used to illustrate generic concepts
+- Same principles apply to YouTube, TikTok, e-commerce, job matching, social feeds
+- Learning should transfer across domains
+
+### Teaching Rule for Generic Knowledge Bases
+
+**When teaching from these folders:**
+1. **Lead with generic principle** (e.g., "Why do multi-stage systems exist?")
+2. **Illustrate with example** (e.g., "In Kuailive, this is the retrieval stage...")
+3. **Show other domains** (e.g., "YouTube does this with...")
+4. **Extract the pattern** (e.g., "This is called two-tower architecture, used in...")
+
+**Never:**
+- Focus learning on Kuailive-specific details (room IDs, streamer metrics, etc.)
+- Treat Kuailive as the primary subject (it's a vehicle for understanding concepts)
+- Ask questions about Kuailive specifics when testing generic understanding
+- Confuse "Kuailive uses X" with "X is important for this concept"
+
+**Interview questions should test:**
+- Generic principle understanding ("Why does retrieval come before ranking?")
+- Cross-domain thinking ("How would YouTube's ranking differ?")
+- Pattern recognition ("What other systems use two-tower architecture?")
+- NOT: Kuailive specifics ("How many streamers does Kuailive have?")
 
 **Structure:** Generic knowledge base with concrete examples
-- **multi_stage_ranking/**: Generic concepts about multi-stage ranking systems (retrieval, ranking, re-ranking, multi-task learning, feature engineering, evaluation, production)
-- **Examples used:** Kuailive (live streaming), YouTube (video recommendations), e-commerce, social media, etc.
+- **MultiStageRanking/**: Generic concepts about multi-stage ranking systems (retrieval, ranking, re-ranking, multi-task learning, feature engineering, evaluation, production)
+- **Primary example:** Kuailive (live streaming)
+- **Supporting examples:** YouTube, e-commerce, job matching, social media, etc.
 - **Reusable for:** Any project involving staged ranking/recommendation systems
-- **Approach:** Teach generic principles with concrete examples; knowledge transfers across domains
 
-When using these folders, focus on **principles** (how multi-stage systems work) rather than **specific implementation** (how Kuailive does it). The same concepts apply to YouTube, TikTok, e-commerce search, job recommendations, etc.
+**When using these folders, focus on:**
+- ✅ **Principles** (how multi-stage systems work generally)
+- ✅ **Patterns** (architecture patterns, loss functions, evaluation strategies)
+- ✅ **Transfer** (how concepts apply to different domains)
+- ❌ NOT **Implementation details** (Kuailive's specific metrics)
+- ❌ NOT **Case study** (how Kuailive was built)
+
+The same concepts apply to YouTube, TikTok, e-commerce search, job recommendations, dating apps, news feeds, etc.
 
 ## Important Constraints
 
