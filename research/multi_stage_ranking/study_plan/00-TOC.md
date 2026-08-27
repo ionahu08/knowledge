@@ -1,20 +1,30 @@
-# Study Plan: Multi-Stage Recommendation System (Kuaishou Live Streaming)
+# Study Plan: Multi-Stage Ranking Systems
+
+**Generic Knowledge Base** for understanding multi-stage ranking/recommendation systems  
+**Examples:** Kuailive (live streaming), YouTube (video recs), TikTok, e-commerce, job matching, etc.
 
 **Last updated:** 2026-08-27  
 **Status:** In progress - Phase 1 complete, Phases 2-7 ready to write
+
+## Key Principle
+
+This study plan teaches **generic principles** that apply to ANY multi-stage ranking system:
+- Kuailive example: 23K users, 450K streamers, 11.6M rooms (but concepts transfer)
+- Same architecture solves YouTube recommendations, e-commerce search, job matching, social feeds
+- Learn principles, then recognize patterns in different domains
 
 ## Study Structure (Organized by Topic, Not Time)
 
 This plan is organized by **logical topic flow**, not duration:
 1. **Foundation:** Theory needed before building anything
 2. **Data:** Understanding data and features  
-3. **Retrieval Stage:** Purpose → architecture → training → inference → evaluation
-4. **Ranking Stage:** Purpose → architecture → training → inference → evaluation
-5. **Re-Ranking Stage:** Diversity objectives
-6. **Evaluation & Production:** How to evaluate and deploy
-7. **Reflection:** Why these choices, alternatives, lessons
+3. **Retrieval Stage:** Fast candidate generation (Purpose → architecture → training → inference → evaluation)
+4. **Ranking Stage:** Precise scoring (Purpose → architecture → training → inference → evaluation)
+5. **Re-Ranking Stage:** Diversity/business constraints
+6. **Evaluation & Production:** Measuring impact and deploying
+7. **Reflection:** Design trade-offs, alternatives, lessons
 
-Each stage follows the same pattern: **Purpose (WHY) → Architecture (WHAT) → Training (HOW TO OPTIMIZE) → Inference (DEPLOYMENT) → Evaluation (MEASURE)**.
+Each stage follows the same pattern: **Purpose (WHY) → Architecture (WHAT) → Training (HOW TO OPTIMIZE) → Inference (DEPLOYMENT) → Evaluation (MEASURE)**
 
 ---
 

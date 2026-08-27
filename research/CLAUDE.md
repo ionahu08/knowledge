@@ -1,9 +1,21 @@
 # Personal Knowledge Base - Research Folder
 
 ## Overview
-This folder contains a curated knowledge base built through structured learning. Each topic lives in its own subfolder (e.g., `InfoNCE/`) and follows a three-file pattern: `qa.md` (learning record), `core.md` (consolidated knowledge), and `trajectory.md` (learning progression).
+This folder contains a curated knowledge base built through structured learning. Each topic lives in its own subfolder (e.g., `InfoNCE/`, `multi_stage_ranking/`) and follows a three-file pattern: `qa.md` (learning record), `core.md` (consolidated knowledge), and `trajectory.md` (learning progression).
 
 **For project-specific learning prioritization:** Each topic may include a `PRIORITY-MAP-[PROJECT].md` file (e.g., `MultiAgent/PRIORITY-MAP-NOMNOM.md`) that marks which concepts are ESSENTIAL NOW vs. IMPORTANT LATER vs. REFERENCE ONLY for your specific use case. Check this file early to focus deep learning on what matters to your project first.
+
+## Special Note: Generic Knowledge Bases with Examples
+
+Some folders (e.g., `multi_stage_ranking/`) contain **generic, reusable knowledge** organized as learning resources, not project-specific documentation.
+
+**Structure:** Generic knowledge base with concrete examples
+- **multi_stage_ranking/**: Generic concepts about multi-stage ranking systems (retrieval, ranking, re-ranking, multi-task learning, feature engineering, evaluation, production)
+- **Examples used:** Kuailive (live streaming), YouTube (video recommendations), e-commerce, social media, etc.
+- **Reusable for:** Any project involving staged ranking/recommendation systems
+- **Approach:** Teach generic principles with concrete examples; knowledge transfers across domains
+
+When using these folders, focus on **principles** (how multi-stage systems work) rather than **specific implementation** (how Kuailive does it). The same concepts apply to YouTube, TikTok, e-commerce search, job recommendations, etc.
 
 ## Important Constraints
 
