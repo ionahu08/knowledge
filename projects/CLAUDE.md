@@ -120,15 +120,36 @@ This folder contains personal projects where you learn through building. Each pr
    - The settled explanation captures your understanding
    - This locks in the learning moment
 
-### Module Checkpoints (always)
+### Module Checkpoints (Interview-Style Verification)
 
-**Rule:** At the end of every significant learning arc, I ask exactly **5 verification questions** before moving forward.
+**Rule:** At the end of every significant learning arc, I ask **open-ended checkpoint questions** (no fixed count) that mirror MLE interview topics before moving forward.
 
-- Cover the whole arc, one question per distinct idea
-- Test *understanding*, not recall: scenarios, boundary cases, "which and why"
-- Grade honestly. Name what's wrong plainly.
-- A wrong answer means the arc isn't done. Re-teach, re-test.
-- Anything that needed re-teaching goes to `weakness.md`
+**Question categories I use:**
+1. **Conceptual** - "Why does X work? What's the mental model?"
+2. **Trade-offs** - "If you changed parameter A, what happens to B and C?"
+3. **Design decisions** - "Would you use architecture X or Y? Why this one?"
+4. **Debugging** - "You measured metric drop. What could cause it? How to diagnose?"
+5. **Teach-back** - "Explain this to a junior engineer (no context assumed)"
+6. **Cross-domain** - "How does this concept relate to [other concept]?"
+7. **Production** - "How would you deploy this under constraint X?"
+8. **Edge cases** - "When would this approach fail? What breaks?"
+
+**Question format:**
+- Open-ended (not yes/no or multiple choice)
+- Reveal gaps (can you explain it, not just recall it?)
+- Test depth (do you understand implications and tradeoffs?)
+- Encourage articulation (can you teach it clearly?)
+
+**How questions are used:**
+- As many questions as needed to cover important topics (not fixed count)
+- Each question tests understanding via multiple angles
+- Wrong/shaky answer → re-teach that section, re-ask
+- Anything that needed re-teaching → goes to `weakness.md` (e.g., "Class imbalance: confused about pos_weight formula, fixed by working through gradient flow")
+
+**Key difference from fixed "5 questions":**
+- Interview questions naturally reveal what you understand vs what you've memorized
+- Open-ended allows follow-ups: "Tell me more" or "Give an example"
+- Depth-first: one concept deeply understood beats five concepts shallowly tested
 
 ### When You Request Consolidation
 
@@ -149,6 +170,49 @@ This folder contains personal projects where you learn through building. Each pr
    - Rewrite explanations
    - Add connections between concepts
    - Remove draft banner when satisfied
+
+---
+
+## Study Plans (For Project Learning)
+
+### When writing study plan modules:
+
+**Structure:** Each module follows a consistent pattern
+```
+# Module X: Topic Name
+- Learning Objectives (what will you understand by the end?)
+- Part 1, 2, N... (teach the concept)
+  - Examples, diagrams, walkthrough
+  - Connect to user's specific system where possible
+- Checkpoint Questions (interview-style, see "Module Checkpoints" above)
+  - Open-ended, no fixed count
+  - Cover conceptual, trade-offs, design, debugging, teach-back, cross-domain, production, edge cases
+```
+
+**Depth over breadth:**
+- One concept understood deeply > five concepts memorized
+- Each module should enable answering related questions beyond just that module
+- If a question makes the user think hard, it's a good question
+
+**Recovery after context window compaction:**
+- Study plan structure lives in `study_plan/` folder (persistent across contexts)
+- TOC (`00-TOC.md`) is canonical reference for module organization and status
+- New modules (05-17) follow interview-question format from day 1 (not 5-question constraint)
+- When context resets, load TOC to understand: what's complete (01-04 with old format), what's in-progress, what's pending
+
+### Organization of study_plan/ folder:
+```
+study_plan/
+├── 00-TOC.md           (CANONICAL: lists all modules, status, organization)
+├── 01-04-*.md         (Phase 1: complete, old 5-question format)
+├── 05-17-*.md         (Phases 2-7: to be written, interview-question format)
+└── README.md          (optional: workflow notes)
+```
+
+**When resuming a project:**
+1. Check `00-TOC.md` for status (which modules complete, which pending)
+2. Use interview-question format for new modules (05+)
+3. Keep old format for existing 01-04 (don't retroactively change)
 
 ---
 
