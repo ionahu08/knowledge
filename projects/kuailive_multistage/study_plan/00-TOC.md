@@ -1,220 +1,306 @@
 # Study Plan: Multi-Stage Recommendation System (Kuaishou Live Streaming)
 
 **Last updated:** 2026-08-27  
-**Status:** In progress - foundational modules
+**Status:** In progress - Phase 1 complete, Phases 2-7 ready to write
 
-## Study Structure
+## Study Structure (Organized by Topic, Not Time)
 
-This plan is organized by learning progression: foundational concepts → architecture → training → evaluation → production → reflection.
+This plan is organized by **logical topic flow**, not duration:
+1. **Foundation:** Theory needed before building anything
+2. **Data:** Understanding data and features  
+3. **Retrieval Stage:** Purpose → architecture → training → inference → evaluation
+4. **Ranking Stage:** Purpose → architecture → training → inference → evaluation
+5. **Re-Ranking Stage:** Diversity objectives
+6. **Evaluation & Production:** How to evaluate and deploy
+7. **Reflection:** Why these choices, alternatives, lessons
 
-Each module is designed for deep understanding, not surface-level knowledge. You'll ask clarifying questions as you progress, which feed into the qa.md learning record.
-
----
-
-## Module Index (Reading Order)
-
-### Phase 1: Problem Setup & Fundamentals (Weeks 1-2)
-
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 1. Problem & Objectives | `01-problem-and-objectives.md` | Business goals, 3-stage rationale, latency constraints | Foundational | Ready |
-| 2. Data Pipeline | `02-data-pipeline.md` | Feature taxonomy, engineering, labeling, data split | Deep | Ready |
-| 3. Neural Network Fundamentals | `03-fundamentals-neural-networks.md` | Activations, normalization, dropout, optimization basics | Deep | Ready |
-| 4. Contrastive Learning Theory | `04-fundamentals-contrastive-learning.md` | Softmax, cross-entropy, InfoNCE, temperature | Deep | Ready |
-
-**Expected outcomes after Phase 1:**
-- Understand why this problem requires a 3-stage design
-- Be able to explain every feature and its role
-- Know softmax/cross-entropy math cold
-- Understand temperature parameter intuition
+Each stage follows the same pattern: **Purpose (WHY) → Architecture (WHAT) → Training (HOW TO OPTIMIZE) → Inference (DEPLOYMENT) → Evaluation (MEASURE)**.
 
 ---
 
-### Phase 2: Retrieval Stage (Weeks 3-4)
+## Complete Module Map
 
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 5. Retrieval Architecture | `05-retrieval-stage-architecture.md` | Two-tower design, embedding layers, MLP blocks | Deep | Ready |
-| 6. Retrieval Training | `06-retrieval-stage-training.md` | InfoNCE loss, in-batch negatives, hyperparameters, convergence | Deep | Ready |
-| 7. ANN & FAISS | `07-retrieval-stage-inference.md` | FAISS fundamentals, offline/online inference, multiple retrieval sources | Deep | Ready |
-| 8. Retrieval Evaluation | `08-retrieval-stage-evaluation.md` | Recall@100 interpretation, metrics, baselines | Deep | Ready |
+### Part 1: Foundation & Theory
+*Prerequisites for understanding everything else. Read first.*
 
-**Expected outcomes after Phase 2:**
-- Explain why dot product + L2 norm makes geometric sense
-- Understand in-batch negatives vs hard negative mining
-- Know how FAISS works and why it's chosen
-- Interpret recall metrics and understand retrieval-ranking tradeoff
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **1.1** Problem Definition | `01-problem-and-objectives.md` | Business objectives (engagement/latency/diversity), candidate generation problem, 3-stage rationale | ✅ Complete |
+| **1.2** Neural Network Fundamentals | `03-fundamentals-neural-networks.md` | Activations (ReLU), normalization (LayerNorm), dropout, optimization, learning rate | ✅ Complete |
+| **1.3** Contrastive Learning Theory ⭐ | `04-fundamentals-contrastive-learning.md` | Softmax → cross-entropy → InfoNCE, temperature, in-batch negatives, L2 normalization | ✅ Complete |
+| **1.4** Multi-Task Learning Theory | `09-fundamentals-multitask-learning.md` | Why MTL, task relationships, shared representations, loss weighting strategies | 🚧 Ready |
 
----
-
-### Phase 3: Ranking Stage - Theory (Week 5)
-
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 9. Multi-Task Learning Theory | `09-fundamentals-multitask-learning.md` | MTL motivation, task relationships, shared representations, loss weighting | Deep | Ready |
-
-**Expected outcomes after Phase 3:**
-- Explain when MTL helps vs hurts
-- Understand task interference and positive transfer
-- Know different loss weighting strategies and their trade-offs
+**Expected outcomes after Part 1:**
+- Understand business context and why 3-stage design
+- Know neural network components and choices
+- Understand InfoNCE loss from first principles
+- Know when/why multi-task learning helps
 
 ---
 
-### Phase 4: Ranking Stage - Architecture & Training (Weeks 6-7)
+### Part 2: Data Pipeline & Features
+*Everything about data: raw → features → labels → train/val/test split*
 
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 10. Ranking Architecture | `10-ranking-stage-architecture.md` | DCNv2 components, cross networks, deep networks, task heads | Deep | Ready |
-| 11. Ranking Training | `11-ranking-stage-training.md` | Multi-task loss, class imbalance strategies, hyperparameters | Deep | Ready |
-| 12. Ranking Evaluation | `12-ranking-stage-evaluation.md` | AUC, Precision@10, nDCG@10, RMSE interpretation | Deep | Ready |
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **2.1** Data Pipeline Overview | `02-data-pipeline.md` (Part 1) | Raw dataset (23K users, 450K creators, 11.6M rooms, 5.36M interactions) | ✅ Complete |
+| **2.2** Feature Taxonomy & Importance | `02-data-pipeline.md` (Part 2) | 55 user features, 250 item features, multimodal, temporal context | ✅ Complete |
+| **2.3** Feature Engineering Techniques | `02-data-pipeline.md` (Part 3-4) | Embeddings (formula: min(64, max(4, cardinality/2))), normalization, text/image encoding | ✅ Complete |
+| **2.4** Labeling Strategy | `02-data-pipeline.md` (Part 5) | Why different labels per stage (retrieval: click, ranking: multi-task) | ✅ Complete |
+| **2.5** Data Split & Leakage Prevention | `02-data-pipeline.md` (Part 6) | Temporal split (no future data leakage), train 80% / val 10% / test 10% | ✅ Complete |
 
-**Expected outcomes after Phase 4:**
-- Understand what explicit vs implicit feature interactions mean
-- Explain low-rank factorization in cross networks (why and how)
-- Know class imbalance strategies in detail (not just names)
-- Interpret ranking metrics and when to use which
-
----
-
-### Phase 5: Re-Ranking & Diversity (Week 8)
-
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 13. Re-Ranking Stage | `13-reranking-stage.md` | MMR algorithm, diversity problem, results interpretation | Deep | Ready |
-
-**Expected outcomes after Phase 5:**
-- Explain why Ranking + Re-ranking might not work (why MMR had minimal impact here)
-- Understand tradeoffs between engagement and diversity
-- Know when diversity should be addressed at ranking vs re-ranking
+**Expected outcomes after Part 2:**
+- Know every feature and why it matters
+- Understand feature engineering trade-offs
+- Know labeling strategy per stage
+- Understand temporal split importance
 
 ---
 
-### Phase 6: Evaluation & Production (Weeks 9-10)
+### Part 3: Retrieval Stage
+*Find top-100 candidates fast. High recall (don't miss relevant items), low latency (~50ms).*
 
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 14. Evaluation Framework | `14-evaluation-framework.md` | Offline vs online eval, A/B testing, metrics, offline-online gap | Deep | Ready |
-| 15. Deployment & Production | `15-deployment-and-production.md` | Latency budget, caching, model serving, multiple retrieval sources | Deep | Ready |
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **3.1** Purpose & Problem Framing | `05-retrieval-stage-architecture.md` (Part 1) | Why retrieval: 10B+ pairs, must narrow to 100 fast, goal is recall not precision | 🚧 Ready |
+| **3.2** Architecture Overview | `05-retrieval-stage-architecture.md` (Part 2) | Two-tower design (user tower + item tower), embeddings, MLP blocks | 🚧 Ready |
+| **3.3** Architecture Details | `05-retrieval-stage-architecture.md` (Part 3-5) | Embedding layers, MLP blocks [1024→512], LayerNorm, ReLU, dropout, L2 norm | 🚧 Ready |
+| **3.4** Training: Loss Function | `06-retrieval-stage-training.md` (Part 1) | InfoNCE loss, temperature τ=0.07, why this loss, gradient flow | 🚧 Ready |
+| **3.5** Training: Sampling Strategy | `06-retrieval-stage-training.md` (Part 2) | In-batch negatives (4096 batch = 4095 negatives), vs hard negative mining | 🚧 Ready |
+| **3.6** Training: Hyperparameters | `06-retrieval-stage-training.md` (Part 3) | Batch size 4096, LR 0.001, warmup, gradient clip 1.0, early stopping, convergence | 🚧 Ready |
+| **3.7** Inference: FAISS & ANN | `07-retrieval-stage-inference.md` (Part 1-2) | Approximate nearest neighbor, FAISS indexing, offline embedding precompute, online query | 🚧 Ready |
+| **3.8** Inference: Multiple Sources | `07-retrieval-stage-inference.md` (Part 3) | Why diversify retrieval sources, collaborative filtering, content-based, popularity, graph-based | 🚧 Ready |
+| **3.9** Evaluation: Metrics | `08-retrieval-stage-evaluation.md` | Recall@100 = 0.39, interpretation, tradeoff with ranking stage | 🚧 Ready |
 
-**Expected outcomes after Phase 6:**
-- Design an A/B testing framework for this system
-- Explain why offline and online metrics diverge
-- Know deployment trade-offs (latency vs accuracy, freshness vs speed)
+**Expected outcomes after Part 3:**
+- Explain two-tower architecture and why it's chosen
+- Understand InfoNCE loss deeply
+- Know in-batch negatives vs alternatives
+- Know FAISS works and inference speed-accuracy tradeoffs
+- Interpret recall metrics and retrieval-ranking tradeoff
 
 ---
 
-### Phase 7: Reflection & Integration (Week 11)
+### Part 4: Ranking Stage
+*Score 100 items precisely using multiple engagement signals. High precision (~44% top-10 clicked), moderate latency (~100ms).*
 
-| Module | File | Topics | Depth | Status |
-|--------|------|--------|-------|--------|
-| 16. Design Choices & Alternatives | `16-design-choices-and-alternatives.md` | Why TTNN? Why DCNv2? Why these losses? Alternatives considered | Deep | Ready |
-| 17. Lessons & Future Work | `17-lessons-and-future-work.md` | What worked, what didn't, what to change if rebuilding | Deep | Ready |
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **4.1** Purpose & Problem Framing | `10-ranking-stage-architecture.md` (Part 1) | Why ranking: refine 100 candidates, goal is precision, multi-task engagement | 🚧 Ready |
+| **4.2** Features for Ranking | `10-ranking-stage-architecture.md` (Part 2) | Same 292 + 30 new real-time features (CTR windows, room trends, pairwise signals) | 🚧 Ready |
+| **4.3** Architecture Overview | `10-ranking-stage-architecture.md` (Part 3) | DCNv2 design philosophy, explicit (cross) vs implicit (deep) interactions | 🚧 Ready |
+| **4.4** Architecture: Cross Network | `10-ranking-stage-architecture.md` (Part 4) | Cross network formulation, 3 layers, low-rank factorization (rank=32), why | 🚧 Ready |
+| **4.5** Architecture: Deep Network | `10-ranking-stage-architecture.md` (Part 5) | MLP blocks [1024, 512, 256], implicit interactions, activation/regularization | 🚧 Ready |
+| **4.6** Architecture: Task Heads | `10-ranking-stage-architecture.md` (Part 6) | 4 heads (is_click, watch>30s, is_like, watch_duration), linear layers, output formats | 🚧 Ready |
+| **4.7** Training: Multi-Task Loss | `11-ranking-stage-training.md` (Part 1-2) | Loss per task (BCE for binary, MSE for regression), composite loss, task weighting | 🚧 Ready |
+| **4.8** Training: Class Imbalance ⭐ | `11-ranking-stage-training.md` (Part 3) | 90% negatives problem, pos_weight strategy vs downsampling, gradient implications | 🚧 Ready |
+| **4.9** Training: Hyperparameters | `11-ranking-stage-training.md` (Part 4) | Batch size 4096, LR 0.001, embedding dim formula, early stopping, no L1/L2 | 🚧 Ready |
+| **4.10** Inference: Scoring | `12-ranking-stage-evaluation.md` (Part 1) | Feature hydration, batch forward pass, composite score (0.8*click + 0.1*watch + 0.1*like) | 🚧 Ready |
+| **4.11** Evaluation: Metrics ⭐ | `12-ranking-stage-evaluation.md` (Part 2) | AUC 0.923, Precision@10 0.44, nDCG@10 0.89, RMSE 0.67, metric interpretation | 🚧 Ready |
 
-**Expected outcomes after Phase 7:**
+**Expected outcomes after Part 4:**
+- Understand DCNv2 architecture and why chosen
+- Explain explicit (cross) vs implicit (deep) interactions
+- Know low-rank factorization in cross networks
+- Understand multi-task learning and loss composition
+- Know class imbalance strategies in detail
+- Interpret ranking metrics and business trade-offs
+
+---
+
+### Part 5: Re-Ranking Stage
+*Adjust final ranking for diversity. Trade off engagement for ecosystem health.*
+
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **5.1** Purpose & Problem Framing | `13-reranking-stage.md` (Part 1) | Rich-get-richer loop, diversity objective, engagement-diversity tradeoff | 🚧 Ready |
+| **5.2** MMR Algorithm | `13-reranking-stage.md` (Part 2) | Maximal marginal relevance formula, λ parameter, greedy selection | 🚧 Ready |
+| **5.3** Results & Interpretation | `13-reranking-stage.md` (Part 3) | nDCG delta -0.024%, diversity delta ~0%, what this means | 🚧 Ready |
+
+**Expected outcomes after Part 5:**
+- Explain MMR algorithm and parameter tuning
+- Understand why diversity optimization failed here (suggests ranking already diverse)
+- Know when to optimize at ranking vs re-ranking stage
+
+---
+
+### Part 6: Evaluation & Production
+*How to measure real impact and deploy at scale.*
+
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **6.1** Offline Evaluation | `14-evaluation-framework.md` (Part 1-2) | Why offline eval, metrics per stage, validation protocol, limitations | 🚧 Ready |
+| **6.2** Online Evaluation ⭐ (Missing) | `14-evaluation-framework.md` (Part 3) | A/B testing framework, statistical testing, offline-online gap, debiasing | 🚧 Ready |
+| **6.3** Latency Budget & Optimization | `15-deployment-and-production.md` (Part 1) | 200-300ms budget breakdown, optimization strategies (caching, batching, quantization) | 🚧 Ready |
+| **6.4** Multiple Retrieval Sources | `15-deployment-and-production.md` (Part 2) | Why diversify sources, collaborative filtering, content-based, popularity, graph-based, social | 🚧 Ready |
+| **6.5** Caching & Pre-computation | `15-deployment-and-production.md` (Part 3) | What to cache, invalidation strategy, offline pre-rank vs online | 🚧 Ready |
+| **6.6** Model Serving & Updates | `15-deployment-and-production.md` (Part 4) | Online serving architecture, model versioning, canary deployment, rollback | 🚧 Ready |
+
+**Expected outcomes after Part 6:**
+- Design an A/B testing framework
+- Understand offline-online metric divergence
+- Know deployment trade-offs and optimization strategies
+- Understand production architecture and monitoring
+
+---
+
+### Part 7: Reflection & Integration
+*Why these choices? What worked? What would you change?*
+
+| Module | File | Topics | Status |
+|--------|------|--------|--------|
+| **7.1** Design Choices & Alternatives ⭐ | `16-design-choices-and-alternatives.md` | Why TTNN vs single-tower? Why DCNv2 vs DeepFM/AutoInt? Why InfoNCE vs triplet loss? | 🚧 Ready |
+| **7.2** Lessons Learned | `17-lessons-and-future-work.md` | What worked well, what didn't, if rebuilding what changes | 🚧 Ready |
+
+**Expected outcomes after Part 7:**
 - Articulate tradeoffs of architectural choices
-- Explain why alternatives were (or weren't) chosen
-- Identify specific improvements for next iteration
-
----
-
-## Checkpoints & Verification
-
-**After each module:**
-- 5 verification questions (test understanding, not recall)
-- Record answers in qa.md if not yet logged
-- Flag confusions to weakness.md
-- Update trajectory.md with learning progression
-
-**After each phase (4 modules):**
-- 10-question integration test (cross-module connections)
-- Consolidate related qa.md entries to trajectory.md
-- Identify gaps or misconceptions needing re-teaching
-
-**After full study plan (all phases):**
-- Consolidate to core.md (textbook-style reference)
-- Walk through one end-to-end example (user request → ranking → result)
-- Identify what you'd change if rebuilding from scratch
+- Explain why alternatives were chosen or rejected
+- Identify improvements for next iteration
 
 ---
 
 ## How to Use This Plan
 
-1. **Read** the module file end-to-end (get the full picture)
-2. **Ask questions** - I'll explain deeply, use examples
-3. **Verify** - Answer the 5 checkpoint questions
-4. **Record** - Log settled understanding to qa.md
-5. **Move on** only when confident (not just familiar)
+### Learning Progression
 
-**Depth first, not breadth.** It's better to understand 1 concept deeply than 10 concepts shallowly. Push back if explanations skip steps or feel hand-wavy.
+**Start with Part 1 (Foundation):**
+- Must understand problem, neural networks, contrastive learning, multi-task learning BEFORE architecture
+- This is theory, grounded in your system
+
+**Then Part 2 (Data):**
+- Understanding data is prerequisite for understanding any modeling choice
+- Features drive architecture (high-dim input → need embeddings)
+
+**Then Parts 3-5 (Stages):**
+- Each stage follows same pattern: Purpose → Architecture → Training → Inference → Evaluation
+- Read in order; each builds on prior understanding
+
+**Then Part 6 (Production):**
+- Knowing models is useless if you can't deploy/evaluate
+- Production constraints (latency) explain architectural choices
+
+**Finally Part 7 (Reflection):**
+- Now you're equipped to understand tradeoffs
+- Compare alternatives makes sense once you know the system deeply
+
+### How Each Module Works
+
+1. **Read the module end-to-end** (20-30 min for foundational, 30-40 for architecture)
+2. **Answer 5 checkpoint questions** (test understanding, not recall)
+3. **Ask clarifying questions** - I explain deeply, use examples
+4. **Log settled answers to qa.md** (append-only record)
+5. **Move to next module** only when confident
+
+### Recording Your Learning
+
+- **qa.md:** Append questions & settled answers (provenance layer)
+- **trajectory.md:** Update after each part (your learning progression)
+- **weakness.md:** Flag concepts that needed re-teaching
+- **core.md:** Consolidate when ~5-10 related qa.md entries exist (textbook-style reference)
 
 ---
 
-## Module Overview (Quick Reference)
+## Estimated Learning Time (Per Part)
 
-### Foundational Concepts
-- **Problem framing:** Why this system? Why 3 stages?
-- **Data:** How raw data becomes features? Why these features?
-- **Neural networks:** Activations, normalization, optimization
-- **Contrastive learning:** Softmax, cross-entropy, InfoNCE, temperature
+| Part | Topic | Duration | Modules |
+|------|-------|----------|---------|
+| **1** | Foundation & Theory | 10-12 hours | 4 modules |
+| **2** | Data Pipeline & Features | 3-4 hours | All in one file |
+| **3** | Retrieval Stage | 12-14 hours | 9 modules |
+| **4** | Ranking Stage | 14-16 hours | 11 modules |
+| **5** | Re-Ranking Stage | 2-3 hours | 3 modules |
+| **6** | Evaluation & Production | 8-10 hours | 6 modules |
+| **7** | Reflection | 4-5 hours | 2 modules |
+| **TOTAL** | End-to-End Understanding | **53-64 hours** | **38 modules** |
 
-### Retrieval Stage
-- **Architecture:** Two towers, embeddings, MLPs
-- **Training:** InfoNCE loss, in-batch negatives, convergence
-- **Inference:** FAISS, ANN search, multiple sources
-- **Evaluation:** Recall@100, metric interpretation
-
-### Ranking Stage
-- **Theory:** Multi-task learning, task relationships
-- **Architecture:** DCNv2, cross networks, deep networks
-- **Training:** Multi-task loss, class imbalance
-- **Evaluation:** AUC, Precision@10, nDCG@10
-
-### Integration
-- **Re-ranking:** Diversity via MMR
-- **Evaluation:** Offline vs online, A/B testing
-- **Production:** Latency, caching, serving
-- **Reflection:** Design choices, alternatives, lessons
-
----
-
-## Estimated Timeline
-
-| Phase | Duration | Modules | Effort |
-|-------|----------|---------|--------|
-| 1: Fundamentals | 2 weeks | 4 | Moderate (many "why" questions) |
-| 2: Retrieval | 2 weeks | 4 | Moderate (concrete architecture) |
-| 3: MTL Theory | 1 week | 1 | Light (sets up ranking) |
-| 4: Ranking | 2 weeks | 3 | Heavy (complex architecture + loss design) |
-| 5: Re-ranking | 1 week | 1 | Light (simpler than ranking) |
-| 6: Evaluation & Production | 2 weeks | 2 | Moderate (breadth not depth) |
-| 7: Reflection | 1 week | 2 | Light (integration + critique) |
-| **Total** | **11 weeks** | **17 modules** | **Consistent daily work** |
+**Pacing suggestion:** 4-6 hours/week = 10-15 weeks of deliberate study (not rushing)
 
 ---
 
 ## Prerequisites Assumed
 
 - **Python/PyTorch basics:** Can read code, understand tensors, matrix operations
-- **Linear algebra:** Matrix multiplication, norms, dot product, eigenvalues (at high level)
-- **Basic statistics:** Mean, variance, distributions, p-values (refresher if needed)
-- **Calculus:** Derivatives, chain rule, gradients (conceptual, not proofs)
-- **Machine learning basics:** Classification, regression, training/test split, cross-validation
+- **Linear algebra:** Matrix multiplication, norms, dot product, basic concepts
+- **Basic statistics:** Mean, variance, distributions, probability
+- **Calculus:** Derivatives, chain rule (conceptual, not proofs)
+- **Machine learning basics:** Classification, regression, train/test splits
 
-**Not required:** Deep NLP/CV knowledge, production ML ops experience
+**Not required:** NLP/CV expertise, production ML ops experience, distributed systems knowledge
+
+---
+
+## Learning Checkpoint System
+
+### After Each Module (5 questions per module)
+- Tests **understanding**, not recall
+- Flags misconceptions before moving on
+- If any question feels shaky → re-read section or ask clarification
+
+### After Each Part (comprehensive checkpoint)
+- 10-question integration test (cross-module connections)
+- Consolidate related qa.md entries into trajectory.md
+- Identify remaining gaps
+
+### After Full Study Plan
+- **Consolidate to core.md:** Textbook-style reference organized pedagogically
+- **End-to-end walkthrough:** User request → retrieval → ranking → re-ranking → response
+- **Reflection:** What surprised you? What would you change if rebuilding?
 
 ---
 
 ## How This Connects to Knowledge Base
 
-As you complete each module:
+**Study Plan** guides *what* to learn (structure and sequence)  
+**Knowledge Base** records *your* learning journey (qa.md, trajectory.md, weakness.md, core.md)
 
-1. **qa.md** - Add questions you asked and settled answers (append-only)
-2. **trajectory.md** - Update learning progression and prerequisites
-3. **weakness.md** - Flag concepts that needed re-teaching (e.g., "Class imbalance: confusion about pos_weight formula, fixed by working through gradient flow example")
-4. **core.md** - Consolidate when ~5 related entries exist (after Phases 1, 2, 4, etc.)
+### During Study:
+1. Answer checkpoint questions (understand deeply)
+2. Ask clarifying questions (I explain, use examples)
+3. Log settled understanding to **qa.md** (append-only)
+4. Move to next module only when confident
 
-The study plan guides *what* to learn. The knowledge base records *your* learning journey.
+### After Each Part:
+1. Update **trajectory.md** with learning progression
+2. Flag concepts in **weakness.md** that needed re-teaching
+3. Identify patterns in your learning (when do you struggle?)
+
+### After Full Study:
+1. Consolidate **qa.md** entries into **core.md** (textbook reference)
+2. Review **weakness.md** (what needs reinforcement?)
+3. You now have comprehensive reference + understanding of your learning style
 
 ---
 
-**Ready to start Phase 1?** Begin with module 01-problem-and-objectives.md
+## Study Philosophy
+
+**Depth First, Not Breadth**
+- Better to understand 1 concept deeply than 10 concepts shallowly
+- Push back if explanations skip steps or feel hand-wavy
+- "I don't understand" is progress (shows boundary of current knowledge)
+
+**Connected Learning**
+- Each module builds on prior modules intentionally
+- Theory first (Part 1) → Data (Part 2) → Architecture (Parts 3-5) → Production (Part 6) → Reflection (Part 7)
+- This order prevents "how do I apply this?" questions with no answer
+
+**Verification Built In**
+- 5 checkpoint questions per module test actual understanding
+- Not multiple choice (which can hide gaps)
+- Can be answered in writing or verbally
+- Reveals exactly where confusion remains
+
+---
+
+## Getting Started
+
+**Step 1:** Read this entire TOC (takes 10-15 min)  
+**Step 2:** Start Part 1, Module 1.1: `01-problem-and-objectives.md`  
+**Step 3:** Work through the module, answer 5 checkpoint questions  
+**Step 4:** Ask any clarifying questions; I'll explain deeply  
+**Step 5:** Once confident, log to qa.md and move to next module  
+
+**Don't skip the checkpoint questions.** They're not busywork—they're your verification system.
+
+---
+
+**Ready to start?** Open `01-problem-and-objectives.md` and begin Module 1.1
