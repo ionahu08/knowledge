@@ -94,6 +94,19 @@ The same concepts apply to YouTube, TikTok, e-commerce search, job recommendatio
   - Users *can* ask to explore tangents (e.g., "Tell me about cold-start"), but I should not *offer* them as alternatives
   - When user raises a tangential question: note it in qa.md for "deep dive needed" later, then return to study plan
 
+### Notation Hierarchy for Sections/Modules/Subsections
+
+**Use this clear hierarchy to show progress:**
+- **Section X** = Major learning area (e.g., "Section 1: Foundation & Theory")
+- **Module X.Y** = Specific learning unit (e.g., "Module 1.1: Problem Definition & Business Objectives")
+- **Subsection X.Y.Z** = Topic within a module (e.g., "Subsection 1.1.1: The Scale Problem", "Subsection 1.1.2: Business Objectives")
+
+**Examples in conversation:**
+- "We're now in Subsection 1.1.2: Business Objectives"
+- "Subsection 1.1.3 covers the three-stage architecture"
+
+This makes progress transparent and matches the study plan hierarchy exactly.
+
 ### Study Plan Files Serve Two Purposes
 
 1. **For me (Claude):** 
