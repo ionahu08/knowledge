@@ -317,7 +317,7 @@ embedding_dim = min(64, max(4, cardinality // 2))
 
 **After embedding, concatenate all categorical embeddings:**
 - User category embeddings (age, gender, country, device): concat → 100 dims
-- Room category embeddings (category, live_type, region): concat → 150 dims
+- Video category embeddings (category, type, language): concat → 150 dims
 - Total categorical features in input: 250+ dims
 
 ---
@@ -432,7 +432,7 @@ sentiment: positive (from title alone, without context)
 
 ### Type 4: Image Features
 
-#### Raw Image: Room cover/thumbnail (256x256 pixels)
+#### Raw Image: Video thumbnail (256x256 pixels)
 
 **Step 1: Preprocessing**
 ```
