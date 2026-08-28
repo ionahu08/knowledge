@@ -20,27 +20,27 @@ By the end of this module, you will:
 
 ### User-Item Pairs at Scale
 
-In the Kuaishou live streaming system:
-- Users: 23K
-- Streamers (creators): 450K
-- Live rooms: 11.6M (each streamer can have multiple concurrent streams)
-- User-room interactions: 5.36M in 3 weeks
+In a typical short-video platform (YouTube Shorts, TikTok, etc.):
+- Users: 500 million
+- Creators: 50 million
+- Available videos: 3 billion (and growing daily)
+- Interactions sampled: 100M+ interactions for training
 
-**Simple question: Why can't we just score every user-room pair?**
+**Simple question: Why can't we just score every user-video pair?**
 
-Consider a simpler problem: rank all 11.6M rooms for a single user.
-- Assume scoring takes 1ms per user-room pair (neural network forward pass)
-- Time needed: 11.6M * 1ms = 11,600 seconds ≈ 3.2 hours
+Consider the problem: rank all 3 billion videos for a single user.
+- Assume scoring takes 1ms per user-video pair (neural network forward pass)
+- Time needed: 3B * 1ms = 3,000,000 seconds ≈ 35 days
 - This is per user, per request
 
-Even if we could score 1,000 pairs/second (optimistic), we'd need ~12 seconds per user. But real latency requirements are 200-300ms (20× faster).
+Even if we could score 1,000,000 pairs/second (extremely optimized GPU), we'd need ~3,000 seconds ≈ 50 minutes per user. But real latency requirements are 200-300ms (10,000× faster).
 
 **This is the candidate generation problem:** Too many items, not enough time to score all. Need a fast first-pass filter.
 
 ### Why This Matters for the System Design
 
 The latency constraint forces us to think in stages:
-1. **Quick filter** (retrieval): narrow 11.6M down to 100 (goal: find relevant items fast)
+1. **Quick filter** (retrieval): narrow 3B down to 100 (goal: find relevant items fast)
 2. **Careful ranking** (ranking): score the 100 precisely (goal: rank them well)
 3. **Polish** (re-ranking): adjust for diversity or other signals (goal: final tweaks)
 
@@ -86,7 +86,7 @@ What does "good recommendation" mean? In live streaming, three signals matter:
   - Need to balance accuracy vs compute efficiency
   - This drives choice of model architecture (DCNv2, not Transformer)
 
-**Implication:** We can't afford to run heavy models on all 11.6M items. We need the staged approach—heavy model only runs on the few hundred final candidates.
+**Implication:** We can't afford to run heavy models on all 3B items. We need the staged approach—heavy model only runs on the few hundred final candidates.
 
 ### Tertiary Objective: Diversity & Guardrails
 
@@ -111,7 +111,7 @@ What does "good recommendation" mean? In live streaming, three signals matter:
 
 **Stage 1: Retrieval (Candidate Generation)**
 - **Job:** Find top-100 relevant items fast
-- **Scale:** Process 11.6M items down to 100
+- **Scale:** Process 3B items down to 100
 - **Speed required:** ~50ms (must be very fast)
 - **Model complexity:** Simple (two-tower network, ANN search)
 - **Success metric:** Recall@100 (did we find the true positives?)
@@ -134,10 +134,10 @@ What does "good recommendation" mean? In live streaming, three signals matter:
 
 ### Why Not Single-Tower End-to-End?
 
-You might ask: Why not one model that scores all 11.6M items at once?
+You might ask: Why not one model that scores all 3B items at once?
 
 **Problems:**
-1. **Latency:** Forward pass through complex model for 11.6M items takes minutes, not milliseconds
+1. **Latency:** Forward pass through complex model for 3B items takes days, not milliseconds
 2. **Hardware:** Would need GPU cluster just for one user's request
 3. **Opportunity cost:** Other users waiting, system becomes unresponsive
 
@@ -154,8 +154,8 @@ You might ask: Why not one model that scores all 11.6M items at once?
 
 **Given:**
 - One user with features (age, gender, viewing history, device, location, etc.)
-- 11.6M live rooms with features (category, creator profile, popularity, multimodal content, etc.)
-- Past interactions (this user's clicks, watches, likes on rooms they've seen)
+- 3B available videos with features (category, creator profile, popularity, multimodal content, etc.)
+- Past interactions (this user's clicks, watches, likes on videos they've seen)
 
 **Find:**
 - Top-10 rooms ranked by likelihood to engage (click, watch, like, gift, comment)
@@ -169,7 +169,7 @@ You might ask: Why not one model that scores all 11.6M items at once?
 ### Offline vs Online Framing
 
 **Offline problem (what we solve in study plan Modules 1-16):**
-- Given historical data (5.36M interactions over 3 weeks)
+- Given historical data (100M+ interactions sampled from platform)
 - Train models to predict future engagement
 - Evaluate on hold-out test set
 - Optimize for offline metrics (AUC, Precision, nDCG)
@@ -191,28 +191,28 @@ You might ask: Why not one model that scores all 11.6M items at once?
 USER REQUEST
     ↓
 RETRIEVAL STAGE
-├─ Input: User features + 11.6M room items
+├─ Input: User features + 3B video items
 ├─ Model: Two-tower network + FAISS ANN search
-├─ Output: Top-100 candidate rooms
+├─ Output: Top-100 candidate videos
 ├─ Speed: ~50ms
 └─ Goal: High recall (don't miss relevant items)
     ↓
 RANKING STAGE
-├─ Input: User + top-100 rooms + rich features
+├─ Input: User + top-100 videos + rich features
 ├─ Model: DCNv2 multi-task network
-├─ Output: Top-100 scored with probabilities (click, watch>30s, like, duration)
+├─ Output: Top-100 scored with probabilities (click, watch>30s, like, watch_duration)
 ├─ Speed: ~100ms
 └─ Goal: High precision (score accurately)
     ↓
 RE-RANKING STAGE
-├─ Input: Top-100 scored rooms
+├─ Input: Top-100 scored videos
 ├─ Model: MMR algorithm (simple, no neural network)
 ├─ Output: Top-10 balanced for diversity
 ├─ Speed: ~10ms
 └─ Goal: Diversity without sacrificing engagement much
     ↓
-RETURN TOP-10 ROOMS TO USER
-├─ Show rooms 1-10
+RETURN TOP-10 VIDEOS TO USER
+├─ Show videos 1-10
 ├─ Track user interactions
 └─ (This data feeds training data for next model version)
 ```
@@ -280,8 +280,8 @@ RETURN TOP-10 ROOMS TO USER
 **Answer these before moving on. Be specific.**
 
 1. **Candidate generation problem:**
-   - If we had 10 seconds to score user-room pairs, how many rooms could we handle? (Assume 1ms per pair)
-   - Why is this still not enough for 11.6M rooms?
+   - If we had 10 seconds to score user-video pairs, how many videos could we handle? (Assume 1ms per pair)
+   - Why is this still not enough for 3B videos?
    - What would the 3-stage system look like with 10 seconds budget?
 
 2. **Business objectives:**
@@ -308,7 +308,7 @@ RETURN TOP-10 ROOMS TO USER
 
 ## Key Takeaways
 
-1. **Scale drives architecture:** 11.6M items + 200ms latency = must use stages
+1. **Scale drives architecture:** 3B items + 200ms latency = must use stages
 2. **Each stage has a job:** Retrieval (find), Ranking (score), Re-ranking (polish)
 3. **Trade-offs everywhere:** Speed vs accuracy, recall vs precision, engagement vs diversity
 4. **Multiple objectives:** Single engagement signal isn't enough; need CTR + watch + likes

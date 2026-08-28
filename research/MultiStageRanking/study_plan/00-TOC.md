@@ -32,7 +32,7 @@
 ## Key Principle
 
 This study plan teaches **generic principles** that apply to ANY multi-stage ranking system:
-- Kuailive example: 23K users, 450K streamers, 11.6M rooms (but concepts transfer)
+- Short-video platform example: 500M users, 50M creators, 3B videos (but concepts transfer)
 - Same architecture solves YouTube recommendations, e-commerce search, job matching, social feeds
 - Learn principles, then recognize patterns in different domains
 
@@ -76,7 +76,7 @@ Each stage follows the same pattern: **Purpose (WHY) → Architecture (WHAT) →
 
 | Module | File | Topics | Status |
 |--------|------|--------|--------|
-| **2.1** Data Pipeline Overview | `02-data-pipeline.md` (Part 1) | Raw dataset (23K users, 450K creators, 11.6M rooms, 5.36M interactions) | ✅ Complete |
+| **2.1** Data Pipeline Overview | `02-data-pipeline.md` (Part 1) | Raw dataset (500M users, 50M creators, 3B videos, 100M+ interactions sampled) | ✅ Complete |
 | **2.2** Feature Taxonomy & Importance | `02-data-pipeline.md` (Part 2) | 55 user features, 250 item features, multimodal, temporal context | ✅ Complete |
 | **2.3** Feature Engineering Techniques | `02-data-pipeline.md` (Part 3-4) | Embeddings (formula: min(64, max(4, cardinality/2))), normalization, text/image encoding | ✅ Complete |
 | **2.4** Labeling Strategy | `02-data-pipeline.md` (Part 5) | Why different labels per stage (retrieval: click, ranking: multi-task) | ✅ Complete |

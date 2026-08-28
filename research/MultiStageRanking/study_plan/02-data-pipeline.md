@@ -18,24 +18,24 @@ By the end of this module, you will:
 
 ## Part 1: Raw Data Overview
 
-### Kuaishou Dataset
+### Short-Video Platform Dataset
 
-**Source:** 3 weeks of live streaming logs (May 5-25, 2025)
+**Source:** Sampled interactions from a real short-video platform (similar to YouTube Shorts, TikTok)
 
 **What's in the data?**
-- **Users:** 23K unique users who engaged with live streams
-- **Creators:** 450K streamers (people who go live)
-- **Rooms:** 11.6M live streams (each streamer can have multiple concurrent streams)
-- **Interactions:** 5.36M user-room interactions (user watches a room)
+- **Users:** 500M total users (100M+ in training set)
+- **Creators:** 50M content creators
+- **Videos:** 3B available videos (catalog continuously growing)
+- **Interactions:** 100M+ user-video interactions (user views a video)
 
 **What's an "interaction"?**
-One row = one user viewed one room. For example:
-- User 42 watched room 999 for 45 seconds, then clicked Like
-- User 99 watched room 101 for 3 minutes, didn't like or comment
+One row = one user watched one video. For example:
+- User 42 watched video 999 for 15 seconds, then clicked Like
+- User 99 watched video 101 for 30 seconds, didn't like or comment
 
 **Raw features available:**
 - User information: demographics, account history, past engagement
-- Room information: category, title, creator profile, current popularity
+- Video information: category, creator profile, content embeddings, popularity
 - Interaction information: click (yes/no), watch duration, engagement type
 
 **Raw amount:** Typically 50-100 raw columns, but only some are useful
@@ -127,22 +127,22 @@ One row = one user viewed one room. For example:
 
 ### Category 2: Item Features (~250 total - the bulk)
 
-#### Room Metadata (10 features)
-- Live type (solo, multi-guest, gameplay screen, etc.)
+#### Video Metadata (10 features)
+- Content type (music, gaming, cooking, vlog, comedy, etc.)
 - Category (music, gaming, cooking, talk show, etc.)
 - Title (text, will be encoded separately)
-- Start time (when this stream began)
-- Duration (how long has it been running)
-- Expected end time (when creator said they'll stop)
-- Room quality (HD, 4K, low-res based on bitrate)
-- Room capacity (max concurrent viewers)
-- Is room full/near capacity
+- Upload time (when this video was published)
+- Video duration (length of the video)
+- Predicted engagement potential (freshness score for new videos)
+- Video quality (HD, 4K, low-res based on bitrate)
+- Maturity rating (G, PG, PG-13, R-rated content flags)
+- Content moderation status (approved, flagged, etc.)
 
 **Why these matter:**
 - Category is the strongest signal (user watches category X → show category X)
-- Stream age matters (fresh streams might have better energy; old streams might have better content)
+- Content age matters (fresh videos might have better engagement; evergreen videos might have consistent views)
 - Title helps with semantic matching (search for keywords)
-- Room quality affects watch experience (bad quality = drop-off)
+- Video quality affects watch experience (bad quality = drop-off)
 
 #### Creator Profile (~30 features)
 - Creator follower count
@@ -166,26 +166,28 @@ One row = one user viewed one room. For example:
 - Creator trends: if creator was hot last week, they're probably hot this week
 - Creator engagement: some creators have more loyal fans
 
-#### Popularity Signals (Real-Time) (~20 features)
-- Current concurrent viewers (how many watching right now)
-- Current click count (total times clicked today)
-- Current like count
-- Current comment count
-- Current gift count
-- View count momentum (clicks in last 10 mins vs 30 mins vs 2 hours)
-- Like count momentum
+#### Popularity Signals (Temporal) (~20 features)
+- Total view count (all-time views)
+- View count last 24 hours
+- View count last 7 days
+- Like count (total)
+- Comment count (total)
+- Share count
+- View momentum (views in last 1 day vs 7 days vs 30 days)
+- Like momentum
 - Comment momentum
-- Trend detection: viral (exponential growth) vs steady (linear)
+- Trend detection: viral (exponential growth) vs steady (linear growth) vs declining
 - Engagement rate (likes per view)
 - Comment rate (comments per view)
-- Gift rate (gifts per view)
-- Average viewer retention (% of viewers still watching after 5 mins)
+- Share rate (shares per view)
+- Average watch completion rate (% of viewers watching to end)
+- Click-through rate (of impressions shown, how many clicked)
 
 **Why these matter:**
-- Concurrent viewers = real-time popularity (hot rooms right now)
-- Momentum = trending (exponential growth means viral)
+- Historical view count = popularity signal (popular content tends to stay popular)
+- Momentum = trending (exponential growth means viral, declining means losing interest)
 - Engagement rates distinguish high-quality content (lots of engagement per view) from low-quality (few engagements)
-- Retention = viewer satisfaction (people stay in good content)
+- Watch completion = viewer satisfaction (people watch to end if they like content)
 
 #### Multimodal Features (180 features)
 - **CLIP image embeddings (128 dims):**
@@ -259,7 +261,7 @@ Raw data has problems:
 - **Sparse:** Some features have 1M+ unique values (room IDs, creator IDs, keywords)
 - **Different scales:** Follower counts range 0-1M; engagement rates range 0-1
 - **Missing values:** Some streams have no comments yet; some users have no watch history
-- **High cardinality:** Room ID has 11.6M possible values (can't one-hot encode)
+- **High cardinality:** Video ID has 3B possible values (can't one-hot encode)
 
 **Solution:** Feature engineering transforms raw features into neural network inputs.
 
@@ -276,23 +278,23 @@ USA    = [1, 0, 0, 0, ...]  # 50 dimensions
 China  = [0, 1, 0, 0, ...]
 ```
 
-**Problem:** High-cardinality categories (room_id with 11.6M values) blow up dimensionality.
+**Problem:** High-cardinality categories (video_id with 3B values) blow up dimensionality.
 
 #### Solution: Learnable Embeddings
 
 ```
-room_id: 999999
+video_id: 2999999999
 
 Embedding lookup:
-embedding_table = nn.Embedding(11600000, embedding_dim=32)
-room_embedding = embedding_table[room_id]  # Returns [0.1, 0.5, -0.2, ..., 0.4] (32 dims)
+embedding_table = nn.Embedding(3000000000, embedding_dim=64)  # 3B videos
+video_embedding = embedding_table[video_id]  # Returns [0.1, 0.5, -0.2, ..., 0.4] (64 dims)
 ```
 
 **Why this works:**
 - Maps high-cardinality IDs to dense low-dimensional vectors
 - Dimensions learned from data (during training)
-- Similar rooms end up with similar embeddings
-- Much more efficient than one-hot (32 dims vs 11.6M dims)
+- Similar videos end up with similar embeddings
+- Much more efficient than one-hot (64 dims vs 3B dims)
 
 **Embedding dimension formula (from your system):**
 ```
@@ -507,7 +509,7 @@ RANKING STAGE:
 **Label:** Click or not (is_click)
 - Easy to collect (available immediately)
 - Binary signal (user interested enough to click)
-- Abundant (5.36M clicks in dataset)
+- Abundant (100M+ clicks in training dataset)
 - Simple for training two-tower network
 
 **Problem with click-only label:**
@@ -616,9 +618,9 @@ Fold 3: Train on May 5-18, validate on May 19-22, test on May 23-25
 - Some users new (no history): use default values or aggregate statistics
 - Some users private (no demographics): use model default or 0
 
-**Room features:**
-- New rooms (just went live): use 0 for popularity signals
-- Some rooms have no CLIP embeddings yet: use average embedding or zero vector
+**Video features:**
+- New videos (just uploaded): use 0 for popularity signals
+- Some videos have no CLIP embeddings yet: use average embedding or zero vector
 
 **Strategy:**
 - Numeric: impute with mean or median of column
@@ -640,7 +642,7 @@ Fold 3: Train on May 5-18, validate on May 19-22, test on May 23-25
 ## Checkpoint Questions
 
 1. **Feature engineering:**
-   - Why can't you one-hot encode room_id with 11.6M values?
+   - Why can't you one-hot encode video_id with 3B values?
    - Explain embedding_dim = min(64, max(4, cardinality // 2)) with an example (e.g., cardinality=1000)
    - When would you use log transformation vs bucketization? Give an example.
 
