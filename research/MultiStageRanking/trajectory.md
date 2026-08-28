@@ -1,39 +1,69 @@
-# Learning Trajectory: kuailive_multistage
+# Learning Trajectory: MultiStageRanking
 
 ## Learning Pattern
 
-*How you learn best, what concepts build on what, your thinking style*
+### Your Thinking Style
+- **Architecture-first:** Naturally thinks in systems (embeddings → vector DB → ANN retrieval → ranking)
+- **Production-focused:** Asks about ensemble methods, blending sources, real-world implementation
+- **Business-aware:** Understands long-term ecosystem health over short-term metrics
+- **Precision-oriented:** Catches terminology nuances (CF ≠ TTNN; they are orthogonal concepts)
 
 ### Prerequisites & Foundations
-
-[To be filled in]
+- Strong understanding of embedding-based retrieval
+- Familiar with collaborative filtering concepts
+- Understands latency constraints drive architecture
+- Thinks about diversity and ecosystem health
 
 ### Learning Sequence
-
-[What you understood first, what built on it]
-
-### Your Thinking Style
-
-[How you learn best: examples before formulas? code first? visual diagrams?]
+1. Scale problem → motivated three-stage architecture
+2. Retrieval stage (recall priority) → ranking stage (precision priority)
+3. Business objectives (engagement signals) → diversity constraints
+4. Single source limitation → ensemble retrieval sources
 
 ---
 
 ## Current Understanding
 
-### What's clear
-- [List concepts you understand well]
+### What's clear ✅
+- Scale problem (3B items, 200-300ms latency → need stages)
+- Three-stage architecture (retrieval, ranking, re-ranking)
+- Retrieval should optimize for recall (not precision)
+- Ranking should optimize for precision (fewer items, more time)
+- Diversity matters for long-term platform health
+- Multiple retrieval sources improve coverage
 
-### What's in progress
-- [Concepts you're actively learning]
+### What's in progress 🚧
+- Business objectives (CTR vs watch time vs engagement signals)
+- Why diversity optimization often fails at re-ranking stage
+- Duplicate handling across retrieval sources
+- Feature engineering and why it matters
 
-### What's still open
-- [Questions and concepts not yet explored]
+### What's still open ❓
+- Neural network fundamentals (activations, normalization, optimization)
+- Contrastive learning theory (InfoNCE loss, temperature, in-batch negatives)
+- Multi-task learning strategies
+- Class imbalance handling in ranking
+- Production deployment & A/B testing
 
 ---
 
 ## Concept Connections
 
-[How ideas relate across the project]
+**Scale Problem** 
+→ drives three-stage architecture
+→ retrieval (recall) vs ranking (precision)
+→ multiple sources improve recall without harming precision
+→ diversity as business objective
+
+**Ensemble Retrieval**
+→ naturally solves diversity
+→ requires duplicate handling
+→ influences what ranking stage receives
+
+**Long-term vs Short-term**
+→ engagement signals (CTR, watch time, likes)
+→ diversity constraints
+→ platform ecosystem sustainability
 
 ---
 
