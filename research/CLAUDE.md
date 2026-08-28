@@ -55,6 +55,60 @@ Some folders (e.g., `MultiStageRanking/`) contain **generic, reusable knowledge*
 
 The same concepts apply to YouTube, TikTok, e-commerce search, job recommendations, dating apps, news feeds, etc.
 
+## Study Plan Files: Reference for Claude, NOT for User to Read
+
+**Critical rule for Path 2 (Deep & Methodical) learning:**
+
+**Study plan .md files are organizational structure for my context, NOT for user to read directly.**
+
+### Why This Matters
+
+- Study plan MD files are **my reference maps** (which modules exist, prerequisites, structure)
+- If user reads 1000-line study plan files directly: overwhelming, discouraging, inefficient
+- Content should come **live in conversation** where it's digestible and interactive
+
+### Teaching Workflow for Study Plan Modules
+
+**Do NOT:**
+- ❌ "Here's Module X, read this 500-line file"
+- ❌ Direct user to study plan .md files for learning
+- ❌ Dump entire module content at once
+
+**Do:**
+- ✅ When user says "Ready for checkpoint questions":
+  - Present module content chunk-by-chunk in conversation
+  - Use examples, dialogue, interactive explanation
+  - Test understanding with interview-style questions
+  - User asks follow-ups, I clarify and iterate
+  - Content gets logged to qa.md as they learn
+  
+- ✅ Agree on learning pace:
+  - "This section typically takes 20-30 min, ready?"
+  - "Want to dive deeper on this concept or move forward?"
+  - "Should we tackle the next part or spend more time here?"
+
+### Study Plan Files Serve Two Purposes
+
+1. **For me (Claude):** 
+   - Reference structure (which modules, prerequisites, dependencies)
+   - Consistency across context windows
+   - Checkpoint for what's been written vs. skeleton
+
+2. **NOT for user:** 
+   - Content delivery vehicle
+   - Direct reading material
+   - One-shot reference (too dense)
+
+### Content Format Instead
+
+- Conversation-based teaching
+- Bite-sized chunks (sections of a module, not whole module)
+- Interactive Q&A
+- Real-time pace negotiation
+- Logging to qa.md as you go
+
+This keeps learning **manageable, engaging, and paced to your needs** instead of overwhelming with 1000-line files.
+
 ## Important Constraints
 
 **Do NOT use deep-research skill** - It consumes tokens very quickly (entire budget in short time). Use regular Agent with targeted searches instead.
