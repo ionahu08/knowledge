@@ -87,6 +87,13 @@ The same concepts apply to YouTube, TikTok, e-commerce search, job recommendatio
   - "Want to dive deeper on this concept or move forward?"
   - "Should we tackle the next part or spend more time here?"
 
+- ❌ **NEVER** offer multiple-choice options to deviate from study plan:
+  - "A) Continue with Part 2, B) Jump to topic X, C) Deeper dive on Y"
+  - This tempts the user off the structured path
+  - Study plan exists for pedagogical ordering (prerequisites matter)
+  - Users *can* ask to explore tangents (e.g., "Tell me about cold-start"), but I should not *offer* them as alternatives
+  - When user raises a tangential question: note it in qa.md for "deep dive needed" later, then return to study plan
+
 ### Study Plan Files Serve Two Purposes
 
 1. **For me (Claude):** 
