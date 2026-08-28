@@ -52,18 +52,18 @@ Each stage gets more expensive (slower, more expressive), because each stage has
 
 ### Primary Objective: User Engagement
 
-What does "good recommendation" mean? In live streaming, three signals matter:
+What does "good recommendation" mean? For short-video recommendations, three signals matter:
 
 1. **Click-Through Rate (CTR)**
-   - Did the user click on a room recommendation?
+   - Did the user click on a video recommendation?
    - Immediate signal, available within seconds of impression
    - Easy to measure, captures interest
    - Limitation: users might click then leave (false positive signal)
 
 2. **Watch Time**
-   - How long did the user stay in the room?
-   - Better signal of satisfaction (you don't stay in a room you hate)
-   - Takes longer to observe (need to wait for user to leave)
+   - How long did the user watch the video?
+   - Better signal of satisfaction (you don't watch videos you hate)
+   - Takes longer to observe (need to wait for user to stop watching)
    - More valuable than click alone
 
 3. **Strong Engagement (Like, Gift, Comment)**
@@ -158,13 +158,13 @@ You might ask: Why not one model that scores all 3B items at once?
 - Past interactions (this user's clicks, watches, likes on videos they've seen)
 
 **Find:**
-- Top-10 rooms ranked by likelihood to engage (click, watch, like, gift, comment)
+- Top-10 videos ranked by likelihood to engage (click, watch, like, gift, comment)
 
 **Constraints:**
 - Must complete in 200-300ms
 - Must include diverse creators (not just popular ones)
-- Must minimize false positives (recommend rooms user won't engage with)
-- Must maximize recall of truly relevant rooms
+- Must minimize false positives (recommend videos user won't engage with)
+- Must maximize recall of truly relevant videos
 
 ### Offline vs Online Framing
 
@@ -175,7 +175,7 @@ You might ask: Why not one model that scores all 3B items at once?
 - Optimize for offline metrics (AUC, Precision, nDCG)
 
 **Online problem (production, studied in Module 15):**
-- Real users, real rooms, real-time requests
+- Real users, real videos, real-time requests
 - Models trained offline, deployed to production
 - A/B test new models vs old
 - Optimize for online metrics (real CTR, real watch time, retention)
@@ -301,7 +301,7 @@ RETURN TOP-10 VIDEOS TO USER
 
 5. **System understanding:**
    - Draw (in your head or on paper) the full pipeline: user request → retrieval → ranking → re-ranking → response
-   - At which stage would you add cold-start handling (for new users/rooms)?
+   - At which stage would you add cold-start handling (for new users/videos)?
    - At which stage would you most likely bottleneck on latency?
 
 ---

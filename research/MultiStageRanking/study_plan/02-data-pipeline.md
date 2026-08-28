@@ -59,18 +59,18 @@ One row = one user watched one video. For example:
 - Young users prefer trending creators; older users prefer specific categories
 - Gender preferences correlate with content type
 - Mobile users have different engagement patterns than desktop
-- Device quality affects video stream quality (better device = longer watch)
+- Device quality affects video playback quality (better device = longer watch)
 
 #### Account Status (10 features)
 - Total followers (how influential this user is)
 - Total following (how many creators they subscribe to)
 - Total views received (if this user is also a creator)
-- Total clicks on any stream
+- Total clicks on any video
 - Total comments posted
 - Total likes given
 - Account age (when did user join)
 - Verification status (is user a verified creator)
-- Total gifts sent
+- Total shares given
 - Account level/badge
 
 **Why these matter:**
@@ -83,10 +83,10 @@ One row = one user watched one video. For example:
 - Favorite categories (computed from past watching history)
   - % of time spent in category X
   - # of distinct creators watched in category X
-- Favorite creator types (e.g., music streamers, game streamers)
-- Average watch duration per stream (does this user binge or skim?)
+- Favorite creator types (e.g., music creators, gaming creators)
+- Average watch duration per video (does this user binge or skim?)
 - Engagement rate (how often user likes/comments per watch)
-- Preferred stream duration (short clips vs long sessions)
+- Preferred video duration (short clips vs long-form content)
 - Follow/unfollow ratio (loyal to creators or keeps switching)
 
 **Why these matter:**
@@ -121,7 +121,7 @@ One row = one user watched one video. For example:
 - Different regions have different creator preferences
 - Time of day affects engagement (lunch break recommendations differ from evening)
 - WiFi users can watch longer videos; mobile might prefer short clips
-- Timezone helps with content freshness (new creators going live in your timezone)
+- Timezone helps with content freshness (new creators uploading in your timezone)
 
 ---
 
@@ -147,17 +147,17 @@ One row = one user watched one video. For example:
 #### Creator Profile (~30 features)
 - Creator follower count
 - Creator following count
-- Creator total viewers (cumulative)
-- Creator total lives (how many streams they've done)
-- Creator average watch duration per stream
+- Creator total views (cumulative)
+- Creator total uploads (how many videos they've published)
+- Creator average watch duration per video
 - Creator verification status
 - Creator is celebrity / official (verified badge)
 - Creator trending score (recently popular)
-- Creator category specialization (% of time in each category)
-- Creator upload frequency (how often they go live)
-- Creator average concurrent viewers (per stream)
-- Creator growth rate (followers gained last week)
-- Creator engagement rate (comments/likes per viewer)
+- Creator category specialization (% of videos in each category)
+- Creator upload frequency (how often they post)
+- Creator average views per video
+- Creator growth rate (followers gained last month)
+- Creator engagement rate (comments/likes per view)
 - Creator retention rate (% of viewers who return)
 
 **Why these matter:**
@@ -191,12 +191,12 @@ One row = one user watched one video. For example:
 
 #### Multimodal Features (180 features)
 - **CLIP image embeddings (128 dims):**
-  - The room cover/thumbnail image encoded by CLIP-vision
+  - The video thumbnail/cover image encoded by CLIP-vision
   - Captures visual content (bright/dark, people/objects, etc.)
-  - Why: humans judge streams by thumbnail first
+  - Why: humans judge videos by thumbnail first
   
 - **CLIP text embeddings (128 dims):**
-  - The stream title encoded by CLIP-text
+  - The video title encoded by CLIP-text
   - Captures semantic meaning of title
   - Why: "Gaming Highlights" different from "Cooking Tutorial" even if both use words
   
@@ -206,9 +206,9 @@ One row = one user watched one video. For example:
   - Brand/entity detection: recognized celebrities, brands mentioned in title
 
 **Why multimodal matters:**
-- Thumbnails are strong visual signal (professional thumbnail = professional stream)
+- Thumbnails are strong visual signal (professional thumbnail = professional video)
 - Title semantics matter (encoded in CLIP embeddings)
-- Keywords signal urgency or newsworthiness ("EXCLUSIVE", "GIVEAWAY")
+- Keywords signal urgency or newsworthiness ("EXCLUSIVE", "GIVEAWAY", "VIRAL")
 - Presence of faces in thumbnail increases engagement
 
 ---
@@ -238,7 +238,7 @@ These become labels for training (studied in Part 5).
 - **Device features:**
   - User device type
   - User device OS (iOS, Android, Windows)
-  - Creator device type (what they're streaming from)
+  - Creator device type (upload device, e.g., iPhone, Android, camera)
 
 - **Network features:**
   - User network type (WiFi, 4G, 5G, 2G)
@@ -247,7 +247,7 @@ These become labels for training (studied in Part 5).
 
 **Why these matter:**
 - Time of day: breakfast time = different mood than 3am
-- Weekends: more time to engage with streams
+- Weekends: more time to engage with videos
 - Device: mobile users watch differently than desktop
 - Network: poor connection = higher dropout rate
 
@@ -258,9 +258,9 @@ These become labels for training (studied in Part 5).
 ### Challenge: Raw Features → Usable Features
 
 Raw data has problems:
-- **Sparse:** Some features have 1M+ unique values (room IDs, creator IDs, keywords)
+- **Sparse:** Some features have 1M+ unique values (video IDs, creator IDs, keywords)
 - **Different scales:** Follower counts range 0-1M; engagement rates range 0-1
-- **Missing values:** Some streams have no comments yet; some users have no watch history
+- **Missing values:** Some videos have no comments yet; some users have no watch history
 - **High cardinality:** Video ID has 3B possible values (can't one-hot encode)
 
 **Solution:** Feature engineering transforms raw features into neural network inputs.
@@ -461,7 +461,7 @@ Dominant colors: [red, blue, ...] distribution
 
 **Why CLIP?**
 - Pre-trained on millions of (image, text) pairs
-- "A person streaming on camera" and "a streamer" have related image embeddings
+- "A person on camera" and "a creator" have related image embeddings
 - Captures professional vs amateur quality
 
 ---
@@ -474,7 +474,7 @@ After all engineering:
 INPUT TO MODELS
 ├─ Categorical embeddings: 250-400 dims
 │  ├─ User categories (age, gender, country, device): 50 dims
-│  ├─ Room categories (category, type, region): 150 dims
+│  ├─ Video categories (category, type, language): 150 dims
 │  └─ Interaction history (top creators watched, etc.): 100 dims
 │
 ├─ Numeric features (standardized/log-transformed): 100 dims
@@ -566,8 +566,8 @@ Test: Random 20% of interactions
 
 Problem: Training data might contain interactions AFTER test data
 Example:
-- Interaction A: User 5 clicks room 100 on May 20 (Test set)
-- Interaction B: User 5 clicks room 101 on May 21 (Training set)
+- Interaction A: User 5 clicks video 100 on May 20 (Test set)
+- Interaction B: User 5 clicks video 101 on May 21 (Training set)
 - Model learned from future data (User 5's May 21 preference)
 - Predicting past (May 20) from future is invalid
 ```
@@ -629,13 +629,13 @@ Fold 3: Train on May 5-18, validate on May 19-22, test on May 23-25
 
 ### Implicit vs Explicit Negatives
 
-**Explicit negative:** User was shown room but didn't click (recorded as 0)
+**Explicit negative:** User was shown video but didn't click (recorded as 0)
 
-**Implicit negative:** User was NOT shown room (not in recommendation list)
+**Implicit negative:** User was NOT shown video (not in recommendation list)
 - Different from explicit: user might click if shown
 - Don't use for training (can't know what user would do)
 
-**Your project:** Uses explicit negatives only (rooms shown but not clicked)
+**Your project:** Uses explicit negatives only (videos shown but not clicked)
 
 ---
 
