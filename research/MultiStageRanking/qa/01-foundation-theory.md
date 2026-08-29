@@ -349,4 +349,79 @@ For each feature (1 to 300):
 
 ---
 
+### 15. Module 1.2: Subsection 1.2.3 - Dropout Scaling
+
+> **Q:** How to scale activations at test time vs use inverted dropout? Show minimal example.
+
+**Answer: Two approaches (inverted dropout better)**
+
+**Approach 1: Scale at test time**
+```python
+# Training
+y = Dense(100)(x)
+y = Dropout(0.5)(y)        # activations ~half
+
+# Testing
+y = Dense(100)(x)
+y = y / (1 - 0.5)          # scale back up
+```
+
+**Approach 2: Inverted Dropout (during training)**
+```python
+# Training
+y = Dense(100)(x)
+mask = bernoulli(0.5)      # 50% ones, 50% zeros
+y = y * mask / (1 - 0.5)   # drop AND scale immediately
+
+# Testing
+y = Dense(100)(x)          # no adjustment needed
+```
+
+**Why inverted is better:** No adjustment at test time, cleaner deployment
+
+**Real practice:** Modern frameworks (PyTorch, TensorFlow) use inverted dropout by default
+```python
+model.eval()  # automatically disables dropout
+# No manual scaling needed
+```
+
+**Status:** ✅ Explained with minimal examples
+
+*Context: Module 1.2, Subsection 1.2.3*
+
+---
+
+### 16. Module 1.2: Subsection 1.2.3 - Overfitting Detection Checkpoint
+
+**Scenario:**
+```
+Epoch 1: train_loss=0.50, val_loss=0.52
+Epoch 2: train_loss=0.40, val_loss=0.48
+Epoch 3: train_loss=0.30, val_loss=0.47 ← plateau
+Epoch 4: train_loss=0.20, val_loss=0.51 ← worse
+Epoch 5: train_loss=0.10, val_loss=0.55
+```
+
+**Q1: When to stop training?**
+- **Answer:** Epoch 3 (or checkpoint at epoch 3, not 4)
+- **Reasoning:** Validation loss plateaued at epoch 3; epoch 4 proves overfitting started
+- **Status:** ✅ Correct
+
+**Q2: Is this overfitting?**
+- **Answer:** Yes, clear overfitting
+- **Reasoning:** Training loss continues improving but validation worsens → memorizing noise
+- **Status:** ✅ Correct
+
+**Q3: Which regularization techniques help?**
+- **Answer:** Dropout + L2 regularization + early stopping
+- **Reasoning:** 
+  - Dropout: internal redundancy
+  - L2: weight constraints
+  - Early stopping: stop at epoch 3
+- **Status:** ✅ Correct (all three work together)
+
+*Context: Module 1.2, Subsection 1.2.3*
+
+---
+
 *Last updated: 2026-08-29*
