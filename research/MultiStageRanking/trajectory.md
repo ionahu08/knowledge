@@ -24,26 +24,39 @@
 
 ## Current Understanding
 
-### What's clear ✅
+### What's clear ✅ (Module 1 Complete)
+
+**Architecture & Problem:**
 - Scale problem (3B items, 200-300ms latency → need stages)
 - Three-stage architecture (retrieval, ranking, re-ranking)
-- Retrieval should optimize for recall (not precision)
-- Ranking should optimize for precision (fewer items, more time)
+- Each stage's job: retrieval (recall), ranking (precision), re-ranking (diversity)
+- Offline problem ≠ online problem (A/B testing required)
+
+**Business Metrics:**
+- Three signals matter: CTR (interest) + watch time (satisfaction) + engagement (quality)
+- Can't optimize just one; need all three
 - Diversity matters for long-term platform health
-- Multiple retrieval sources improve coverage
+- Multiple retrieval sources naturally solve diversity
+
+**Neural Network Fundamentals:**
+- Activations inject non-linearity (ReLU, sigmoid, softmax)
+- Normalization stabilizes training (batch norm, layer norm, L2 norm)
+- Regularization prevents overfitting (dropout, L1/L2, early stopping)
+- Optimization algorithms: Adam is production standard
+- Learning rate scheduling: cosine annealing by default
+- How to speed up training: use cosine annealing (not increasing lr or batch size)
 
 ### What's in progress 🚧
-- Business objectives (CTR vs watch time vs engagement signals)
-- Why diversity optimization often fails at re-ranking stage
-- Duplicate handling across retrieval sources
-- Feature engineering and why it matters
+- How to combine multiple signals (multi-task learning, task weighting)
+- Contrastive learning for retrieval training
+- Feature engineering and normalization strategies
 
 ### What's still open ❓
-- Neural network fundamentals (activations, normalization, optimization)
-- Contrastive learning theory (InfoNCE loss, temperature, in-batch negatives)
-- Multi-task learning strategies
-- Class imbalance handling in ranking
-- Production deployment & A/B testing
+- Module 1.3: Contrastive learning theory (InfoNCE loss, temperature, in-batch negatives)
+- Module 1.4: Multi-task learning strategies and conflicts
+- Module 2: Data pipeline, feature engineering, labeling strategies
+- Module 4: Ranking loss functions and multi-task design
+- Module 6: Production deployment & A/B testing
 
 ---
 
