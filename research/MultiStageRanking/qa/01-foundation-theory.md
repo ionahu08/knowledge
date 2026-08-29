@@ -173,4 +173,44 @@ Then train single model to predict this composite label.
 
 ---
 
+### 8. Checkpoint Q1: Offline AUC ≠ Online CTR Guarantee
+
+> **Q:** If offline model achieves 0.93 AUC on test set, are you guaranteed it will improve CTR in production?
+
+**Answer:** No. Multiple reasons for offline/online inconsistency:
+
+1. **Position bias:** Offline has none; online has strong bias (top items get clicks)
+2. **Selection bias:** Training data filtered by old system; model optimized for what was already shown
+3. **Concept drift:** User preferences evolve; seasonal trends, new creators, freshness matter
+4. **Feedback loops:** Recommendations influence future behavior, create self-reinforcing cycles
+
+**Real risk:** Model learns "action videos high engagement" → deploy → recommend more action → users click more → data shifts → model doubles down → niche creators disappear → long-term retention drops despite short-term CTR gain.
+
+**Key insight:** Offline ≠ Online. AUC is necessary but not sufficient. Need online A/B testing to validate.
+
+*Context: Subsection 1.1.4 - Problem Formulation, Checkpoint Q1*
+
+---
+
+### 9. Checkpoint Q2: Why Watch Time Prediction Fails Online
+
+> **Q:** Why might a model great at predicting watch time offline fail online?
+
+**Answer:** Multiple failure modes:
+
+1. **User behavior drift:** Preferences change seasonally (summer = short-form, winter = binges)
+2. **Feature drift:** New creators shift feature distributions; avg creator age, verification rates change
+3. **Data leakage:** Training accidentally used future information (e.g., "trending score" computed from future clicks)
+4. **Sample vs population mismatch:** Test set (20-30 urban users) ≠ production (50+ rural users)
+
+**Most dangerous for watch time:**
+- **Survivorship bias:** Trained on videos that survived moderation; online you serve new unvetted videos
+- **Label delay:** Watch time takes time to observe; by the time you know "watched 30s," user already left
+
+**Key insight:** Watch time is a delayed label. Model optimizes for 30-second watch, but real user satisfaction happens over time (retention, repeat views).
+
+*Context: Subsection 1.1.4 - Problem Formulation, Checkpoint Q2*
+
+---
+
 *Last updated: 2026-08-29*
