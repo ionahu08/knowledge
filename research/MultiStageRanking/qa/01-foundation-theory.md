@@ -53,4 +53,124 @@ CF can be implemented multiple ways (matrix factorization, TTNN, graph-based, et
 
 ---
 
-*Last updated: 2026-08-27*
+### 3. Cold-Start Problem for New Creators
+
+> **Q:** All metrics (CTR, watch time, engagement) require interaction history. How do you handle new creators with no history?
+
+**Summary:** New creators have zero signals, making them invisible to engagement-based recommendation. This is the cold-start problem.
+
+**Open solutions to explore:**
+- Popularity-based retrieval source (surface new content)
+- Content-based matching (similarity to existing high-quality content)
+- Creator reputation bootstrapping (verified creators get initial boost)
+- Explore/exploit trade-off (allocate some traffic to low-confidence recommendations)
+
+**Deep dive needed:** Which approach works best; trade-offs between fairness and accuracy.
+
+**Covered in:** Module 6.4 (Multiple Retrieval Sources), Module 6.6 (Production deployment with cold-start strategies)
+
+*Context: Subsection 1.1.2 - Business Objectives discussion*
+
+---
+
+### 4. How to Combine Multiple Signals (CTR + Watch Time + Engagement)
+
+> **Q:** How do you combine these three signals? Is it multi-task learning with weighted combination? Are there other approaches?
+
+**Summary:** Need to turn three different signals (click, duration, engagement) into a single ranking score.
+
+**Potential approaches:**
+- Multi-task learning with separate heads, combine outputs with weights
+- Feature engineering: derive composite label from signals (e.g., "positive = click AND watch>30%")
+- Weighted ensemble at inference time (score = w1*p_click + w2*p_watch + w3*p_engagement)
+- Learning-to-rank approach (learn combination function)
+
+**Trade-offs to explore:**
+- Separate heads vs single label
+- Fixed weights vs learned weights
+- Task weighting strategy (how to balance rare signals like engagement vs common signals like click)
+
+**Deep dive needed:** Which approach generalizes best; when to use each; how to set weights.
+
+**Covered in:** Module 1.4 (Multi-Task Learning Theory), Module 2.4 (Labeling Strategy), Module 4.7-4.8 (Ranking: Multi-Task Loss, Class Imbalance)
+
+*Context: Subsection 1.1.2 - Business Objectives discussion*
+
+---
+
+### 5. Watch Time Bias Toward Long Videos
+
+> **Q:** Watch time metric may favor long videos. Is completion rate (%) better than raw duration?
+
+**Summary:** Raw watch_duration biases toward long-form content. Completion rate normalizes by video length.
+
+**Trade-offs:**
+- Raw duration: captures how much time user spent (engagement signal)
+- Completion rate: captures satisfaction independent of video length (quality signal)
+- May need both: "User watched 80% of a 30-second video" is different from "User watched 80% of a 10-minute video"
+
+**Deep dive needed:** How to normalize; whether to use both; feature engineering best practices.
+
+**Covered in:** Module 2.3 (Feature Engineering Techniques), Module 2.4 (Labeling Strategy - label definition and normalization)
+
+*Context: Subsection 1.1.2 - Business Objectives discussion*
+
+---
+
+### 6. Multi-Task Learning Conflicts Between Labels
+
+> **Q:** When different labels (click, watch>30%, engagement) are framed as multi-task heads, can they conflict? How to handle?
+
+**Summary:** Multi-task learning assumes tasks help each other, but engagement signals can conflict:
+- High CTR (easy click) vs high watch time (harder to achieve)
+- Strong engagement (rare, high value) vs weak signals (common, noisy)
+- Model must balance optimizing all tasks simultaneously
+
+**Potential conflicts:**
+- Optimizing for rare engagement signal pulls model away from common CTR signal
+- Different tasks may have different precision/recall trade-offs
+- Label imbalance (90% no-click, 2-5% engagement) creates gradient imbalance
+
+**Deep dive needed:** When tasks conflict; how to detect and handle; task weighting strategies to resolve.
+
+**Covered in:** Module 1.4 (Multi-Task Learning Theory - when does MTL help?), Module 4.8 (Class Imbalance in ranking)
+
+*Context: Subsection 1.1.2 - Business Objectives discussion*
+
+---
+
+### 7. Alternative Label Engineering: Composite Binary Label
+
+> **Q:** Instead of multi-task with separate heads, what if we derive a single composite label? E.g., positive = (click AND watch>30%) OR engagement, otherwise negative.
+
+**Summary:** Engineer a new label that combines signals upfront, then solve as binary classification instead of multi-task.
+
+**Approach:**
+```
+Positive label = (is_click AND watch_duration > 30s) OR is_engagement
+Negative label = otherwise
+```
+Then train single model to predict this composite label.
+
+**Pros:**
+- Simplifies to binary classification (cleaner problem)
+- Avoids multi-task weight tuning
+- Explicit domain knowledge about what "good recommendation" means
+
+**Cons:**
+- Loses fine-grained information (lose signal of "just clicked but didn't watch")
+- Hard to adjust weights later (need to retrain model)
+- May throw away useful weak signals
+- Information loss: model doesn't learn task relationships
+
+**Trade-off vs multi-task:** Multi-task learns relationships between signals; composite label embeds them at label level.
+
+**Deep dive needed:** When composite labels work; when multi-task is better; how to validate label definitions.
+
+**Covered in:** Module 2.4 (Labeling Strategy - label definition and design), Module 4.7-4.8 (Multi-task loss vs single loss)
+
+*Context: Subsection 1.1.2 - Business Objectives discussion*
+
+---
+
+*Last updated: 2026-08-29*
