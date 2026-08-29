@@ -424,4 +424,147 @@ Epoch 5: train_loss=0.10, val_loss=0.55
 
 ---
 
+### 17. Module 1.2: Subsection 1.2.4-1.2.5 - Untangle Three Concepts
+
+> **Q:** I mixed gradient descent, L1/L2 regularization, and backpropagation. How do they fit together?
+
+**They are THREE SEPARATE LAYERS, not mixed:**
+
+**Layer 1: Backpropagation** (compute gradients)
+- Computes: dLoss/dweights via chain rule
+- Used by: gradient descent algorithms
+
+**Layer 2: Loss Function Definition** (L1/L2 regularization)
+- Defines: Total_Loss = MSE + lambda * sum(weights^2)
+- Affects: which gradients backprop computes
+
+**Layer 3: Gradient Descent** (update weights)
+- Uses: gradient to update weights
+- Formula: weights -= lr * gradient
+
+**How together:**
+1. Define loss: `Total_Loss = MSE + L2_penalty`
+2. Backprop: compute `gradient = dTotal_Loss/dweights`
+3. Update: `weights -= lr * gradient`
+
+**Status:** ✅ Clarified as three distinct layers
+
+*Context: Module 1.2, Subsections 1.2.4-1.2.5*
+
+---
+
+### 18. Module 1.2: Subsection 1.2.4 - Three Optimization Algorithms (Formulas)
+
+> **Q:** Give me clear formulas for simple GD vs SGD+momentum vs Adam.
+
+**Algorithm 1: Simple Gradient Descent**
+```
+For each batch:
+  gradient = backprop(weights, batch)
+  weights = weights - learning_rate * gradient
+```
+
+**Algorithm 2: SGD with Momentum**
+```
+Initialize: velocity = 0, momentum = 0.9
+
+For each batch:
+  gradient = backprop(weights, batch)
+  velocity = momentum * velocity + gradient
+  weights = weights - learning_rate * velocity
+```
+
+**Why:** Accumulates velocity in consistent direction; accelerates learning
+
+**Algorithm 3: Adam**
+```
+Initialize: m = 0, v = 0, beta1 = 0.9, beta2 = 0.999
+
+For each batch (t = 1, 2, 3, ...):
+  gradient = backprop(weights, batch)
+  m = beta1 * m + (1 - beta1) * gradient         (momentum)
+  v = beta2 * v + (1 - beta2) * gradient^2      (variance)
+  m_hat = m / (1 - beta1^t)                      (bias correct)
+  v_hat = v / (1 - beta2^t)
+  weights = weights - lr * m_hat / sqrt(v_hat + eps)
+```
+
+**Why:** Adaptive per-parameter learning rates; combines momentum + variance scaling
+
+**Comparison:**
+- Simple GD: slow, oscillates
+- SGD+momentum: faster, smooth
+- Adam: fastest, adaptive per-parameter, standard in practice
+
+**Status:** ✅ All three formulas explained
+
+*Context: Module 1.2, Subsection 1.2.4*
+
+---
+
+### 19. Module 1.2: Subsection 1.2.5 - Use Cosine Annealing by Default?
+
+> **Q:** Do we use cosine annealing by default? Skip the other two?
+
+**Short answer:** Yes, cosine annealing is the safe default.
+
+**Practical recommendation:**
+- **Production:** Cosine annealing (works well, minimal tuning)
+- **Research papers:** Whatever the paper uses
+- **Quick experiments:** Skip scheduling entirely, use fixed lr
+
+**Should you memorize all three?**
+- **Know:** Yes (appears in papers, shows understanding)
+- **Use:** No, just cosine annealing
+
+**Your ranking model:** Uses cosine annealing by default
+
+**Status:** ✅ Clarified
+
+*Context: Module 1.2, Subsection 1.2.5*
+
+---
+
+### 20. Module 1.2: Subsection 1.2.5 - Cosine Annealing Plot & Formula
+
+> **Q:** Plot shows low→high→low but description says "start high, gradually decrease." They don't match!
+
+**You're RIGHT. My plot was WRONG. I apologize.**
+
+**Correct formula:**
+```
+lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(π * t / T))
+
+t = 0:   cos(0) = 1,     lr = lr_max (START HIGH)
+t = T/2: cos(π/2) = 0,   lr = middle
+t = T:   cos(π) = -1,    lr = lr_min (END LOW)
+```
+
+**Correct plot:**
+```
+lr
+lr_max |●________________
+       | \
+       |  \
+middle |   ●
+       |    \
+       |     \
+lr_min |      ●___
+      +-----●----- time
+      0    T/2    T
+```
+
+**Correct description:** "Starts high, gradually decreases to low"
+
+**Correct intuition:**
+- Early: lr=0.001 (big steps, far from optimum)
+- Middle: lr=0.0005 (medium steps)
+- Late: lr=0.00001 (tiny steps, fine-tuning)
+
+**Status:** ✅ Corrected
+
+*Context: Module 1.2, Subsection 1.2.5*
+
+---
+
 *Last updated: 2026-08-29*
