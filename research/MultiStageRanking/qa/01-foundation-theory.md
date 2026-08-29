@@ -213,4 +213,51 @@ Then train single model to predict this composite label.
 
 ---
 
+### 10. Module 1.2: Subsection 1.2.1 - Dying ReLU Problem Clarification
+
+> **Q:** Dying ReLU problem—why is it bad if value is 0.01? Doesn't 0.01 work fine?
+
+**Answer:** You're intuitively right, and that's exactly why LeakyReLU exists!
+
+**The real problem:** Gradient = 0 for x < 0
+- When x < 0, ReLU outputs 0 AND gradient = 0
+- Model can't learn for those data points
+- Neuron can get stuck (never activates again)
+
+**Your insight:** Small value like 0.01 helps
+- LeakyReLU(x) = max(0.01*x, x) does exactly this
+- Gradient = 0.01 even when x < 0 (not 0)
+- Neurons can still learn
+
+**Status:** ✅ Clarified | Understanding: LeakyReLU is the fix
+
+*Context: Module 1.2, Subsection 1.2.1*
+
+---
+
+### 11. Module 1.2: Subsection 1.2.1 - Output Layer Activation
+
+> **Q:** Why use ReLU in hidden layers but NOT in output layer?
+
+**Answer:** Output layer needs to preserve raw scores for sigmoid/softmax conversion
+
+**Correct architecture:**
+```
+Hidden: Dense + ReLU     (learn features, inject non-linearity)
+Output: Dense only       (raw scores, no activation)
+  ↓
+Then apply sigmoid/softmax (convert scores to probabilities)
+```
+
+**Why this order:**
+- ReLU at output would clip negatives to 0
+- Loses information (can't represent negative scores)
+- Raw scores can be negative; sigmoid/softmax handles interpretation
+
+**Status:** ✅ Answered correctly
+
+*Context: Module 1.2, Subsection 1.2.1*
+
+---
+
 *Last updated: 2026-08-29*
