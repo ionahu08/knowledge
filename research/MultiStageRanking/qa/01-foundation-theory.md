@@ -260,4 +260,93 @@ Then apply sigmoid/softmax (convert scores to probabilities)
 
 ---
 
+### 12. Module 1.2: Subsection 1.2.2 - Batch Norm Checkpoint
+
+> **Q:** Batch norm normalizes across which dimension: samples or features?
+
+**Answer:** Normalizes **per-feature across samples** (axis=0)
+
+**Mechanism:**
+```
+32 samples × 300 features
+For each feature (1 to 300):
+  - Compute mean across 32 samples
+  - Compute std across 32 samples
+  - Normalize that feature
+```
+
+**Train/test issue:**
+- Training: batch_size=32, compute batch stats
+- Test: batch_size=1, stats unreliable
+- Solution: use running average from training
+
+**Status:** ✅ Answered correctly
+
+*Context: Module 1.2, Subsection 1.2.2*
+
+---
+
+### 13. Module 1.2: Subsection 1.2.2 - Vanishing/Exploding Gradients
+
+> **Q:** What are vanishing and exploding gradients? Why do they happen?
+
+**Vanishing gradient:**
+- Sigmoid derivative at extremes: ≈0.007
+- Chain rule: gradient *= 0.007 * 0.25 * 0.001...
+- After 10 layers: gradient ≈ 0
+- Early layers don't learn
+
+**Exploding gradient:**
+- Large weights: gradient *= 10 * 20 * 30...
+- After 10 layers: gradient = 10^100
+- Weights become NaN/Inf
+
+**Root cause:** Chain rule in backprop multiplies gradients
+- Small values → vanishing
+- Large values → exploding
+
+**Solution:** Normalization keeps gradients in reasonable range (0.1 to 10)
+
+**Status:** ✅ Explained
+
+*Context: Module 1.2, Subsection 1.2.2*
+
+---
+
+### 14. Module 1.2: Subsection 1.2.2 - L2 Normalization for Embeddings
+
+> **Q:** Why L2 norm embeddings? Is it just for similarity=dot product and stability?
+
+**Your understanding:** ✅ Correct, but incomplete. Full picture:
+
+1. **Similarity = dot product (cosine similarity)**
+   - If ||a||=1 and ||b||=1, then dot(a,b) = cos(θ)
+   - More efficient similarity computation
+
+2. **Training stability**
+   - Bounds embedding values: all ||x||=1
+   - Prevents unbounded growth
+   - Gradients stay reasonable
+
+3. **FAISS efficiency (retrieval-specific)**
+   - FAISS ANN search optimized for normalized embeddings
+   - Faster approximate nearest neighbor search
+   - Critical for 3B item catalog
+
+4. **Interpretability**
+   - Magnitude always 1; only direction varies
+   - Direction captures semantic meaning
+   - Easier to analyze learned embeddings
+
+**Why retrieval specifically:**
+- Must search 3B embeddings fast (FAISS requirement)
+- Only direction matters for semantics
+- Normalization decouples magnitude from semantics
+
+**Status:** ✅ Answered, expanded understanding
+
+*Context: Module 1.2, Subsection 1.2.2*
+
+---
+
 *Last updated: 2026-08-29*
