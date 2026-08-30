@@ -362,6 +362,138 @@ Computational: Dot product faster than computing cosine normalization at query t
 
 ---
 
+### 59. Module 3.5: FAISS Index Storage & Defaults
+
+> **Q1:** How much memory does a FAISS index need for 3B videos?
+
+**Storage calculation (K=1M clusters):**
+```
+Centroids: 1M × 64 floats × 4 bytes = 256 MB
+Video lists: 3B video IDs × 4 bytes = 12 GB
+Total: ~12.3 GB (fits on single machine, ~$50/month)
+```
+
+User correctly calculated: 256 MB for centroids.
+
+**Why this matters:** Index fits in memory or fast SSD. FAISS can serve from single server per datacenter.
+
+---
+
+> **Q2:** What are FAISS default values for nlist and nprobe?
+
+**FAISS defaults (IVF_FLAT index):**
+```
+nlist (number of clusters): sqrt(N)
+  - For 3B items: sqrt(3B) ≈ 54k clusters
+  - Alternative heuristic: N / 1000 ≈ 3M clusters
+  
+nprobe (clusters to search): 1 (default)
+  - Search only closest cluster
+  - Result: 50% latency, <5% recall (too aggressive)
+```
+
+**Why defaults are insufficient:**
+
+```
+Default configuration:
+  nlist=54k, nprobe=1
+  Search only closest 54k-video cluster
+  Recall: ~2% (unacceptable; misses 98% of relevant videos)
+  Latency: ~10ms (fast, but useless)
+  
+Production tuning:
+  nlist=1M, nprobe=10
+  Search top-10 clusters (total ~100k videos)
+  Recall: 50-70% (acceptable; ranking filters edge cases)
+  Latency: ~50ms (meets budget)
+```
+
+**Interview answer:** "FAISS has defaults tuned for speed (sqrt(N) clusters, nprobe=1), but we override for production. We tune nlist and nprobe via A/B testing to hit our latency budget (50ms) while maintaining recall (50-70%) that ranking can work with."
+
+**Status:** ✅ Clarified; user understands memory efficiency and parameter tuning necessity
+
+*Context: Module 3.5 - FAISS implementation details*
+
+---
+
+### 60. Module 3.6: Vector Search Algorithms (IVF_FLAT, IVF_PQ, HNSW)
+
+> **Q:** What are the main ANN (approximate nearest neighbor) algorithms? When do you use each?
+
+**Answer: Three main algorithms, each with different memory/speed/accuracy tradeoffs.**
+
+---
+
+**🔴 INTERVIEW-CRITICAL: Quick Comparison**
+
+| Algorithm | Use Case | Memory | Speed | Accuracy |
+|-----------|----------|--------|-------|----------|
+| **IVF_FLAT** | Small data (100M items), need exact results | High (768GB for 3B) | Medium (50ms) | Exact |
+| **IVF_PQ** | Large data (1B+), memory-constrained | Low (25GB) | Fast (50ms) | 70-80% recall |
+| **HNSW** | Medium data, ultra-low latency requirement | High (800GB) | Very fast (20ms) | 90-95% recall |
+
+**Interview answer:** "For 3B videos at 50ms latency with 25GB budget, we chose IVF_PQ. We trade 20% recall (compression) for 32× memory savings. Ranking filters the compression artifacts, so it works."
+
+---
+
+**🟡 USEFUL BACKGROUND: Algorithm Details**
+
+**IVF_FLAT: Hierarchical Clustering**
+- Partition 3B videos into K clusters (e.g., 1M)
+- Query: Find nearest clusters to user (fast), then exact search within clusters
+- No compression, so results are exact
+- Memory-heavy but accurate
+
+**IVF_PQ: Product Quantization**
+```
+Principle: Compress embeddings 32× without losing too much accuracy
+
+Mechanism:
+  1. Split 64-dim embedding into 8 chunks (8-dim each)
+  2. Quantize each chunk separately (256 centers per chunk)
+  3. Store as 1 byte per chunk = 8 bytes total (vs 256 bytes original)
+  
+Result: 32× memory reduction (768GB → 24GB)
+Cost: ~20% recall loss (compression noise), but ranking handles it
+```
+
+**HNSW: Hierarchical Small-World Graph**
+```
+Principle: Navigate embeddings using graph structure
+
+Mechanism:
+  1. Build graph with multiple levels
+  2. Each node connects to ~16 nearest neighbors
+  3. Query: Greedy traversal from top to bottom
+  4. Find nearest neighbors by following edges
+  
+Result: Very fast (~20ms), no compression, high recall
+Cost: Huge memory (graph edges on top of embeddings = 960GB for 3B items)
+```
+
+---
+
+**⚪ REFERENCE (Optional, Skip if Rushed)**
+- LSH (Locality-Sensitive Hashing): Hash-based bucketing, rarely used now
+- PQ + HNSW hybrid: Compress + use HNSW on compressed vectors (bleeding edge)
+- Detailed traversal algorithms for HNSW (graph-specific optimizations)
+
+---
+
+**Production Decision Framework**
+
+Ask yourself:
+1. **Data size?** (100M: FLAT | 1B: PQ | 100M-1B: any)
+2. **Memory budget?** (small: PQ | large: FLAT or HNSW)
+3. **Latency target?** (<20ms: HNSW | 50ms: PQ or FLAT | 100ms: FLAT)
+4. **Accuracy needed?** (exact: FLAT | 70%+ recall: PQ | 90%+ recall: HNSW)
+
+**Status:** ✅ Full understanding; priority-marked for interview prep
+
+*Context: Module 3.6 - ANN algorithm selection strategy*
+
+---
+
 ### 55. Module 3.3: Text/Image Encoders Deep-Dive (Pending)
 
 > **Q:** How do BERT, ResNet, CLIP-Text, and CLIP-Image compare? Which should I use when? What are the tradeoffs?
