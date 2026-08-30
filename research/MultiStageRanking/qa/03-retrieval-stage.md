@@ -193,6 +193,175 @@ Decision: Usually not worth it for production
 
 *Context: Module 3.2 - User tower feature representation*
 
+### 56. Module 3.4: Vector Similarity Metrics & L2 Normalization
+
+> **Q:** You have 500M user + 3B video embeddings. How do you compute similarity in FAISS? Use raw dot product, L2-normalize first, or cosine similarity in FAISS?
+
+**User's answer:** B (L2-normalize all embeddings first).
+
+**Why:** Same semantic effect as cosine similarity (direction focus), but dot product on normalized vectors is fast at query time. Pay once in preprocessing (1 hour), save billions of times at query (microseconds per lookup).
+
+**Complete understanding:**
+
+Three similarity approaches:
+```
+1. Dot product: sum(u*v) — fastest, unbounded, magnitude-dependent
+2. Cosine similarity: dot(u,v) / (||u|| * ||v||) — medium cost, bounded [-1,1], direction-focused
+3. L2 distance: sqrt(sum((u-v)^2)) — slowest, rare in retrieval, magnitude-dependent
+```
+
+**L2 Normalization Trick:**
+```
+If ||u|| = 1 and ||v|| = 1, then:
+  cosine_similarity = dot(u, v)
+  
+Strategy: Pre-normalize all embeddings offline
+  Preprocessing: emb = emb / ||emb|| (one-time, parallel)
+  Query time: dot product acts as cosine similarity (fast)
+```
+
+**Why normalize (not use raw L2 distance)?**
+
+Direction vs magnitude distinction:
+```
+User embedding direction: "what this user likes" (preference vector)
+User embedding magnitude: "random artifact from training" (noise)
+
+L2 distance measures magnitude differences (wrong for retrieval)
+Cosine/dot product measure direction similarity (correct)
+
+Example: User_A and User_B have same preferences but embeddings scaled 2×
+  L2 distance: large (wrong; same preferences, different magnitude)
+  Cosine: 1.0 (correct; identical direction)
+```
+
+**Why direction matters, not magnitude:**
+- Preferences are directional (which types of content)
+- Magnitude is training artifact (how large gradients were)
+- Normalization removes noise; focuses on semantic meaning
+
+**Production implementation:**
+1. Train TTNN normally (embeddings have varying magnitudes)
+2. Offline: L2-normalize all 500M + 3B embeddings
+3. Build FAISS index on normalized embeddings
+4. Query: dot(normalized_user, normalized_videos) = cosine similarity
+5. Result: Semantically correct ranking, computational efficiency
+
+**Status:** ✅ Explained; user understands tradeoff and semantic reasoning
+
+*Context: Module 3.4 - Vector similarity metrics and FAISS implementation*
+
+---
+
+### 57. Module 3.4: When is L2 Distance Actually Used?
+
+> **Q:** You said L2 distance is rarely used in retrieval. When do you actually use it?
+
+**Answer: L2 distance is used in clustering and anomaly detection, not recommendation retrieval.**
+
+**When L2 distance IS appropriate:**
+```
+Clustering (k-means):
+  - Find clusters of similar vectors
+  - L2 distance to cluster centroid determines membership
+  - Magnitude matters: farther away = different cluster
+
+Anomaly detection:
+  - Find outliers far from center
+  - L2 distance from centroid = anomaly score
+  - Actual distance in space meaningful
+
+Physics/geometry:
+  - Actual Euclidean distance in real space
+  - Vectors represent physical coordinates
+  - Magnitude is meaningful
+```
+
+**When L2 distance is WRONG for retrieval:**
+```
+Recommendation/ranking:
+  - You rank by preference, not spatial distance
+  - User A and User B: same preferences, different "engagement magnitude"
+  - L2 distance: incorrectly penalizes magnitude difference
+  - Cosine/dot: correctly identifies preference alignment
+
+Collaborative filtering:
+  - Users with same taste (different magnitudes) should match
+  - L2 distance would separate them
+  - Cosine keeps them aligned
+```
+
+**Interview answer:** "L2 distance applies when spatial proximity matters (clustering, anomaly detection). For retrieval, we use cosine similarity or normalized dot product—we care about preference direction, not Euclidean distance in embedding space."
+
+**Status:** ✅ Clarified; L2 distance context understood
+
+*Context: Module 3.4 - Follow-up on similarity metrics*
+
+---
+
+### 58. Module 3.4: Why Direction Matters More Than Magnitude
+
+> **Q:** Why do we only care about direction (cosine), not magnitude, when computing embedding similarity?
+
+**Answer: Magnitude is a training artifact; direction encodes semantic meaning.**
+
+**What embeddings represent:**
+
+```
+Direction: "What this user/video represents in preference space"
+  User embedding direction: cooking, educational, entertainment
+  Video embedding direction: cooking content, short-form
+  
+Magnitude: "How large the vectors happened to grow during training"
+  Not meaningful; random artifact of:
+    - Optimizer dynamics
+    - Initialization
+    - Batch normalization effects
+```
+
+**Example: Same preferences, different magnitudes**
+
+```
+User_A: [0.1, -0.2, 0.3] (magnitude = 0.374)
+User_B: [0.2, -0.4, 0.6] (magnitude = 0.748, exactly 2× User_A)
+
+Semantically: User_B has identical preferences to User_A
+  Both like cooking (positive 1st dim)
+  Both dislike sports (negative 2nd dim)
+  Both like music (positive 3rd dim)
+
+L2 distance: 0.535 (says they're far apart — WRONG)
+Cosine similarity: 1.0 (says they're identical — CORRECT)
+
+Why different? L2 penalizes magnitude; cosine normalizes it away
+```
+
+**Why normalize:**
+
+```
+Training produces embeddings with random magnitudes
+  By chance, some end up large, some small
+  This noise corrupts similarity comparisons
+  
+L2-normalize: emb = emb / ||emb||
+  Removes magnitude; keeps direction
+  Now all vectors have ||v|| = 1
+  Dot product = cosine similarity (pure directional measure)
+```
+
+**Production benefit:**
+```
+Result: Focus on what matters (preferences), ignore noise (magnitude)
+Semantic correctness: Same preferences recognized, even if magnitudes differ
+Computational: Dot product faster than computing cosine normalization at query time
+```
+
+**Status:** ✅ Clarified; user understands direction = semantic meaning, magnitude = noise
+
+*Context: Module 3.4 - Deep understanding of why similarity metrics work*
+
+---
+
 ### 55. Module 3.3: Text/Image Encoders Deep-Dive (Pending)
 
 > **Q:** How do BERT, ResNet, CLIP-Text, and CLIP-Image compare? Which should I use when? What are the tradeoffs?
