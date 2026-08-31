@@ -119,4 +119,191 @@
 
 ---
 
+### 65-72. Module 4.3: Ranking Architecture Overview (DCNv2) - Checkpoint Questions
+
+**User's learning:** Checkpoint verification after reading Module 4.3 (Ranking Architecture Overview)
+
+**Q65: Why doesn't TTNN (retrieval architecture) work for ranking?**
+
+> **Q:** Why doesn't TTNN (the retrieval architecture) work for ranking? What's the core limitation?
+
+**Answer (User provided):** TTNN only captures the relationship between item and users (similarity score) but it doesn't learn interactions between user and item features.
+
+**Analysis:**
+- ✅ CORRECT. This is exactly the core insight.
+- TTNN was designed for scalability (precompute item tower, one dot product at serving)
+- But ranking needs feature interaction modeling (user_age × video_category, user_available_time × video_length, etc.)
+- These interactions are lost in the dimension reduction from hundreds of features to 64-dim embeddings
+
+**Key insight:** Retrieval optimizes for speed via precomputation; ranking optimizes for accuracy via feature interactions.
+
+*Context: Module 4.3, Part 1-3*
+
+---
+
+**Q66: Explain the full DCNv2 architecture flow.**
+
+> **Q:** Walk me through how 300 input features become task head predictions in DCNv2.
+
+**Answer (User provided):**
+The 300 input features are processed in two paths:
+1. Cross network: Learns explicit feature interactions using formula x_{l+1} = x_0 ⊙ (w_l^T x_l) + x_l across 4-6 layers, outputs 300 dims
+2. Deep network: Learns implicit interactions via MLP [300→1024→512→256→128], contracts progressively
+
+The output vectors are concatenated (300+128=428 dims), passed through a shared linear layer, then enters each task head for predictions.
+
+**Analysis:**
+- ✅ EXCELLENT understanding of full flow
+- Minor clarification: Cross network stays 300 dims (not expanding)
+- Both paths use same 300-dim input
+- Concatenation (not addition/averaging) preserves both types of information
+
+**Key insight:** Explicit (cross) + Implicit (deep) = complementary, faster convergence
+
+*Context: Module 4.3, Part 6-9*
+
+---
+
+**Q67: Give examples of explicit vs implicit interactions.**
+
+> **Q:** Give an example of an explicit interaction captured by cross network and an implicit interaction captured by deep network.
+
+**Answer (Claude provided):**
+
+**Explicit (Cross Network):** user_sports_interest × video_sports_content
+- Cross network weights have high values for these two features
+- Interaction is structured, pairwise, interpretable
+- Example: sports_fan (0.9) × sports_video (0.8) → high watch probability
+
+**Implicit (Deep Network):** user_age × video_category × time_of_day
+- Deep network learns this 3-way interaction hidden in ReLU layers
+- Can't easily inspect and say "these interact"
+- Example: age_45 + comedy_video + 8am_worktime → very_low_engagement (too busy to watch)
+
+**Key insight:** Explicit = efficient pairwise; Implicit = powerful multi-way
+
+*Context: Module 4.3, Part 6-7*
+
+---
+
+**Q68: Explain low-rank factorization in cross network.**
+
+> **Q:** Why use low-rank factorization in cross network? What's the tradeoff?
+
+**Answer (User provided):** Trade slightly less expressiveness for much fewer number of parameters, saving computational cost while keeping the model expressive enough.
+
+**Analysis:**
+- ✅ CORRECT understanding
+- Full cross network: 300 dims × 6 layers = 1,800 weight parameters
+- Low-rank (rank-32): 2×300×32 per layer = ~115k parameters total
+- Trade-off: Rank-32 is sufficient; diminishing returns beyond it
+- Result: Faster training, less overfitting, inference still fast
+
+**Key insight:** 10× parameter reduction, <5% expressiveness loss
+
+*Context: Module 4.3, Part 7*
+
+---
+
+**Q69: Why predict multiple signals instead of one composite score during training?**
+
+> **Q:** Why predict three signals (CTR, watch time, engagement) separately during training instead of blending them into one composite loss?
+
+**Answer (User provided):** Enables monitoring per-task level metrics and detecting early task conflict; easy to adjust when task priority shifts; easier to interpret.
+
+**Analysis:**
+- ✅ EXCELLENT production-thinking
+- Benefits:
+  1. Monitor per-task metrics (CTR at 8.5%, watch at 195s, engagement at 3.2%)
+  2. Detect task conflict early (CTR↑ but watch↓ = clickbait signal)
+  3. Adjust weights flexibly without retraining
+  4. A/B test different blending strategies
+- Alternative (blend in training): Single loss, less flexible, hard to debug
+
+**Key insight:** Separate predictions → flexible blending → better tuning
+
+*Context: Module 4.3, Part 8-9*
+
+---
+
+**Q70: How do you debug if ranking performance drops?**
+
+> **Q:** Ranking performance drops 5%. How would you debug whether it's a cross network issue or deep network issue?
+
+**Answer (User provided):** Ablation study—drop cross or deep network part and see how performance changes when only having the remaining parts.
+
+**Analysis:**
+- ✅ CORRECT debugging methodology
+- Ablation specifics:
+  1. Model A (full DCNv2): Baseline performance
+  2. Model B (cross only): If A>B significantly, deep network matters
+  3. Model C (deep only): If A>C significantly, cross network matters
+  4. Compare: which ablation hurts more?
+- Result: Identifies which component is broken
+- Follow-up: Inspect that component's weights/gradients
+
+**Key insight:** Isolation testing reveals bottleneck
+
+*Context: Module 4.3, Part 8-10*
+
+---
+
+**Q71: When would you choose DeepFM over DCNv2?**
+
+> **Q:** When would you choose DeepFM instead of DCNv2?
+
+**Answer (User provided):** When the task is relatively simple and doesn't need that high-order interaction; pairwise interaction is enough.
+
+**Analysis:**
+- ✅ CORRECT understanding
+- DeepFM:
+  - Uses Factorization Machine (pairwise interactions only)
+  - Simpler implementation
+  - Sufficient for straightforward ranking
+  - Lower latency (less computation)
+- DCNv2:
+  - Cross network captures multi-hop interactions (6 layers deep)
+  - Better for complex multi-task ranking
+  - Higher accuracy, slightly higher latency
+- Decision: Complexity vs accuracy tradeoff
+
+**Key insight:** Simpler task → DeepFM; complex multi-task → DCNv2
+
+*Context: Module 4.3, Part 9-10*
+
+---
+
+**Q72: How do you composite score at serving time?**
+
+> **Q:** At inference time, you have three predictions (CTR, watch>30s, engagement). How do you score and rank?
+
+**Answer (User provided):** Assign different weights to each task and calculate a composite score; in serving, see which combination gets the best business metrics.
+
+**Analysis:**
+- ✅ GOOD understanding
+- Exact formula: Score = 0.5×P(click) + 0.3×P(watch>30s) + 0.2×max(P(engagement))
+- Weights [0.5, 0.3, 0.2] reflect business priorities
+- Benefits:
+  1. Can A/B test different weights without retraining
+  2. Can change weights based on user segment (e.g., new users prefer discovery over engagement)
+  3. Easy to monitor per-signal contribution to final ranking
+- Why not blend in training? Inflexible, hard to optimize
+
+**Key insight:** Serving-time blending = operational flexibility
+
+*Context: Module 4.3, Part 9*
+
+---
+
+**Checkpoint Summary:**
+- ✅ 7/8 correct (Q3 was taught directly)
+- User demonstrates:
+  - ✅ Strong conceptual understanding (Q1)
+  - ✅ Full architecture knowledge (Q2)
+  - ✅ Design decision reasoning (Q4-Q8)
+  - ✅ Production-level thinking (Q5, Q8, Q9)
+- Ready for Module 4.4 (Cross Network Deep-Dive)
+
+**Interview Readiness:** 🟢 HIGH - Can explain DCNv2 architecture, tradeoffs, and design decisions clearly
+
 *Last updated: 2026-08-31*

@@ -270,6 +270,243 @@ Train model to directly optimize ranking metric (nDCG, MRR).
 
 ---
 
-*Consolidates: Q64 (Module 4.1)*
+---
+
+## Part 5: Ranking Architecture (DCNv2 - Deep & Cross Network v2)
+
+### Why Ranking Architecture Differs from Retrieval
+
+**Retrieval architecture (TTNN):**
+```
+User tower: [user_id, watch_history, device] → embedding → MLP → 64-dim
+Item tower: [video_id, title, category] → embedding → MLP → 64-dim
+            ↓
+         dot product (similarity)
+```
+
+**Why TTNN fails for ranking:**
+1. **Only captures user-item similarity, not feature interactions**
+   - Example: Two videos both have high TTNN similarity (0.85)
+   - But: Video A is sports (user is sports fan), Video B is educational
+   - TTNN can't distinguish → ranks them equally
+   - Reality: User will watch A longer, engage more with A
+
+2. **Can't handle multiple outputs simultaneously**
+   - TTNN outputs single score (similarity)
+   - Ranking needs: P(click), E[watch time], P(engagement)
+   - These three interact (clickbait: high click, low watch)
+
+3. **Dimension reduction loses interaction information**
+   - TTNN compresses 300 features → 64 dims
+   - user_sport_affinity × video_sport_content interaction lost
+   - user_age × video_length interaction lost
+
+**Ranking architecture (DCNv2):**
+- ✅ Models explicit feature interactions (cross network)
+- ✅ Models implicit multi-way interactions (deep network)
+- ✅ Outputs three predictions (CTR, watch, engagement)
+- ✅ Slower but more accurate (100ms budget allows it)
+
+### DCNv2 Architecture Overview
+
+```
+300-dim Input Features (user + item + context)
+         ↓
+Embedding Layer (categorical → dense)
+         ↓
+    ┌────────────────────────────────────┐
+    │                                    │
+    ↓                                    ↓
+CROSS NETWORK                      DEEP NETWORK
+(Explicit Interactions)         (Implicit Interactions)
+                                 
+4-6 layers                      MLP layers
+x_{l+1} = x_0 ⊙ (w_l^T x_l)    300 → 1024 → 512
++ x_l                           → 256 → 128
+                                
+Low-rank factorization          ReLU activations
+(rank-32)                       Batch norm
+                                Dropout
+300-dim output                  128-dim output
+    │                                    │
+    └────────────────────────────────────┘
+                    ↓
+            Concatenate (428 dims)
+                    ↓
+        Shared Linear Layer (optional)
+                    ↓
+    ┌────────────────────────────────────┐
+    │          Task Heads (Split)         │
+    ├────────────────────────────────────┤
+    │ CTR Head         → sigmoid → P(click)
+    │ Watch Head       → sigmoid → P(watch>30s)
+    │ Engagement Head  → softmax → [P(none), P(like), P(share), P(rewatch)]
+    └────────────────────────────────────┘
+```
+
+### Explicit Interactions (Cross Network)
+
+**Formula:**
+```
+x_{l+1} = x_0 ⊙ (w_l^T x_l) + x_l
+
+Where:
+  x_0 = original 300-dim features (constant)
+  x_l = output at layer l
+  w_l = learnable weight vector (300 dims)
+  ⊙ = element-wise multiplication
+```
+
+**What it captures:**
+- Pairwise feature interactions
+- Example: user_sports_interest (0.9) × video_sports_content (0.8)
+- If w_l has high weight on both features, their dot product is large
+- Then x_0 is scaled by this large value, propagating the interaction
+
+**Why interpretable?**
+- Can inspect w_l weights
+- High weights = important feature pairs
+- Can visualize interaction patterns
+
+**Efficiency:**
+- Low-rank factorization (rank-32):
+  - Full: 300 dims × 6 layers = 1,800 params
+  - Low-rank: 2 × 300 × 32 per layer = 115k params total
+  - Trade: Rank-32 suffices; diminishing returns beyond
+  - Result: 10× fewer params, <5% expressiveness loss
+
+### Implicit Interactions (Deep Network)
+
+**Architecture:**
+```
+Input: 300 dims
+  ↓ [MLP: 300 → 1024, ReLU, Batch Norm, Dropout]
+Layer 1: 1024 dims
+  ↓ [MLP: 1024 → 512, ReLU, Batch Norm, Dropout]
+Layer 2: 512 dims
+  ↓ [MLP: 512 → 256, ReLU, Batch Norm, Dropout]
+Layer 3: 256 dims
+  ↓ [MLP: 256 → 128, ReLU, Batch Norm, Dropout]
+Output: 128 dims
+```
+
+**Why expand then contract?**
+- Layer 1 (300→1024): Create all possible interaction candidates
+  - 1024 neurons, each learns different feature combination
+- Layers 2-4: Compress to most important patterns
+  - Progressive filtering (1024→512→256→128)
+  - Learns which interactions matter
+
+**What it captures:**
+- Complex multi-way interactions (3+ features)
+- Example: user_age × video_length × time_of_day
+- Hidden in ReLU activations; not directly interpretable
+
+### Concatenation: Why Cross + Deep?
+
+```
+Cross Network Output: 300 dims
+  - Efficient pairwise interactions
+  - Interpretable
+  
+Deep Network Output: 128 dims
+  - Complex multi-way interactions
+  - Learned representations
+
+Concatenate: 428 dims
+  - Both information preserved
+  - Cross captures what Deep might miss (explicit patterns)
+  - Deep captures what Cross might miss (high-order combinations)
+```
+
+**Why not add/average?**
+- Add: Loses information (can't separate contributions)
+- Average: Mixes scales (cross 300, deep 128)
+- Concatenate: Each path independent; combined at task heads
+
+### Multi-Task Heads (Shared Representations)
+
+**Architecture:**
+```
+Shared 428-dim features
+  ├─→ Click Head (Linear 428→1, Sigmoid) → P(click)
+  ├─→ Watch Head (Linear 428→1, Sigmoid) → P(watch>30s)
+  ├─→ Engagement Head (Linear 428→4, Softmax) → P(class)
+  └─→ Duration Head (Linear 428→1, Regression) → E[watch time]
+```
+
+**Why shared?**
+1. **Parameter efficiency:** 428×1 × 4 heads = ~1.7k params (vs separate networks with 428×[1024→128] = 650k each)
+2. **Transfer learning:** All tasks driven by similar factors
+   - User interests predict CTR, watch time, AND engagement
+   - Shared representations regularize each other
+   - Rare engagement signal learns from CTR+watch stability
+
+**Loss function:**
+```
+L_total = w_CTR × L_BCE(CTR) + w_watch × L_BCE(watch>30s) + w_eng × L_CE(engagement)
+
+Where:
+  w_CTR = 0.5 (frequent signal)
+  w_watch = 0.3 (common signal)
+  w_eng = 0.2 (rare signal)
+```
+
+### Scoring at Serving Time
+
+```
+Predictions:
+  P(click) = 0.7
+  P(watch>30s) = 0.6
+  P(engagement) = [0.6, 0.2, 0.15, 0.05]
+
+Composite Score = 0.5 × P(click) + 0.3 × P(watch>30s) + 0.2 × max(P(engagement))
+                = 0.5×0.7 + 0.3×0.6 + 0.2×0.6
+                = 0.65
+```
+
+**Why blend at serving, not training?**
+- Training: Blend in loss (inflexible, hard to change)
+- Serving: Predict separately, blend with configurable weights (flexible A/B testing)
+- Benefits: Change weights without retraining; test different blends for user segments
+
+### DCNv2 vs Alternatives
+
+| Architecture | Cross | Deep | Efficiency | Interpretability | Production Use |
+|---|---|---|---|---|---|
+| **DCNv2** | ✅ Explicit | ✅ Implicit | ✅ High | ✅ Medium | ⭐⭐⭐⭐⭐ |
+| **DeepFM** | ⚠️ Factorization Machine (2nd order only) | ✅ | ⚠️ Medium | ⚠️ Low | ⭐⭐⭐ |
+| **Wide & Deep** | ✅ Hand-crafted | ✅ | ✅ High | ⚠️ Low (requires manual feature selection) | ⭐⭐⭐ |
+| **AutoInt** | ⚠️ Multi-head Attention (O(d²)) | ✅ | ⚠️ Low | ⚠️ Low | ⭐⭐ |
+
+**Why DCNv2 wins:**
+- Cross network efficient (O(d), not O(d²) like attention)
+- Captures multi-hop interactions (6 layers)
+- Proven in production (Google, YouTube)
+- Good interpretability (inspect cross weights)
+- Fast convergence (structured + flexible)
+
+### Interview Checklist (Module 4.3)
+
+#### 🔴 CRITICAL
+- [ ] Walk through full DCNv2 flow (input → cross → deep → concat → task heads)
+- [ ] Why TTNN doesn't work for ranking (missing feature interactions)
+- [ ] Multi-task heads and shared representations (why beneficial)
+- [ ] Cross network formula and low-rank factorization (efficiency tradeoff)
+
+#### 🟡 HIGH
+- [ ] Explicit vs implicit interactions (examples: sports×sports vs age×category×time)
+- [ ] Why concatenate (not add/average) cross + deep outputs
+- [ ] Ablation debugging (how to isolate which component is failing)
+- [ ] When to use DeepFM vs DCNv2
+
+#### 🟡 MODERATE
+- [ ] ReLU activation in deep network (why non-linearity needed)
+- [ ] Dropout and batch norm (regularization)
+- [ ] Serving-time blending (why flexible weights better than training blend)
+
+---
+
+*Consolidates: Q65-Q72 (Module 4.3)*
 
 *Last updated: 2026-08-31*
