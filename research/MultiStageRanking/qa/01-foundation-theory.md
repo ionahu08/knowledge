@@ -567,4 +567,851 @@ lr_min |      ●___
 
 ---
 
-*Last updated: 2026-08-29*
+### 21. Module 1.3: Subsection 1.3.1 - Why Contrastive Over Cross-Entropy
+
+> **Q:** Why does contrastive learning (InfoNCE) handle retrieval better than cross-entropy loss?
+
+**Answer: Two fundamentally different problems**
+
+**Cross-entropy loss (classification):**
+```
+Loss = -log(P(correct_class | 1M training classes))
+```
+- Trains model to discriminate among K classes it saw during training
+- At inference: Can only score those K classes (1M in this case)
+- Problem: New items (from 3B catalog, not in training) have no learned representation
+
+**Contrastive loss (InfoNCE):**
+```
+Loss = -log(P(positive | random negatives))
+```
+- Trains model on a *principle*: "positive scores high, random items score low"
+- At inference: Principle generalizes to *any* items (seen or unseen)
+- Reason: Loss doesn't learn specific class mappings; it learns a ranking rule
+
+**Key insight:** Cross-entropy learns *class identities* (class A ≠ class B). Contrastive learns *relative ranking* (positive > negative).
+
+**Why it matters for retrieval:**
+- Training: 1M user-video pairs
+- Inference: Need to rank from 3B videos
+- Only contrastive generalizes; cross-entropy fails
+
+**Status:** ✅ Answered; clarified vs teacher's "unseen pairs" phrasing
+
+*Context: Module 1.3, Subsection 1.3.1*
+
+---
+
+### 22. Module 1.3: Subsection 1.3.2 - Batch Size and Gradient Dilution
+
+> **Q:** Why does batch size above 128 show diminishing returns in recall improvement?
+
+**User's answer (partial):** Hard negatives don't scale proportionally with batch size.
+
+**Complete mechanism: Gradient dilution**
+
+```
+InfoNCE loss gradient flows per-negative:
+  Total gradient = sum(gradient_per_negative_i)
+
+Batch size 32 (31 negatives):
+  Each negative contributes: 1/31 ≈ 3.2% to total gradient
+  Gradient signal per negative: STRONG
+
+Batch size 256 (255 negatives):
+  Each negative contributes: 1/255 ≈ 0.4% to total gradient
+  Gradient signal per negative: WEAK
+```
+
+**What happens:**
+- Batch 32-128: Adding negatives meaningfully improves recall (more learning signal)
+- Batch 128-256: Diminishing returns (gradient per-negative too small)
+- Batch 256+: Plateau (gradient signals drown in noise)
+
+**Practical sweet spot:** Batch = 128-256. Beyond 256, gains don't justify GPU memory cost.
+
+**Status:** ✅ Mechanism clarified (gradient dilution, not just "hard negatives")
+
+*Context: Module 1.3, Subsection 1.3.3 - In-batch negatives*
+
+---
+
+### 23. Module 1.3: Subsection 1.3.4 - Temperature Tuning Diagnostics
+
+> **Q (Checkpoint):** Loss decreases smoothly then plateaus at epoch 5. Recall plateau at epoch 5. Learning rate or temperature problem?
+
+**User's answer:** ✅ **Correct diagnosis: TEMPERATURE**
+
+**Reasoning provided:**
+1. Loss curve is smooth (no oscillation) → not learning rate
+2. Recall plateaus before loss stops improving → model too-early confident on easy negatives
+
+**Why this diagnosis is correct:**
+- Smooth loss + recall plateau = classic temperature-too-low signature
+- High temperature would show slow convergence (not plateau)
+- High learning rate would show oscillation (not smooth)
+
+**Action:** Increase temperature (e.g., 0.02 → 0.07)
+
+**Status:** ✅ Diagnostic framework confirmed
+
+*Context: Module 1.3, Subsection 1.3.4*
+
+---
+
+### 24. Module 1.3: Subsection 1.3.3 - Why Model Doesn't Collapse
+
+> **Q:** Why doesn't model just assign high scores to random items (since it trained on in-batch negatives)?
+
+**Answer: Loss explicitly prevents it**
+
+```
+Epoch 1 (random initialization):
+  user_1 embedding: [0.1, 0.2, 0.3]
+  video_1+ embedding: [0.15, 0.25, 0.35]  (random positive)
+  video_2 embedding: [0.12, 0.22, 0.32]  (random negative from batch)
+  
+  sim(user_1, video_1+) ≈ 0.1
+  sim(user_1, video_2) ≈ 0.08
+  P(positive) = exp(0.1) / [exp(0.1) + exp(0.08)] ≈ 0.51 (barely better)
+
+Epoch 50 (trained):
+  sim(user_1, video_1+) ≈ 0.95  (high positive)
+  sim(user_1, video_2) ≈ 0.05  (low negative)
+  P(positive) = exp(0.95) / [exp(0.95) + exp(0.05)] ≈ 0.99 (strongly positive)
+```
+
+**Why training works:**
+- InfoNCE loss has two parts: numerator (pull positive up) + denominator (push negatives down)
+- Gradient on negative = -exp(score_neg) / sum(...) → always negative
+- So gradient always pushes negative scores DOWN
+- In-batch negatives are pushed down; model learns not to give them high scores
+- Principle generalizes to unseen negatives at inference
+
+**Status:** ✅ Loss mechanism prevents collapse
+
+*Context: Module 1.3, Subsection 1.3.3*
+
+---
+
+### 25. Module 1.3: Subsection 1.3.5 - Embedding Quality for New Creators
+
+> **Q:** Can model embed new items? Is embedding quality the same as popular items?
+
+**Answer: Model CAN embed new items, but embedding quality is WEAK**
+
+```
+Popular creator (100K+ videos in training data):
+  Model learned many interaction patterns
+  New video embedding: high quality, discriminative
+  At inference: Ranks well against other videos
+
+New creator (0 videos in training):
+  Model has NEVER seen this creator's content
+  New video embedding: generic/weak (falls back to feature defaults)
+  At inference: Ranks poorly (embedding doesn't capture creator nuances)
+```
+
+**Why quality differs:**
+- Embeddings learn from *interaction patterns* in training data
+- Popular creators have rich training signals
+- New creators have zero training signals → embedding is uninformed
+
+**Real solution:** 
+- Don't rely purely on embeddings for new items
+- Combine with *content features* (duration, hashtags, category)
+- This is Module 2 (Data Pipeline) and Module 6.6 (Production cold-start)
+
+**Status:** ✅ Limitation identified; cold-start requires hybrid approach
+
+*Context: Module 1.3, Subsection 1.3.5*
+
+---
+
+### 26. Module 1.3: Subsection 1.3.3 - Batch Size 1024 Tradeoff
+
+> **Q:** Should you increase batch size to 1024 if hardware can handle it?
+
+**User's answer (incomplete):** Yes, larger batch = more negatives = closer to real distribution.
+
+**Complete answer: Yes, BUT with diminishing returns**
+
+**What improves:**
+- More negatives per example → richer learning signal
+- Better sampling of user distribution
+
+**What gets worse:**
+1. **Gradient per negative shrinks** (gradient dilution from Q22)
+2. **GPU memory increases** → latency per epoch increases
+3. **Staleness:** By the time model sees 1024th example, weights have changed from 1st example
+
+**Practical tradeoff:**
+```
+Batch 32: fast epochs, weak per-negative signal
+Batch 128: good balance
+Batch 256: diminishing returns kick in
+Batch 512+: minimal gain for 2× memory cost
+```
+
+**Recommendation:** Batch = 128-256 for production retrieval training
+
+**Status:** ✅ Tradeoff clarified
+
+*Context: Module 1.3, Subsection 1.3.3*
+
+---
+
+### 27. Module 1.3: Subsection 1.3.4 - Temperature and Embedding Sharpness
+
+> **Q:** Why does temperature need to be small (0.07) instead of large (1.0)? Doesn't larger T give more negatives to learn from?
+
+**Answer: Temperature controls GRADIENT SHARPNESS, not negative quantity**
+
+```
+Scenario: embeddings produce scores [0.1, 0.05, 0.03] (positive, neg1, neg2)
+
+Temperature T=1.0:
+  softmax([0.1, 0.05, 0.03]) = [0.43, 0.37, 0.30]
+  All probabilities similar → weak gradient signal
+  Model learns slowly
+
+Temperature T=0.07 (sharp):
+  softmax([1.43, 0.71, 0.43]) = [0.78, 0.16, 0.06]
+  Probabilities are polarized → strong gradient signal
+  Model learns quickly
+```
+
+**Why low T is better:**
+- Low T makes softmax output sharp (high prob for positive, low for negatives)
+- Sharp output → large gradient → fast learning
+- Without temperature, embedding scores are naturally small → softmax becomes nearly uniform → vanishing gradients
+
+**Why high T hurts:**
+- Softmax becomes uniform (all negatives treated equally)
+- Gradients too small (gradient ∝ probability difference)
+- Training stalls
+
+**Practical sweet spot:** T = 0.05-0.10 (learned empirically across retrieval tasks)
+
+**Status:** ✅ Mechanism clarified (gradient sharpness, not negative count)
+
+*Context: Module 1.3, Subsection 1.3.4*
+
+---
+
+### 28. Module 1.3: Subsection 1.3.1 - Teacher Verification: "Unseen Pairs"
+
+> **Q (from teacher):** "InfoNCE loss is trained to identify positive from noises (unseen pairs), unlike Cross entropy loss which is trained to distinguish positives from negatives. Is this statement correct?"
+
+**Answer: Intuition correct, terminology needs refinement**
+
+**Your teacher's point (CORRECT):**
+- InfoNCE learns a *general principle* (positive vs noise)
+- Cross-entropy learns *specific class mappings*
+- InfoNCE generalizes to unseen items; cross-entropy doesn't
+
+**Terminology clarification (IMPORTANT):**
+- The negatives in InfoNCE are NOT "unseen" — they're items from other users in the batch
+- But they're *treated as noise/random negatives*, not as distinct classes
+- So the principle generalizes: any random item = noise
+
+**Better phrasing:**
+> "InfoNCE trains on: positive (seen interaction) vs random items (representing noise distribution). Cross-entropy trains on: specific class identities. InfoNCE's principle generalizes; cross-entropy's mappings don't."
+
+**Why your teacher's intuition is sound:**
+- In practice, in-batch negatives *are* mostly unseen items at inference
+- But mechanism is: they're treated as noise, not as unseen *classes*
+
+**Status:** ✅ Verified; terminology refined
+
+*Context: Module 1.3, Post-checkpoint clarification*
+
+---
+
+### 29. Module 1.4: Subsection 1.4.1 - Task Relationships & Positive Transfer
+
+> **Q (Checkpoint):** Two signals (CTR, engagement) are positively correlated. Will multi-task learning help? Explain what happens during training.
+
+**User's answer (CORRECT):** Yes, MTL helps because signals share common understanding. Loss and validation metrics improve together.
+
+**Complete explanation:**
+
+When tasks are positively correlated (users who click are more likely to engage), they share an underlying signal: user interest. During MTL training:
+
+1. **Shared representation learns better:** Both tasks reinforcing same pattern (interest)
+2. **Gradients align:** Both gradient_ctr and gradient_engagement point in similar direction
+3. **Faster convergence:** Model learns user interest signal from both angles
+4. **Both losses improve together:** Not competing, cooperating
+
+```
+User interest → shared representation
+   ↙ CTR head (learns: this user clicks)
+   ↘ Engagement head (learns: this user engages)
+```
+
+Contrast with negative transfer: CTR and engagement *anti-correlated* (users click without engaging → gradients pull in opposite directions).
+
+**Status:** ✅ Correct; explained shared representation
+
+*Context: Module 1.4, Subsection 1.4.2 - Task Relationships*
+
+---
+
+### 30. Module 1.4: Subsection 1.4.3 - Detecting Negative Transfer
+
+> **Q (Checkpoint):** After 10 epochs: Loss_ctr improves, Loss_watch worsens, Loss_engagement improves. Recall@ctr=0.82, Recall@watch=0.65. Is there conflict? Which tasks?
+
+**User's answer (INCORRECT DIAGNOSIS):** Watch time conflicts with the other 2 tasks.
+
+**Correct diagnosis: CTR and Engagement conflict (not watch time)**
+
+**Why user's answer was wrong:**
+- Watch time loss worsens, but this is a *symptom*, not the root cause
+- Watch time worsening because CTR gradient dominates, squeezing watch time learning
+
+**Root cause analysis:**
+
+```
+Gradient flows during training:
+  Gradient_ctr: 0.5 × batch_size = large (abundant 50% positive rate)
+  Gradient_engagement: 0.025 × batch_size = tiny (rare 2-5% positive rate)
+  Gradient_watch: 0.4 × batch_size = medium (abundant 70% positive rate)
+
+What happens:
+  CTR and Engagement compete (clicks ≠ engagement) → CONFLICT
+  CTR dominates (large gradient) → Engagement drowned out
+  Watch time caught in middle → optimizes for CTR, loses watch time learning
+```
+
+**Real issue:** CTR and engagement *conflict* (users click out of curiosity but don't engage). CTR's large gradient wins, pushing watch time aside.
+
+**Detection signs:**
+1. Loss_watch worsens (symptom of CTR dominance)
+2. Recall@watch (0.65) much lower than Recall@ctr (0.82) → model prioritizing CTR
+3. If we measured Recall@engagement, likely very low (drowned out)
+
+**Status:** ❌ Wrong task identified; correct approach (loss-weighted strategy) but wrong target
+
+*Context: Module 1.4, Subsection 1.4.3 - Conflict Detection*
+
+---
+
+### 31. Module 1.4: Subsection 1.4.1 - MTL vs Composite vs Ensemble
+
+> **Q (Checkpoint):** Business wants CTR optimization + early engagement capture. CTR 50%, engagement 2-5%. Which approach: MTL, composite, or ensemble?
+
+**User's answer (CORRECT):** Multi-task learning, because per-task metrics enable monitoring.
+
+**Why MTL is right:**
+
+1. **Monitoring:** Separate metrics show if engagement is being ignored
+2. **Explicit conflict handling:** Can detect and adjust task weights
+3. **Business alignment:** Explicitly models both objectives
+
+**Why not composite label:**
+```
+Label = (click AND watch>30%) OR engagement
+
+Problem: Hides task-level metrics. Can't tell:
+  - Is engagement being learned?
+  - Is watch time being ignored?
+  - Are signals aligned or conflicting?
+
+Advantage: Simpler (single binary), but loses visibility into conflicts
+```
+
+**Why not ensemble at inference:**
+```
+Score = 0.6*p_ctr + 0.3*p_watch + 0.1*p_engagement
+
+Problem: Weights are fixed business logic, not learned
+- If CTR and engagement conflict, weights don't adapt
+- Weights must be tuned manually
+```
+
+**Status:** ✅ Correct choice and reasoning
+
+*Context: Module 1.4, Subsection 1.4.1 - Approach Selection*
+
+---
+
+### 32. Module 1.4: Subsection 1.4.4 - Fixed vs Dynamic Weighting
+
+> **Q (Checkpoint):** Using inverse frequency weighting (CTR=2.0, Watch=1.43, Eng=50.0) for 50 epochs. Is this stable? When switch to dynamic?
+
+**User's answer (PARTIAL):** Weights don't adapt; "I am not sure" when to switch.
+
+**Complete answer:**
+
+**Stability concern:** Fixed weights can hide emerging conflicts.
+
+```
+Epoch 1: Equal gradient balance
+  Gradient_ctr: 0.5, Gradient_eng: 0.025
+  Weight 50.0 on eng makes it competitive
+
+Epoch 25: Gradient landscapes change
+  CTR task converged (loss=0.1) → gradient shrinks
+  Engagement task stuck (loss=0.6) → gradient still large
+  Fixed weights (50.0) now *over-amplify* engagement → oscillation
+```
+
+**When to switch to dynamic (loss-weighted):**
+- Monitor loss curves for each task
+- If one task's loss *worsens* while others improve → negative transfer detected
+- Switch to: weight = loss (direct proportional weighting)
+- Dynamic weights adapt as tasks converge at different rates
+
+**Example (from Q2 scenario):**
+```
+Epoch 10:
+  Loss_ctr = 0.30, Loss_watch = 0.45, Loss_engagement = 0.72
+  
+Dynamic weights = 0.30 : 0.45 : 0.72
+  CTR gets lowest weight (converged, doing well)
+  Watch gets medium weight (struggling)
+  Engagement gets highest weight (struggling most)
+  
+This adapts automatically without manual tuning
+```
+
+**Status:** ✅ Identified problem; added when to switch
+
+*Context: Module 1.4, Subsection 1.4.4 - Weight Strategy Comparison*
+
+---
+
+### 33. Module 1.4: Subsection 1.4.3 - Conflict Resolution (Corrected from Q2)
+
+> **Q (Checkpoint):** Detecting negative transfer (Q2). Increase weight on which task: watch time or engagement?
+
+**User's initial answer:** Watch time (from Q2 misconception).
+
+**Correct answer: Increase weight on ENGAGEMENT**
+
+**Why:**
+
+```
+Conflict structure:
+  CTR (50% positive) ↔ Engagement (2-5% positive) = CONFLICT
+  CTR gradient = large (50% positive rate)
+  Engagement gradient = tiny (2-5% positive rate)
+  
+Result: CTR dominates; engagement drowned out
+
+Solution: Amplify engagement weight to be heard
+  weight_ctr = 1.0 (reduce, it's dominant)
+  weight_watch = 1.5 (keep medium, no conflict)
+  weight_engagement = 10.0 (high, rare + conflicting)
+```
+
+**Why not watch time:**
+- Watch time is NOT the conflicting task
+- Watch time worsens because CTR dominates, not because watch time itself conflicts
+- Increasing watch time weight makes the CTR vs engagement conflict *worse*
+
+**Status:** ❌ Initial answer wrong; corrected to engagement with reasoning
+
+*Context: Module 1.4, Subsection 1.4.3 - Conflict Resolution Strategy*
+
+---
+
+### 34. Module 1.4: Subsection 1.4.4 - Loss-Weighted Strategy (Corrected Formula)
+
+> **Q (User caught error):** "When loss large → inverse loss small → smaller weight. This logic doesn't feel right."
+
+**User is CORRECT. My formula was WRONG.**
+
+**Wrong formula (what I taught):**
+```
+weight = 1 / loss  ← BACKWARDS
+Loss_eng = 0.8 → weight = 1/0.8 = 1.25 (LOW weight for high loss!)
+```
+
+**Correct formula:**
+```
+weight = loss  ← DIRECT weighting
+Loss_eng = 0.8 → weight = 0.8 (HIGH weight for high loss)
+```
+
+**Why direct weighting is right:**
+
+```
+Intuition: High-loss task is struggling → weight it MORE to pull it down
+
+Epoch 1:
+  Loss_ctr = 0.5, Loss_watch = 0.4, Loss_engagement = 0.8
+  Weights: 0.5 : 0.4 : 0.8 (direct proportional)
+  
+Gradient effect:
+  gradient_ctr = 0.5 * dLoss_ctr (smaller update)
+  gradient_engagement = 0.8 * dLoss_engagement (larger update)
+  
+Engagement gets pushed harder → catches up
+```
+
+**Why inverse (1/loss) is wrong:**
+- High loss would get LOW weight
+- Encourages ignoring struggling tasks
+- Contradicts goal: "balance tasks"
+
+**Correct intuition:** "High loss = struggling = needs help = weight more"
+
+**Status:** ✅ Error identified and corrected; user showed critical thinking
+
+*Context: Module 1.4, Subsection 1.4.4 - Task Weighting Mechanisms*
+
+---
+
+### 35. Module 1.4: Subsection 1.4.5 - Temperature & Task Balancing
+
+> **Q (Checkpoint):** Does temperature help balance tasks in MTL? Why or why not?
+
+**User's answer:** "Don't know."
+
+**Correct answer: NO, temperature does NOT balance tasks in MTL**
+
+**Why they're different:**
+
+```
+Temperature (within-task):
+  - Controls softmax sharpness for ONE task
+  - Makes rare examples' gradients sharper *within* that task
+  - Example: within CTR task, temperature helps rare clickers
+  
+Task weight (between-task):
+  - Controls contribution of each task's gradient to total
+  - Rebalances gradient *between* different tasks
+  - Example: engagement's gradient vs CTR's gradient
+```
+
+**Example:**
+
+```
+Engagement task has 2% positive rate (imbalanced)
+  → Low temperature (T=0.07) within engagement makes gradients sharper
+  → But still contributes (engagement_weight * gradient) to total
+
+Still need:
+  → High task weight on engagement to balance against CTR gradient
+
+Temperature alone won't fix task imbalance
+Analogy: Turning up volume (temperature) on quiet person doesn't help
+         if loud person is speaking (dominant task)
+         You need to amplify the quiet person's microphone (task weight)
+```
+
+**Status:** ✅ Clarified; no, different mechanisms
+
+*Context: Module 1.4, Subsection 1.4.5 - Concepts Distinct from Weighting*
+
+---
+
+### 36. Module 1.4: Subsection 1.4.4 - Over-Weighting & Oscillation
+
+> **Q (Checkpoint):** Increase engagement weight from 33 to 100. After epoch 20, engagement loss oscillates wildly while CTR stabilizes. What happened? Good or bad?
+
+**User's answer:** "Don't know."
+
+**Correct answer: Model is OVER-WEIGHTED and UNSTABLE. This is BAD.**
+
+**What happened:**
+
+```
+Weight_engagement = 100 (too high)
+Gradient_engagement = 100 * dLoss_engagement (HUGE)
+
+Epoch 18:
+  Engagement loss drops fast (big gradient step)
+  Overshoots optimum
+
+Epoch 19:
+  Model jerks backward
+  
+Epoch 20:
+  Bounces forward again → oscillates
+  
+CTR loss stabilizes (moderate weight, reasonable gradients)
+```
+
+**This is similar to learning rate being too high:**
+- High weight = huge gradient step = overshoots optimum = bounces
+- CTR unaffected (moderate weight, good learning rate for it)
+- Engagement affected (high weight amplifies its instability)
+
+**How to fix:**
+1. Reduce weight_engagement from 100 → 50 or 30
+2. Use adaptive weighting (caps maximum weight)
+3. Could also reduce learning rate (helps all tasks)
+
+**Status:** ✅ Diagnosis: over-weighting causes instability
+
+*Context: Module 1.4, Subsection 1.4.4 - Weight Tuning Pitfalls*
+
+---
+
+### 37. Module 1.4: Subsection 1.4.2 - Why Equal Weights Fail (With Numbers)
+
+> **Q (Checkpoint):** Why can't we just use equal weights? Seems simpler. Explain with concrete example.
+
+**User's answer (PARTIAL):** "When class imbalance: 50% CTR, 30% watch time, 2% engagement. Or when loss is imbalance."
+
+**Feedback:**
+- ✅ Correct identification: class imbalance breaks equal weights
+- ✅ Correct numbers
+- ❌ Needed numerical example of gradient drowning
+
+**Complete answer with numbers:**
+
+```
+Setup:
+  Batch size: 128
+  Engagement rate: 2% (2.56 positive examples per batch)
+  CTR rate: 50% (64 positive examples per batch)
+  
+Equal weights: Total_Loss = Loss_ctr + Loss_watch + Loss_engagement
+
+During backprop (approximate gradient magnitude):
+  Gradient_ctr ∝ 64 × batch_size × positive_rate = large
+  Gradient_engagement ∝ 2.56 × batch_size × positive_rate = tiny
+  
+Ratio: Gradient_ctr / Gradient_engagement ≈ 64 / 2.56 ≈ 25× larger
+
+Model update:
+  weights -= lr * (gradient_ctr + gradient_watch + gradient_engagement)
+           = lr * (large + medium + tiny)
+  
+Engagement contributes ~2-4% of total gradient
+Result: Model learns CTR and watch time, IGNORES engagement
+```
+
+**Why this fails:**
+- Engagement produces tiny gradients (rare, only 2% positive)
+- CTR produces huge gradients (abundant, 50% positive)
+- Gradients don't scale → equal weights meaningless
+
+**To a junior engineer:**
+> "Imagine two students: one raises hand 50 times per class (CTR), one raises hand once per month (engagement). If you give equal 'points' to each contribution, the first student drowns out the second. You need to boost the rare student's points so they're actually heard."
+
+**Fix: Use inverse frequency or loss-weighted strategy**
+
+**Status:** ✅ Explained with concrete numbers
+
+*Context: Module 1.4, Subsection 1.4.2 - Why Class Imbalance Breaks Equal Weighting*
+
+---
+
+### 41. Interview Q: Three-Stage Architecture Rationale
+
+> **Q (Interview):** Walk me through why you'd use a three-stage architecture instead of single end-to-end model. What's the tradeoff you're making?
+
+**User's answer (EXCELLENT):** Scale (3B items) + latency (200-300ms) makes single heavy model unrealistic. Lightweight model narrows billions to hundreds; heavier model ranks retrieved candidates.
+
+**Why strong:** Identified scale, latency, and tradeoff explicitly. Understood that heavy model for all items is impossible.
+
+**Status:** ✅ Strong; shows core understanding
+
+*Context: Interview simulation (Q1), Module 1.1*
+
+---
+
+### 42. Interview Q: Business Signal Selection
+
+> **Q (Interview):** You can only optimize ONE signal (click, watch time, engagement) to ship today. Which would you pick? Explain tradeoff.
+
+**User's answer (EXCELLENT):** Pick click (fast, dense, no delay). Tradeoff: clickbait risk, weak quality signal. Watch time better but slower. Engagement strongest but rare and delayed.
+
+**Why strong:** Made business decision with full awareness. Understood speed vs quality, feedback delay, class imbalance. Showed pragmatic thinking.
+
+**Status:** ✅ Strong; business + technical understanding
+
+*Context: Interview simulation (Q2), Modules 1.1-1.4*
+
+---
+
+### 43. Interview Q: Online Training & Retrain Scheduling
+
+> **Q (Interview):** Trained model offline on 24h complete labels. Now deploy. Retrain weekly on clicks only or wait for complete labels? Walk through tradeoff.
+
+**User's answer (EXCELLENT):** Combine both: 6-12h online retrain on clicks, weekly offline retrain on complete labels. Online: adapt to trends. Offline: capture full signals.
+
+**Follow-up:** How monitor drift between retrains?
+
+**User's answer:** Monitor clicks, watch time, engagement. Watch for abnormal drops after retrain.
+
+**Why strong:** Understood hybrid strategy. Identified freshness vs quality tradeoff. Understood drift detection (watch time = validation metric).
+
+**Status:** ✅ Strong; production mindset
+
+*Context: Interview simulation (Q3), Module 2.4*
+
+---
+
+### 44. Interview Q: Systems Integration & Drift Monitoring
+
+> **Q (Interview):** Redesign ranking pipeline: retrain online (6-12h, clicks only) + weekly offline (complete labels). How catch clickbait drift early? Strategy for training, validation, monitoring?
+
+**User's answer (EXCELLENT):** Hybrid approach (online + offline). Monitor all 3 metrics on validation. A/B test is ground truth.
+
+**Follow-up:** Which metric is the "canary" for clickbait drift?
+
+**User's answer (PERFECT):** Watch time drops (warning signal), while click improves. Watch time is the alarm.
+
+**Why strong:**
+- Chose correct hybrid strategy
+- Understood hierarchy of signals: click (training signal, not useful for drift), watch time (canary), engagement (secondary)
+- Mentioned A/B testing as ground truth
+- Showed production monitoring mindset
+
+**Monitoring setup:**
+```
+Online retrain (6-12h):
+  → Monitor: watch_time on validation
+  → Alarm: if watch_time drops > 2%
+  → Action: manual review or reduce model weight
+
+Weekly offline:
+  → Retrain on all 3 signals
+  → Corrects clickbait drift
+  → Resets baseline for next week
+```
+
+**Status:** ✅ Excellent; holistic production thinking
+
+*Context: Interview simulation (Q7), Module 2.4 + 1.4 - Systems integration*
+
+---
+
+### 47. Interview Q: Temperature Diagnostics Under Pressure
+
+> **Q (Interview):** Retrieval model: after 5 epochs, recall plateaus at 0.77, loss keeps decreasing, curve is smooth. Learning rate or temperature problem? Diagnose and fix.
+
+**User's answer (EXCELLENT):** Temperature problem.
+
+**Reasoning:**
+1. Recall plateaus before loss stops → model stops learning while loss still drops (overconfidence signature)
+2. Smooth loss curve (no oscillations) → not learning rate problem
+3. Root cause: model overconfident too early, stops learning hard cases
+
+**Fix:** Increase temperature (T=0.02 → T=0.07) to soften gradients, force continued learning.
+
+**Why strong:**
+- Nailed diagnostic framework from Module 1.3
+- Two independent reasons pointing same direction
+- Understood root cause (overconfidence) not just symptoms
+- Prescribed correct fix
+
+**Status:** ✅ Strong; production-ready debugging mindset
+
+*Context: Interview simulation, Module 1.3 - Contrastive Learning*
+
+---
+
+### 46. Interview Q: Multi-Task Signal Conflicts
+
+> **Q (Interview):** MTL ranking with 3 heads (click, watch, engagement). After training: click improves, watch flat, engagement degrades. What's happening? Diagnose and fix.
+
+**User's answer (PARTIAL):** Click-engagement conflict, caused by class imbalance.
+
+**Complete answer:**
+
+**What's happening:**
+
+```
+Class imbalance creates gradient imbalance:
+  Click (50%): gradient = large
+  Engagement (2-5%): gradient = tiny
+  Watch (70%): gradient = medium
+
+Conflict: Click dominates, engagement drowned out, watch squeezed
+```
+
+**Why each behaves:**
+- Click improves: your loss optimizes for this (dominant gradient)
+- Watch flat: squeezed by click dominance, no meaningful learning
+- Engagement degrades: gradient too small, pushed aside by click
+
+**Diagnostic steps:**
+1. Check gradient magnitudes (ratio > 10× = imbalance)
+2. Monitor loss curves (engagement_loss worsening = negative transfer)
+3. Check recall per-task (click high, engagement low = conflict)
+
+**Fix:** Apply inverse frequency weighting
+```
+weight_click = 1.0 (reduce, it's dominant)
+weight_watch = 1.5 (medium, no conflict)
+weight_engagement = 20.0 (high, rare + conflicting)
+```
+
+**Follow-up test:** After applying weights, engagement loss oscillates wildly after epoch 15.
+
+**User's answer (INCORRECT DIAGNOSIS):** Learning rate too high.
+
+**Correct answer:** Task weight (20.0) too high, NOT global learning rate.
+- Oscillation is engagement-specific, not global
+- High learning rate → ALL losses oscillate
+- High engagement_weight → ONLY engagement oscillates
+
+**Fix:** Reduce engagement weight (20.0 → 10.0 or 15.0), not global learning rate.
+
+**Status:** 🟡 Identified conflict correctly, but confused weight tuning with learning rate; corrected
+
+*Context: Interview simulation, Module 1.4 - Multi-Task Learning*
+
+---
+
+### 49. Task Weighting Strategy: Inverse Frequency vs Loss-Weighted
+
+> **Q:** When to use inverse frequency weighting vs loss-weighted strategy?
+
+**Answer: Different purposes, use sequentially**
+
+**Inverse Frequency Weighting (START OF TRAINING):**
+```
+When: Before training starts (don't know loss values yet)
+Formula: weight = 1 / positive_rate
+
+Click (50%): weight = 2.0
+Engagement (2%): weight = 50.0
+
+Why: Handles class imbalance upfront, static weights
+Usage: Every retrain, simple to script
+```
+
+**Loss-Weighted Strategy (DURING TRAINING):**
+```
+When: After training starts, monitor losses
+Formula: weight = current_loss (direct, not inverse)
+
+Epoch 1: weights = [0.5, 0.4, 0.8]
+Epoch 5: weights = [0.3, 0.25, 0.7]  (adapted!)
+
+Why: Catches task conflicts dynamically, adapts automatically
+Usage: When divergence detected during training
+```
+
+**Practical workflow:**
+```
+BEFORE training → Use inverse frequency (fixed, handles class imbalance)
+DURING training → Monitor losses
+  If divergence detected → Switch to loss-weighted (adaptive)
+  If stable → Keep inverse frequency
+
+WEEKLY batch retrain → Use inverse frequency again (simpler, works well)
+```
+
+**Example (from Q7 scenario):**
+```
+Applied inverse frequency (20.0 on engagement)
+After training: conflict detected (engagement degrades)
+Fix: Reduce weight 20.0 → 10.0 (manual inverse frequency tuning)
+If still broken: Switch to loss-weighted strategy
+```
+
+**Status:** ✅ Clarified strategy; inverse frequency is START, loss-weighted is ADAPTIVE
+
+*Context: Interview follow-up, Module 1.4 - Task Weighting Strategies*
+
+---
+
+*Last updated: 2026-08-30*

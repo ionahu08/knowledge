@@ -128,38 +128,73 @@ Master index of all questions asked during learning, organized by section/module
 ---
 
 ### Module 1.3: Contrastive Learning Theory
-**Status:** Not yet covered
+**Status:** ✅ Complete (8 checkpoint questions answered)
 
-**Expected topics:**
-- Softmax vs cross-entropy
-- InfoNCE loss
-- Temperature parameter
-- In-batch negatives vs hard negative mining
-- L2 normalization
+**Settled Understanding:**
+- **InfoNCE loss:** Learns ranking principles (positive > negative), generalizes to unseen items (unlike cross-entropy)
+- **Temperature parameter:** T=0.07 is empirical default; low T→sharp gradients (fast but overconfident early), high T→soft gradients (slow)
+- **Diagnostic for T vs LR:** Smooth loss curve then plateau = temperature problem; oscillating loss = learning rate
+- **In-batch negatives:** 3× faster training, gradient dilution per-negative (diminishing returns after batch=256)
+- **Gradient sharpness:** T controls how sharp softmax output is → larger gradients → faster learning
+- **Cold-start items:** Embeddings alone are weak for new items; need hybrid (embeddings + content features)
+- **Why model doesn't collapse:** InfoNCE loss explicitly pushes negatives DOWN; principle generalizes to inference
+
+**Deep dives deferred:**
+- Q2: Gradient dilution mechanism (revisit batch size tuning later)
+- Hard negative mining (Module 3.8)
+- FAISS integration (Module 3.7)
 
 ---
 
 ### Module 1.4: Multi-Task Learning Theory
-**Status:** Not yet covered (but heavily referenced in Q&A)
+**Status:** ✅ Complete (9 checkpoint questions answered)
 
-**Expected topics (from Q4, Q6, Q7):**
-- When does MTL help?
-- Task relationships (positive/negative transfer)
-- Shared representations
-- Loss weighting strategies
-- Conflict detection
+**Settled Understanding:**
+- **Task relationships:** Positive transfer (both signals improve together) vs negative transfer (signals conflict)
+- **Class imbalance problem:** 2% engagement rate → 20× smaller gradients than 50% CTR rate → signal drowns out without weighting
+- **Equal weights fail:** Simple approach doesn't work when task positive rates differ drastically
+- **Fixed vs dynamic weighting:** Inverse frequency (simple) vs loss-weighted (adapts per-epoch)
+- **Loss-weighted formula:** weight = loss (direct), NOT 1/loss (inverse); high-loss task gets high weight
+- **Detecting conflicts:** Loss divergence (one improves while other worsens), or recall metric divergence
+- **Resolving conflicts:** Identify ROOT cause (e.g., CTR vs engagement conflict, not "watch time conflicts" as symptom)
+- **Over-weighting:** High weight → large gradients → oscillation if weight too extreme
+- **MTL vs composite:** MTL provides per-task metrics (catch conflicts early); composite simpler but loses visibility
+
+**Key misconception corrected:**
+- User initially misidentified watch time as conflicting task (symptom)
+- Correct: CTR and engagement conflict; watch time caught in middle
+- Also corrected loss-weighted formula from 1/loss to direct loss weighting
+
+**Deep dives deferred:**
+- Learned task weighting (gradient-based, not manual tuning)
+- Task-specific regularization for rare signals
+- Hierarchical MTL (more than 3 tasks)
 
 ---
 
 ## Section 2: Data Pipeline & Features
 
-### Module 2.1-2.5: Data Pipeline Overview
+### Module 2.1-2.5: Complete Coverage
+**Status:** ✅ Complete (3 key Q&A entries answered)
 
-**Status:** Not yet covered (but referenced in Q3, Q5, Q7)
+**Settled Understanding:**
+- **Scale and sampling:** 500M users, 50M creators, 3B videos, 100M+ daily interactions → stratified sample to 10M (maintain distribution)
+- **Feature taxonomy:** 55 user features + 250 video features + context features; organize by importance (Tier 1-4)
+- **Embedding dimensions:** Formula min(64, max(4, cardinality//2)) balances expressiveness vs overfitting
+- **Normalization strategy:** Log scaling for power-law (views, engagement); min-max for bounded (age, percentiles); log if unsure
+- **Labeling per stage:** Retrieval = binary click (fast feedback); ranking = multi-task (click, watch>30s, engagement)
+- **Online vs offline training:** Offline waits 24h for complete labels; online retrains 6-12h on clicks, monitors watch time separately
+- **Feedback delay solution:** Accept incomplete labels online (clicks only), validate on watch time metrics, weekly full retrains with complete data
+- **Temporal split mandatory:** Train on past (Aug 1-25), test on future (Aug 28-31); prevents data leakage that destroys offline-online alignment
+- **Data quality issues:** Position bias (location changes click rate 5×), selection bias (old model biases training data)
 
-**Expected topics (from Q&A):**
-- 2.3: Feature Engineering - normalization, handling long-biased features
-- 2.4: Labeling Strategy - composite vs multi-task labels, watch time normalization
+**Interview answer on feedback delay (smooth, 60s):**
+> "In production, we face a feedback delay problem. When a user clicks a video, we get that signal immediately. But to know if they actually watched or engaged, we need to wait 5-30 minutes. For offline training, we can afford to wait 24 hours for complete labels—clicks, watch time, and engagement—so the model learns all three signals together. For online retraining, we choose fast + incomplete: retrain every 6 hours on clicks only, because trends change hourly. Clicks and early watch time correlate closely anyway. We monitor watch time separately to catch if the model drifts, and do a full retrain weekly with complete labels to correct any drift. So the strategy is: train fast on clicks to stay fresh, validate on watch time to catch problems, and do weekly deep retraining on complete data."
+
+**Deep dives deferred:**
+- Debiasing strategies (propensity weighting for position bias, explore/exploit for selection bias)
+- Advanced feature interactions
+- Streaming vs batch label collection
 
 ---
 
@@ -220,27 +255,35 @@ Master index of all questions asked during learning, organized by section/module
 ## Quick Interview Prep Checklist
 
 ### ✅ Settled Understanding (Can explain to senior engineer)
-- [ ] Scale problem & three-stage necessity
-- [ ] Stage roles: retrieval (recall), ranking (precision), re-ranking (diversity)
-- [ ] Business objectives: CTR vs watch time vs engagement, why all three matter
-- [ ] Offline vs online problem distinction
-- [ ] Multi-source retrieval for diversity/cold-start
-- [ ] CF (principle) vs TTNN (architecture) distinction
+- [x] Scale problem & three-stage necessity
+- [x] Stage roles: retrieval (recall), ranking (precision), re-ranking (diversity)
+- [x] Business objectives: CTR vs watch time vs engagement, why all three matter
+- [x] Offline vs online problem distinction
+- [x] Multi-source retrieval for diversity/cold-start
+- [x] CF (principle) vs TTNN (architecture) distinction
+- [x] Neural network fundamentals (activations, normalization, regularization, optimization)
+- [x] Contrastive learning (InfoNCE loss, why it generalizes, in-batch negatives)
+- [x] Temperature parameter (what it does, how to tune, T vs LR diagnostics)
+- [x] Multi-task learning (positive vs negative transfer, task weighting, conflict detection)
+- [x] Class imbalance in tasks (rare signals drowned out, fixed vs dynamic weighting)
+- [x] Data pipeline at scale (sampling, 292 features, Tier 1-4 importance)
+- [x] Feature engineering (embedding dimensions formula, log vs min-max scaling)
+- [x] Labeling strategy (retrieval binary vs ranking multi-task; why different)
+- [x] Online vs offline training (offline waits, online retrains fast; validate on watch time)
+- [x] Data leakage prevention (temporal split mandatory; random split breaks offline/online alignment)
 
 ### 🚧 Pending Deep-Dives (Know basics, not expert level yet)
-- [ ] How to combine signals (MTL vs composite label trade-offs)
-- [ ] Multi-task learning conflicts & resolution
-- [ ] Feature engineering (watch time bias, normalization)
-- [ ] Production cold-start strategies
-- [ ] Class imbalance in ranking
+- [ ] Learned task weighting (gradient-based, automatic tuning)
+- [ ] Hard negative mining for retrieval
+- [ ] FAISS integration with L2 normalized embeddings
+- [ ] Task-specific regularization for rare signals
+- [ ] Hierarchical MTL (more than 3 tasks)
+- [ ] Debiasing strategies (position bias, selection bias)
 
 ### ❓ Will Learn Later (Not yet covered)
-- [ ] Neural network fundamentals (Module 1.2)
-- [ ] Contrastive learning theory (Module 1.3)
-- [ ] Multi-task learning theory (Module 1.4)
-- [ ] Data pipeline & labeling details (Module 2)
-- [ ] Retrieval architecture & FAISS (Module 3)
+- [ ] Retrieval architecture & multiple sources (Module 3)
 - [ ] Ranking loss functions & training (Module 4)
+- [ ] Re-ranking for diversity (Module 5)
 - [ ] Production deployment & A/B testing (Module 6)
 
 ---
@@ -250,13 +293,53 @@ Master index of all questions asked during learning, organized by section/module
 **If asked about:** | **You know:** | **You don't yet:**
 ---|---|---
 Architecture rationale | ✅ Why three stages (scale × complexity) | Details of each model (TTNN specifics, DCNv2 design)
-Business metrics | ✅ CTR + watch time + engagement tradeoffs | How to actually train on these (loss functions)
-Cold-start | ✅ Need multiple sources | Which sources work best, weighting strategies
-Offline vs online | ✅ They're different | How to bridge gap (A/B testing, debiasing)
-Feature engineering | ✅ Completion rate > raw duration | Specific techniques, normalization formulas
-Multi-tasking | ✅ Can use separate heads or composite label | MTL theory, when it helps vs hurts
+Business metrics | ✅ CTR + watch time + engagement tradeoffs; class imbalance effects | How to actually train (loss functions, regularization)
+Cold-start | ✅ Need multiple sources; embeddings alone weak for new items | Which sources work best, weighting strategies, content-based features
+Offline vs online | ✅ They're different; data arrives slowly; retrain fast on incomplete data | How to bridge gap (A/B testing, full debiasing)
+Data quality | ✅ Sampling maintains distribution; temporal split prevents leakage; position/selection bias exists | Debiasing techniques (propensity weighting, explore/exploit)
+Feature engineering | ✅ Embedding dimensions formula; log vs min-max; sparse vs dense | FAISS details, embedding quality metrics, feature interactions
+Signal combination | ✅ MTL vs composite; task weighting; detect conflicts; online training on clicks | Learned weighting, hierarchical MTL, task-specific regularization
+Retrieval training | ✅ InfoNCE loss, temperature tuning, in-batch negatives, multi-task labeling | TTNN architecture, FAISS, hard negative mining
 
 ---
 
-*Last updated: 2026-08-29*
-*Status: Module 1.1 complete, pending answers to 1.1.4 checkpoint questions*
+## Live Interview Simulation Results
+
+**Conducted:** 2026-08-30, Post-Sections 1-2 Learning  
+**Questions:** 9 (Q1-Q9)  
+**Format:** Open-ended MLE interview on ranking systems
+
+### Interview Q&A Index
+
+| Q | Topic | Module | Q# | Result |
+|---|-------|--------|-----|--------|
+| Q1 | Three-stage architecture | 1.1 | Q41 | ✅ Strong |
+| Q2 | Signal selection | 1.1-1.4 | Q42 | ✅ Strong |
+| Q3 | Online training strategy | 2.4 | Q43 | ✅ Strong |
+| Q4 | Embedding dimensions | 2.3 | Q45 | 🟡 Gap (empirical, not theoretical) |
+| Q5 | Temporal split mechanism | 2.5 | Q48 | ✅ Strong |
+| Q6 | Temperature diagnostics | 1.3 | Q47 | ✅ Strong |
+| Q7 | Signal conflicts | 1.4 | Q46 | ✅ Strong |
+| Q8 | Weight tuning oscillation | 1.4 | Q46-follow | 🟡 Gap (confused weight vs LR) |
+| Q9 | Systems integration | Holistic | Q44 | ✅ Strong |
+
+### Gaps Logged & Clarified
+
+**Gap 1: Embedding Formula Empirical Basis**
+- **Q45:** User understood *what* formula does, not *why* these constants
+- **Clarified:** 64 is empirical (diminishing returns), cardinality//2 is heuristic (not theoretical)
+- **Status:** [in-progress] Need to internalize empirical vs theoretical distinction
+
+**Gap 2: Task Weight vs Learning Rate Confusion**
+- **Q46 Follow-up:** User said "reduce learning rate" when actual problem was "reduce task weight"
+- **Clarified:** Task-specific oscillation → task weight issue; global oscillation → LR issue
+- **Status:** [in-progress] Learn to distinguish task-level vs model-level instability
+
+**Overall Score:** 7/9 strong answers (78%)  
+**Interview Ready:** Yes, production-level understanding of Sections 1-2  
+**Next Module:** Section 3 (Retrieval Stage)
+
+---
+
+*Last updated: 2026-08-30*
+*Status: Modules 1.1-1.4, 2.1-2.5 complete; Section 1-2 arc finished. Module 3 (Retrieval Stage) next.*
