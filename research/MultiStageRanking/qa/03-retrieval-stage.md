@@ -494,6 +494,96 @@ Ask yourself:
 
 ---
 
+### 61. Module 3.7: Diagnosing CTR Drop After Index Rebuild
+
+> **Q:** You rebuild FAISS index after model retrain. CTR drops 5%. What do you check first?
+> Options: A) Hyperparameters wrong | B) Embeddings not normalized | C) New model worse | D) Index corrupted/stale
+
+**User's diagnostic order: B → A → D → C**
+
+**Why this order is correct:**
+
+**B (Normalization mismatch) - First check ✅**
+- Most likely culprit after model retrain
+- High impact: breaks entire index if mismatched
+- Fast to verify: check if embeddings normalized before training and before querying
+- Symptom match: sudden CTR drop indicates systematic error, not model quality
+- If wrong: cluster structure doesn't align with queries → bad recall
+
+**A (Hyperparameters) - Second check ✅**
+- If normalization is correct, maybe tuning issue
+- nprobe too low (e.g., 1) = misses candidates = low recall
+- nlist changed inadvertently = different cluster structure
+- Fast to check/adjust
+- Symptom match: if nprobe=1, you'd see low recall + CTR drop
+
+**D (Corruption/staleness) - Third check ✅**
+- Lower probability but catastrophic if true
+- Verify: Was index actually rebuilt? Did rebuild complete? Is right version serving?
+- Staleness: old index still being used (deployment issue)
+- Corruption: rebuild was interrupted (hardware, process failure)
+- Less likely in modern systems but worth verifying
+
+**C (Model is worse) - Last check ✅**
+- Valid diagnosis, but only after ruling out infrastructure
+- If recall is good, then model quality drop is answer
+- If recall is bad, model quality is irrelevant (fix index first)
+- Shows disciplined debugging: systematic → infrastructure → model
+
+**Production insight:** This order reflects real debugging priority. Engineers often jump to "model is bad" without checking systematic errors first (most expensive investigation). Normalization → parameters → infrastructure → model is the right sequence.
+
+**Status:** ✅ Correct reasoning; good production debugging discipline demonstrated
+
+*Context: Module 3.7 - FAISS integration troubleshooting*
+
+---
+
+### 62. Module 3.8: Hard Negatives in Retrieval Training
+
+> **Q:** Retrieval recall is 65%. Team suggests adding hard negatives to improve. Should you?
+
+**User's answer: No, for two reasons**
+
+1. **Engineering cost:** Hard negative mining takes 2× training time. Recall gain (65% → 70-75%) doesn't justify cost.
+
+2. **Architectural conflict:** Hard negatives push model toward ranking objectives (precision on similar items). But retrieval needs broad recall. Trade-off: gain 5-10% recall, but lose broad-categorization ability. Model becomes ranking-like (picky), misses relevant items.
+
+**Why user's reasoning is correct:**
+
+Retrieval and ranking have different objectives:
+
+```
+Retrieval training objective: Learn broad preferences
+  - Question: "Does this user like this type of content?"
+  - Negatives needed: Different types (sports ≠ cooking)
+  - In-batch negatives work (free, natural, correct objective)
+  
+Ranking training objective: Learn precise ordering
+  - Question: "Among liked content, what's best?"
+  - Negatives needed: Similar items (5-min pasta ≠ 10-min pasta)
+  - Hard negatives work (distinguish within category)
+
+Conflating them:
+  - Hard negatives in retrieval = ranking-level training
+  - Result: Model becomes picky, loses broad recall
+  - Symptom: Misses "7-min salad by unfamiliar creator" (outside training distribution)
+```
+
+**What to do instead if recall needs improvement:**
+
+1. Improve training data quality (reduce noisy clicks)
+2. Improve TTNN architecture (stronger embeddings)
+3. Accept 65% and rely on ranking stage (its job is precision)
+4. Add multiple retrieval sources (Module 3.9 — hybrid retrieval for higher effective recall)
+
+**Hard negatives:** Not the right optimization lever for retrieval. Save them for ranking stage.
+
+**Status:** ✅ Correct; demonstrates production thinking (cost-benefit + architectural awareness)
+
+*Context: Module 3.8 - Why retrieval training uses easy negatives, not hard negatives*
+
+---
+
 ### 55. Module 3.3: Text/Image Encoders Deep-Dive (Pending)
 
 > **Q:** How do BERT, ResNet, CLIP-Text, and CLIP-Image compare? Which should I use when? What are the tradeoffs?
