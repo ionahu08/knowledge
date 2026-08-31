@@ -120,7 +120,8 @@ Each stage follows the same pattern: **Purpose (WHY) → Architecture (WHAT) →
 | Module | File | Topics | Status |
 |--------|------|--------|--------|
 | **4.1** Purpose & Problem Framing | `10-ranking-stage-architecture.md` (Part 1) | Why ranking: refine 100 candidates, goal is precision, multi-task engagement | 🚧 Ready |
-| **4.2** Features for Ranking | `10-ranking-stage-architecture.md` (Part 2) | Same 292 + 30 new real-time features (CTR windows, video trends, pairwise signals) | 🚧 Ready |
+| **4.2** Formula Reference ⭐ | `04A-formula-reference-ranking.md` | All loss functions (BCE, CE, MSE, InfoNCE), evaluation metrics (nDCG, Precision@k, Recall@k, ROC-AUC, PR-AUC), regularization (L1/L2), loss mismatches | ✅ Complete |
+| **4.2b** Features for Ranking | `10-ranking-stage-architecture.md` (Part 2) | Same 292 + 30 new real-time features (CTR windows, video trends, pairwise signals) | 🚧 Ready |
 | **4.3** Architecture Overview | `10-ranking-stage-architecture.md` (Part 3) | DCNv2 design philosophy, explicit (cross) vs implicit (deep) interactions | 🚧 Ready |
 | **4.4** Architecture: Cross Network | `10-ranking-stage-architecture.md` (Part 4) | Cross network formulation, 3 layers, low-rank factorization (rank=32), why | 🚧 Ready |
 | **4.5** Architecture: Deep Network | `10-ranking-stage-architecture.md` (Part 5) | MLP blocks [1024, 512, 256], implicit interactions, activation/regularization | 🚧 Ready |
