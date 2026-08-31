@@ -306,4 +306,98 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 
 **Interview Readiness:** 🟢 HIGH - Can explain DCNv2 architecture, tradeoffs, and design decisions clearly
 
+### 73. Module 4.4: Why Layer 0 Captures Two-Way, Layer 1 Captures Three-Way Interactions
+
+> **Q:** How does layering enable higher-order interactions? Why is Layer 0 two-way and Layer 1 three-way?
+
+**Answer:**
+
+The key is that each layer operates on DIFFERENT input data:
+
+**Layer 0 (Two-Way):**
+
+Input: x_0 = [0.6, 0.9, 0.4] (ONLY original features)
+
+Operation:
+```
+W_0^T x_0 = [weight_1, weight_2, weight_3] · [feature_1, feature_2, feature_3]
+          = weight_1×feature_1 + weight_2×feature_2 + weight_3×feature_3
+```
+
+This is TWO-way because:
+- Each term is: (weight) × (one feature)
+- Weights learn which TWO features pair together
+- weight_high on feature_2 means "feature_2 is important in this interaction"
+
+Result: x_1 = x_0 ⊙ (W_0^T x_0) + x_0
+- x_1[0] = (feature_0 × Layer0_pattern_0) + feature_0
+- x_1[1] = (feature_1 × Layer0_pattern_1) + feature_1  ← Encodes Layer 0 learning
+- x_1[2] = (feature_2 × Layer0_pattern_2) + feature_2
+
+**Layer 1 (Three-Way):**
+
+Input: x_1 = [0.738, 1.503, 0.544] (NOT original features!)
+
+x_1 contains ENCODED Layer 0 patterns, NOT raw features.
+
+Operation:
+```
+W_1^T x_1 = [weight_1, weight_2, weight_3] · [x_1[0], x_1[1], x_1[2]]
+          = weight_1×(feature_1×Layer0_pattern_1) 
+            + weight_2×(feature_2×Layer0_pattern_2) 
+            + weight_3×(feature_3×Layer0_pattern_3)
+```
+
+This is THREE-way because:
+- Each term now is: (weight) × (feature × Layer0_pattern)
+- = Three things multiplied together
+- Weights learn which Layer-0-PATTERNS co-occur
+- If all three Layer 0 patterns activate together → W_1 learns this
+
+Example interpretation:
+```
+x_1[1] = 1.503  (sports interaction pattern from Layer 0)
+
+W_1[1] has weight 0.6 on this
+
+W_1^T x_1 includes: 0.6 × 1.503 = "sports pattern is strong"
+
+When combined with other patterns:
+  0.35×(x_1[0]) + 0.6×(x_1[1]) + 0.2×(x_1[2])
+  = "Do these THREE Layer-0-patterns all activate together?"
+  = THREE-way interaction!
+```
+
+**Key Insight: Accumulation Through Layers**
+
+| Layer | Input Contains | Operation | Captures |
+|-------|---|---|---|
+| **0** | x_0: original features | W_0^T x_0 | Two-way (feature × feature) |
+| **1** | x_1: original + Layer0 patterns | W_1^T x_1 | Three-way (feature × feature × feature) |
+| **2** | x_2: original + Layer0 + Layer1 patterns | W_2^T x_2 | Four-way |
+| **L** | x_L: accumulated L layers of patterns | W_L^T x_L | (L+1)-way |
+
+**Why Element-Wise Multiply Enables This:**
+
+```
+x_{l+1} = x_0 ⊙ (W_l^T x_l) + x_l
+          └─ This element-wise multiply ENCODES the pattern
+             so next layer can see it
+```
+
+Each layer's element-wise multiply creates a "memory" of what that layer learned. The next layer sees this memory and learns how these patterns interact. By stacking, you naturally build higher-order interactions without exponential parameters.
+
+**Production Insight:**
+
+- 6 layers can capture up to 7-way interactions
+- Parameter count: 115k (with low-rank rank-32)
+- Naive 7-way terms: millions of parameters
+- Efficiency: Stacking is key to avoiding combinatorial explosion
+
+**Status:** ✅ Deep understanding of layer-by-layer interaction building
+
+*Context: Module 4.4 - Cross Network Deep-Dive, explaining why DCNv2 can model high-order interactions efficiently*
+
+---
+
 *Last updated: 2026-08-31*

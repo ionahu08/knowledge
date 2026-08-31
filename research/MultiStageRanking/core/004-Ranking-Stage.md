@@ -507,6 +507,55 @@ Composite Score = 0.5 × P(click) + 0.3 × P(watch>30s) + 0.2 × max(P(engagemen
 
 ---
 
-*Consolidates: Q65-Q72 (Module 4.3)*
+### How Layers Build Higher-Order Interactions
+
+**Layer 0 (Captures Two-Way):**
+- Input: x_0 = original 300 features
+- Operation: W_0^T x_0 (matrix-vector multiply)
+- Each weight learns which two features should interact
+- Output encodes pairwise patterns
+
+**Layer 1 (Captures Three-Way):**
+- Input: x_1 = original features + Layer 0 pairwise patterns
+- Operation: W_1^T x_1 (matrix-vector multiply on accumulated patterns)
+- Now learning which Layer-0-PATTERNS co-occur
+- This implicitly captures three-way: feature × feature × feature
+
+**Layering Pattern:**
+```
+Layer L operates on x_L (which accumulated L layers)
+→ Captures up to (L+1)-way interactions
+
+6 layers → can capture 7-way interactions
+Without exponential parameter explosion!
+```
+
+**Why Element-Wise Multiply Enables This:**
+
+```
+x_{l+1} = x_0 ⊙ (W_l^T x_l) + x_l
+
+The ⊙ multiply ENCODES layer L's learned patterns
+Next layer sees these encoded patterns
+Learns how patterns INTERACT with each other
+Stacking naturally builds high-order interactions
+```
+
+**Efficiency vs Naive Approach:**
+
+Naive: Model all 7-way terms explicitly
+- C(300,7) = billions of parameters
+- Impractical
+
+DCNv2: Stack 6 layers with low-rank factorization
+- 115k parameters total
+- 98% reduction
+- Sufficient expressiveness
+
+Key insight: **Reuse learned patterns across layers, don't enumerate all combinations.**
+
+---
+
+*Consolidates: Q65-Q72 (Module 4.3), Q73 (Module 4.4)*
 
 *Last updated: 2026-08-31*
