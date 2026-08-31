@@ -618,4 +618,90 @@ Conflating them:
 
 ---
 
-*Last updated: 2026-08-30*
+### 63. Module 3.9: Multiple Retrieval Sources (CF Types & Stability Dynamics)
+
+> **Q:** Why does production use multiple retrieval sources instead of just TTNN? How do user-based CF, item-based CF, matrix factorization, and TTNN compare?
+
+**User's consolidated understanding (after Modules 3.1-3.9):**
+
+Four CF implementations with scaling reality:
+
+**1. User-Based CF — ❌ Doesn't scale**
+  - Approach: Precompute user-user similarity, lookup at serving
+  - Problem: User preferences change hourly → precomputation stales within hours
+  - Cost to fix: Hourly recomputation = same cost as TTNN retraining
+  - If paying hourly cost, TTNN better (learns non-linear patterns)
+  - Production status: Rarely used at billion-scale
+
+**2. Item-Based CF — ✅ Scales**
+  - Approach: Precompute item-item co-occurrence, lookup and rank by count
+  - Advantage: Video patterns STABLE day-to-day (unlike user preferences)
+  - Daily/weekly precomputation sufficient
+  - Storage: ~50GB sparse table, O(K) lookup
+  - Works for new users (no embeddings needed)
+  - Production status: Used (handles new users, exploration)
+
+**3. Matrix Factorization — ❌ Doesn't scale**
+  - Approach: Factorize user-video matrix via SVD/ALS
+  - Problems: O(users × items) training slow; can't parallelize; user vectors freeze at training time
+  - Linear only; can't learn non-linear patterns
+  - Production status: Superseded by TTNN
+
+**4. TTNN (Neural CF) — ✅ Scales with FAISS**
+  - Approach: Two-tower neural network trained with InfoNCE loss
+  - Advantages: SGD parallelizes on GPUs; 6-12h retraining affordable; real-time features at serving time; non-linear learning
+  - User tower computes embeddings at serving time using current features (watch history, demographics)
+  - Handles preference changes immediately without retraining
+  - Production status: Industry standard
+
+**The key stability insight:**
+```
+User preferences: UNSTABLE (change hourly)
+  → Precomputation fails (becomes stale within hours)
+  → Solution: Frequent retraining (TTNN) or real-time features (TTNN at serving)
+  
+Video patterns: STABLE (remain consistent day-to-day)
+  → Precomputation works (remains valid for days)
+  → Solution: Daily/weekly refresh (item-based CF)
+  
+This explains the production mix:
+  - TTNN (0.35): Personalization, handles preference changes via real-time features
+  - Item-based CF (0.15): New users, stable patterns
+  - Content-based (0.25): New videos (metadata-driven)
+  - Popularity (0.15): Discovery
+  - Social (0.10): Community signals
+```
+
+**Why multiple sources beat single source:**
+
+TTNN alone:
+  - Warm users: 65-70% recall ✅
+  - New users: 15-20% recall ❌
+  - New videos: 30-40% recall ❌
+  - Average: 50% ❌
+
+Multiple sources:
+  - Warm users: TTNN 65-70% ✅
+  - New users: Item-CF + content + popularity 50-60% ✅
+  - New videos: Content + popularity 40-50% ✅
+  - Average: 65-75% ✅
+
+**Interview answer (consolidated):**
+
+"Four CF types exist, but only two scale to billions. Matrix factorization is elegant but batch-based (SVD/ALS) — too slow to train and you'd need hourly retraining for preference drift. User-based CF sounds like a fix (precompute + serve fast), but user preferences change hourly so precomputation stales within hours. If you retrain hourly to keep it fresh, you pay the same cost as TTNN but get worse results (linear vs non-linear).
+
+Item-based CF scales because video patterns are stable daily. Precompute co-occurrence, rank by count, serve in O(K). Works for new users.
+
+TTNN scales because neural training parallelizes on GPUs. 6-12h retraining is affordable. Key insight: user embeddings are computed at serving time using real-time features (watch history, context). User preferences change → watch history changes → embedding recomputed at serving → next request reflects change without retraining.
+
+So production uses both: TTNN (0.35 weight) for personalization on warm users, item-based CF (0.15) for new users + exploration. Add content-based (0.25) for new videos, popularity (0.15) for discovery, social (0.10) for community. Blending gives 65-75% average recall vs 50% for TTNN alone."
+
+**Status:** ✅ Complete understanding; demonstrates deep knowledge of CF types, stability dynamics, architectural decisions
+
+**Interview importance:** 🔴 VERY HIGH (TTNN architecture), 🔴 HIGH (item-based CF, stability dynamics), 🟡 MODERATE (matrix factorization context, user-based CF context)
+
+*Context: Module 3.9 - Multiple Retrieval Sources; Section 3 capstone; Production system design*
+
+---
+
+*Last updated: 2026-08-31*

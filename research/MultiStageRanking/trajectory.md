@@ -24,7 +24,7 @@
 
 ## Current Understanding
 
-### What's clear ✅ (Modules 1.1-1.4, 2.1-2.5 Complete)
+### What's clear ✅ (Modules 1.1-1.4, 2.1-2.5, 3.1-3.9 Complete)
 
 **Architecture & Problem:**
 - Scale problem (3B items, 200-300ms latency → need stages)
@@ -77,15 +77,23 @@
 - Data quality issues: position bias, selection bias, label leakage
 - Temporal split mandatory: train on past (Aug 1-25), test on future (Aug 28-31) to avoid data leakage
 
+**Retrieval Stage (Modules 3.1-3.9):**
+- Scale problem: 3B videos, 50ms latency → FAISS approximate nearest neighbor (not exact search)
+- TTNN architecture: User tower + item tower, trained with InfoNCE loss, 6-12h retraining
+- Real-time features at serving time: User tower computes embeddings with current watch history → handles preference drift immediately
+- FAISS algorithm: IVF_PQ (25GB, 70% recall, production standard) vs IVF_FLAT (768GB, exact) vs HNSW (960GB, 20ms)
+- CF family: User-based ❌, Item-based ✅, Matrix Factorization ❌, TTNN ✅
+- Stability dynamics: User unstable (hourly) → real-time features; Video stable (daily) → precomputation works
+- Multiple sources: TTNN 0.35 + Item-CF 0.15 + Content 0.25 + Popularity 0.15 + Social 0.10 → 65-75% recall vs 50% alone
+- Cold-start: Content + popularity initially; gradually ramp TTNN weight as history builds
+- Hard negatives: NOT for retrieval (loses broad recall); use in-batch negatives
+
 ### What's in progress 🚧
-- Module 3.1-3.3: Retrieval fundamentals (candidate generation, TTNN, embedding strategies)
-- Hard negative mining for retrieval (Module 3.8)
-- FAISS integration with embeddings (Module 3.7)
+- CLIP Deep-Dive (Resume Interview Prep): Compare BERT/ResNet/CLIP-Text/CLIP-Image (pending, needed for resume interview prep)
 - Debiasing strategies (position bias, selection bias) (Module 6)
 
 ### What's still open ❓
-- Module 3.4-3.9: Retrieval complete pipeline (vector search, FAISS, hard negatives, multiple sources)
-- **CLIP Deep-Dive (Resume Interview Prep):** Need to compare BERT/ResNet/CLIP-Text/CLIP-Image for interview answers (Q55, pending after Section 3)
+- **CLIP Encoder Comparison (Q55 pending):** Need deep-dive on BERT/ResNet/CLIP-Text/CLIP-Image (user mentioned on resume)
 - Module 4: Ranking loss functions and multi-task design
 - Module 5: Re-ranking for diversity
 - Module 6: Production deployment & A/B testing
