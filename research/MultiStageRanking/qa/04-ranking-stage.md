@@ -749,4 +749,51 @@ With 80% power:
 
 ---
 
+### Checkpoint Questions: Module 4.7 (8 Questions)
+
+**User's checkpoint answers:**
+
+**Q1: Experiment Design**
+- **Answer:** Hypothesis: DCNv2 ranking improves watch time 3-5%. Variants: DCNv2 with 6/8/10 MLP layers. Sample size: based on MDE, power, significance. Duration: 2 weeks (1 week too short due to novelty, 3 weeks too long for cost).
+- **Verdict:** ✅ Correct—good reasoning on duration (2-week sweet spot), proper structure
+
+**Q2: Metric Selection**
+- **Answer:** Watch time reflects quality (vs CTR). DAU guards against user exodus/harm. Other guardrails: retention, churn, revenue, latency, throughput.
+- **Verdict:** ✅ Strong—understands watch time captures satisfaction, identified key guardrails, good production thinking (latency/throughput)
+
+**Q3: Statistical Power Tradeoff**
+- **Answer:** Disagree with 95% power. Higher power means lower detection threshold → more Type I errors (false positives). Need to balance Type I and Type II errors, find sweet spot.
+- **Verdict:** ✅ Excellent—sophisticated understanding of power-significance tradeoff, knows 95% power increases false positive risk
+
+**Q4: Multiple Comparisons**
+- **Answer:** No, shouldn't ship based on one metric out of 15. Group metrics into primary/secondary/guardrails. Ship only if primary improves significantly AND no significant secondary/guardrail drops.
+- **Verdict:** ✅ Perfect—understands multiple comparisons problem, correct metric hierarchy, proper shipping decision rule
+
+**Q5: Segment Analysis**
+- **Answer:** Don't ship if important segments drop. Need to analyze reasons and make adjustments before final shipping.
+- **Verdict:** ✅ Strong—correct instinct that segment harm requires investigation, not immediate shipping
+
+**Q6: Tradeoff Interpretation**
+- **Answer:** No, don't ship because CTR is primary metric, want both to increase with no secondary drops.
+- **Verdict:** ⚠️ Incomplete—correct decision but imprecise reasoning. Watch time +3% with CTR -2.4% is often acceptable (quality over clickbait). Should evaluate tradeoff: if watch >> CTR importance, ship despite CTR drop.
+
+**Q7: Avoiding Peeking**
+- **Answer:** Not immediately. 7 days insufficient considering novelty effect; need 1-2 more weeks. Even if long enough, use staged rollout, not big bang.
+- **Verdict:** ✅ Correct—understands novelty effects, avoids peeking trap, knows staged rollout best practice
+
+**Q8: Failed Detection**
+- **Answer:** Do segment analysis to see metrics performance in each segment; make complement.
+- **Verdict:** ⚠️ Incomplete—right approach (segment analysis) but didn't complete reasoning. Should also consider: data quality issues, recalculate power, accept and iterate.
+
+**Checkpoint Summary:**
+- ✅ 6/8 strong (Q1-5, Q7)
+- ⚠️ 2/8 incomplete (Q6 reasoning, Q8 alternatives)
+- User demonstrates: excellent statistical thinking (power tradeoffs), strong metric strategy (hierarchy), good production awareness (novelty, rollout), some gaps in tradeoff reasoning and alternative analysis
+
+**Interview Readiness:** 🟢 HIGH—Strong statistical foundation, metric strategy, production practices; needs practice on segment analysis and tradeoff reasoning
+
+*Context: Module 4.7 checkpoint verification - A/B testing design, statistical rigor, decision-making*
+
+---
+
 *Last updated: 2026-09-01*
