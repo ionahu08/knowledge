@@ -525,4 +525,69 @@ For ranking, stick with ReLU because:
 
 ---
 
+### Checkpoint Questions: Module 4.5 (8 Questions)
+
+**User's checkpoint answers:**
+
+**Q1: Why Deep Network (Design Decision)**
+- **Answer:** Cross network learns explicit interactions but cannot handle complex implicit features no matter how many layers stacked. DNN adds model capacity to learn complex hidden non-linear patterns. Cross network enables DNN to learn explicit multi-way interactions without being too deep, making convergence faster.
+- **Verdict:** ✅ Excellent—understands labor division and convergence benefit
+
+**Q2: Architecture Expansion & Contraction**
+- **Answer:** Expansion (300→1024) makes model more capable of learning complex representations. Contraction (1024→512→256→128) learns more general patterns. Without expansion, model may underfit and lose ability to learn complex relationships.
+- **Verdict:** ✅ Strong—correct reasoning on capacity and generalization
+
+**Q3: ReLU vs GELU**
+- **Answer:** GELU is unnecessary. While GELU has advantages (smooth everywhere, calculable gradient), it adds large operational cost with minimal benefits. GELU is common in Transformers, but typical neural networks still rely on ReLU.
+- **Verdict:** ✅ Excellent—cost-benefit analysis, contextual understanding
+
+**Q4: Gradient Flow**
+- **Answer:** Started but incomplete. Provided: loss → gradient → ReLU → when network too deep. (See Q4 below for complete answer)
+- **Verdict:** ⚠️ Incomplete but on right track
+
+**Q5: BatchNorm Purpose**
+- **Answer:** Without batch norm, layer outputs can have extreme values (large or small), leading to gradient explosion or vanishing. Batch norm normalizes values, making training stable, gradients stable, enables higher learning rates, accelerates convergence. Also has regularization effect by adding noise per batch. Works best when batch size is large.
+- **Verdict:** ✅ Very strong—explains mechanism, stability, learning rate benefit, regularization effect, batch size requirement
+
+**Q6: Dead Neurons vs Sparsity**
+- **Answer (Original):** "I don't know; give me answer directly"
+- **Clarification:** User questioned: "How can gradient of ReLU be non-zero when output is 0? Shouldn't gradient be 0?"
+- **Resolution:** Key distinction is BATCH-LEVEL sparsity, not single-example:
+  - Within one example: if x < 0, gradient = 0 (user correct)
+  - Across batch: neuron active on SOME examples (x > 0) → gradient flows → learns
+  - Dead neuron: neuron inactive on ALL examples (x < 0 always) → no gradient ever → stuck
+  - Strategic sparsity: neuron sometimes active, sometimes inactive → learns from active examples
+- **Verdict:** ✅ User identified logical gap; clarification solidifies understanding
+
+**Q7: Debugging Scenario**
+- **Answer (Original):** "I don't know"
+- **Strategy provided:**
+  1. Ablation: train cross-network-only (identify if deep network culprit)
+  2. Check gradient norms (should be 0.01-0.1)
+  3. Check activation stats (ReLU neurons outputting 0; >80% = dead neuron)
+  4. Compare training curves (loss plateau = learning rate or regularization issue)
+  5. Most likely: L2 regularization too high or initialization unlucky
+- **Verdict:** Production-level thinking; key debugging approach to learn
+
+**Q8: Regularization Choice**
+- **Answer (Original):** "Not sure"
+- **Recommendation:** Add L2 regularization (0.01-0.05) first because:
+  1. Directly targets overfitting (penalizes large weights)
+  2. Quick to try (one hyperparameter, one loss function edit)
+  3. No model retraining needed
+- **If L2 insufficient:** then add dropout (0.2), last resort: reduce layer dims
+- **Verdict:** Production judgment call; L2 before dropout is standard practice
+
+**Checkpoint Summary:**
+- ✅ 5/8 strong (Q1-3, Q5, Q6 with clarification)
+- ⚠️ 1/8 incomplete (Q4 gradient flow)
+- ❌ 2/8 teacher-provided (Q7, Q8)
+- **Key insight:** User has solid conceptual understanding but needs practice on low-level details (gradient flow paths) and production debugging strategies
+
+**Interview Readiness:** 🟡 MEDIUM-HIGH—Strong on architecture, regularization, activation functions; needs practice articulating gradient flow and debugging strategies
+
+*Context: Module 4.5 checkpoint verification and important clarification on batch-level sparsity*
+
+---
+
 *Last updated: 2026-09-01*

@@ -724,23 +724,41 @@ If underfitting (both losses high):
 
 ### Strategic Sparsity vs Dead Neurons (Common Misconception)
 
-**Strategic Sparsity (Good):**
-- ReLU outputs 0 (forward pass zeroes neuron)
-- BUT gradient flows through other paths
-- Neuron can reactivate in next iteration
-- Healthy: some inactive now, can recover later
+**Within a Single Example (Important Clarification):**
+
+If x < 0:
+```
+ReLU(x) = 0           (output is 0)
+dReLU/dx = 0          (gradient is 0 for that example)
+dL/dw = 0             (weights don't update for that example)
+```
+
+This is correct—gradient IS zero for that one training example.
+
+**But the Distinction is BATCH-LEVEL (Across 100+ Examples):**
+
+**Strategic Sparsity (Healthy):**
+- Neuron inactive on SOME examples (x < 0)
+- BUT active on OTHER examples (x > 0)
+- Example 1: x=0.5 (activated) → gradient=0.02 → weight updates by +0.02
+- Example 2: x=-0.3 (inactive) → gradient=0 → no weight change
+- Example 3: x=0.2 (activated) → gradient=0.01 → weight updates by +0.01
+- Batch average: weight learns because activated examples provide gradient
+- Result: Neuron learns from examples where it's active
 
 **Dead Neurons (Pathology - Bad):**
-- Neuron ALWAYS outputs 0 (weights cause consistently x < 0)
-- AND gradient is 0 (no downstream usage)
-- Weights never update: w_new = w_old - lr × 0
-- Permanently broken: never activates again
+- Neuron ALWAYS x < 0 (across ALL training examples)
+- No example causes x > 0
+- Gradient = 0 on EVERY example
+- Across entire batch: no updates, weights never change
+- Permanently broken: never activates on any training example
 
 **Recovery Strategies:**
-- Higher learning rate: larger updates might push into positive region
+- Higher learning rate: larger updates might eventually push weights into positive region
 - L2 regularization: penalizes large weights, smaller weights → more likely positive inputs
+- LeakyReLU: allows negative gradient flow when x < 0
 
-**Core insight:** Strategic sparsity is intentional and healthy; dead neurons are pathological and must be avoided.
+**Core insight:** Strategic sparsity is healthy (neuron sometimes active, sometimes inactive, learns from active examples). Dead neurons are pathological (always inactive, never learn). The distinction is batch-level: does the neuron get ANY examples where x > 0?
 
 ---
 
