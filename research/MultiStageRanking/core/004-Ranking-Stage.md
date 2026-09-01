@@ -556,6 +556,194 @@ Key insight: **Reuse learned patterns across layers, don't enumerate all combina
 
 ---
 
-*Consolidates: Q65-Q72 (Module 4.3), Q73 (Module 4.4)*
+## Part 6: Deep Network Details - Implicit Interaction Learning
 
-*Last updated: 2026-08-31*
+### Why Deep Network Complements Cross Network
+
+**Labor Division:**
+
+Cross Network (Explicit):
+- Learns structured, interpretable pairwise patterns via stacking
+- Example: user_sports_interest × video_sports_content = high watch
+- Limited to ~7-way interactions (6 layers)
+- 115k parameters (with low-rank factorization)
+
+Deep Network (Implicit):
+- Learns hidden, non-linear patterns in ReLU hidden layers
+- Example: user_age_cohort + video_category + time_of_day → engagement (buried in layer weights)
+- Can learn arbitrary complex relationships
+- ~1M parameters
+
+**Why Both?**
+- Cross alone: limited to 7-way, may miss rare complex patterns
+- DNN alone: needs exponentially more parameters for pairwise interactions, slow to converge
+- Together: fast convergence, fewer total parameters, better accuracy
+
+### Architecture Design: 300→1024→512→256→128
+
+**Expansion Phase (300→1024):**
+- Input has 300 features (limited diversity)
+- Expand to 1024 neurons to learn diverse hidden patterns
+- Ratio: 3.4× (increases capacity without overfitting)
+- ReLU activation enables non-linear combinations
+
+**Contraction Phase (1024→512→256→128):**
+- Progressively squeeze down to 128 dimensions
+- Each layer learns compressed representation of previous layer's patterns
+- Prevents overfitting, forces learning of essential features
+- 128 chosen to concatenate with cross network: 300 + 128 = 428 shared representation
+
+**Parameter Count:**
+- Layer 1: 300×1024 ≈ 308k params
+- Layer 2: 1024×512 ≈ 525k params
+- Layer 3: 512×256 ≈ 131k params
+- Layer 4: 256×128 ≈ 33k params
+- **Total:** ~1M params (8.7× larger than cross network's 115k, justified by handling complex implicit patterns)
+
+### Activation Functions: ReLU Choice
+
+**ReLU (Rectified Linear Unit):** f(x) = max(0, x)
+
+Why ReLU for ranking:
+1. **Fast:** Simple max operation (no slow computation like sigmoid)
+2. **Sparse:** Many neurons output 0, reducing parameters effectively during backprop
+3. **Non-zero gradient for x > 0:** Enables deep networks (avoids vanishing gradient)
+4. **Proven:** Standard across ranking systems
+
+Alternatives considered:
+- **Sigmoid:** Smooth but slow convergence (vanishing gradients)
+- **Tanh:** Similar issues to sigmoid
+- **LeakyReLU:** Fixes dead neuron problem but slower than standard ReLU
+- **GELU:** Smoother, popular in Transformers, but 2× slower and no benefit for ranking MLPs
+
+**Production choice:** ReLU in hidden layers (speed + sparsity), Sigmoid in task head outputs (probabilities).
+
+### How Implicit Interactions Emerge
+
+**Layer 1 Learning (Hidden Patterns):**
+
+Each neuron learns one hidden pattern:
+```
+neuron_42 = ReLU(0.3×user_age + 0.8×video_sports + ...)
+          = ReLU(0.3×0.7 + 0.8×0.9 + ...)
+          = activated (> 0)
+          
+→ Learns "sports content for older users"
+```
+
+**Layer 2 Learning (Pattern Interactions):**
+
+Each neuron learns to combine Layer 1 patterns:
+```
+neuron_L2_5 = ReLU(0.4×neuron_42 + 0.7×neuron_103 + ...)
+            = ReLU(0.4×0.8 + 0.7×0.6 + ...)
+            = activated
+            
+→ Learns "sports+weekend interaction"
+```
+
+**Key difference from Cross Network:**
+- Cross: Weights directly visible, pairwise stacking transparent
+- Deep: Patterns hidden in layers, learned implicitly through ReLU activations
+
+### Gradient Flow & Vanishing Gradient Problem
+
+**Forward Pass:** Input → Dense → ReLU → Dense → ReLU → ... → Output (straightforward)
+
+**Backward Pass:** How gradients flow back
+
+```
+Loss gradient (0.1)
+  ↓
+Task head gradient (128-dim) ← How much each output caused loss
+  ↓
+Dense 256×128 gradient: Updates weights for Layer 4
+  ↓
+ReLU gradient: Passes gradient only if x > 0 (else 0)
+  ↓
+Dense 512×256 gradient: Updates weights for Layer 3
+  ↓ (repeat for each layer)
+```
+
+**Vanishing Problem:**
+- Shallow (3 layers): Gradient ≈ 0.1 × w1 × w2 × w3 (manageable, ~0.001)
+- Deep (10+ layers): Gradient ≈ 0.1 × w1 × ... × w10 (can become 0.00000001, learning stops)
+
+**Solution for DCNv2:** Only 4-layer deep network, so vanishing is not critical. (Deeper networks would need batch normalization or residual connections.)
+
+### Production Regularization & Hyperparameter Tuning
+
+**L2 Regularization:** Penalizes large weights
+```
+Loss = MSE + λ × sum(w²)
+Typical λ: 0.001-0.01
+Effect: Prevents overfitting, forces smaller weights
+```
+
+**Dropout:** Randomly zero out neurons during training
+```
+Typical rate: 0.2-0.3 (drop 20-30% of neurons)
+Effect: Prevents co-adaptation, improves generalization
+Warning: Don't combine with L2 (double regularization)
+```
+
+**Batch Normalization:** Normalize layer outputs to mean=0, std=1
+```
+Effect: Stabilizes training, allows higher learning rates
+Keeps activations in reasonable range across batch
+Mitigates vanishing gradients
+```
+
+**Tuning Strategy:**
+
+Start baseline: 300→1024→512→256→128, ReLU, L2=0.001
+
+If overfitting (train loss << val loss):
+1. Increase L2 to 0.01-0.05
+2. Add dropout (0.2)
+3. Reduce hidden dims (1024→512)
+
+If underfitting (both losses high):
+1. Increase hidden dims (1024→2048)
+2. Add layers (300→1024→512→256→128→64)
+3. Decrease L2 regularization
+
+### Debugging Deep Network Issues
+
+**Performance Drop After Retrain:**
+- Check gradient norms (should be 0.01-0.1)
+- Check activation sparsity (< 50% ReLU neurons always 0 is healthy)
+- Ablation: train without deep network (is deep network the culprit?)
+- Fix: add L2 regularization (overfitting) or reduce learning rate (instability)
+
+**High Inference Latency (>100ms):**
+- Profile which component: cross (~2ms) or deep (~98ms)?
+- If deep: reduce layer dimensions (1024→512, 512→256) or remove layers
+- Quantize weights (float32→int8, 2-4× speedup)
+- Example: 1M→400k params, 63% latency reduction, <0.5% performance loss
+
+### Strategic Sparsity vs Dead Neurons (Common Misconception)
+
+**Strategic Sparsity (Good):**
+- ReLU outputs 0 (forward pass zeroes neuron)
+- BUT gradient flows through other paths
+- Neuron can reactivate in next iteration
+- Healthy: some inactive now, can recover later
+
+**Dead Neurons (Pathology - Bad):**
+- Neuron ALWAYS outputs 0 (weights cause consistently x < 0)
+- AND gradient is 0 (no downstream usage)
+- Weights never update: w_new = w_old - lr × 0
+- Permanently broken: never activates again
+
+**Recovery Strategies:**
+- Higher learning rate: larger updates might push into positive region
+- L2 regularization: penalizes large weights, smaller weights → more likely positive inputs
+
+**Core insight:** Strategic sparsity is intentional and healthy; dead neurons are pathological and must be avoided.
+
+---
+
+*Consolidates: Q65-Q72 (Module 4.3), Q73 (Module 4.4), Q74-Q77 (Module 4.5)*
+
+*Last updated: 2026-09-01*

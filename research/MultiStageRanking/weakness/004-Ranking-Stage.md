@@ -32,4 +32,19 @@
 
 ---
 
-*Last updated: 2026-08-31*
+### Strategic Sparsity vs Dead Neurons (Q4 - Module 4.5)
+
+**The confusion:** Why ReLU intentionally zeros out neurons is different from "dead neurons" being a problem. The distinction between:
+- Strategic sparsity: neuron can reactivate later (healthy)
+- Dead neurons: neuron permanently broken (pathology)
+
+**What helped so far:** Visual examples showing:
+- Strategic: neuron outputs 0 now, but gradient flows through other paths → weights can change → neuron can activate later
+- Dead: neuron always outputs 0 AND gradient is 0 → weights never change → permanently stuck
+- How higher learning rate and L2 regularization can pull neurons out of dead state
+
+**Status:** in-progress (understand conceptually at surface level, need deeper intuition on gradient flow paths and why gradient=0 is different from forward-pass=0)
+
+---
+
+*Last updated: 2026-09-01*

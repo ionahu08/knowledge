@@ -418,4 +418,111 @@ Each layer's element-wise multiply creates a "memory" of what that layer learned
 
 ---
 
-*Last updated: 2026-08-31*
+### 74. Module 4.5: Why BatchNorm Stabilizes Training
+
+> **Q:** Why does batch normalization stabilize training and enable higher learning rates?
+
+**Answer (User's understanding):**
+
+Batch normalization normalizes layer outputs to mean=0, std=1 (across the batch). This keeps activation magnitudes in a reasonable range, so gradients stay consistent throughout the network. Without it, layer outputs can explode or vanish, causing gradient instability.
+
+With stable gradients, we can use higher learning rates without the loss exploding, which makes training converge faster.
+
+**Key mechanism:**
+```
+Without BN: Layer 1 → [−50, 100, 200] (wild range)
+            → Layer 2 gets extreme inputs
+            → Gradient magnitude varies wildly
+            
+With BN:    Layer 1 → [−50, 100, 200]
+            → BN normalizes → [−0.8, 1.2, 1.9]
+            → Layer 2 gets stable range
+            → Gradient magnitude consistent
+            → Higher LR safe
+```
+
+**Side benefit:** Acts as regularization (forces smaller weights).
+
+*Context: Module 4.5 Part 5 - Gradient flow and stabilization*
+
+---
+
+### 75. Module 4.5: LayerNorm vs BatchNorm in Ranking
+
+> **Q:** Can I use LayerNorm instead of BatchNorm in ranking models? Is BatchNorm outdated?
+
+**Answer:**
+
+LayerNorm normalizes per sample (across features), while BatchNorm normalizes across the batch.
+
+For ranking:
+- BatchNorm is standard because ranking uses large batches (100-1000 samples), so batch statistics are reliable
+- LayerNorm is newer (used in Transformers like GPT/BERT) but no significant benefit for ranking MLPs
+- BatchNorm is not outdated for traditional MLPs; it's proven and faster
+
+**Recommendation:** Stick with BatchNorm for ranking. LayerNorm is overkill here.
+
+*Context: Module 4.5 Part 6 - Production hyperparameter tuning*
+
+---
+
+### 76. Module 4.5: GELU vs ReLU - Which to Use?
+
+> **Q:** Can I use GELU instead of ReLU? Is GELU more popular nowadays?
+
+**Answer:**
+
+GELU is smoother than ReLU (smooth S-curve vs sharp cutoff at 0).
+
+Popularity by domain:
+- Transformers (GPT, BERT): GELU
+- CNNs (ResNet, EfficientNet): ReLU
+- Ranking models: ReLU (standard)
+
+For ranking, stick with ReLU because:
+1. ReLU is ~2× faster (simple max operation)
+2. ReLU + BatchNorm already stabilizes training (no need for GELU smoothness)
+3. GELU adds computational cost with minimal benefit
+4. Proven to work well
+
+**When to use GELU:** Only if building Transformer-based rankers or observing gradient instability.
+
+*Context: Module 4.5 Part 3 - Activation functions*
+
+---
+
+### 77. Module 4.5: Strategic Sparsity vs Dead Neurons
+
+> **Q:** Why care about dead neurons if ReLU intentionally zeros out activations?
+
+**Answer:**
+
+**Strategic Sparsity (Good):**
+- ReLU outputs 0 when x < 0 (forward pass)
+- BUT gradient still flows back through other paths
+- Neuron can reactivate in next iteration
+- Healthy: some neurons are inactive now, but can come back
+
+**Dead Neurons (Pathology - Bad):**
+- Neuron ALWAYS outputs 0 (because weights cause x < 0 consistently)
+- AND gradient is 0 (no one uses this neuron downstream)
+- Weights never change: w_new = w_old - lr × 0 = w_old
+- Permanently broken: neuron will never activate again
+
+**The Key Difference:**
+- Strategic sparsity: Forward output = 0, but gradient ≠ 0 (neuron can recover)
+- Dead neuron: Forward output = 0 AND gradient = 0 (neuron is permanently stuck)
+
+**How to fix dead neurons:**
+- Increase learning rate: larger updates might push weights into positive region
+- Add L2 regularization: penalizes large weights, forcing them smaller, making activation more likely
+
+**Core insight:** We want strategic sparsity (healthy), not dead neurons (pathological).
+
+**Status:** Marked as in-progress gap; needs deeper intuition on gradient flow paths.
+
+*Context: Module 4.5 Part 4-7 - Hidden layers, gradient flow, debugging*
+
+---
+
+*Last updated: 2026-09-01*
