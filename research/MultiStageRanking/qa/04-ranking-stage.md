@@ -590,4 +590,107 @@ For ranking, stick with ReLU because:
 
 ---
 
+### Checkpoint Questions: Module 4.6 (8 Questions)
+
+**User's checkpoint answers:**
+
+**Q1: Data Pipeline - Feature Normalization**
+- **Answer:** Normalize continuous features to same mean/std so features with large magnitude don't dominate training and smaller features don't get underrepresented.
+- **Verdict:** ✅ Correct—understands feature dominance problem and gradient magnitude equalization
+
+**Q2: Forward Pass Architecture Flow**
+- **Answer:** 300 input → cross network (6 layers, stays 300-dim) → deep network (300→1024→512→256→128) → concatenate (428-dim) → task heads (1-dim outputs). Concatenate preserves info from both paths without information loss/compression.
+- **Verdict:** ✅ Very strong—correct shapes and concatenation reasoning (vs addition/averaging)
+
+**Q3: Loss Computation & Multi-Task**
+- **Answer:** BCE with logit loss for CTR, RMSE for watch time, CE for engagement. (Explanation trailed off)
+- **Verdict:** ⚠️ Correct loss choices but incomplete explanation—didn't explain why not CE for watch time (unbounded regression issue)
+
+**Q4: Gradient Flow & Backprop**
+- **Answer:** Loss → output gradients → ReLU gradient (0 if output==0, else 1) → Layer 4 params (weight × gradient) → repeat layers 1-3. Vanishing/explosion can occur at: (1) ReLU, (2) deep network multiplication. Mitigate with batch norm or residual connections.
+- **Verdict:** ✅ Excellent—correct backward pass walkthrough, identifies both vanishing points, knows solutions
+
+**Q5: Optimizer Choice**
+- **Answer:** Adam better than SGD+momentum because: (1) momentum alone isn't enough, (2) Adam considers per-parameter adaptive learning rate, (3) different params have different gradient scales needing different update steps → more stable + faster. AdamW improves Adam by untangling weight decay from adaptive learning rate.
+- **Verdict:** ✅ Outstanding—deep understanding of per-parameter adaptation, AdamW benefit
+
+**Q6: Learning Rate Scheduling**
+- **Answer:** Constant LR bad (too high early causes instability with random init, too low late causes slow convergence). (Did not propose specific strategy)
+- **Verdict:** ⚠️ Incomplete—identified problem but no specific solution (warm-up, decay schedule, etc.)
+
+**Q7: Serving Latency Constraint**
+- **Answer:** 40ms left for scoring/ranking. Would check what causes latency spike.
+- **Verdict:** ⚠️ Incomplete—correct math (100-50-10=40), but vague on debugging methodology (which component? profiling?)
+
+**Q8: Debugging Production Drop**
+- **Answer:** (1) Ablation study (drop cross or deep), (2) adjust regularization λ, (3) adjust dropout, (4) adjust architecture
+- **Verdict:** ⚠️ Incomplete—good ablation approach, but missed key insight: validation fine during training but prod failed → suggests data distribution mismatch or serving issue, not training bug
+
+**Checkpoint Summary:**
+- ✅ 4/8 strong (Q1, Q2, Q4, Q5)
+- ⚠️ 4/8 incomplete (Q3, Q6, Q7, Q8)
+- User demonstrates: strong conceptual understanding (architecture, gradients, optimizers), needs production debugging practice
+
+**Interview Readiness:** 🟡 HIGH—Excellent on theory (forward/backward pass, optimizer details), needs practice on production specifics (latency profiling, data drift debugging)
+
+*Context: Module 4.6 checkpoint verification - end-to-end training loop*
+
+---
+
+### 78. Module 4.6: BCE/CE with Logits vs Manual Sigmoid/Softmax
+
+> **Q:** Should you apply sigmoid/softmax to logits before computing BCE/CE loss? Why use BCEWithLogitsLoss instead?
+
+**Answer:**
+
+**Bad approach (numerically unstable):**
+```
+logits = model(x)
+probs = sigmoid(logits) or softmax(logits)
+loss = BCE(probs, labels) or CE(probs, labels)
+
+Problem: sigmoid/softmax can produce 0 or 1 (extreme values)
+         log(0) = -∞ (explodes, NaN)
+```
+
+**Good approach (numerically stable):**
+```
+logits = model(x)
+loss = BCEWithLogitsLoss(logits, labels)  OR  CrossEntropyLoss(logits, labels)
+
+Internal: Uses log-sum-exp trick
+  BCEWithLogitsLoss: directly computes loss = log(1 + exp(-y*logits))
+  CrossEntropyLoss: directly computes loss = -log(exp(logits_correct)/sum(exp(logits)))
+  
+  Avoids sigmoid/softmax computation → no numerical overflow
+```
+
+**For ranking model:**
+```
+# CTR head (binary)
+ctr_logits = Dense_ctr(shared_repr)  # raw output, unbounded
+ctr_loss = BCEWithLogitsLoss(ctr_logits, ctr_labels)
+
+# Watch time head (regression)
+watch_pred = Dense_watch(shared_repr)
+watch_loss = MSELoss(watch_pred, watch_labels)
+
+# Engagement head (multi-class)
+eng_logits = Dense_eng(shared_repr)  # raw output
+eng_loss = CrossEntropyLoss(eng_logits, eng_labels)
+
+# Combined
+total_loss = 0.5 × ctr_loss + 0.3 × watch_loss + 0.2 × eng_loss
+```
+
+**Key insight:** Task head outputs logits (raw, unbounded). Wrap logits directly in loss function (not sigmoid/softmax). Loss function handles sigmoid/softmax internally + numerically stable way.
+
+**Interview answer:** "Use BCEWithLogitsLoss/CrossEntropyLoss, not manual sigmoid + BCE. Why: (1) numerical stability via log-sum-exp tricks, (2) simpler code, (3) faster. Sigmoid/softmax on logits can produce extreme values → log(0) = -∞."
+
+**Status:** ✅ Important numerical stability detail for production code
+
+*Context: Module 4.6 Part 3 - Loss computation best practices*
+
+---
+
 *Last updated: 2026-09-01*

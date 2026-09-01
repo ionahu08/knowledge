@@ -764,4 +764,248 @@ This is correct—gradient IS zero for that one training example.
 
 *Consolidates: Q65-Q72 (Module 4.3), Q73 (Module 4.4), Q74-Q77 (Module 4.5)*
 
+---
+
+## Part 7: Full Training Loop - End-to-End
+
+### Data Pipeline: Raw Features to Tensors
+
+**Feature Engineering (300 features total):**
+
+User features (~80-dim):
+- Categorical: user_id (64-dim embedding), age_cohort (3-dim one-hot), premium_status (2-dim)
+- Continuous: watch_history_days, engagement_rate, avg_watch_time (all normalized)
+
+Item features (~220-dim):
+- Categorical: video_id (128-dim embedding), category (10-dim), creator_id (64-dim)
+- Continuous: video_length, video_age, total_watch_hours, engagement_rate (normalized)
+
+Context features (~4-dim):
+- time_of_day (4-dim), device (3-dim)
+
+**Normalization (Critical):**
+- Continuous features: standardize to mean=0, std=1
+- Prevents large-magnitude features from dominating gradients
+- Enables consistent learning rates across all parameters
+
+**Batching:** [256, 300] tensor (256 examples, 300 features each)
+
+### Forward Pass: Data → Predictions
+
+**Cross Network (6 layers):**
+```
+x_0 = input [256, 300]
+For layer l in 0-5:
+  score_l = W_l^T x_l → [256, 300]
+  x_{l+1} = x_0 ⊙ score_l + x_l → [256, 300]
+Output: x_6 [256, 300]
+```
+
+**Deep Network (4 layers MLP):**
+```
+y_1 = ReLU(Dense(300→1024)) → [256, 1024]
+y_2 = ReLU(Dense(1024→512)) → [256, 512]
+y_3 = ReLU(Dense(512→256)) → [256, 256]
+y_4 = ReLU(Dense(256→128)) → [256, 128]
+```
+
+**Shared Representation:**
+```
+shared = concat(x_6, y_4) → [256, 428]
+(300 from cross + 128 from deep)
+```
+
+**Task Heads (No Sigmoid/Softmax in Head!):**
+```
+ctr_logits = Dense(428→1) → [256, 1]  (raw, unbounded)
+watch_pred = Dense(428→1) → [256, 1]  (raw, unbounded)
+eng_logits = Dense(428→4) → [256, 4]  (raw, unbounded)
+```
+
+### Loss Computation: Predictions → Loss Values
+
+**Task-Specific Losses:**
+
+```
+L_ctr = BCEWithLogitsLoss(ctr_logits, ctr_labels)
+        (combines sigmoid + BCE internally, numerically stable)
+
+L_watch = MSELoss(watch_pred, watch_labels)
+          (regression loss, unbounded)
+
+L_eng = CrossEntropyLoss(eng_logits, eng_labels)
+        (combines softmax + CE internally, numerically stable)
+```
+
+**Why NOT cross-entropy for watch time?**
+- Cross-entropy expects probability (0-1) or distributions
+- Watch time is unbounded (0-600+ seconds)
+- MSE/regression loss is appropriate for continuous unbounded values
+
+**Multi-Task Loss:**
+```
+L_total = 0.5 × L_ctr + 0.3 × L_watch + 0.2 × L_eng + λ × sum(W²)
+(weights sum to 1.0; L2 regularization added)
+```
+
+**Batch example:**
+```
+L_ctr = 0.312 (average BCE over 256 examples)
+L_watch = 156 (average MSE over 256 examples)
+L_eng = 0.489 (average CE over 256 examples)
+L_total = 0.5×0.312 + 0.3×156 + 0.2×0.489 + 5.0 = 52.054
+```
+
+### Backward Pass: Loss → Weight Updates
+
+**Gradient Computation (For Every Parameter):**
+
+```
+For each weight W in model:
+  dL/dW = gradient computed via chain rule
+
+Example: CTR task head
+  dL/d(ctr_logits) = d(BCEWithLogits)/d(logits)
+  dL/dW_ctr = dL/d(ctr_logits) × d(ctr_logits)/dW_ctr
+
+Backprop through shared representation:
+  dL/d(shared) = sum of gradients from all 3 tasks
+                (weighted by task loss magnitudes)
+
+Backprop through deep network:
+  dL/d(y_4) = dL/d(shared) × W_dense4^T × ReLU_gradient
+  dL/d(y_3) = ... (repeat for layers 3, 2, 1)
+
+Backprop through cross network:
+  dL/d(W_l) = computed via element-wise multiply chain rule
+```
+
+**Where Gradients Vanish/Explode:**
+
+1. **ReLU gradient:** If input < 0, gradient = 0 (that neuron's weights don't update for that example)
+2. **Chain multiplication:** Gradient = upstream × w1 × w2 × w3 × ... × w_n
+   - If many weights < 1: gradient → 0 (vanishing)
+   - If many weights > 1: gradient → ∞ (explosion)
+3. **Deep networks (10+ layers):** Multiplication of many (< 1) weights shrinks gradient exponentially
+
+**For DCNv2 (4 layers deep):** Vanishing is rare. Batch norm helps if needed.
+
+### Optimization: Gradient Descent Variants
+
+**SGD with Momentum:**
+```
+velocity = momentum_coef × velocity + lr × gradient
+W = W - velocity
+
+Intuition: Accumulate gradients in consistent direction
+           → accelerates in that direction
+Momentum coef = 0.9 (typical)
+```
+
+**Adam (Standard for Ranking):**
+```
+m = 0.9 × m + 0.1 × gradient    (first moment: direction)
+v = 0.999 × v + 0.001 × gradient²  (second moment: scale)
+
+m_hat = m / (1 - 0.9^t)
+v_hat = v / (1 - 0.999^t)
+
+W = W - lr × m_hat / (sqrt(v_hat) + ε)
+
+Why: Per-parameter adaptive learning rate
+     Different params have different gradient scales
+     Auto-adjust learning rate per param
+     Faster convergence, robust to learning rate choice
+```
+
+**AdamW (Modern Improvement):**
+```
+Same as Adam, but weight decay applied separately:
+
+W = W - lr × m_hat / (sqrt(v_hat) + ε) - weight_decay × W
+
+Benefit: Decouples weight decay from adaptive learning rate
+         More predictable regularization
+         Consistent across parameters
+```
+
+### Learning Rate Scheduling
+
+**Why not constant learning rate?**
+- Too high early: random init → unstable
+- Too low late: slow convergence, stuck in local minima
+
+**Strategies:**
+
+Warm-up + Cosine Decay (modern, recommended):
+```
+Phase 1 (epochs 0-10): Linearly increase from 0 → max_lr
+Phase 2 (epochs 10-100): Cosine decay from max_lr → min_lr
+Phase 3 (epochs 100+): Constant min_lr (plateau)
+```
+
+### Serving: Predictions to Rankings
+
+**Input:** 100 candidates for a user
+
+**Forward pass:** [100, 300] → predictions {ctr, watch, eng}
+
+**Score compositing:**
+```
+For each candidate:
+  score = 0.5 × p_ctr
+        + 0.3 × (p_watch / 600)  (normalize to 0-1)
+        + 0.2 × max(p_eng)
+
+Rank top-10 by score
+```
+
+**Latency budget (100ms total):**
+```
+Load features: 10ms
+Preprocess: 5ms
+Forward pass: 50ms
+Score + rank: 20ms
+Return: 5ms
+─────────
+Total: 90ms ✓
+```
+
+### Production Checklist
+
+**Before training:**
+- [ ] Data pipeline tested (features extracted, normalized, no NaN)
+- [ ] Train/val/test split created
+- [ ] Hyperparameters configured (lr=0.001, batch=256, λ=0.001)
+- [ ] Optimizer chosen (Adam recommended)
+- [ ] Loss weights set (0.5 / 0.3 / 0.2)
+
+**During training:**
+- [ ] Monitor loss curves (should decrease smoothly)
+- [ ] Monitor per-task metrics (CTR AUC, watch corr, eng precision)
+- [ ] Check gradient norms (0.01-0.1 range)
+- [ ] Check activation sparsity (< 80% ReLU zeros)
+- [ ] Watch for overfitting (train loss << val loss)
+
+**After training:**
+- [ ] Evaluate on test set
+- [ ] Save model with version (ranking_v2_2026-09-01)
+- [ ] Document performance summary
+
+**Serving:**
+- [ ] Model latency < 100ms
+- [ ] Numerical stability (no NaN/∞)
+- [ ] A/B test infrastructure ready
+- [ ] Monitoring dashboards up
+
+**Production:**
+- [ ] Monitor latency (alert if > 120ms)
+- [ ] Monitor business metrics (CTR, watch, engagement)
+- [ ] Periodic retraining (weekly/monthly)
+- [ ] Rollback plan if metrics drop
+
+---
+
+*Consolidates: Q65-Q72 (Module 4.3), Q73 (Module 4.4), Q74-Q77 (Module 4.5), Q78 (Module 4.6 - logits learning)*
+
 *Last updated: 2026-09-01*
