@@ -400,4 +400,22 @@ Each layer's element-wise multiply creates a "memory" of what that layer learned
 
 ---
 
+### Checkpoint Summary: Modules 4.2-4.4
+
+**Results:** 5/8 strong, 2/8 gaps identified
+
+**Strong answers:** Q3 (blending at serving), Q4 (low-rank factorization), Q5 (architecture flow), Q6 (multi-task learning), Q7 (ablation debugging)
+
+**Gaps identified:**
+- **Q2 (Layer accumulation):** Can describe Layer 0 vs Layer 1, but not yet articulate the "three things multiplied" mechanism clearly
+- **Q8 (Element-wise multiply):** Understands the benefit (linear vs exponential parameters), but mechanism not fully internalized
+
+**Decision:** Marked as learning gaps in weakness/004-Ranking-Stage.md. Moving forward to Module 4.5 (Deep Network Details); will circle back to deepen mechanism understanding.
+
+**Interview Readiness:** 🟡 MEDIUM - Strong on practical understanding (architecture, A/B testing, ablation debugging), gaps on deep mathematical mechanism
+
+*Context: Checkpoint verification after Modules 4.2 (Formula Reference), 4.3 (Architecture Overview), 4.4 (Cross Network Deep-Dive)*
+
+---
+
 *Last updated: 2026-08-31*
