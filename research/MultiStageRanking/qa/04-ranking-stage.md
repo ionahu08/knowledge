@@ -693,4 +693,60 @@ total_loss = 0.5 × ctr_loss + 0.3 × watch_loss + 0.2 × eng_loss
 
 ---
 
+### 79. Module 4.7: Understanding Statistical Power (1 - β = 80%)
+
+> **Q:** What does "80% power" mean? Why not 90% or 95%?
+
+**Answer:**
+
+Power = 1 - β = Probability of detecting a real effect when it actually exists
+
+**80% power means:**
+```
+If there's a true 3% improvement in watch time
+And we run experiment with proper sample size
+We have 80% chance of detecting it (p < 0.05) ✓
+We have 20% chance of missing it by random bad luck ✗
+```
+
+**Why 80% (not 90% or 95%)?**
+
+Cost-benefit tradeoff:
+- 70% power: ~40k users per variant (cheap, risky)
+- 80% power: ~50k users per variant (standard) ✓
+- 90% power: ~60k users per variant (expensive)
+- 95% power: ~70k users per variant (very expensive)
+
+**Practical impact:**
+
+At 10M DAU with 80% power:
+```
+1 week experiment (25% traffic split):
+  Sample size per variant: 17.5M users
+  Can detect watch time improvements ≥ 2.5%
+  
+If you want to detect 1% improvement:
+  Need 4 weeks (4× sample size)
+  
+If you want to detect 0.5% improvement:
+  Need 16 weeks (impractical)
+```
+
+**Why industry standard?**
+
+80% power balances two risks:
+- Type I error (false positive, ship nothing when something works): α = 0.05
+- Type II error (false negative, miss good improvements): β = 0.20
+
+With 80% power:
+- 5% chance of shipping bad change (Type I)
+- 20% chance of missing good change (Type II)
+- Acceptable risk ratio for most business contexts
+
+**Status:** ✅ Core concept for experiment sizing
+
+*Context: Module 4.7 - A/B Testing & Production Experimentation*
+
+---
+
 *Last updated: 2026-09-01*
