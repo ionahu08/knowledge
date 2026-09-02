@@ -796,4 +796,258 @@ With 80% power:
 
 ---
 
+### 80. Module 4.8: pos_weight - Loss Value vs Gradient Contribution
+
+> **Q:** If pos_weight=10 amplifies positive loss from 52.97 to 529.69, how is that "more evenly"? Positives dominate even MORE!
+
+**Answer:**
+
+Key insight: **Loss value ≠ Gradient contribution**
+
+**Unweighted batch (10% positive, 90% negative):**
+```
+Positive loss: 52.97  (23 examples)
+Negative loss: 24.15  (233 examples)
+Pos contribution to total: 52.97 / 77.12 = 68.7%
+
+But gradient per example:
+  Positive: high (~2.3 loss → ~10 gradient magnitude)
+  Negative: low (~0.1 loss → ~1 gradient magnitude)
+
+Total gradient:
+  From 23 positives: 23 × 10 = 230 units
+  From 233 negatives: 233 × 1 = 233 units
+  → Positives contribute ~50% of gradient despite being 10% of data!
+  → OVERFITTING to rare positives
+```
+
+**Weighted (pos_weight=10):**
+```
+Positive loss: 529.69  (amplified 10×)
+Negative loss: 24.15   (unchanged)
+Pos contribution to total: 529.69 / 553.84 = 95.6%
+
+Gradient:
+  From 23 positives × 10 weight: 23 × 10 × 10 = 2300 units
+  From 233 negatives: 233 × 1 = 233 units
+  → Positives now dominate gradients ~90%
+  → Model INTENTIONALLY prioritizes positives
+```
+
+**Why this is correct:**
+- Without pos_weight: Model learns equally from 10% and 90% (mismatch)
+- With pos_weight: Model intensely focuses on rare positives
+- Tradeoff: Worse negative prediction, better positive learning signals
+- Result: Better discrimination BETWEEN negatives (learns what makes positives good)
+
+**Clarification:**
+- Positives are UNDERREPRESENTED in data (10%)
+- But OVERREPRESENTED in gradient (50% without weighting)
+- pos_weight amplifies them further to rebalance priorities
+
+*Context: Module 4.8 Part 2 - Understanding weighted loss mechanics*
+
+---
+
+### 81. Module 4.8: PR-AUC vs ROC-AUC for Imbalanced Data
+
+> **Q:** You say AUC is misleading for imbalanced data. But I thought PR-AUC is OK. Should you mean ROC-AUC specifically?
+
+**Answer:**
+
+✅ **Correct!** The module should specify ROC-AUC, not just "AUC".
+
+**ROC-AUC for imbalanced data (PROBLEMATIC):**
+```
+ROC-AUC = TPR vs FPR tradeoff
+FPR = FP / (FP + TN)
+
+With 2% positive, 98% negative:
+  TN is HUGE (98% of data)
+  If you predict everything negative:
+    TP=0, FP=0, TN=98%, FN=2%
+    FPR = 0 / (0 + 98%) = 0  ← Looks good!
+    ROC-AUC ≈ 0.5 (misleading, model is useless)
+```
+
+**PR-AUC for imbalanced data (BETTER):**
+```
+PR-AUC = Precision vs Recall tradeoff
+Precision = TP / (TP + FP)
+Recall = TP / (TP + FN)
+
+Same scenario (predict all negative):
+  Precision = undefined (no positives predicted)
+  Recall = 0 / 2% = 0  ← Correctly shows badness!
+  PR-AUC = very low (~0.02) ← Correctly reflects poor model
+```
+
+**Why PR-AUC is better:**
+- Focuses on minority class (numerator TP in both precision & recall)
+- FPR denominator has TN (unaffected by imbalance)
+- Pr denominators have TP (sensitive to imbalance)
+
+**Recommendation:**
+- Use ROC-AUC for balanced data
+- Use PR-AUC for imbalanced data (engagement, CTR, rare events)
+- Module 4.8 should specify this distinction
+
+*Context: Module 4.8 Part 6 - Metric interpretation checklist, class imbalance considerations*
+
+---
+
+### 82. Module 4.8: Processing Sequence Features (User's Last 10 Videos)
+
+> **Q:** How do you process and use sequence features like "User's last 10 videos (context)"?
+
+**Answer:**
+
+Sequence feature = list of items (videos) user interacted with recently. Three approaches:
+
+**Option 1: Flatten (Simplest)**
+```
+Last 10 videos: [vid_1, vid_2, ..., vid_10]
+Get embeddings: [emb_1, emb_2, ..., emb_10] (each 128-dim)
+Flatten: concat all → 1280-dim vector
+
+Pros: Simple, fast
+Cons: Loses temporal order (doesn't know vid_1 is most recent)
+```
+
+**Option 2: Aggregate (Most Common in Production Ranking)**
+```
+Last 10 videos: [vid_1, vid_2, ..., vid_10]
+Get embeddings: [emb_1, emb_2, ..., emb_10]
+
+Mean pool: (emb_1 + emb_2 + ... + emb_10) / 10 → 128-dim
+OR Max pool: max(emb_1, emb_2, ..., emb_10) → 128-dim
+
+Pros: Fixed size, captures pattern, fast
+Cons: Loses temporal order
+```
+
+**Option 3: Attention (Best, Most Complex)**
+```
+Learn which videos matter:
+  weights = attention_network(emb_1, ..., emb_10)
+  context = Σ(weight_i × emb_i)  → 128-dim
+
+Example: Sports fan → high weights on sports videos
+
+Pros: Learns what matters (personalized)
+Cons: Requires attention layer (slower, more complex)
+```
+
+**Production choice:** Mean pool (Option 2)
+- Balance of simplicity and effectiveness
+- ~10x simpler than attention
+- Performance within 1-2% of attention in practice
+
+*Context: Module 4.8 Part 5 - Feature hydration for real-time features*
+
+---
+
+### 83. Module 4.8: PR-AUC vs nDCG@k for Ranking
+
+> **Q:** If PR-AUC can measure ranking quality, why still need nDCG@k? Don't they measure the same thing?
+
+**Answer:**
+
+No—they measure fundamentally different things:
+
+**PR-AUC: Classification Quality**
+```
+Question: "Can the model distinguish positives from negatives?"
+Measures: Score separation across all decision thresholds
+Example:
+  Model scores: [0.95, 0.85, 0.75, 0.15, 0.05]
+  Labels:       [1,   0,   1,   0,   0]
+  
+  Positives: [0.95, 0.75] (high scores) ✓
+  Negatives: [0.85, 0.15, 0.05] (mix of scores) ~
+  PR-AUC: Good (0.80)
+```
+
+**nDCG@k: Ranking Quality**
+```
+Question: "Are the BEST items ranked at the TOP?"
+Measures: In top-K results, how many are positive? With position weighting.
+Example (same scores):
+  Ranking: [0.95 (pos), 0.85 (neg), 0.75 (pos), 0.15 (neg), 0.05 (neg)]
+  Top-3: [pos, neg, pos]
+  
+  Problem: Negative ranked 2nd (wastes prime real estate!)
+  nDCG@3: Lower than max (penalty for position)
+```
+
+**Key Differences:**
+| Aspect | PR-AUC | nDCG@k |
+|--------|--------|--------|
+| Measures | Score separation | Ranking order |
+| Position-weighted | No | Yes (top items matter more) |
+| User-facing | No (internal) | Yes (what users see) |
+| Question | "Can I classify?" | "Will users see good items first?" |
+
+**Why both?**
+```
+Model A: PR-AUC 0.92, nDCG@3 0.33
+  - Good classification, poor ranking (positives low)
+  
+Model B: PR-AUC 0.92, nDCG@3 0.90
+  - Same classification, excellent ranking (positives high)
+  
+Same PR-AUC, very different user experience!
+```
+
+**Use both:**
+- PR-AUC: Verify model fundamentally discriminates
+- nDCG@k: Verify top-K ranking serves users well
+
+*Context: Module 4.8 Part 6 - Metric interpretation, understanding classification vs ranking metrics*
+
+---
+
+### 84. Module 4.8: ROC-AUC vs PR-AUC Interpretations
+
+> **Q:** I understood ROC-AUC as "keeping FNR low when TPR goes up" and PR-AUC as "keeping precision/recall balanced". Am I right?
+
+**Answer:**
+
+Close, but let me refine:
+
+**ROC-AUC (More Precise):**
+```
+Your version: "Keep FNR low when TPR goes up"
+Better: "Across all thresholds, how well does the model separate positives from negatives?"
+
+Or: "As I increase TPR, how much does FPR increase?"
+
+Interpretation:
+  High ROC-AUC: To get 80% TPR, I only need 10% FPR ✓
+  Low ROC-AUC: To get 80% TPR, I need 80% FPR (random guessing) ✗
+```
+
+**PR-AUC (More Precise):**
+```
+Your version: "Keep precision/recall balanced when increasing precision/recall"
+Better: "As I increase recall (catch more positives), how much does precision drop?"
+
+Or: "Across all thresholds, what's the precision-recall tradeoff?"
+
+Interpretation:
+  High PR-AUC: To catch 80% of positives (recall), I maintain 75% precision ✓
+  Low PR-AUC: To catch 80% of positives, precision drops to 30% ✗
+```
+
+**Your intuitions are correct**, just need refinement on exact wording.
+
+**Summary:**
+- ROC-AUC: "How well does the model rank positives above negatives?"
+- PR-AUC: "How good are my positive predictions specifically?"
+- For imbalanced data: PR-AUC is more informative
+
+*Context: Module 4.8 Part 6 - Metric interpretation, understanding ROC and PR curves*
+
+---
+
 *Last updated: 2026-09-01*
