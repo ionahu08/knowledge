@@ -100,6 +100,12 @@ Ranking stage
   -> requires: MTL + neural fundamentals
   -> DCNv2 was the densest single module
 
+Re-ranking stage
+  -> requires: ranking understood as POINTWISE - the whole argument rests on it,
+     and the modules that landed fastest were the ones that led with it
+  -> requires: entropy, before any diversity metric can be read
+  -> unlocks: the set-level framing, the most transferable idea in the project
+
 Evaluation, production, reflection
   -> requires: everything above
 ```
@@ -119,6 +125,7 @@ Tracked in `weakness/`; summarized here for sequencing.
 - **Stage attribution inside the pipeline** (`weakness/05`) - which stage selects and which orders. Surfaced twice in one module, the second time *after* the distinction had been taught, attached to the wrong pair of stages. Level confusion again, in its structural form rather than its numerical one
 - **Correct knowledge not surfacing under a different framing** (`weakness/05`) - **the most consequential open item, and the one most easily mishandled.** Twice, in two modules, a fact was stated correctly in one checkpoint answer and missed in another testing the same fact minutes later. Re-teaching is the wrong response, because the explanation has already landed
 - **Stopping short of the demonstration** (`weakness/05`) - improved on numbers after being named directly, then reappeared one level up when a question asked for a worked case and got the principle
+- **Cross-domain transfer** (`weakness/05`) - **the gap most at odds with the purpose of this repository.** Two occurrences: the job-recommendations question was not attempted, and the e-commerce question dropped creator diversity as inapplicable rather than seeing it renamed to brand. The failure shape is holding a domain-specific instance as though it were the concept. The question that helps is "what is the axis along which redundancy hurts this user?", not "does this metric transfer?"
 - **Reading a metric without its scale** (`weakness/05`) - a bounded metric was judged without its bound. The habit to build generalizes past entropy, to recall@K, nDCG, and any normalized score
 - **Module 5.2 re-asks R1-R4, and Module 5.3 Q7/Q9** (`weakness/05`) - **open by the user's decision**, priority calls rather than demonstrations of understanding. All are written into core if revisited
 

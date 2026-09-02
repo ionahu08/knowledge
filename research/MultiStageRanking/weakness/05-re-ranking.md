@@ -81,7 +81,7 @@ So the entry generalizes: **the habit is stopping short of the demonstration.** 
 
 ---
 
-### Correct knowledge does not surface under a different framing (5.1 Q1/Q4, 5.2 Q2/Q5b)
+### Correct knowledge does not surface under a different framing (5.1 Q1/Q4, 5.2 Q2/Q5b, 5.3 Q3/Q7)
 
 **The confusion:** not a confusion. The fact is known and gets stated correctly, then is not retrieved when the same fact is asked for in different words.
 
@@ -106,6 +106,8 @@ In every case the correct statement and the missed question were **in the same c
 > When an answer is wrong, check whether the same fact was answered correctly elsewhere in the same checkpoint **before** re-teaching. If it was, the fix is to connect the two answers, not to re-explain either one.
 
 **Diagnostic for the user:** when a question feels unfamiliar - especially when the reaction is "I don't know this" - ask what has already been established in this session that bears on it. The material is usually present; retrieval under a new surface form is what fails.
+
+**A related shape, seen once, worth watching for.** In the 5.3 checkpoint, Q4 and Q6 both received the same generic answer - "look at more metrics, consider the whole picture." Q4 wanted the metric hierarchy; Q6 was a teach-back wanting "diversity is instrumental, not terminal." Where the pattern above is a **failure to retrieve** a specific fact under new words, this is the inverse: **one general frame applied to two questions that needed different specifics.** Both are matching failures rather than knowledge gaps. If it recurs, it earns its own entry.
 
 **Interview relevance, which is why this matters more than the individual topics.** An interviewer will not ask the question in the words core used. Reframing is the normal condition of an interview, not an unusual one. A fact that only surfaces under its original phrasing is not yet usable.
 
@@ -157,6 +159,29 @@ Two checkpoint questions not attempted, logged as weakness at the user's directi
 - **Q9** - metric drift with no config change. Covered by Q96; also the third instance of the production-debugging entry above.
 
 **Status: open.** Both are written into core (5.3's business-constraints and drift sections). Neither has been demonstrated.
+
+---
+
+### Cross-domain transfer (5.1 Q6, 5.3 Q8)
+
+**The confusion:** applying a pattern learned in the video example to a different domain. Two occurrences, both in Section 5.
+
+| Where | Asked | Result |
+|-------|-------|--------|
+| 5.1 Q6 | describe the set-level failure in job recommendations, and what the pool would be | **not attempted** - "Don't know the answer" |
+| 5.3 Q8 | which diversity metrics transfer to e-commerce, which need redefining, what to add | two of three classifications right; **creator diversity dropped as "not needed"** rather than recognized as renamed to brand/seller; the "what would you add" half not attempted |
+
+**Why this one matters more than a normal gap.** The parent `research/CLAUDE.md` states plainly that this repository is *generic knowledge with examples, not a case study*, and that questions should test "cross-domain thinking" and "pattern recognition." A weakness in transfer is a weakness in the thing the repository exists to build.
+
+**The specific failure shape:** a domain-specific instance is held as though it were the concept. "Creator diversity" is stored as *a video metric* rather than as *the axis along which redundancy hurts this user*. So when the domain changes, the metric looks inapplicable instead of renamed - and brand diversity, which is the identical failure, gets discarded.
+
+**What helps:** replacing the question. Not *"does this metric transfer?"* but:
+
+> **"What is the axis along which redundancy hurts this particular user?"**
+
+Video: creator and category. Commerce: brand and price band. Jobs: employer and seniority. News: story and outlet. Core 5.1 and 5.3 both now carry that framing explicitly.
+
+**Status:** open (2 occurrences, and directly against the stated purpose of the knowledge base)
 
 ---
 

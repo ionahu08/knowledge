@@ -56,6 +56,7 @@
 | Stopping one step before the number | improved on numbers, open on demonstrations | 2026-09-02 |
 | Correct knowledge not surfacing under a different framing | **open - highest priority** (3 occurrences, 3 modules) | 2026-09-02 |
 | Production debugging under time pressure | open (3 occurrences, never answered correctly) | 2026-09-02 |
+| Cross-domain transfer | open (2 occurrences; against the repo's stated purpose) | 2026-09-02 |
 | Reading a metric without its scale | in-progress (core 5.3) | 2026-09-02 |
 | Module 5.2 re-asks R1-R4 | open by choice, not resolved | 2026-09-02 |
 | Module 5.3 Q7 and Q9 | open by choice, not resolved | 2026-09-02 |
@@ -93,10 +94,10 @@ Consequence: "do you get it?" returns a yes that does not survive follow-up. The
 ---
 
 **Summary:**
-- Total gaps tracked: 12
+- Total gaps tracked: 13
 - In-progress: 5 (3 in Part 4, 2 in Part 5)
 - Corrected and holding: 1 (Part 5)
-- Open: 5 (Part 5: three method patterns, two sets deprioritized by user decision)
+- Open: 6 (Part 5: four method patterns, two sets deprioritized by user decision)
 - Resolved: 1 (Part 3)
 
 **The single highest-priority item** is "correct knowledge not surfacing under a different framing" - three occurrences across three modules, escalating from a wrong answer to a non-attempt. It is not a knowledge gap, so re-teaching does not address it, and it matters disproportionately for interviews, where reframing is the normal condition rather than an unusual one.
