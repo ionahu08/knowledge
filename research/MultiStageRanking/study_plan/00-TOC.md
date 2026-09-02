@@ -119,26 +119,21 @@ Each stage follows the same pattern: **Purpose (WHY) → Architecture (WHAT) →
 
 | Module | File | Topics | Status |
 |--------|------|--------|--------|
-| **4.1** Purpose & Problem Framing | `10-ranking-stage-architecture.md` (Part 1) | Why ranking: refine 100 candidates, goal is precision, multi-task engagement | 🚧 Ready |
 | **4.2** Formula Reference ⭐ | `04A-formula-reference-ranking.md` | All loss functions (BCE, CE, MSE, InfoNCE), evaluation metrics (nDCG, Precision@k, Recall@k, ROC-AUC, PR-AUC), regularization (L1/L2), loss mismatches | ✅ Complete |
-| **4.2b** Features for Ranking | `10-ranking-stage-architecture.md` (Part 2) | Same 292 + 30 new real-time features (CTR windows, video trends, pairwise signals) | 🚧 Ready |
-| **4.3** Architecture Overview ⭐ | `05-ranking-stage-architecture.md` | Why ranking architecture differs from retrieval, DCNv2 design, explicit (cross) interactions, implicit (deep) interactions, multi-task output | ✅ Complete |
+| **4.3** Architecture Overview ⭐ | `05-ranking-stage-architecture.md` | Why ranking differs from retrieval, DCNv2 design, explicit (cross) interactions, implicit (deep) interactions, multi-task heads | ✅ Complete |
 | **4.4** Architecture: Cross Network ⭐ | `06-ranking-cross-network.md` | Cross network formula, low-rank factorization (rank-32), layer-by-layer interactions, gradient flow, production tuning | ✅ Complete |
-| **4.5** Architecture: Deep Network | `10-ranking-stage-architecture.md` (Part 5) | MLP blocks [1024, 512, 256], implicit interactions, activation/regularization | 🚧 Ready |
-| **4.6** Architecture: Task Heads | `10-ranking-stage-architecture.md` (Part 6) | 4 heads (is_click, watch>30s, is_like, watch_duration), linear layers, output formats | 🚧 Ready |
-| **4.7** Training: Multi-Task Loss | `11-ranking-stage-training.md` (Part 1-2) | Loss per task (BCE for binary, MSE for regression), composite loss, task weighting | 🚧 Ready |
-| **4.8** Training: Class Imbalance ⭐ | `11-ranking-stage-training.md` (Part 3) | 90% negatives problem, pos_weight strategy vs downsampling, gradient implications | 🚧 Ready |
-| **4.9** Training: Hyperparameters | `11-ranking-stage-training.md` (Part 4) | Batch size 4096, LR 0.001, embedding dim formula, early stopping, no L1/L2 | 🚧 Ready |
-| **4.10** Inference: Scoring | `12-ranking-stage-evaluation.md` (Part 1) | Feature hydration, batch forward pass, composite score (0.8*click + 0.1*watch + 0.1*like) | 🚧 Ready |
-| **4.11** Evaluation: Metrics ⭐ | `12-ranking-stage-evaluation.md` (Part 2) | AUC 0.923, Precision@10 0.44, nDCG@10 0.89, RMSE 0.67, metric interpretation | 🚧 Ready |
+| **4.5** Deep Network Details | Custom module | MLP [1024→512→256→128], activation functions (ReLU vs GELU), gradient flow, regularization tuning, implicit interactions | ✅ Complete |
+| **4.6** Full Training Loop ⭐ | Custom module | End-to-end pipeline (data → forward → loss → backward → optimization → serving), all components integrated | ✅ Complete |
+| **4.7** A/B Testing & Production ⭐ | Custom module | Experiment design, statistical rigor (power, MDE, p-values), metrics strategy, decision framework, rollout, common pitfalls | ✅ Complete |
+| **4.8** Class Imbalance & Optimization ⭐ | Custom module | Class imbalance (90% negatives), pos_weight vs downsampling, multi-task loss weighting, ranking hyperparameters, feature hydration, metric interpretation, production validation | ✅ Complete |
 
 **Expected outcomes after Part 4:**
-- Understand DCNv2 architecture and why chosen
-- Explain explicit (cross) vs implicit (deep) interactions
-- Know low-rank factorization in cross networks
-- Understand multi-task learning and loss composition
-- Know class imbalance strategies in detail
-- Interpret ranking metrics and business trade-offs
+- Understand DCNv2 architecture (explicit + implicit interactions)
+- Master class imbalance handling (pos_weight strategy)
+- Design and execute production A/B tests
+- Interpret ranking metrics in context (AUC vs Precision vs nDCG)
+- Optimize for production constraints (latency, feature hydration)
+- Debug and monitor ranking systems in production
 
 ---
 
