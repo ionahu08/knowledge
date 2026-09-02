@@ -1,0 +1,193 @@
+# MultiStageRanking Project - Claude Instructions
+
+A learning repository on multi-stage ranking systems (retrieval -> ranking -> re-ranking), using video recommendation as the concrete example.
+
+## The Four Layers
+
+| Folder | Holds | Role |
+|---|---|---|
+| `core/` | Knowledge content, organized hierarchically | Curriculum + reference. **Teach from this.** |
+| `qa/` | Questions as asked, answers as settled | Provenance. Append-only, never edited |
+| `weakness/` | Concepts that needed re-teaching | What is thin. **Read before teaching** |
+| `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
+
+**They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked, verbatim.
+
+---
+
+## The Learning Loop (primary workflow)
+
+Every module goes through the same five steps. Most sessions are somewhere in this cycle.
+
+```
+  [1] PREPARE material from core
+        |
+  [2] FOLLOW-UP QUESTIONS while learning   -> uncovered topics + weakness signals
+        |
+  [3] CHECKPOINT: 10 questions, iterate to all-correct
+        |
+  [4] CONSOLIDATE: core + qa + weakness
+        |
+  [5] TRAJECTORY: record the path that worked
+        |
+        +--> next module
+```
+
+---
+
+### Step 1: Prepare the material
+
+Core is the curriculum. Teach from it; do not improvise material that already exists.
+
+- **Read the relevant `core/` module first.** If core is wrong, fix core rather than teaching around it. Use `core/00-INDEX.md` to locate material by topic.
+- **Read `weakness/` for that section.** Known-thin areas need mechanism and worked numbers, not another conceptual pass.
+- **Read `trajectory.md`** for what sequence and what style of explanation have worked. Standing fact: conceptual understanding arrives fast, mechanism-level articulation lags. Teach to the mechanism.
+- Present in a **teachable** order, not necessarily core's reference order. Core is organized for lookup; teaching may need a different path - and that path is what Step 5 records.
+
+---
+
+### Step 2: Follow-up questions while learning
+
+The user asks questions as they read. **These questions are the primary instrument for finding what core is missing** - that is their function, not a side effect.
+
+Classify each one:
+
+| The question reveals | What it means | Action |
+|---|---|---|
+| Core covers it, but unclearly | Presentation gap | Rewrite that core passage |
+| Core omits it entirely | Coverage gap | Add a section to core |
+| Core states it *wrongly* | Defect | Fix core, and check whether the same error repeats elsewhere |
+| A distinction being conflated | Conceptual gap | Fix core AND log to `weakness/` |
+
+Answer first, log later. Do not interrupt the learning flow to file paperwork - capture the questions and consolidate in Step 4.
+
+#### Read questions for weakness patterns, not just content gaps
+
+**A single question is a data point. A pattern across questions is a weakness.** Watch for the pattern actively - the user will not name it, and it is usually more valuable than the individual answer.
+
+| Signal in the questions | Likely weakness |
+|---|---|
+| Same distinction re-asked in a new costume | Two concepts still fused (e.g. task weight vs learning rate - both surface as "it oscillated") |
+| "But why *that* number?" | Empirical-vs-derived confusion - unclear which constants are measured and which are proven |
+| Accepts the conclusion, questions the derivation | Concept landed, mechanism did not - the dominant pattern in this project |
+| Asks how to *say* it, not how it works | Understanding is there, articulation is not. Rehearse, do not re-teach |
+| Implies a level confusion | Per-example vs batch, within-task vs between-task, model-time vs end-to-end |
+| Pushes back with a plausible counter-argument | **Not a weakness.** Usually means core is imprecise - check core before assuming the user is wrong |
+
+---
+
+### Step 3: Checkpoint - 10 questions, iterate to all correct
+
+When the module's material is covered, run a checkpoint before moving on.
+
+**Format:**
+- **10 questions**, open-ended, interview-style. Never yes/no or multiple choice.
+- Draw across categories: conceptual, trade-offs, design decisions, debugging, teach-back, cross-domain, production, edge cases.
+- At least two must demand a **mechanism** ("walk me through why", "show the arithmetic") - that is where this user's gaps concentrate.
+- At least one must be a **teach-back** ("explain this to a junior engineer").
+
+**Iterate until all 10 are correct:**
+```
+Ask 10 -> user answers
+  Correct        -> move on
+  Shaky/partial  -> follow up ("tell me more", "what happens if...") before judging
+  Wrong          -> RE-TEACH that specific point, then RE-ASK a fresh question on it
+Repeat until all 10 are answered correctly.
+```
+
+Do not paper over a weak answer, and do not accept a restatement of the question as an answer. The checkpoint exists to find what is missing, so finding something is a success.
+
+**Record what needed re-teaching.** Anything that took a second pass becomes a `weakness/` entry in Step 4 - the highest-signal output the whole loop produces.
+
+> The parent `CLAUDE.md` argues against a fixed question count. That objection targets *shallow* fixed sets; 10 open-ended questions iterated to all-correct satisfies its intent. Follow-ups beyond the 10 are expected.
+
+---
+
+### Step 4: Consolidate - all three layers
+
+After the checkpoint, update every layer. Not just core.
+
+**`core/`** - add or rewrite the sections the questions exposed. Cite with `*Consolidates: [[QN]]*`. Each section must read standalone, without the Q&A context.
+
+**`qa/`** - append the questions and their settled answers, verbatim as asked, in the standard entry format. Append-only; never edit or delete an existing entry, even when superseded.
+
+**`weakness/`** - log anything that needed re-teaching, plus any pattern that has now appeared twice. Standard entry format: the confusion, what helped, status. When something closes, add a pointer to where core now covers it - but leave the status call to the user, since whether it landed is a fact about their understanding, not about the files.
+
+**Verify before declaring done:**
+```bash
+# every qa/ entry must have a matching citation in core/, and vice versa
+{ grep -rho "^### [0-9]\+\." qa/*.md | grep -o "[0-9]\+"
+  grep -rho "^### [0-9]\+-[0-9]\+\." qa/*.md | sed 's/### //;s/\.//' \
+    | awk -F- '{for(i=$1;i<=$2;i++) print i}'
+  grep -rho "^\*\*Q[0-9]\+:" qa/*.md | grep -o "[0-9]\+"; } | sort -un > /tmp/q.txt
+grep -rho "\[\[Q[0-9]\+" --include="*.md" core | grep -o "[0-9]\+" | sort -un > /tmp/c.txt
+comm -23 /tmp/q.txt /tmp/c.txt   # uncovered questions - must be empty
+comm -13 /tmp/q.txt /tmp/c.txt   # dangling citations - must be empty
+```
+
+---
+
+### Step 5: Update trajectory - the path that worked
+
+`trajectory.md` records **the easiest path through this material for this user** - effectively the instructions for teaching them well next time.
+
+After each module, add what is durable:
+- **What order actually worked**, and what had to come first. Prerequisites discovered the hard way are the most valuable entries.
+- **What form of explanation landed** - worked numbers, analogy, diagram, code, counterexample.
+- **What form did not land.** Just as useful.
+- **Recurring shapes**, promoted from `weakness/` once a pattern appears across several unrelated topics.
+
+**Keep it a pattern document.** No content claims, no numbers copied from core, no summaries of what was learned. Test: if a line would need updating when core changes, it does not belong here.
+
+---
+
+## The Rule Behind Step 4: Core Must Cover Every Q&A Topic
+
+Core is not a transcript of the Q&A - it is the Q&A reorganized and expanded into something that reads standalone.
+
+| If Q&A asks... | Core must have... | Shaped as |
+|---|---|---|
+| "How to handle cold-start?" | A cold-start section | definition -> why it matters -> solutions -> decision framework |
+| "What's task weighting?" | Task weighting strategies | examples -> tradeoffs -> when to use each |
+| "Why does gradient vanish?" | Gradient flow explanation | math -> intuition -> practical implications |
+
+**Core extends Q&A with structure:**
+```
+Q&A:  "How do I tune temperature?"     -> one question, scattered context
+
+Core: "Temperature Parameter" section  -> formula + intuition + tuning diagnostics
+                                          + what too high/low looks like + examples
+                                          -> reads standalone, no Q&A context needed
+```
+
+**Several Q&As collapse into one coherent section:**
+```
+Q1 "How to detect task conflicts?"   -> Detecting Negative Transfer
+Q2 "What causes gradient imbalance?" -> Gradient Flow in Multi-Task Learning
+Q3 "How to fix imbalance?"           -> Task Weighting Strategies
+Q4 "Which weighting method?"         -> Decision Framework (equal vs inverse vs loss-weighted)
+
+Result: one comprehensive section, citing all four Q&As
+```
+
+**Batch sensibly.** Consolidate when an arc completes (~5-10 related Q&As), or immediately when a question exposes an outright error.
+
+---
+
+## Standing Obligations
+
+- **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
+- **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
+- **Correctness outranks fidelity to a past answer.** If a settled Q&A conclusion turns out to be wrong or too absolute, fix core and say plainly that it revises the earlier conclusion. Never preserve an indefensible claim for consistency.
+- **A module is done** when it can be taught straight from core with no improvisation, all 10 checkpoint questions are answered from the mechanism rather than from memory, and new questions stop revealing gaps.
+
+---
+
+## Current State
+
+*Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
+
+- **Sections 1-7 (36 modules):** complete and proofread
+- **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
+- **All 84 Q&A entries consolidated and cited**, no dangling references
+- **Sections 5-7 have no Q&A entries** - core content exists, but nothing has been questioned against it. The least-tested part of the knowledge base, and the natural next target for the loop.

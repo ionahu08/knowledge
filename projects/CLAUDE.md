@@ -10,6 +10,55 @@ This folder contains personal projects where you learn through building. Each pr
 
 **Do NOT use deep-research skill** - It consumes tokens very quickly (entire budget in short time). Use regular Agent with targeted searches instead.
 
+---
+
+## Q&A ↔ Core Knowledge Rule
+
+### The Relationship
+
+**qa/:** Raw questions as asked, answers as discovered (chronological, unstructured)
+- Captures thinking process, uncertainties, iterative refinement
+- Questions may be narrowly scoped or specific to one implementation detail
+- Answers contain context about when/why the question arose
+
+**core/:** Comprehensive knowledge system, organized hierarchically (structured, pedagogical)
+- Synthesizes Q&A insights into coherent mental models
+- Groups related questions under unified topics
+- Rewritten for clarity, reference, and completeness
+
+### The Rule
+
+**Core must include all Q&A topics, but reorganized and expanded:**
+
+1. **Every Q&A topic must map to core content**
+   - If a Q asks about task weighting strategy, core must have a section on weighting
+   - If a Q asks about cold-start, core must explain cold-start handling
+   - If a Q reveals a misconception, core must clarify the correct concept
+
+2. **Core extends Q&A with structure**
+   - Q&A: "How do I handle class imbalance?" → scattered context
+   - Core: "Class Imbalance" section with: definition → why it matters → quantification → solutions (inverse frequency, loss-weighted, focal loss) → when to use each → examples
+   - Core adds missing prerequisites, diagrams, worked examples
+
+3. **Q&A provides grounding; Core provides system**
+   - Core should cite Q&A topics that informed each section
+   - Use footnotes like `*Consolidates: [[Q-topic-title]]*` to trace back to Q&A
+
+4. **When to update Core from Q&A:**
+   - After ~5-10 related Q&As on a topic, batch consolidate into core
+   - Don't wait for all Q&As; consolidate incrementally as arcs complete
+   - When Q&A reveals a gap in core, fill it immediately
+
+**Example workflow:**
+```
+Q1: "How to detect task conflicts?" → Core section: Detecting Negative Transfer
+Q2: "What causes gradient imbalance?" → Core: Gradient Flow in Multi-Task Learning
+Q3: "How to fix imbalance?" → Core: Task Weighting Strategies
+Q4: "Which weighting method to use?" → Core: Decision Framework (equal vs inverse vs loss-weighted)
+
+Result: Q&A questions → Core section "Multi-Task Learning: Task Conflicts & Weighting"
+```
+
 ## The Four-File Pattern
 
 ### `qa.md` - Append-only learning record

@@ -16,30 +16,28 @@
 
 **Why this matters:** Interview question likely: "Tell me about CLIP. Why did you choose it?" Need confident, detailed answer grounded in understanding.
 
-**What helped:** [Pending consolidation after Section 3]
-- Will compare architectures (pre-training data, alignment strategy)
-- Will gather tradeoffs (cold-start performance, latency, fine-tuning needs)
-- Will document decision framework (when to use each)
-- Q55 marked for deep-dive after Modules 3.1-3.9 complete
+**What helped:** the shared-embedding-space argument, stated as a mechanism rather than a preference. BERT and ResNet output into unrelated spaces, so the model must LEARN the text-image relationship from interaction data - which a cold-start item does not have. CLIP inherits that alignment from 400M pairs of contrastive pre-training. Framing it as "the mechanism you rely on fails exactly when you need it" made the choice defensible rather than memorized.
 
-**Status:** [in-progress] Pending deep-dive (needed for resume interview prep)
+Also useful: noticing CLIP is trained with the same contrastive setup as the TTNN (two towers, in-batch negatives, temperature-scaled softmax) - just text/image towers instead of user/item.
 
-**Plan:** After Section 4 complete, dedicate focused session to CLIP encoder comparison.
+**Status:** [resolved 2026-09-01] Written up in core 8.2 and reviewed - covers pre-training data and objectives, the cold-start argument, selection framework, 512->64 projection, precompute-at-upload, and a ~45s interview answer with three likely follow-ups.
+
+**Still worth rehearsing:** the honest caveats, since they are what survive follow-up. CLIP's advantage is concentrated on cold-start and cross-modal similarity; a fine-tuned BERT still wins on specialized domain vocabulary, and for warm items the learned embedding dominates regardless.
 
 ---
 
-## Section 3 Complete ✅
+## Section 3 Complete
 
-All Modules 3.1-3.9 completed with strong understanding:
+All 7 modules (3.1-3.7) completed with strong understanding:
 - ✅ Vector search bottleneck & FAISS (Q50, Q51)
 - ✅ TTNN architecture & training (Q52-Q54)
 - ✅ Multiple retrieval sources & stability dynamics (Q63, Module 3.9)
 - ✅ Hard negatives reasoning (Q62)
 - ✅ Cold-start handling (all modules)
 
-**Only pending from Section 3:** CLIP encoder deep-dive (Q55) for resume interview prep.
+**Nothing pending from Section 3.** The CLIP deep-dive (Q55) is resolved above.
 
 ---
 
-*Last updated: 2026-08-31*
-*Related: Q55 (pending deep-dive), trajectory.md (Section 3 marked complete, Section 4 ready)*
+*Last updated: 2026-09-01*
+*Related: core 8.2 (the deep-dive), Q55 (source question)*

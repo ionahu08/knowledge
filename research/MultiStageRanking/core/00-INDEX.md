@@ -1,81 +1,139 @@
 # Core Knowledge Index
 
-**Purpose:** Canonical reference index for consolidated textbook-style knowledge, organized by topic.
+**Purpose:** Canonical reference index for consolidated textbook-style knowledge, organized by topic and section.
 
-**Organization:** By study plan topics (Part 1-7), matching qa/ structure
-
----
-
-## Index by Topic
-
-### Part 1: Foundation & Theory
-**File:** `01-foundation-theory.md` | **Status:** DRAFT (not yet reviewed)
-
-- 1.1 Problem Definition & Business Objectives
-- 1.2 Neural Network Fundamentals
-- 1.3 Contrastive Learning Theory
-- 1.4 Multi-Task Learning Theory
-
-### Part 2: Data Pipeline & Features
-**File:** `02-data-pipeline.md` | **Status:** DRAFT (not yet reviewed)
-
-- 2.1 Raw Dataset Overview
-- 2.2 Feature Taxonomy
-- 2.3 Feature Engineering
-- 2.4 Labeling Strategy
-- 2.5 Data Split & Leakage
-
-### Part 3: Retrieval Stage
-**File:** `03-retrieval-stage.md` | **Status:** DRAFT (not yet reviewed)
-
-- 3.1 Purpose & Problem Framing
-- 3.2-3.3 Architecture (Two Towers)
-- 3.4-3.6 Training (Loss, Sampling, Hyperparams)
-- 3.7-3.8 Inference (FAISS, Multiple Sources)
-- 3.9 Evaluation (Metrics)
-
-### Part 4: Ranking Stage
-**File:** `04-ranking-stage.md` | **Status:** DRAFT (not yet reviewed)
-
-- 4.1 Purpose & Problem Framing
-- 4.2 Features for Ranking
-- 4.3-4.6 Architecture (DCNv2)
-- 4.7-4.9 Training (Multi-Task Loss, Class Imbalance)
-- 4.10 Inference (Scoring)
-- 4.11 Evaluation (Metrics)
-
-### Part 5: Re-Ranking Stage
-**File:** `05-re-ranking.md` | **Status:** DRAFT (not yet reviewed)
-
-- 5.1 Purpose (Diversity)
-- 5.2 MMR Algorithm
-- 5.3 Results & Interpretation
-
-### Part 6: Evaluation & Production
-**File:** `06-evaluation-production.md` | **Status:** DRAFT (not yet reviewed)
-
-- 6.1 Offline Evaluation
-- 6.2 Online Evaluation (A/B Testing)
-- 6.3 Latency & Optimization
-- 6.4 Multiple Retrieval Sources
-- 6.5 Caching & Pre-computation
-- 6.6 Model Serving & Updates
-
-### Part 7: Reflection & Integration
-**File:** `07-reflection.md` | **Status:** DRAFT (not yet reviewed)
-
-- 7.1 Design Choices & Alternatives
-- 7.2 Lessons Learned
+**Organization:** 8 sections, 38 modules total. Each section is a folder containing module files (x.y-topic-name.md format).
 
 ---
 
-**Consolidation progress:**
-- [ ] Part 1 (from qa/01-foundation-theory.md)
-- [ ] Part 2 (from qa/02-data-pipeline.md)
-- [ ] Part 3 (from qa/03-retrieval-stage.md)
-- [ ] Part 4 (from qa/04-ranking-stage.md)
-- [ ] Part 5 (from qa/05-re-ranking.md)
-- [ ] Part 6 (from qa/06-evaluation-production.md)
-- [ ] Part 7 (from qa/07-reflection.md)
+## Complete Structure
 
-*Last updated: 2026-08-27*
+### Section 1: Foundation & Theory (4 modules)
+**Folder:** `section-1-foundation/` | **Status:** ✅ Complete
+
+| Module | File | Topics |
+|--------|------|--------|
+| 1.1 | `1.1-problem-definition-business-objectives.md` | Scale problem, business objectives, 3-stage rationale, offline vs online |
+| 1.2 | `1.2-neural-network-fundamentals.md` | Activations (ReLU, sigmoid, softmax), normalization, regularization, optimization, learning rate scheduling |
+| 1.3 | `1.3-contrastive-learning-retrieval.md` | Cross-entropy vs contrastive loss, InfoNCE formula, in-batch negatives, temperature parameter, cold-start embeddings |
+| 1.4 | `1.4-multitask-learning-signal-combination.md` | Signal combination problem, positive/negative transfer, detecting conflicts, task weighting strategies |
+
+---
+
+### Section 2: Data Pipeline & Features (6 modules)
+**Folder:** `section-2-data-pipeline/` | **Status:** ✅ Complete
+
+| Module | File | Topics |
+|--------|------|--------|
+| 2.1 | `2.1-data-pipeline-at-scale.md` | Raw data sources (500M users, 50M creators, 3B videos), pipeline stages, stratified sampling |
+| 2.2 | `2.2-feature-taxonomy.md` | 55 user + 235 video + 10 context = 300 features, importance hierarchy, sparse vs dense |
+| 2.3 | `2.3-feature-engineering-techniques.md` | Embedding dimension formula, log/min-max scaling, text/image encodings |
+| 2.4 | `2.4-labeling-strategy.md` | Different labels per stage (retrieval: click, ranking: multi-task), feedback delay, online training |
+| 2.5 | `2.5-data-quality-issues.md` | Feedback delay, position bias, selection bias |
+| 2.6 | `2.6-data-split-leakage-prevention.md` | Temporal split (correct), random split (wrong), why it matters for recommendations |
+
+---
+
+### Section 3: Retrieval Stage (7 modules)
+**Folder:** `section-3-retrieval-stage/` | **Status:** ✅ Complete
+
+| Module | File | Topics |
+|--------|------|--------|
+| 3.1 | `3.1-scale-problem-solution.md` | 3B video bottleneck, ANN/FAISS solution, 50ms latency budget, latency breakdown |
+| 3.2 | `3.2-two-tower-neural-network.md` | Two-tower architecture (user tower + item tower), embedding layers, MLP layers, dot product scoring |
+| 3.3 | `3.3-vector-search-faiss.md` | How FAISS works, algorithm selection (IVF_FLAT vs IVF_PQ vs HNSW), troubleshooting |
+| 3.4 | `3.4-collaborative-filtering.md` | Four CF types, stability dynamics, production mix weights (TTNN 0.35, item-CF 0.15, content 0.25, popularity 0.15, social 0.10) |
+| 3.5 | `3.5-multiple-retrieval-sources.md` | TTNN alone 50% recall, multiple sources ~65% recall, blending formula |
+| 3.6 | `3.6-cold-start-handling.md` | New video strategy (content+popularity), new user strategy (gradual TTNN ramp) |
+| 3.7 | `3.7-hard-negatives-retrieval.md` | Hard negatives: mix a small mined fraction, never train on them alone |
+
+---
+
+### Section 4: Ranking Stage (8 modules)
+**Folder:** `section-4-ranking-stage/` | **Status:** ✅ Complete
+
+| Module | File | Topics |
+|--------|------|--------|
+| 4.1 | `4.1-ranking-problem-formulation.md` | Recall → precision transition, three engagement signals (CTR, watch time, engagement) |
+| 4.2 | `4.2-ranking-objectives-multitask-learning.md` | Multi-task architecture, loss functions, per-signal metrics, why multi-task helps |
+| 4.3 | `4.3-multitask-weight-tuning-ab-testing.md` | A/B test structure, hypothesis definition, metrics strategy (primary/secondary/business), decision framework |
+| 4.4 | `4.4-alternative-ranking-strategies.md` | Strategy 1: multi-task (recommended), Strategy 2: composite label, Strategy 3: learning-to-rank |
+| 4.5 | `4.5-ranking-architecture-dcnv2.md` | Why TTNN fails for ranking, DCNv2 overview, cross network, deep network, concatenation, multi-task heads, serving-time blending |
+| 4.6 | `4.6-deep-network-details-implicit-interaction-learning.md` | Deep network complement, 300→1024→512→256→128 architecture, ReLU choice, implicit interactions, gradient flow, regularization |
+| 4.7 | `4.7-full-training-loop-end-to-end.md` | Data pipeline → features → forward pass → loss → backward pass → optimization → serving, production checklist |
+| 4.8 | `4.8-ab-testing-production-experimentation.md` | Why A/B testing, experiment design, sample size, metrics strategy, running experiments, statistical concepts, analysis & decision |
+
+---
+
+### Section 5: Re-Ranking Stage (3 modules)
+**Folder:** `section-5-reranking-stage/` | **Status:** ✅ Complete
+
+| Module | File | Status |
+|--------|------|--------|
+| 5.1 | `5.1-reranking-purpose-framing.md` | Why re-ranking is a separate stage, re-ranking vs ranking |
+| 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha as the relevance weight, greedy worked example |
+| 5.3 | `5.3-reranking-results.md` | Diversity metrics (entropy, creator diversity, intra-list similarity), engagement tradeoff |
+
+---
+
+### Section 6: Evaluation & Production (6 modules)
+**Folder:** `section-6-evaluation-production/` | **Status:** ✅ Complete
+
+| Module | File | Status |
+|--------|------|--------|
+| 6.1 | `6.1-evaluation-offline.md` | Recall@K, Precision@K, nDCG@K, ROC-AUC vs PR-AUC, classification vs ranking metrics |
+| 6.2 | `6.2-evaluation-online.md` | Experiment design, sample size, power/MDE, experiment phases, p-value interpretation |
+| 6.3 | `6.3-production-latency.md` | End-to-end budget (50+100+10+50+80 = 290ms), p50/p95/p99, optimization techniques |
+| 6.4 | `6.4-production-retrieval-sources.md` | Five sources and weights, blending arithmetic, coverage by user segment |
+| 6.5 | `6.5-production-caching-strategy.md` | What to cache, TTLs, tiered caching (local/Redis/DB), cold-start on cache miss |
+| 6.6 | `6.6-production-serving-infrastructure.md` | Request path, canary + rollout, retraining schedule, monitoring/alerting, disaster recovery, cost |
+
+---
+
+### Section 7: Reflection & Integration (2 modules)
+**Folder:** `section-7-reflection-integration/` | **Status:** ✅ Complete
+
+| Module | File | Status |
+|--------|------|--------|
+| 7.1 | `7.1-reflection-design-choices.md` | TTNN vs MF, DCNv2 vs Wide&Deep vs LTR, weighting strategy, MMR vs learned re-ranking, scaling choices |
+| 7.2 | `7.2-reflection-lessons-integration.md` | Lessons learned, cross-stage information flow, retrieval ceiling, monitoring the full pipeline |
+
+---
+
+### Section 8: Special Topics (2 modules)
+**Folder:** `section-8-special-topics/` | **Status:** 8.1 draft, 8.2 complete
+
+| Module | File | Status |
+|--------|------|--------|
+| 8.1 | `8.1-sequence-features-encoding.md` | DRAFT (locked design, implementation deferred; production ships mean-pool) |
+| 8.2 | `8.2-text-image-encoders.md` | BERT vs ResNet vs CLIP-Text vs CLIP-Image: pre-training, cross-modal alignment, selection, 512->64 projection, precompute-at-upload |
+
+---
+
+## Navigation
+
+**By Learning Stage:**
+- Foundation (Section 1) → prerequisites for everything
+- Data (Section 2) → feeds all subsequent stages
+- Retrieval (Section 3) → candidate generation
+- Ranking (Section 4) → scoring & precision
+- Re-Ranking (Section 5) → diversity & constraints
+- Evaluation & Production (Section 6) → validation & deployment
+- Reflection (Section 7) → design trade-offs
+- Special Topics (Section 8) → focused deep-dives
+
+**By Completeness:**
+- ✅ Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
+- Complete: Sections 5-7 (11 modules, written; no Q&A entries logged against them yet)
+- Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
+
+---
+
+**Summary:**
+- **Total modules:** 38 (25 in sections 1-4 + 11 in sections 5-7 + 2 in section 8, of which 8.1 is draft)
+- **Total sections:** 8
+- **Organization:** Topic-based, with x.y.z module numbering (Section.Module.Part)
+- **Format:** Each section is a folder; each module is an .md file with ## Part X headers
+
+*Last updated: 2026-09-01*
+*Structure: Sections 1-4 complete. Sections 5-7 written; awaiting Q&A entries to consolidate against. Section 8: 8.2 complete, 8.1 locked pending implementation.*

@@ -1,124 +1,128 @@
 # Learning Trajectory: MultiStageRanking
 
-## Learning Pattern
+**What this file is:** a record of *how you learn* - sequence, prerequisites, thinking style, and where understanding is still thin.
 
-### Your Thinking Style
-- **Architecture-first:** Naturally thinks in systems (embeddings → vector DB → ANN retrieval → ranking)
-- **Production-focused:** Asks about ensemble methods, blending sources, real-world implementation
-- **Business-aware:** Understands long-term ecosystem health over short-term metrics
-- **Precision-oriented:** Catches terminology nuances (CF ≠ TTNN; they are orthogonal concepts)
-
-### Prerequisites & Foundations
-- Strong understanding of embedding-based retrieval
-- Familiar with collaborative filtering concepts
-- Understands latency constraints drive architecture
-- Thinks about diversity and ecosystem health
-
-### Learning Sequence
-1. Scale problem → motivated three-stage architecture
-2. Retrieval stage (recall priority) → ranking stage (precision priority)
-3. Business objectives (engagement signals) → diversity constraints
-4. Single source limitation → ensemble retrieval sources
+**What this file is not:** a summary of what you know. That lives in `core/` (see `core/00-INDEX.md`). This file previously duplicated core content, which is exactly why it went stale - every core edit silently invalidated it. Content claims belong in core; only learning-pattern observations belong here.
 
 ---
 
-## Current Understanding
+## Thinking Style
 
-### What's clear ✅ (Modules 1.1-1.4, 2.1-2.5, 3.1-3.9 Complete)
+**Architecture-first.** You reach for the system shape before the details - embeddings, then vector search, then ranking. New concepts land fastest when introduced by their place in the pipeline rather than in isolation.
 
-**Architecture & Problem:**
-- Scale problem (3B items, 200-300ms latency → need stages)
-- Three-stage architecture (retrieval, ranking, re-ranking)
-- Each stage's job: retrieval (recall), ranking (precision), re-ranking (diversity)
-- Offline problem ≠ online problem (A/B testing required)
+**Verification over assertion.** The strongest recurring instinct in this project. You have repeatedly rejected summaries in favor of checking the source: *"you should not simply trust, you need to read the file and verify"*, *"don't find short cut"*, one-by-one over batch processing. This is why the audit found ~100 real defects - a bulk pass would have confirmed the status labels and missed all of them.
 
-**Business Metrics:**
-- Three signals matter: CTR (interest) + watch time (satisfaction) + engagement (quality)
-- Can't optimize just one; need all three
-- Diversity matters for long-term platform health
-- Multiple retrieval sources naturally solve diversity
+**Structural precision.** During the restructure you caught module-to-Part mismatches, inconsistent filenames, and content that was summarized rather than migrated word-for-word. You notice when a structure claims something the contents do not deliver.
 
-**Neural Network Fundamentals:**
-- Activations inject non-linearity (ReLU, sigmoid, softmax)
-- Normalization stabilizes training (batch norm, layer norm, L2 norm)
-- Regularization prevents overfitting (dropout, L1/L2, early stopping)
-- Optimization algorithms: Adam is production standard
-- Learning rate scheduling: cosine annealing by default
-- How to speed up training: use cosine annealing (not increasing lr or batch size)
+**Terminology sensitivity.** You caught CF vs TTNN as a conflation before it was taught. Distinctions between *principle* and *implementation* are a natural handhold for you.
 
-**Contrastive Learning for Retrieval:**
-- InfoNCE loss learns ranking principles (positive > negative), not class mappings
-- Generalizes to unseen items unlike cross-entropy
-- Temperature controls gradient sharpness (T=0.07 default, diagnose by loss curve shape)
-- In-batch negatives are efficient (3× faster) with diminishing returns after batch=256
-- Gradient dilution: each negative contributes less as batch grows, but principle still works
-- Cold-start items need hybrid approach (embeddings + content features)
+**Interview-framing.** You consistently ask what an answer would sound like under questioning. Content that cannot be defended out loud is content you treat as not yet learned.
 
-**Multi-Task Learning for Signal Combination:**
-- Task relationships: positive transfer (signals help each other) vs negative transfer (signals conflict)
-- CTR ↔ Watch time: positive transfer (both driven by interest)
-- CTR ↔ Engagement: negative transfer (clickbait vs genuine interest)
-- Class imbalance amplifies conflict (2% engagement → 20× smaller gradient than 50% CTR)
-- Equal weights fail: rare signals drowned out by abundant signals
-- Fixed weights (inverse frequency) vs dynamic weights (loss-weighted)
-- Loss-weighted strategy: direct weighting (weight = loss), not inverse
-- Detect conflicts by loss divergence or recall metric imbalance
-- Resolve by increasing weight on conflicting/rare task (not symptom task)
+---
 
-**Data Pipeline & Features:**
-- Raw scale: 500M users, 50M creators, 3B videos, 100M+ daily interactions
-- Sampling: stratified sampling to 10M maintains distribution, reduces compute
-- Three feature categories: user (55), video (250), context (interaction-specific)
-- Embedding dimensions: min(64, max(4, cardinality//2)) formula balances expressiveness/overfitting
-- Normalization: log scaling for power-law distributions (views, engagement); min-max for bounded (age, percentiles)
-- Labeling strategy: retrieval uses binary click; ranking uses multi-task (click, watch>30s, engagement)
-- Online vs offline training: offline waits 24h for complete labels; online retrains 6-12h on clicks only, monitors watch time
-- Feedback delay solution: accept incomplete labels online, validate offline, weekly full retrains
-- Data quality issues: position bias, selection bias, label leakage
-- Temporal split mandatory: train on past (Aug 1-25), test on future (Aug 28-31) to avoid data leakage
+## The Central Pattern: Concept vs Mechanism
 
-**Retrieval Stage (Modules 3.1-3.9):**
-- Scale problem: 3B videos, 50ms latency → FAISS approximate nearest neighbor (not exact search)
-- TTNN architecture: User tower + item tower, trained with InfoNCE loss, 6-12h retraining
-- Real-time features at serving time: User tower computes embeddings with current watch history → handles preference drift immediately
-- FAISS algorithm: IVF_PQ (25GB, 70% recall, production standard) vs IVF_FLAT (768GB, exact) vs HNSW (960GB, 20ms)
-- CF family: User-based ❌, Item-based ✅, Matrix Factorization ❌, TTNN ✅
-- Stability dynamics: User unstable (hourly) → real-time features; Video stable (daily) → precomputation works
-- Multiple sources: TTNN 0.35 + Item-CF 0.15 + Content 0.25 + Popularity 0.15 + Social 0.10 → 65-75% recall vs 50% alone
-- Cold-start: Content + popularity initially; gradually ramp TTNN weight as history builds
-- Hard negatives: NOT for retrieval (loses broad recall); use in-batch negatives
+The clearest signal across every checkpoint. **Conceptual understanding arrives fast; mechanism-level articulation lags behind it.**
 
-### What's in progress 🚧
-- CLIP Deep-Dive (Resume Interview Prep): Compare BERT/ResNet/CLIP-Text/CLIP-Image (pending, needed for resume interview prep)
-- Debiasing strategies (position bias, selection bias) (Module 6)
+Every open item in `weakness/004-Ranking-Stage.md` has the same shape - some version of *"understand conceptually, need to articulate the mechanism."* Same for the resolved ones:
 
-### What's still open ❓
-- **CLIP Encoder Comparison (Q55 pending):** Need deep-dive on BERT/ResNet/CLIP-Text/CLIP-Image (user mentioned on resume)
-- Module 4: Ranking loss functions and multi-task design
-- Module 5: Re-ranking for diversity
-- Module 6: Production deployment & A/B testing
-- Module 7: Reflection & integration
+| Topic | Concept (fast) | Mechanism (slow) |
+|---|---|---|
+| Cross-network layering | "stacking builds higher-order interactions" | *why* Layer 1 is three-way: (weight) x (feature x pattern) = three things multiplied |
+| Dead neurons | "dead neurons are bad" | gradient is 0 across the whole *batch*, not per-example |
+| pos_weight | "it up-weights rare positives" | loss share vs gradient share are different quantities |
+| Embedding dim formula | "64 caps it, //2 balances" | the constants are *measured*, not derived |
+
+**What this means for teaching:** stop at "do you get it?" and you will get a yes that does not survive a follow-up. The productive next question is always *"walk me through the mechanism"* or *"show me the arithmetic."* Worked numeric examples close these gaps faster than explanation does - the pos_weight confusion resolved only once the gradient units were counted out.
+
+**Second recurring confusion:** distinguishing *levels* of a system. Task weight vs learning rate. Within-task temperature vs between-task weighting. Per-example gradient vs batch-level gradient. When something oscillates or vanishes, the useful diagnostic question is "at which level?" - and that framing has been worth teaching explicitly each time.
+
+---
+
+## Learning Sequence
+
+The order concepts actually landed, and what each depended on:
+
+```
+Scale constraint (3B items, 300ms)
+  -> forces multi-stage architecture           [prerequisite for everything else]
+  -> recall vs precision as distinct objectives
+
+Neural network fundamentals
+  -> activations, normalization, regularization, optimizers
+  -> prerequisite for both contrastive learning and the ranking architecture
+
+Contrastive learning (InfoNCE)
+  -> requires: softmax, gradient flow
+  -> unlocks: two-tower retrieval, and later CLIP (same objective, different towers)
+
+Multi-task learning
+  -> requires: class imbalance, gradient magnitude
+  -> the hardest arc; several checkpoints needed re-teaching
+
+Data pipeline
+  -> temporal splits, feedback delay, label design
+  -> prerequisite for understanding why offline != online
+
+Retrieval stage
+  -> requires: contrastive learning + ANN search
+  -> CF taxonomy landed only after the stability insight (what goes stale how fast)
+
+Ranking stage
+  -> requires: MTL + neural fundamentals
+  -> DCNv2 was the densest single module
+
+Evaluation, production, reflection
+  -> requires: everything above
+```
+
+**Prerequisite that was underestimated:** gradient magnitude reasoning. It is load-bearing in contrastive learning (dilution), multi-task learning (imbalance), ranking (pos_weight), and debugging (vanishing/exploding). Weakness in it surfaced in four separate places before being addressed directly.
+
+---
+
+## Where Understanding Is Still Thin
+
+Tracked in `weakness/`; summarized here for sequencing.
+
+**Open:**
+- **Element-wise multiply as a memory mechanism** (`weakness/004`) - the benefit is clear, the mechanism is not fully internalized
+- **Production debugging under time pressure** - checkpoint answers were strong on architecture and statistics, weaker on "metric dropped, what do you check first." The ordering discipline (systematic error -> parameters -> infrastructure -> model) is now written down in core 3.3, but has not been rehearsed
+- **Segment analysis and tradeoff reasoning** in A/B results - flagged in the Module 4.7 checkpoint, not yet revisited
+
+**Recently closed:**
+- Layer-by-layer interaction mechanism (core 4.5 now unpacks the three-way multiplication explicitly)
+- Strategic sparsity vs dead neurons (core 4.6, batch-level framing)
+- CLIP vs BERT vs ResNet (core 8.2, reviewed)
+- pos_weight loss-vs-gradient (core 4.7)
+- Temperature vs task weighting (core 1.4 §4.6)
 
 ---
 
 ## Concept Connections
 
-**Scale Problem** 
-→ drives three-stage architecture
-→ retrieval (recall) vs ranking (precision)
-→ multiple sources improve recall without harming precision
-→ diversity as business objective
+Cross-links that took time to see, and are worth reinforcing because they compress a lot:
 
-**Ensemble Retrieval**
-→ naturally solves diversity
-→ requires duplicate handling
-→ influences what ranking stage receives
+**One constraint explains the whole architecture.** Scale + latency forces staging; staging forces recall-vs-precision specialization; specialization is why retrieval and ranking need *different negatives* (Part 3.7) and *different labels* (Part 2.4).
 
-**Long-term vs Short-term**
-→ engagement signals (CTR, watch time, likes)
-→ diversity constraints
-→ platform ecosystem sustainability
+**"Does it go stale faster than you can refresh it?"** decides every caching and CF question. User preferences move hourly, so they are computed at serving time. Video co-occurrence moves daily, so it is precomputed nightly. The two CF types that failed both tried to precompute something that decays faster than the cycle.
+
+**Contrastive learning appears twice.** InfoNCE trains the two-tower retrieval model, and the *same* objective trained CLIP - just with text/image towers instead of user/item. Understanding one gives you the other for free.
+
+**Cold-start is not "low recall" - it is "most sources return nothing."** Reframing it that way (Part 3.6) explains why blending weights must shift by segment rather than staying fixed.
+
+**Offline != online** connects data quality (position and selection bias), evaluation (why A/B testing is mandatory), and production (feedback loops). It is the thread linking Sections 2, 6, and 7.
 
 ---
 
-*Last updated: 2026-08-27*
+## Method Notes
+
+What has worked, worth repeating:
+
+- **One-by-one verification with a written checklist.** Used for the 84-question Q&A audit and again for the core proofread. Both found defects that batch review had previously labeled clean.
+- **Adversarial review by a second pass.** The core proofread caught errors in content written earlier the same day, including fabricated softmax outputs and a live scoring bug replicated across three files. Self-review at write time did not catch them.
+- **Citations as an integrity check.** `*Consolidates: [[Qxx]]*` makes coverage mechanically verifiable - 84 questions, 84 cited, no dangling references. Broken provenance is detectable by script rather than by reading.
+
+---
+
+*Last updated: 2026-09-01*
+*Status: Sections 1-7 complete and proofread; Section 8: 8.2 complete, 8.1 draft. Q&A fully consolidated into core.*
