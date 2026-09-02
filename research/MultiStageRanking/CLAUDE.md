@@ -33,6 +33,10 @@ Every module goes through the same five steps. Most sessions are somewhere in th
         +--> next module
 ```
 
+**"Run the learning loop on X"** is the standing invocation - X is a section, a module, or a topic. It means: execute all five steps in order on that material, teaching from `core/` and updating every layer at the end. Nothing else needs to be specified.
+
+A section-sized X runs the learning loop once per module inside it, in order, and only then closes out Step 5 for the section as a whole. Do not batch several modules into one checkpoint - the checkpoint is per module, because a batched pass is exactly what lets a weak answer hide behind a strong one.
+
 ---
 
 ### Step 1: Prepare the material
@@ -97,7 +101,7 @@ Repeat until all 10 are answered correctly.
 
 Do not paper over a weak answer, and do not accept a restatement of the question as an answer. The checkpoint exists to find what is missing, so finding something is a success.
 
-**Record what needed re-teaching.** Anything that took a second pass becomes a `weakness/` entry in Step 4 - the highest-signal output the whole loop produces.
+**Record what needed re-teaching.** Anything that took a second pass becomes a `weakness/` entry in Step 4 - the highest-signal output the whole learning loop produces.
 
 > The parent `CLAUDE.md` argues against a fixed question count. That objection targets *shallow* fixed sets; 10 open-ended questions iterated to all-correct satisfies its intent. Follow-ups beyond the 10 are expected.
 
@@ -187,7 +191,9 @@ Result: one comprehensive section, citing all four Q&As
 
 *Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
 
-- **Sections 1-7 (36 modules):** complete and proofread
+- **Sections 1-5 (28 modules):** complete, and questioned against
+- **Sections 6-7 (8 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base, and the natural next target for the learning loop
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 84 Q&A entries consolidated and cited**, no dangling references
-- **Sections 5-7 have no Q&A entries** - core content exists, but nothing has been questioned against it. The least-tested part of the knowledge base, and the natural next target for the loop.
+- **All 87 Q&A entries consolidated and cited**, no dangling references
+
+**Evidence for the "written is not tested" distinction:** running the loop on Section 5 (2026-09-02) produced three defects in content that had been marked complete and proofread. Two were structural - core claimed re-ranking was `10 -> 10 (reorder)` across four files, which is incompatible with its own diversity metrics, since those metrics are permutation-invariant. One was a wrong latency claim in 6.3 that the user caught. Sections 6-7 carry the same risk until checkpointed.

@@ -9,7 +9,7 @@
 ## Complete Structure
 
 ### Section 1: Foundation & Theory (4 modules)
-**Folder:** `section-1-foundation/` | **Status:** ✅ Complete
+**Folder:** `section-1-foundation/` | **Status:** [x] Complete
 
 | Module | File | Topics |
 |--------|------|--------|
@@ -21,7 +21,7 @@
 ---
 
 ### Section 2: Data Pipeline & Features (6 modules)
-**Folder:** `section-2-data-pipeline/` | **Status:** ✅ Complete
+**Folder:** `section-2-data-pipeline/` | **Status:** [x] Complete
 
 | Module | File | Topics |
 |--------|------|--------|
@@ -35,7 +35,7 @@
 ---
 
 ### Section 3: Retrieval Stage (7 modules)
-**Folder:** `section-3-retrieval-stage/` | **Status:** ✅ Complete
+**Folder:** `section-3-retrieval-stage/` | **Status:** [x] Complete
 
 | Module | File | Topics |
 |--------|------|--------|
@@ -50,34 +50,34 @@
 ---
 
 ### Section 4: Ranking Stage (8 modules)
-**Folder:** `section-4-ranking-stage/` | **Status:** ✅ Complete
+**Folder:** `section-4-ranking-stage/` | **Status:** [x] Complete
 
 | Module | File | Topics |
 |--------|------|--------|
-| 4.1 | `4.1-ranking-problem-formulation.md` | Recall → precision transition, three engagement signals (CTR, watch time, engagement) |
+| 4.1 | `4.1-ranking-problem-formulation.md` | Recall -> precision transition, three engagement signals (CTR, watch time, engagement) |
 | 4.2 | `4.2-ranking-objectives-multitask-learning.md` | Multi-task architecture, loss functions, per-signal metrics, why multi-task helps |
 | 4.3 | `4.3-multitask-weight-tuning-ab-testing.md` | A/B test structure, hypothesis definition, metrics strategy (primary/secondary/business), decision framework |
 | 4.4 | `4.4-alternative-ranking-strategies.md` | Strategy 1: multi-task (recommended), Strategy 2: composite label, Strategy 3: learning-to-rank |
 | 4.5 | `4.5-ranking-architecture-dcnv2.md` | Why TTNN fails for ranking, DCNv2 overview, cross network, deep network, concatenation, multi-task heads, serving-time blending |
-| 4.6 | `4.6-deep-network-details-implicit-interaction-learning.md` | Deep network complement, 300→1024→512→256→128 architecture, ReLU choice, implicit interactions, gradient flow, regularization |
-| 4.7 | `4.7-full-training-loop-end-to-end.md` | Data pipeline → features → forward pass → loss → backward pass → optimization → serving, production checklist |
+| 4.6 | `4.6-deep-network-details-implicit-interaction-learning.md` | Deep network complement, 300->1024->512->256->128 architecture, ReLU choice, implicit interactions, gradient flow, regularization |
+| 4.7 | `4.7-full-training-loop-end-to-end.md` | Data pipeline -> features -> forward pass -> loss -> backward pass -> optimization -> serving, production checklist |
 | 4.8 | `4.8-ab-testing-production-experimentation.md` | Why A/B testing, experiment design, sample size, metrics strategy, running experiments, statistical concepts, analysis & decision |
 
 ---
 
 ### Section 5: Re-Ranking Stage (3 modules)
-**Folder:** `section-5-reranking-stage/` | **Status:** ✅ Complete
+**Folder:** `section-5-reranking-stage/` | **Status:** Complete, and the only section past 4 to have been through the learning loop
 
 | Module | File | Status |
 |--------|------|--------|
-| 5.1 | `5.1-reranking-purpose-framing.md` | Why re-ranking is a separate stage, re-ranking vs ranking |
-| 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha as the relevance weight, greedy worked example |
-| 5.3 | `5.3-reranking-results.md` | Diversity metrics (entropy, creator diversity, intra-list similarity), engagement tradeoff |
+| 5.1 | `5.1-reranking-purpose-framing.md` | Why a pointwise scorer cannot do set-level objectives, selection vs sorting, when ordering matters, cross-domain pattern |
+| 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha as the relevance weight, greedy worked example, why MMR and entropy are not connected |
+| 5.3 | `5.3-reranking-results.md` | What Shannon entropy measures, diversity metrics (entropy, creator diversity, intra-list similarity), alpha tuning, engagement tradeoff |
 
 ---
 
 ### Section 6: Evaluation & Production (6 modules)
-**Folder:** `section-6-evaluation-production/` | **Status:** ✅ Complete
+**Folder:** `section-6-evaluation-production/` | **Status:** [x] Complete
 
 | Module | File | Status |
 |--------|------|--------|
@@ -91,7 +91,7 @@
 ---
 
 ### Section 7: Reflection & Integration (2 modules)
-**Folder:** `section-7-reflection-integration/` | **Status:** ✅ Complete
+**Folder:** `section-7-reflection-integration/` | **Status:** [x] Complete
 
 | Module | File | Status |
 |--------|------|--------|
@@ -113,18 +113,19 @@
 ## Navigation
 
 **By Learning Stage:**
-- Foundation (Section 1) → prerequisites for everything
-- Data (Section 2) → feeds all subsequent stages
-- Retrieval (Section 3) → candidate generation
-- Ranking (Section 4) → scoring & precision
-- Re-Ranking (Section 5) → diversity & constraints
-- Evaluation & Production (Section 6) → validation & deployment
-- Reflection (Section 7) → design trade-offs
-- Special Topics (Section 8) → focused deep-dives
+- Foundation (Section 1) -> prerequisites for everything
+- Data (Section 2) -> feeds all subsequent stages
+- Retrieval (Section 3) -> candidate generation
+- Ranking (Section 4) -> scoring & precision
+- Re-Ranking (Section 5) -> diversity & constraints
+- Evaluation & Production (Section 6) -> validation & deployment
+- Reflection (Section 7) -> design trade-offs
+- Special Topics (Section 8) -> focused deep-dives
 
 **By Completeness:**
-- ✅ Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
-- Complete: Sections 5-7 (11 modules, written; no Q&A entries logged against them yet)
+- [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
+- Complete: Section 5 (3 modules, taught and checkpointed; Q85-Q87 logged)
+- Written but unquestioned: Sections 6-7 (8 modules, no Q&A entries logged against them yet)
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 
 ---
@@ -135,5 +136,6 @@
 - **Organization:** Topic-based, with x.y.z module numbering (Section.Module.Part)
 - **Format:** Each section is a folder; each module is an .md file with ## Part X headers
 
-*Last updated: 2026-09-01*
-*Structure: Sections 1-4 complete. Sections 5-7 written; awaiting Q&A entries to consolidate against. Section 8: 8.2 complete, 8.1 locked pending implementation.*
+*Last updated: 2026-09-02*
+*Structure: Sections 1-5 complete and questioned against. Sections 6-7 written but never questioned. Section 8: 8.2 complete, 8.1 locked pending implementation.*
+*Note: running the loop on Section 5 produced three core defects in content previously marked complete (the 10->10 reorder claim in 1.1/5.1/5.3/6.3, and the K-saves-3ms claim in 6.3). Treat "written" as untested until a checkpoint has been run against it.*

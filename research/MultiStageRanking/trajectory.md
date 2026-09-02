@@ -35,6 +35,16 @@ Every open item in `weakness/004-Ranking-Stage.md` has the same shape - some ver
 
 **What this means for teaching:** stop at "do you get it?" and you will get a yes that does not survive a follow-up. The productive next question is always *"walk me through the mechanism"* or *"show me the arithmetic."* Worked numeric examples close these gaps faster than explanation does - the pos_weight confusion resolved only once the gradient units were counted out.
 
+### A third case: setup right, evaluation skipped
+
+Section 5 turned up a variant that does not fit the concept-vs-mechanism split, and that would be mishandled by the standard response.
+
+Asked three separate times for arithmetic, the setup came back correct every time and the number never did. The formula was written, then left unevaluated. Re-teaching would have been wrong - nothing was misunderstood.
+
+**Diagnostic:** before re-explaining, check whether what is missing is understanding or just the last step. If the expression on the page is correct, the gap is not conceptual.
+
+**The response that worked** was naming it as a habit and asking for the number, not another pass over the concept. Worth watching whether it recurs outside Section 5; if it does, it belongs in Method Notes rather than in any one section's weakness file.
+
 **Second recurring confusion:** distinguishing *levels* of a system. Task weight vs learning rate. Within-task temperature vs between-task weighting. Per-example gradient vs batch-level gradient. When something oscillates or vanishes, the useful diagnostic question is "at which level?" - and that framing has been worth teaching explicitly each time.
 
 ---
@@ -88,13 +98,14 @@ Tracked in `weakness/`; summarized here for sequencing.
 - **Element-wise multiply as a memory mechanism** (`weakness/004`) - the benefit is clear, the mechanism is not fully internalized
 - **Production debugging under time pressure** - checkpoint answers were strong on architecture and statistics, weaker on "metric dropped, what do you check first." The ordering discipline (systematic error -> parameters -> infrastructure -> model) is now written down in core 3.3, but has not been rehearsed
 - **Segment analysis and tradeoff reasoning** in A/B results - flagged in the Module 4.7 checkpoint, not yet revisited
+- **Stage attribution inside the pipeline** (`weakness/005`) - which stage selects and which orders. Surfaced twice in one module, the second time *after* the distinction had been taught, attached to the wrong pair of stages. Level confusion again, in its structural form rather than its numerical one
 
 **Recently closed:**
 - Layer-by-layer interaction mechanism (core 4.5 now unpacks the three-way multiplication explicitly)
 - Strategic sparsity vs dead neurons (core 4.6, batch-level framing)
 - CLIP vs BERT vs ResNet (core 8.2, reviewed)
 - pos_weight loss-vs-gradient (core 4.7)
-- Temperature vs task weighting (core 1.4 §4.6)
+- Temperature vs task weighting (core 1.4 Part 4.6)
 
 ---
 
@@ -120,9 +131,13 @@ What has worked, worth repeating:
 
 - **One-by-one verification with a written checklist.** Used for the 84-question Q&A audit and again for the core proofread. Both found defects that batch review had previously labeled clean.
 - **Adversarial review by a second pass.** The core proofread caught errors in content written earlier the same day, including fabricated softmax outputs and a live scoring bug replicated across three files. Self-review at write time did not catch them.
-- **Citations as an integrity check.** `*Consolidates: [[Qxx]]*` makes coverage mechanically verifiable - 84 questions, 84 cited, no dangling references. Broken provenance is detectable by script rather than by reading.
+- **Citations as an integrity check.** `*Consolidates: [[Qxx]]*` makes coverage mechanically verifiable - every question cited, no dangling references. Broken provenance is detectable by script rather than by reading.
+
+- **Checkpoint questions about production trade-offs are generative, not just diagnostic.** In Section 5 a checkpoint answer contained a correct technical objection to something core asserted, and the objection held up when the arithmetic was checked. This is the first core defect found by the user rather than by review. The `Step 2` table already predicts it - "pushes back with a plausible counter-argument" means check core first - but this was the first time it fired on a checkpoint answer rather than on a question. Consequence: grade a checkpoint objection by verifying the claim, not by comparing it to the expected answer.
+
+- **Show the metric before and after rather than explaining invariance.** Computing a diversity metric on a slate, permuting the slate, and computing it again closed the point in one pass, where an argument about symmetric set functions would have needed several. Same shape as the pos_weight fix: count the units out.
 
 ---
 
-*Last updated: 2026-09-01*
-*Status: Sections 1-7 complete and proofread; Section 8: 8.2 complete, 8.1 draft. Q&A fully consolidated into core.*
+*Last updated: 2026-09-02*
+*Status: Section 5 has now been through the full learning loop. Sections 6-7 remain written-but-unquestioned.*

@@ -51,7 +51,9 @@
 
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
-| (none yet) | - | - |
+| Stage attribution: which stage selects, which orders | in-progress (core 5.1, 5.2) | 2026-09-02 |
+| Entropy: sum over categories, not items | corrected and held (core 5.3) | 2026-09-02 |
+| Stopping one step before the number | open (habit, not knowledge) | 2026-09-02 |
 
 ### Part 6: Evaluation & Production
 **File:** `06-evaluation-production.md`
@@ -71,16 +73,20 @@
 
 ## The Pattern Across These Gaps
 
-Every entry above has the same shape: **concept understood, mechanism not yet articulable.** That is the dominant weakness signature in this project - see `trajectory.md` for the teaching implication.
+Most entries above have the same shape: **concept understood, mechanism not yet articulable.** That is the dominant weakness signature in this project - see `trajectory.md` for the teaching implication.
+
+Part 5 added a variant worth distinguishing. In "stopping one step before the number," both the concept *and* the mechanism were intact - the formulas were written correctly - and only the final evaluation was skipped. Re-teaching would have been the wrong response. The right one was to name the habit and ask for the number. Not every gap is a gap in understanding.
 
 Consequence: "do you get it?" returns a yes that does not survive follow-up. The productive question is *"walk me through the mechanism"* or *"show me the arithmetic."*
 
 ---
 
 **Summary:**
-- Total gaps tracked: 4
-- In-progress: 3 (all in Part 4)
-- Resolved: 1
+- Total gaps tracked: 7
+- In-progress: 4 (3 in Part 4, 1 in Part 5)
+- Corrected and holding: 1 (Part 5)
+- Open: 1 (Part 5, a method habit rather than a concept)
+- Resolved: 1 (Part 3)
 
-*Last updated: 2026-09-01*
-*Note: Parts 1-2 and 5-7 show no gaps because nothing has been checkpointed against them yet - not because they are solid.*
+*Last updated: 2026-09-02*
+*Note: Parts 1-2 and 6-7 show no gaps because nothing has been checkpointed against them yet - not because they are solid. Part 5 was checkpointed on 2026-09-02 and produced three entries plus three core defects, which is the evidence for treating "written but never questioned" as untested rather than complete.*
