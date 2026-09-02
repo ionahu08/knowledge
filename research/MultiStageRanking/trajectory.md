@@ -110,9 +110,12 @@ Tracked in `weakness/`; summarized here for sequencing.
 
 **Open:**
 - **Element-wise multiply as a memory mechanism** (`weakness/004`) - the benefit is clear, the mechanism is not fully internalized
-- **Production debugging under time pressure** - checkpoint answers were strong on architecture and statistics, weaker on "metric dropped, what do you check first." The ordering discipline (systematic error -> parameters -> infrastructure -> model) is now written down in core 3.3, but has not been rehearsed
+- **Production debugging under time pressure** - the ordering discipline (systematic error -> parameters -> infrastructure -> model) is written down in core 3.3. **Rehearsed once, 2026-09-02**, in the Module 5.2 checkpoint: asked for three hypotheses and a way to tell them apart, the answer gave one good hypothesis and no discrimination step. The gap held. The missing half is consistently the *discrimination*, not the hypothesis - naming a plausible cause is easy, and saying what measurement separates it from the others is what does not come
 - **Segment analysis and tradeoff reasoning** in A/B results - flagged in the Module 4.7 checkpoint, not yet revisited
-- **Stage attribution inside the pipeline** (`weakness/005`) - which stage selects and which orders. Surfaced twice in one module, the second time *after* the distinction had been taught, attached to the wrong pair of stages. Level confusion again, in its structural form rather than its numerical one
+- **Stage attribution inside the pipeline** (`weakness/05`) - which stage selects and which orders. Surfaced twice in one module, the second time *after* the distinction had been taught, attached to the wrong pair of stages. Level confusion again, in its structural form rather than its numerical one
+- **Correct knowledge not surfacing under a different framing** (`weakness/05`) - **the most consequential open item, and the one most easily mishandled.** Twice, in two modules, a fact was stated correctly in one checkpoint answer and missed in another testing the same fact minutes later. Re-teaching is the wrong response, because the explanation has already landed
+- **Stopping short of the demonstration** (`weakness/05`) - improved on numbers after being named directly, then reappeared one level up when a question asked for a worked case and got the principle
+- **Module 5.2 re-asks R1-R4** (`weakness/05`) - **open by the user's decision**, on the judgment that 5.2 is unlikely to be an interview focus. A priority call, not a demonstration of understanding. All four topics are written into core if revisited
 
 **Recently closed:**
 - Layer-by-layer interaction mechanism (core 4.5 now unpacks the three-way multiplication explicitly)
@@ -146,12 +149,13 @@ What has worked, worth repeating:
 - **One-by-one verification with a written checklist.** Used for the 84-question Q&A audit and again for the core proofread. Both found defects that batch review had previously labeled clean.
 - **Adversarial review by a second pass.** The core proofread caught errors in content written earlier the same day, including fabricated softmax outputs and a live scoring bug replicated across three files. Self-review at write time did not catch them.
 - **Citations as an integrity check.** `*Consolidates: [[Qxx]]*` makes coverage mechanically verifiable - every question cited, no dangling references. Broken provenance is detectable by script rather than by reading.
-
 - **Checkpoint questions about production trade-offs are generative, not just diagnostic.** In Section 5 a checkpoint answer contained a correct technical objection to something core asserted, and the objection held up when the arithmetic was checked. This is the first core defect found by the user rather than by review. The `Step 2` table already predicts it - "pushes back with a plausible counter-argument" means check core first - but this was the first time it fired on a checkpoint answer rather than on a question. Consequence: grade a checkpoint objection by verifying the claim, not by comparing it to the expected answer.
+
+- **Two defect classes to check for by name, not by reading.** Fabricated arithmetic is the known one. Section 5 added a second: **unsourced claims of authority** - core asserted that MMR "works across Netflix, YouTube, TikTok," a statement about what named companies run internally that nothing could support. It is more dangerous than a wrong number because it sounds like domain fluency and collapses under one follow-up. The defensible version cites the method's origin (Carbonell and Goldstein, SIGIR 1998) and says the practice is standard, without naming who does it.
 
 - **Show the metric before and after rather than explaining invariance.** Computing a diversity metric on a slate, permuting the slate, and computing it again closed the point in one pass, where an argument about symmetric set functions would have needed several. Same shape as the pos_weight fix: count the units out.
 
 ---
 
 *Last updated: 2026-09-02*
-*Status: Section 5 has now been through the full learning loop. Sections 6-7 remain written-but-unquestioned.*
+*Status: Section 5 partly through the loop - 5.1 and 5.2 taught, checkpointed and consolidated; 5.3 not taught. Section 6 set aside mid-module: 6.1 corrected but never taught; 6.2-6.6 and Section 7 written-but-unquestioned.*

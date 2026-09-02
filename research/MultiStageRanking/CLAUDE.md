@@ -198,4 +198,18 @@ Result: one comprehensive section, citing all four Q&As
 
 **Where the loop stopped (2026-09-02).** Section 5 is partly through: 5.1 and 5.2 have been taught, checkpointed and consolidated; **5.3 has not been taught.** Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Four re-ask questions from the 5.2 checkpoint are open by the user's decision, recorded in `weakness/05` as a priority call rather than a resolution.
 
-**Evidence for the "written is not tested" distinction:** running the loop on Section 5 (2026-09-02) produced three defects in content that had been marked complete and proofread. Two were structural - core claimed re-ranking was `10 -> 10 (reorder)` across four files, which is incompatible with its own diversity metrics, since those metrics are permutation-invariant. One was a wrong latency claim in 6.3 that the user caught. Sections 6-7 carry the same risk until checkpointed.
+**Evidence for the "written is not tested" distinction.** One session on 2026-09-02 produced **fourteen defects** in content marked complete and proofread:
+
+| Round | Count | Examples |
+|---|---|---|
+| Section 5 / module 5.1 | 3 | core claimed re-ranking was `10 -> 10 (reorder)` across four files, which is incompatible with its own diversity metrics since those are permutation-invariant; a wrong ANN latency claim in 6.3 |
+| Module 6.1 prep | 5 | two fabricated numbers (PR-AUC 0.92 where AP is 0.8333; an nDCG of 0.44 no arrangement produces), a false claim about what separates PR-AUC from nDCG, a mis-framed diagnostic table, a recall figure that three files disagreed on |
+| Module 5.2 prep | 6 | the worked example never exercised the `max` it is built on; no max-vs-mean justification; greedy's approximation cost unstated; an unsourced claim about named companies |
+
+**The sharper finding: consolidation is not verification.** Module 6.1 had already been through Step 4 - it cited `[[Q81]]`, `[[Q83]]` and `[[Q84]]` - and still carried two fabricated numbers. Passing the citation script means every question has a home in core. It says nothing about whether the arithmetic in that home is correct.
+
+**Two defect classes worth checking for by name:**
+- **Fabricated arithmetic.** Recompute every number rather than reading it. Three of the fourteen were numbers that look plausible and do not compute.
+- **Unsourced authority.** Core asserted MMR "works across Netflix, YouTube, TikTok." Nothing supports a claim about what named companies run internally, and it is more dangerous than a wrong number because it sounds like fluency and collapses under one follow-up.
+
+Sections 6-7 carry the same risk until checkpointed, and being consolidated does not lower it.
