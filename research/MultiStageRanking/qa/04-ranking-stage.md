@@ -30,7 +30,7 @@
 
 2. **Deploy separate models:**
    - Train ranking model for each weight combination
-   - Each model trained with its own loss: w_CTR×L_CTR + w_watch×L_watch + w_eng×L_eng
+   - Each model trained with its own loss: w_CTRxL_CTR + w_watchxL_watch + w_engxL_eng
    - Deploy each model to ~25% traffic (equal split)
 
 3. **Run for 1-2 weeks:**
@@ -46,7 +46,7 @@
      - Engagement % (like/share/rewatch rate)
    
    Secondary (guard against harmful tradeoffs):
-     - DAU (daily active users—did we harm users?)
+     - DAU (daily active users - did we harm users?)
      - Session length (overall engagement time)
      - Retention day 7 (users come back?)
      - Churn (did users leave permanently?)
@@ -61,31 +61,31 @@
    **Example outcome:**
    ```
    Metric            Control    A (boost watch)   B (boost CTR)   C (boost eng)
-   ─────────────────────────────────────────────────────────────────────────
+   -------------------------------------------------------------------------
    CTR               8.5%       8.2% (-3.5%)      8.9% (+4.7%)    8.1% (-4.7%)
    Watch time        195s       210s (+7.7%)      185s (-5.1%)    192s (-1.5%)
    Engagement        3.2%       3.1% (-3.1%)      3.0% (-6.3%)    3.8% (+18.8%)
-   ─────────────────────────────────────────────────────────────────────────
+   -------------------------------------------------------------------------
    DAU               10M        10M (0%)          10M (0%)        9.95M (-0.5%)
    Retention D7      65%        65.2%             64.8%           65.5%
    ```
 
    **Decision framework:**
    
-   Treatment A: ✅ SHIP
+   Treatment A: [x] SHIP
      - Watch time up 7.7% (goal achieved)
      - CTR down 3.5% (acceptable tradeoff; watch time > clickthrough)
      - DAU/retention stable (no harm)
      - **Verdict:** Ship. Update production weights to A.
    
-   Treatment B: ❌ DON'T SHIP
+   Treatment B: [ ] DON'T SHIP
      - CTR up 4.7% (goal achieved)
-     - Watch time down 5.1% (BAD—clickbait signal)
+     - Watch time down 5.1% (BAD - clickbait signal)
      - Engagement down 6.3% (WORSE)
      - Retention down 0.2% (churn)
      - **Verdict:** Reject. CTR boost is gaming the system.
    
-   Treatment C: ⚠️ INVESTIGATE
+   Treatment C: NOTE: INVESTIGATE
      - Engagement up 18.8% (huge!)
      - CTR/watch time down slightly (small tradeoffs)
      - DAU down 0.5%, session length down 1.8% (concerning)
@@ -104,16 +104,16 @@
 **Key insights:**
 
 - **Novelty effects:** Day 1-2 metrics spike; real effects emerge by day 7-14. Always run 2+ weeks.
-- **Metric gaming:** Watch engagement metric alone → clickbait. Monitor retention/churn to detect harm.
+- **Metric gaming:** Watch engagement metric alone -> clickbait. Monitor retention/churn to detect harm.
 - **Confounding:** Sync experiments; avoid other major changes during A/B test week.
 - **Statistical power:** At 10M DAU, 1-week experiments are highly powered (detect 5% effects reliably).
 - **Primary vs secondary:** Primary metric (CTR/watch) must improve; secondary (DAU/retention) must not degrade.
 
 **Production decision:** Only ship if (1) primary metric positive, (2) secondary metrics stable/positive, (3) p<0.05 statistical significance, (4) business metrics positive.
 
-**Status:** ✅ Complete understanding; demonstrates production-level A/B testing discipline
+**Status:** [x] Complete understanding; demonstrates production-level A/B testing discipline
 
-**Interview importance:** 🔴 CRITICAL (will be asked "how do you tune weights in production?")
+**Interview importance:** [!] CRITICAL (will be asked "how do you tune weights in production?")
 
 *Context: Module 4.1 - Ranking weight tuning via A/B testing methodology*
 
@@ -130,9 +130,9 @@
 **Answer (User provided):** TTNN only captures the relationship between item and users (similarity score) but it doesn't learn interactions between user and item features.
 
 **Analysis:**
-- ✅ CORRECT. This is exactly the core insight.
+- [x] CORRECT. This is exactly the core insight.
 - TTNN was designed for scalability (precompute item tower, one dot product at serving)
-- But ranking needs feature interaction modeling (user_age × video_category, user_available_time × video_length, etc.)
+- But ranking needs feature interaction modeling (user_age x video_category, user_available_time x video_length, etc.)
 - These interactions are lost in the dimension reduction from hundreds of features to 64-dim embeddings
 
 **Key insight:** Retrieval optimizes for speed via precomputation; ranking optimizes for accuracy via feature interactions.
@@ -147,13 +147,13 @@
 
 **Answer (User provided):**
 The 300 input features are processed in two paths:
-1. Cross network: Learns explicit feature interactions using formula x_{l+1} = x_0 ⊙ (w_l^T x_l) + x_l across 4-6 layers, outputs 300 dims
-2. Deep network: Learns implicit interactions via MLP [300→1024→512→256→128], contracts progressively
+1. Cross network: Learns explicit feature interactions using formula x_{l+1} = x_0 (elementwise) (w_l^T x_l) + x_l across 4-6 layers, outputs 300 dims
+2. Deep network: Learns implicit interactions via MLP [300->1024->512->256->128], contracts progressively
 
 The output vectors are concatenated (300+128=428 dims), passed through a shared linear layer, then enters each task head for predictions.
 
 **Analysis:**
-- ✅ EXCELLENT understanding of full flow
+- [x] EXCELLENT understanding of full flow
 - Minor clarification: Cross network stays 300 dims (not expanding)
 - Both paths use same 300-dim input
 - Concatenation (not addition/averaging) preserves both types of information
@@ -170,15 +170,15 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 
 **Answer (Claude provided):**
 
-**Explicit (Cross Network):** user_sports_interest × video_sports_content
+**Explicit (Cross Network):** user_sports_interest x video_sports_content
 - Cross network weights have high values for these two features
 - Interaction is structured, pairwise, interpretable
-- Example: sports_fan (0.9) × sports_video (0.8) → high watch probability
+- Example: sports_fan (0.9) x sports_video (0.8) -> high watch probability
 
-**Implicit (Deep Network):** user_age × video_category × time_of_day
+**Implicit (Deep Network):** user_age x video_category x time_of_day
 - Deep network learns this 3-way interaction hidden in ReLU layers
 - Can't easily inspect and say "these interact"
-- Example: age_45 + comedy_video + 8am_worktime → very_low_engagement (too busy to watch)
+- Example: age_45 + comedy_video + 8am_worktime -> very_low_engagement (too busy to watch)
 
 **Key insight:** Explicit = efficient pairwise; Implicit = powerful multi-way
 
@@ -193,13 +193,13 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 **Answer (User provided):** Trade slightly less expressiveness for much fewer number of parameters, saving computational cost while keeping the model expressive enough.
 
 **Analysis:**
-- ✅ CORRECT understanding
-- Full cross network: 300 dims × 6 layers = 1,800 weight parameters
-- Low-rank (rank-32): 2×300×32 per layer = ~115k parameters total
+- [x] CORRECT understanding
+- Full cross network: 300 dims x 6 layers = 1,800 weight parameters
+- Low-rank (rank-32): 2x300x32 per layer = ~115k parameters total
 - Trade-off: Rank-32 is sufficient; diminishing returns beyond it
 - Result: Faster training, less overfitting, inference still fast
 
-**Key insight:** 10× parameter reduction, <5% expressiveness loss
+**Key insight:** 10x parameter reduction, <5% expressiveness loss
 
 *Context: Module 4.3, Part 7*
 
@@ -212,15 +212,15 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 **Answer (User provided):** Enables monitoring per-task level metrics and detecting early task conflict; easy to adjust when task priority shifts; easier to interpret.
 
 **Analysis:**
-- ✅ EXCELLENT production-thinking
+- [x] EXCELLENT production-thinking
 - Benefits:
   1. Monitor per-task metrics (CTR at 8.5%, watch at 195s, engagement at 3.2%)
-  2. Detect task conflict early (CTR↑ but watch↓ = clickbait signal)
+  2. Detect task conflict early (CTR up but watch time down = clickbait signal)
   3. Adjust weights flexibly without retraining
   4. A/B test different blending strategies
 - Alternative (blend in training): Single loss, less flexible, hard to debug
 
-**Key insight:** Separate predictions → flexible blending → better tuning
+**Key insight:** Separate predictions -> flexible blending -> better tuning
 
 *Context: Module 4.3, Part 8-9*
 
@@ -230,10 +230,10 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 
 > **Q:** Ranking performance drops 5%. How would you debug whether it's a cross network issue or deep network issue?
 
-**Answer (User provided):** Ablation study—drop cross or deep network part and see how performance changes when only having the remaining parts.
+**Answer (User provided):** Ablation study - drop cross or deep network part and see how performance changes when only having the remaining parts.
 
 **Analysis:**
-- ✅ CORRECT debugging methodology
+- [x] CORRECT debugging methodology
 - Ablation specifics:
   1. Model A (full DCNv2): Baseline performance
   2. Model B (cross only): If A>B significantly, deep network matters
@@ -255,7 +255,7 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 **Answer (User provided):** When the task is relatively simple and doesn't need that high-order interaction; pairwise interaction is enough.
 
 **Analysis:**
-- ✅ CORRECT understanding
+- [x] CORRECT understanding
 - DeepFM:
   - Uses Factorization Machine (pairwise interactions only)
   - Simpler implementation
@@ -267,7 +267,7 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
   - Higher accuracy, slightly higher latency
 - Decision: Complexity vs accuracy tradeoff
 
-**Key insight:** Simpler task → DeepFM; complex multi-task → DCNv2
+**Key insight:** Simpler task -> DeepFM; complex multi-task -> DCNv2
 
 *Context: Module 4.3, Part 9-10*
 
@@ -280,8 +280,8 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 **Answer (User provided):** Assign different weights to each task and calculate a composite score; in serving, see which combination gets the best business metrics.
 
 **Analysis:**
-- ✅ GOOD understanding
-- Exact formula: Score = 0.5×P(click) + 0.3×P(watch>30s) + 0.2×max(P(engagement))
+- [x] GOOD understanding
+- Exact formula: Score = 0.5xP(click) + 0.3xP(watch>30s) + 0.2xmax(P(engagement))
 - Weights [0.5, 0.3, 0.2] reflect business priorities
 - Benefits:
   1. Can A/B test different weights without retraining
@@ -296,15 +296,15 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 ---
 
 **Checkpoint Summary:**
-- ✅ 7/8 correct (Q3 was taught directly)
+- [x] 7/8 correct (Q3 was taught directly)
 - User demonstrates:
-  - ✅ Strong conceptual understanding (Q1)
-  - ✅ Full architecture knowledge (Q2)
-  - ✅ Design decision reasoning (Q4-Q8)
-  - ✅ Production-level thinking (Q5, Q8, Q9)
+  - [x] Strong conceptual understanding (Q1)
+  - [x] Full architecture knowledge (Q2)
+  - [x] Design decision reasoning (Q4-Q8)
+  - [x] Production-level thinking (Q5, Q8, Q9)
 - Ready for Module 4.4 (Cross Network Deep-Dive)
 
-**Interview Readiness:** 🟢 HIGH - Can explain DCNv2 architecture, tradeoffs, and design decisions clearly
+**Interview Readiness:** [ok] HIGH - Can explain DCNv2 architecture, tradeoffs, and design decisions clearly
 
 ### 73. Module 4.4: Why Layer 0 Captures Two-Way, Layer 1 Captures Three-Way Interactions
 
@@ -320,19 +320,19 @@ Input: x_0 = [0.6, 0.9, 0.4] (ONLY original features)
 
 Operation:
 ```
-W_0^T x_0 = [weight_1, weight_2, weight_3] · [feature_1, feature_2, feature_3]
-          = weight_1×feature_1 + weight_2×feature_2 + weight_3×feature_3
+W_0^T x_0 = [weight_1, weight_2, weight_3] - [feature_1, feature_2, feature_3]
+          = weight_1xfeature_1 + weight_2xfeature_2 + weight_3xfeature_3
 ```
 
 This is TWO-way because:
-- Each term is: (weight) × (one feature)
+- Each term is: (weight) x (one feature)
 - Weights learn which TWO features pair together
 - weight_high on feature_2 means "feature_2 is important in this interaction"
 
-Result: x_1 = x_0 ⊙ (W_0^T x_0) + x_0
-- x_1[0] = (feature_0 × Layer0_pattern_0) + feature_0
-- x_1[1] = (feature_1 × Layer0_pattern_1) + feature_1  ← Encodes Layer 0 learning
-- x_1[2] = (feature_2 × Layer0_pattern_2) + feature_2
+Result: x_1 = x_0 (elementwise) (W_0^T x_0) + x_0
+- x_1[0] = (feature_0 x Layer0_pattern_0) + feature_0
+- x_1[1] = (feature_1 x Layer0_pattern_1) + feature_1  <- Encodes Layer 0 learning
+- x_1[2] = (feature_2 x Layer0_pattern_2) + feature_2
 
 **Layer 1 (Three-Way):**
 
@@ -342,17 +342,17 @@ x_1 contains ENCODED Layer 0 patterns, NOT raw features.
 
 Operation:
 ```
-W_1^T x_1 = [weight_1, weight_2, weight_3] · [x_1[0], x_1[1], x_1[2]]
-          = weight_1×(feature_1×Layer0_pattern_1) 
-            + weight_2×(feature_2×Layer0_pattern_2) 
-            + weight_3×(feature_3×Layer0_pattern_3)
+W_1^T x_1 = [weight_1, weight_2, weight_3] - [x_1[0], x_1[1], x_1[2]]
+          = weight_1x(feature_1xLayer0_pattern_1) 
+            + weight_2x(feature_2xLayer0_pattern_2) 
+            + weight_3x(feature_3xLayer0_pattern_3)
 ```
 
 This is THREE-way because:
-- Each term now is: (weight) × (feature × Layer0_pattern)
+- Each term now is: (weight) x (feature x Layer0_pattern)
 - = Three things multiplied together
 - Weights learn which Layer-0-PATTERNS co-occur
-- If all three Layer 0 patterns activate together → W_1 learns this
+- If all three Layer 0 patterns activate together -> W_1 learns this
 
 Example interpretation:
 ```
@@ -360,10 +360,10 @@ x_1[1] = 1.503  (sports interaction pattern from Layer 0)
 
 W_1[1] has weight 0.6 on this
 
-W_1^T x_1 includes: 0.6 × 1.503 = "sports pattern is strong"
+W_1^T x_1 includes: 0.6 x 1.503 = "sports pattern is strong"
 
 When combined with other patterns:
-  0.35×(x_1[0]) + 0.6×(x_1[1]) + 0.2×(x_1[2])
+  0.35x(x_1[0]) + 0.6x(x_1[1]) + 0.2x(x_1[2])
   = "Do these THREE Layer-0-patterns all activate together?"
   = THREE-way interaction!
 ```
@@ -372,16 +372,16 @@ When combined with other patterns:
 
 | Layer | Input Contains | Operation | Captures |
 |-------|---|---|---|
-| **0** | x_0: original features | W_0^T x_0 | Two-way (feature × feature) |
-| **1** | x_1: original + Layer0 patterns | W_1^T x_1 | Three-way (feature × feature × feature) |
+| **0** | x_0: original features | W_0^T x_0 | Two-way (feature x feature) |
+| **1** | x_1: original + Layer0 patterns | W_1^T x_1 | Three-way (feature x feature x feature) |
 | **2** | x_2: original + Layer0 + Layer1 patterns | W_2^T x_2 | Four-way |
 | **L** | x_L: accumulated L layers of patterns | W_L^T x_L | (L+1)-way |
 
 **Why Element-Wise Multiply Enables This:**
 
 ```
-x_{l+1} = x_0 ⊙ (W_l^T x_l) + x_l
-          └─ This element-wise multiply ENCODES the pattern
+x_{l+1} = x_0 (elementwise) (W_l^T x_l) + x_l
+          `- This element-wise multiply ENCODES the pattern
              so next layer can see it
 ```
 
@@ -394,7 +394,7 @@ Each layer's element-wise multiply creates a "memory" of what that layer learned
 - Naive 7-way terms: millions of parameters
 - Efficiency: Stacking is key to avoiding combinatorial explosion
 
-**Status:** ✅ Deep understanding of layer-by-layer interaction building
+**Status:** [x] Deep understanding of layer-by-layer interaction building
 
 *Context: Module 4.4 - Cross Network Deep-Dive, explaining why DCNv2 can model high-order interactions efficiently*
 
@@ -412,7 +412,7 @@ Each layer's element-wise multiply creates a "memory" of what that layer learned
 
 **Decision:** Marked as learning gaps in weakness/004-Ranking-Stage.md. Moving forward to Module 4.5 (Deep Network Details); will circle back to deepen mechanism understanding.
 
-**Interview Readiness:** 🟡 MEDIUM - Strong on practical understanding (architecture, A/B testing, ablation debugging), gaps on deep mathematical mechanism
+**Interview Readiness:**  MEDIUM - Strong on practical understanding (architecture, A/B testing, ablation debugging), gaps on deep mathematical mechanism
 
 *Context: Checkpoint verification after Modules 4.2 (Formula Reference), 4.3 (Architecture Overview), 4.4 (Cross Network Deep-Dive)*
 
@@ -430,15 +430,15 @@ With stable gradients, we can use higher learning rates without the loss explodi
 
 **Key mechanism:**
 ```
-Without BN: Layer 1 → [−50, 100, 200] (wild range)
-            → Layer 2 gets extreme inputs
-            → Gradient magnitude varies wildly
+Without BN: Layer 1 -> [-50, 100, 200] (wild range)
+            -> Layer 2 gets extreme inputs
+            -> Gradient magnitude varies wildly
             
-With BN:    Layer 1 → [−50, 100, 200]
-            → BN normalizes → [−0.8, 1.2, 1.9]
-            → Layer 2 gets stable range
-            → Gradient magnitude consistent
-            → Higher LR safe
+With BN:    Layer 1 -> [-50, 100, 200]
+            -> BN normalizes -> [-0.8, 1.2, 1.9]
+            -> Layer 2 gets stable range
+            -> Gradient magnitude consistent
+            -> Higher LR safe
 ```
 
 **Side benefit:** Acts as regularization (forces smaller weights).
@@ -480,7 +480,7 @@ Popularity by domain:
 - Ranking models: ReLU (standard)
 
 For ranking, stick with ReLU because:
-1. ReLU is ~2× faster (simple max operation)
+1. ReLU is ~2x faster (simple max operation)
 2. ReLU + BatchNorm already stabilizes training (no need for GELU smoothness)
 3. GELU adds computational cost with minimal benefit
 4. Proven to work well
@@ -506,11 +506,11 @@ For ranking, stick with ReLU because:
 **Dead Neurons (Pathology - Bad):**
 - Neuron ALWAYS outputs 0 (because weights cause x < 0 consistently)
 - AND gradient is 0 (no one uses this neuron downstream)
-- Weights never change: w_new = w_old - lr × 0 = w_old
+- Weights never change: w_new = w_old - lr x 0 = w_old
 - Permanently broken: neuron will never activate again
 
 **The Key Difference:**
-- Strategic sparsity: Forward output = 0, but gradient ≠ 0 (neuron can recover)
+- Strategic sparsity: Forward output = 0, but gradient != 0 (neuron can recover)
 - Dead neuron: Forward output = 0 AND gradient = 0 (neuron is permanently stuck)
 
 **How to fix dead neurons:**
@@ -531,33 +531,33 @@ For ranking, stick with ReLU because:
 
 **Q1: Why Deep Network (Design Decision)**
 - **Answer:** Cross network learns explicit interactions but cannot handle complex implicit features no matter how many layers stacked. DNN adds model capacity to learn complex hidden non-linear patterns. Cross network enables DNN to learn explicit multi-way interactions without being too deep, making convergence faster.
-- **Verdict:** ✅ Excellent—understands labor division and convergence benefit
+- **Verdict:** [x] Excellent - understands labor division and convergence benefit
 
 **Q2: Architecture Expansion & Contraction**
-- **Answer:** Expansion (300→1024) makes model more capable of learning complex representations. Contraction (1024→512→256→128) learns more general patterns. Without expansion, model may underfit and lose ability to learn complex relationships.
-- **Verdict:** ✅ Strong—correct reasoning on capacity and generalization
+- **Answer:** Expansion (300->1024) makes model more capable of learning complex representations. Contraction (1024->512->256->128) learns more general patterns. Without expansion, model may underfit and lose ability to learn complex relationships.
+- **Verdict:** [x] Strong - correct reasoning on capacity and generalization
 
 **Q3: ReLU vs GELU**
 - **Answer:** GELU is unnecessary. While GELU has advantages (smooth everywhere, calculable gradient), it adds large operational cost with minimal benefits. GELU is common in Transformers, but typical neural networks still rely on ReLU.
-- **Verdict:** ✅ Excellent—cost-benefit analysis, contextual understanding
+- **Verdict:** [x] Excellent - cost-benefit analysis, contextual understanding
 
 **Q4: Gradient Flow**
-- **Answer:** Started but incomplete. Provided: loss → gradient → ReLU → when network too deep. (See Q4 below for complete answer)
-- **Verdict:** ⚠️ Incomplete but on right track
+- **Answer:** Started but incomplete. Provided: loss -> gradient -> ReLU -> when network too deep. (See Q4 below for complete answer)
+- **Verdict:** NOTE: Incomplete but on right track
 
 **Q5: BatchNorm Purpose**
 - **Answer:** Without batch norm, layer outputs can have extreme values (large or small), leading to gradient explosion or vanishing. Batch norm normalizes values, making training stable, gradients stable, enables higher learning rates, accelerates convergence. Also has regularization effect by adding noise per batch. Works best when batch size is large.
-- **Verdict:** ✅ Very strong—explains mechanism, stability, learning rate benefit, regularization effect, batch size requirement
+- **Verdict:** [x] Very strong - explains mechanism, stability, learning rate benefit, regularization effect, batch size requirement
 
 **Q6: Dead Neurons vs Sparsity**
 - **Answer (Original):** "I don't know; give me answer directly"
 - **Clarification:** User questioned: "How can gradient of ReLU be non-zero when output is 0? Shouldn't gradient be 0?"
 - **Resolution:** Key distinction is BATCH-LEVEL sparsity, not single-example:
   - Within one example: if x < 0, gradient = 0 (user correct)
-  - Across batch: neuron active on SOME examples (x > 0) → gradient flows → learns
-  - Dead neuron: neuron inactive on ALL examples (x < 0 always) → no gradient ever → stuck
-  - Strategic sparsity: neuron sometimes active, sometimes inactive → learns from active examples
-- **Verdict:** ✅ User identified logical gap; clarification solidifies understanding
+  - Across batch: neuron active on SOME examples (x > 0) -> gradient flows -> learns
+  - Dead neuron: neuron inactive on ALL examples (x < 0 always) -> no gradient ever -> stuck
+  - Strategic sparsity: neuron sometimes active, sometimes inactive -> learns from active examples
+- **Verdict:** [x] User identified logical gap; clarification solidifies understanding
 
 **Q7: Debugging Scenario**
 - **Answer (Original):** "I don't know"
@@ -579,12 +579,12 @@ For ranking, stick with ReLU because:
 - **Verdict:** Production judgment call; L2 before dropout is standard practice
 
 **Checkpoint Summary:**
-- ✅ 5/8 strong (Q1-3, Q5, Q6 with clarification)
-- ⚠️ 1/8 incomplete (Q4 gradient flow)
-- ❌ 2/8 teacher-provided (Q7, Q8)
+- [x] 5/8 strong (Q1-3, Q5, Q6 with clarification)
+- NOTE: 1/8 incomplete (Q4 gradient flow)
+- [ ] 2/8 teacher-provided (Q7, Q8)
 - **Key insight:** User has solid conceptual understanding but needs practice on low-level details (gradient flow paths) and production debugging strategies
 
-**Interview Readiness:** 🟡 MEDIUM-HIGH—Strong on architecture, regularization, activation functions; needs practice articulating gradient flow and debugging strategies
+**Interview Readiness:**  MEDIUM-HIGH - Strong on architecture, regularization, activation functions; needs practice articulating gradient flow and debugging strategies
 
 *Context: Module 4.5 checkpoint verification and important clarification on batch-level sparsity*
 
@@ -596,42 +596,42 @@ For ranking, stick with ReLU because:
 
 **Q1: Data Pipeline - Feature Normalization**
 - **Answer:** Normalize continuous features to same mean/std so features with large magnitude don't dominate training and smaller features don't get underrepresented.
-- **Verdict:** ✅ Correct—understands feature dominance problem and gradient magnitude equalization
+- **Verdict:** [x] Correct - understands feature dominance problem and gradient magnitude equalization
 
 **Q2: Forward Pass Architecture Flow**
-- **Answer:** 300 input → cross network (6 layers, stays 300-dim) → deep network (300→1024→512→256→128) → concatenate (428-dim) → task heads (1-dim outputs). Concatenate preserves info from both paths without information loss/compression.
-- **Verdict:** ✅ Very strong—correct shapes and concatenation reasoning (vs addition/averaging)
+- **Answer:** 300 input -> cross network (6 layers, stays 300-dim) -> deep network (300->1024->512->256->128) -> concatenate (428-dim) -> task heads (1-dim outputs). Concatenate preserves info from both paths without information loss/compression.
+- **Verdict:** [x] Very strong - correct shapes and concatenation reasoning (vs addition/averaging)
 
 **Q3: Loss Computation & Multi-Task**
 - **Answer:** BCE with logit loss for CTR, RMSE for watch time, CE for engagement. (Explanation trailed off)
-- **Verdict:** ⚠️ Correct loss choices but incomplete explanation—didn't explain why not CE for watch time (unbounded regression issue)
+- **Verdict:** NOTE: Correct loss choices but incomplete explanation - didn't explain why not CE for watch time (unbounded regression issue)
 
 **Q4: Gradient Flow & Backprop**
-- **Answer:** Loss → output gradients → ReLU gradient (0 if output==0, else 1) → Layer 4 params (weight × gradient) → repeat layers 1-3. Vanishing/explosion can occur at: (1) ReLU, (2) deep network multiplication. Mitigate with batch norm or residual connections.
-- **Verdict:** ✅ Excellent—correct backward pass walkthrough, identifies both vanishing points, knows solutions
+- **Answer:** Loss -> output gradients -> ReLU gradient (0 if output==0, else 1) -> Layer 4 params (weight x gradient) -> repeat layers 1-3. Vanishing/explosion can occur at: (1) ReLU, (2) deep network multiplication. Mitigate with batch norm or residual connections.
+- **Verdict:** [x] Excellent - correct backward pass walkthrough, identifies both vanishing points, knows solutions
 
 **Q5: Optimizer Choice**
-- **Answer:** Adam better than SGD+momentum because: (1) momentum alone isn't enough, (2) Adam considers per-parameter adaptive learning rate, (3) different params have different gradient scales needing different update steps → more stable + faster. AdamW improves Adam by untangling weight decay from adaptive learning rate.
-- **Verdict:** ✅ Outstanding—deep understanding of per-parameter adaptation, AdamW benefit
+- **Answer:** Adam better than SGD+momentum because: (1) momentum alone isn't enough, (2) Adam considers per-parameter adaptive learning rate, (3) different params have different gradient scales needing different update steps -> more stable + faster. AdamW improves Adam by untangling weight decay from adaptive learning rate.
+- **Verdict:** [x] Outstanding - deep understanding of per-parameter adaptation, AdamW benefit
 
 **Q6: Learning Rate Scheduling**
 - **Answer:** Constant LR bad (too high early causes instability with random init, too low late causes slow convergence). (Did not propose specific strategy)
-- **Verdict:** ⚠️ Incomplete—identified problem but no specific solution (warm-up, decay schedule, etc.)
+- **Verdict:** NOTE: Incomplete - identified problem but no specific solution (warm-up, decay schedule, etc.)
 
 **Q7: Serving Latency Constraint**
 - **Answer:** 40ms left for scoring/ranking. Would check what causes latency spike.
-- **Verdict:** ⚠️ Incomplete—correct math (100-50-10=40), but vague on debugging methodology (which component? profiling?)
+- **Verdict:** NOTE: Incomplete - correct math (100-50-10=40), but vague on debugging methodology (which component? profiling?)
 
 **Q8: Debugging Production Drop**
-- **Answer:** (1) Ablation study (drop cross or deep), (2) adjust regularization λ, (3) adjust dropout, (4) adjust architecture
-- **Verdict:** ⚠️ Incomplete—good ablation approach, but missed key insight: validation fine during training but prod failed → suggests data distribution mismatch or serving issue, not training bug
+- **Answer:** (1) Ablation study (drop cross or deep), (2) adjust regularization lambda, (3) adjust dropout, (4) adjust architecture
+- **Verdict:** NOTE: Incomplete - good ablation approach, but missed key insight: validation fine during training but prod failed -> suggests data distribution mismatch or serving issue, not training bug
 
 **Checkpoint Summary:**
-- ✅ 4/8 strong (Q1, Q2, Q4, Q5)
-- ⚠️ 4/8 incomplete (Q3, Q6, Q7, Q8)
+- [x] 4/8 strong (Q1, Q2, Q4, Q5)
+- NOTE: 4/8 incomplete (Q3, Q6, Q7, Q8)
 - User demonstrates: strong conceptual understanding (architecture, gradients, optimizers), needs production debugging practice
 
-**Interview Readiness:** 🟡 HIGH—Excellent on theory (forward/backward pass, optimizer details), needs practice on production specifics (latency profiling, data drift debugging)
+**Interview Readiness:**  HIGH - Excellent on theory (forward/backward pass, optimizer details), needs practice on production specifics (latency profiling, data drift debugging)
 
 *Context: Module 4.6 checkpoint verification - end-to-end training loop*
 
@@ -650,7 +650,7 @@ probs = sigmoid(logits) or softmax(logits)
 loss = BCE(probs, labels) or CE(probs, labels)
 
 Problem: sigmoid/softmax can produce 0 or 1 (extreme values)
-         log(0) = -∞ (explodes, NaN)
+         log(0) = -inf (explodes, NaN)
 ```
 
 **Good approach (numerically stable):**
@@ -662,7 +662,7 @@ Internal: Uses log-sum-exp trick
   BCEWithLogitsLoss: directly computes loss = log(1 + exp(-y*logits))
   CrossEntropyLoss: directly computes loss = -log(exp(logits_correct)/sum(exp(logits)))
   
-  Avoids sigmoid/softmax computation → no numerical overflow
+  Avoids sigmoid/softmax computation -> no numerical overflow
 ```
 
 **For ranking model:**
@@ -680,40 +680,40 @@ eng_logits = Dense_eng(shared_repr)  # raw output
 eng_loss = CrossEntropyLoss(eng_logits, eng_labels)
 
 # Combined
-total_loss = 0.5 × ctr_loss + 0.3 × watch_loss + 0.2 × eng_loss
+total_loss = 0.5 x ctr_loss + 0.3 x watch_loss + 0.2 x eng_loss
 ```
 
 **Key insight:** Task head outputs logits (raw, unbounded). Wrap logits directly in loss function (not sigmoid/softmax). Loss function handles sigmoid/softmax internally + numerically stable way.
 
-**Interview answer:** "Use BCEWithLogitsLoss/CrossEntropyLoss, not manual sigmoid + BCE. Why: (1) numerical stability via log-sum-exp tricks, (2) simpler code, (3) faster. Sigmoid/softmax on logits can produce extreme values → log(0) = -∞."
+**Interview answer:** "Use BCEWithLogitsLoss/CrossEntropyLoss, not manual sigmoid + BCE. Why: (1) numerical stability via log-sum-exp tricks, (2) simpler code, (3) faster. Sigmoid/softmax on logits can produce extreme values -> log(0) = -inf."
 
-**Status:** ✅ Important numerical stability detail for production code
+**Status:** [x] Important numerical stability detail for production code
 
 *Context: Module 4.6 Part 3 - Loss computation best practices*
 
 ---
 
-### 79. Module 4.7: Understanding Statistical Power (1 - β = 80%)
+### 79. Module 4.7: Understanding Statistical Power (1 - beta = 80%)
 
 > **Q:** What does "80% power" mean? Why not 90% or 95%?
 
 **Answer:**
 
-Power = 1 - β = Probability of detecting a real effect when it actually exists
+Power = 1 - beta = Probability of detecting a real effect when it actually exists
 
 **80% power means:**
 ```
 If there's a true 3% improvement in watch time
 And we run experiment with proper sample size
-We have 80% chance of detecting it (p < 0.05) ✓
-We have 20% chance of missing it by random bad luck ✗
+We have 80% chance of detecting it (p < 0.05) [x]
+We have 20% chance of missing it by random bad luck [ ]
 ```
 
 **Why 80% (not 90% or 95%)?**
 
 Cost-benefit tradeoff:
 - 70% power: ~40k users per variant (cheap, risky)
-- 80% power: ~50k users per variant (standard) ✓
+- 80% power: ~50k users per variant (standard) [x]
 - 90% power: ~60k users per variant (expensive)
 - 95% power: ~70k users per variant (very expensive)
 
@@ -723,10 +723,10 @@ At 10M DAU with 80% power:
 ```
 1 week experiment (25% traffic split):
   Sample size per variant: 17.5M users
-  Can detect watch time improvements ≥ 2.5%
+  Can detect watch time improvements >= 2.5%
   
 If you want to detect 1% improvement:
-  Need 4 weeks (4× sample size)
+  Need 4 weeks (4x sample size)
   
 If you want to detect 0.5% improvement:
   Need 16 weeks (impractical)
@@ -735,15 +735,15 @@ If you want to detect 0.5% improvement:
 **Why industry standard?**
 
 80% power balances two risks:
-- Type I error (false positive, ship nothing when something works): α = 0.05
-- Type II error (false negative, miss good improvements): β = 0.20
+- Type I error (false positive, ship nothing when something works): alpha = 0.05
+- Type II error (false negative, miss good improvements): beta = 0.20
 
 With 80% power:
 - 5% chance of shipping bad change (Type I)
 - 20% chance of missing good change (Type II)
 - Acceptable risk ratio for most business contexts
 
-**Status:** ✅ Core concept for experiment sizing
+**Status:** [x] Core concept for experiment sizing
 
 *Context: Module 4.7 - A/B Testing & Production Experimentation*
 
@@ -755,42 +755,42 @@ With 80% power:
 
 **Q1: Experiment Design**
 - **Answer:** Hypothesis: DCNv2 ranking improves watch time 3-5%. Variants: DCNv2 with 6/8/10 MLP layers. Sample size: based on MDE, power, significance. Duration: 2 weeks (1 week too short due to novelty, 3 weeks too long for cost).
-- **Verdict:** ✅ Correct—good reasoning on duration (2-week sweet spot), proper structure
+- **Verdict:** [x] Correct - good reasoning on duration (2-week sweet spot), proper structure
 
 **Q2: Metric Selection**
 - **Answer:** Watch time reflects quality (vs CTR). DAU guards against user exodus/harm. Other guardrails: retention, churn, revenue, latency, throughput.
-- **Verdict:** ✅ Strong—understands watch time captures satisfaction, identified key guardrails, good production thinking (latency/throughput)
+- **Verdict:** [x] Strong - understands watch time captures satisfaction, identified key guardrails, good production thinking (latency/throughput)
 
 **Q3: Statistical Power Tradeoff**
-- **Answer:** Disagree with 95% power. Higher power means lower detection threshold → more Type I errors (false positives). Need to balance Type I and Type II errors, find sweet spot.
-- **Verdict:** ✅ Excellent—sophisticated understanding of power-significance tradeoff, knows 95% power increases false positive risk
+- **Answer:** Disagree with 95% power. Higher power means lower detection threshold -> more Type I errors (false positives). Need to balance Type I and Type II errors, find sweet spot.
+- **Verdict:** [x] Excellent - sophisticated understanding of power-significance tradeoff, knows 95% power increases false positive risk
 
 **Q4: Multiple Comparisons**
 - **Answer:** No, shouldn't ship based on one metric out of 15. Group metrics into primary/secondary/guardrails. Ship only if primary improves significantly AND no significant secondary/guardrail drops.
-- **Verdict:** ✅ Perfect—understands multiple comparisons problem, correct metric hierarchy, proper shipping decision rule
+- **Verdict:** [x] Perfect - understands multiple comparisons problem, correct metric hierarchy, proper shipping decision rule
 
 **Q5: Segment Analysis**
 - **Answer:** Don't ship if important segments drop. Need to analyze reasons and make adjustments before final shipping.
-- **Verdict:** ✅ Strong—correct instinct that segment harm requires investigation, not immediate shipping
+- **Verdict:** [x] Strong - correct instinct that segment harm requires investigation, not immediate shipping
 
 **Q6: Tradeoff Interpretation**
 - **Answer:** No, don't ship because CTR is primary metric, want both to increase with no secondary drops.
-- **Verdict:** ⚠️ Incomplete—correct decision but imprecise reasoning. Watch time +3% with CTR -2.4% is often acceptable (quality over clickbait). Should evaluate tradeoff: if watch >> CTR importance, ship despite CTR drop.
+- **Verdict:** NOTE: Incomplete - correct decision but imprecise reasoning. Watch time +3% with CTR -2.4% is often acceptable (quality over clickbait). Should evaluate tradeoff: if watch >> CTR importance, ship despite CTR drop.
 
 **Q7: Avoiding Peeking**
 - **Answer:** Not immediately. 7 days insufficient considering novelty effect; need 1-2 more weeks. Even if long enough, use staged rollout, not big bang.
-- **Verdict:** ✅ Correct—understands novelty effects, avoids peeking trap, knows staged rollout best practice
+- **Verdict:** [x] Correct - understands novelty effects, avoids peeking trap, knows staged rollout best practice
 
 **Q8: Failed Detection**
 - **Answer:** Do segment analysis to see metrics performance in each segment; make complement.
-- **Verdict:** ⚠️ Incomplete—right approach (segment analysis) but didn't complete reasoning. Should also consider: data quality issues, recalculate power, accept and iterate.
+- **Verdict:** NOTE: Incomplete - right approach (segment analysis) but didn't complete reasoning. Should also consider: data quality issues, recalculate power, accept and iterate.
 
 **Checkpoint Summary:**
-- ✅ 6/8 strong (Q1-5, Q7)
-- ⚠️ 2/8 incomplete (Q6 reasoning, Q8 alternatives)
+- [x] 6/8 strong (Q1-5, Q7)
+- NOTE: 2/8 incomplete (Q6 reasoning, Q8 alternatives)
 - User demonstrates: excellent statistical thinking (power tradeoffs), strong metric strategy (hierarchy), good production awareness (novelty, rollout), some gaps in tradeoff reasoning and alternative analysis
 
-**Interview Readiness:** 🟢 HIGH—Strong statistical foundation, metric strategy, production practices; needs practice on segment analysis and tradeoff reasoning
+**Interview Readiness:** [ok] HIGH - Strong statistical foundation, metric strategy, production practices; needs practice on segment analysis and tradeoff reasoning
 
 *Context: Module 4.7 checkpoint verification - A/B testing design, statistical rigor, decision-making*
 
@@ -802,7 +802,7 @@ With 80% power:
 
 **Answer:**
 
-Key insight: **Loss value ≠ Gradient contribution**
+Key insight: **Loss value != Gradient contribution**
 
 **Unweighted batch (10% positive, 90% negative):**
 ```
@@ -811,27 +811,27 @@ Negative loss: 24.15  (233 examples)
 Pos contribution to total: 52.97 / 77.12 = 68.7%
 
 But gradient per example:
-  Positive: high (~2.3 loss → ~10 gradient magnitude)
-  Negative: low (~0.1 loss → ~1 gradient magnitude)
+  Positive: high (~2.3 loss -> ~10 gradient magnitude)
+  Negative: low (~0.1 loss -> ~1 gradient magnitude)
 
 Total gradient:
-  From 23 positives: 23 × 10 = 230 units
-  From 233 negatives: 233 × 1 = 233 units
-  → Positives contribute ~50% of gradient despite being 10% of data!
-  → OVERFITTING to rare positives
+  From 23 positives: 23 x 10 = 230 units
+  From 233 negatives: 233 x 1 = 233 units
+  -> Positives contribute ~50% of gradient despite being 10% of data!
+  -> OVERFITTING to rare positives
 ```
 
 **Weighted (pos_weight=10):**
 ```
-Positive loss: 529.69  (amplified 10×)
+Positive loss: 529.69  (amplified 10x)
 Negative loss: 24.15   (unchanged)
 Pos contribution to total: 529.69 / 553.84 = 95.6%
 
 Gradient:
-  From 23 positives × 10 weight: 23 × 10 × 10 = 2300 units
-  From 233 negatives: 233 × 1 = 233 units
-  → Positives now dominate gradients ~90%
-  → Model INTENTIONALLY prioritizes positives
+  From 23 positives x 10 weight: 23 x 10 x 10 = 2300 units
+  From 233 negatives: 233 x 1 = 233 units
+  -> Positives now dominate gradients ~90%
+  -> Model INTENTIONALLY prioritizes positives
 ```
 
 **Why this is correct:**
@@ -855,7 +855,7 @@ Gradient:
 
 **Answer:**
 
-✅ **Correct!** The module should specify ROC-AUC, not just "AUC".
+[x] **Correct!** The module should specify ROC-AUC, not just "AUC".
 
 **ROC-AUC for imbalanced data (PROBLEMATIC):**
 ```
@@ -866,8 +866,8 @@ With 2% positive, 98% negative:
   TN is HUGE (98% of data)
   If you predict everything negative:
     TP=0, FP=0, TN=98%, FN=2%
-    FPR = 0 / (0 + 98%) = 0  ← Looks good!
-    ROC-AUC ≈ 0.5 (misleading, model is useless)
+    FPR = 0 / (0 + 98%) = 0  <- Looks good!
+    ROC-AUC ~= 0.5 (misleading, model is useless)
 ```
 
 **PR-AUC for imbalanced data (BETTER):**
@@ -878,8 +878,8 @@ Recall = TP / (TP + FN)
 
 Same scenario (predict all negative):
   Precision = undefined (no positives predicted)
-  Recall = 0 / 2% = 0  ← Correctly shows badness!
-  PR-AUC = very low (~0.02) ← Correctly reflects poor model
+  Recall = 0 / 2% = 0  <- Correctly shows badness!
+  PR-AUC = very low (~0.02) <- Correctly reflects poor model
 ```
 
 **Why PR-AUC is better:**
@@ -908,7 +908,7 @@ Sequence feature = list of items (videos) user interacted with recently. Three a
 ```
 Last 10 videos: [vid_1, vid_2, ..., vid_10]
 Get embeddings: [emb_1, emb_2, ..., emb_10] (each 128-dim)
-Flatten: concat all → 1280-dim vector
+Flatten: concat all -> 1280-dim vector
 
 Pros: Simple, fast
 Cons: Loses temporal order (doesn't know vid_1 is most recent)
@@ -919,8 +919,8 @@ Cons: Loses temporal order (doesn't know vid_1 is most recent)
 Last 10 videos: [vid_1, vid_2, ..., vid_10]
 Get embeddings: [emb_1, emb_2, ..., emb_10]
 
-Mean pool: (emb_1 + emb_2 + ... + emb_10) / 10 → 128-dim
-OR Max pool: max(emb_1, emb_2, ..., emb_10) → 128-dim
+Mean pool: (emb_1 + emb_2 + ... + emb_10) / 10 -> 128-dim
+OR Max pool: max(emb_1, emb_2, ..., emb_10) -> 128-dim
 
 Pros: Fixed size, captures pattern, fast
 Cons: Loses temporal order
@@ -930,9 +930,9 @@ Cons: Loses temporal order
 ```
 Learn which videos matter:
   weights = attention_network(emb_1, ..., emb_10)
-  context = Σ(weight_i × emb_i)  → 128-dim
+  context = sum(weight_i x emb_i)  -> 128-dim
 
-Example: Sports fan → high weights on sports videos
+Example: Sports fan -> high weights on sports videos
 
 Pros: Learns what matters (personalized)
 Cons: Requires attention layer (slower, more complex)
@@ -953,7 +953,7 @@ Cons: Requires attention layer (slower, more complex)
 
 **Answer:**
 
-No—they measure fundamentally different things:
+No - they measure fundamentally different things:
 
 **PR-AUC: Classification Quality**
 ```
@@ -963,7 +963,7 @@ Example:
   Model scores: [0.95, 0.85, 0.75, 0.15, 0.05]
   Labels:       [1,   0,   1,   0,   0]
   
-  Positives: [0.95, 0.75] (high scores) ✓
+  Positives: [0.95, 0.75] (high scores) [x]
   Negatives: [0.85, 0.15, 0.05] (mix of scores) ~
   PR-AUC: Good (0.80)
 ```
@@ -1005,6 +1005,47 @@ Same PR-AUC, very different user experience!
 
 *Context: Module 4.8 Part 6 - Metric interpretation, understanding classification vs ranking metrics*
 
+> **SUPERSEDED 2026-09-02 - the conclusion holds, the mechanism above is wrong.**
+> PR-AUC and nDCG@K do measure different things. But the reason given here is not the
+> reason, and two specifics are incorrect.
+>
+> **1. "Position-weighted: PR-AUC = No" is wrong.** Average precision IS rank-sensitive.
+> It averages precision *at the positives*, so moving a positive earlier raises it. What
+> PR-AUC lacks is an *explicit discount* like nDCG's `1/log2(rank+1)` - not sensitivity
+> to position.
+>
+> **2. The Model A / Model B example is not achievable.** It claims PR-AUC 0.92 held
+> constant while nDCG@3 swings from 0.33 to 0.90. Enumerating all ten arrangements of
+> 2 positives in 5 items:
+>
+> ```
+> AP=1.0000 nDCG@3=1.0000    AP=0.5833 nDCG@3=0.6934
+> AP=0.8333 nDCG@3=0.9197    AP=0.5000 nDCG@3=0.3869
+> AP=0.7500 nDCG@3=0.6131    AP=0.4500 nDCG@3=0.3869
+> AP=0.7000 nDCG@3=0.6131    AP=0.4167 nDCG@3=0.3066
+>                            AP=0.3667 nDCG@3=0.3066
+>                            AP=0.3250 nDCG@3=0.0000
+> ```
+>
+> AP = 0.92 never occurs, and the two metrics move together in every row. Both are
+> rank-based, so reordering changes both. They cannot be decoupled this way.
+>
+> **3. What actually separates them: truncation at K.**
+>
+> ```
+> model A, positives at ranks 1,3,11    AP = 0.6465    nDCG@10 = 0.7039
+> model B, positives at ranks 1,3,50    AP = 0.5756    nDCG@10 = 0.7039   identical
+> ```
+>
+> nDCG@10 cannot see past rank 10. AP reads the whole list. That is the distinction, and
+> it is why you compute both.
+>
+> **4. Minor:** "PR-AUC: Good (0.80)" for those scores - average precision is 0.8333.
+> Different PR-AUC conventions exist, so treat this as unconfirmed rather than wrong.
+>
+> Authoritative: core 6.1. This note exists because `qa/` is append-only and the
+> Standing Obligation requires saying plainly when a settled conclusion is revised.
+
 ---
 
 ### 84. Module 4.8: ROC-AUC vs PR-AUC Interpretations
@@ -1023,8 +1064,8 @@ Better: "Across all thresholds, how well does the model separate positives from 
 Or: "As I increase TPR, how much does FPR increase?"
 
 Interpretation:
-  High ROC-AUC: To get 80% TPR, I only need 10% FPR ✓
-  Low ROC-AUC: To get 80% TPR, I need 80% FPR (random guessing) ✗
+  High ROC-AUC: To get 80% TPR, I only need 10% FPR [x]
+  Low ROC-AUC: To get 80% TPR, I need 80% FPR (random guessing) [ ]
 ```
 
 **PR-AUC (More Precise):**
@@ -1035,8 +1076,8 @@ Better: "As I increase recall (catch more positives), how much does precision dr
 Or: "Across all thresholds, what's the precision-recall tradeoff?"
 
 Interpretation:
-  High PR-AUC: To catch 80% of positives (recall), I maintain 75% precision ✓
-  Low PR-AUC: To catch 80% of positives, precision drops to 30% ✗
+  High PR-AUC: To catch 80% of positives (recall), I maintain 75% precision [x]
+  Low PR-AUC: To catch 80% of positives, precision drops to 30% [ ]
 ```
 
 **Your intuitions are correct**, just need refinement on exact wording.

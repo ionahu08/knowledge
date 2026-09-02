@@ -129,6 +129,14 @@ comm -23 /tmp/q.txt /tmp/c.txt   # uncovered questions - must be empty
 comm -13 /tmp/q.txt /tmp/c.txt   # dangling citations - must be empty
 ```
 
+**The citation script is necessary and not sufficient.** It proves every question has a home in core. It cannot tell you whether the arithmetic in that home is right, and it cannot tell you that two files describe the world differently. Both have shipped real defects. So also run:
+
+```bash
+python3 check-constants.py       # cross-file constants - must print OK
+```
+
+and recompute every number you touched. `check-constants.py` holds one rule per constant that is load-bearing in more than one file; **add a rule whenever a number becomes load-bearing in a second place.**
+
 ---
 
 ### Step 5: Update trajectory - the path that worked
@@ -194,7 +202,7 @@ Result: one comprehensive section, citing all four Q&As
 - **Sections 1-5 (28 modules):** complete, and questioned against
 - **Sections 6-7 (8 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base, and the natural next target for the learning loop
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 97 Q&A entries consolidated and cited**, no dangling references
+- **All 100 Q&A entries consolidated and cited**, no dangling references
 
 **Where the loop stopped (2026-09-02).** **Section 5 is complete** - all three modules taught, checkpointed and consolidated. Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Several checkpoint questions (5.2 R1-R4, 5.3 Q7 and Q9) are open by the user's decision, recorded in `weakness/05` as priority calls rather than resolutions.
 
@@ -209,6 +217,17 @@ Result: one comprehensive section, citing all four Q&As
 | Module 5.2 prep | 6 | the worked example never exercised the `max` it is built on; no max-vs-mean justification; greedy's approximation cost unstated; an unsourced claim about named companies |
 
 **The sharper finding: consolidation is not verification.** Module 6.1 had already been through Step 4 - it cited `[[Q81]]`, `[[Q83]]` and `[[Q84]]` - and still carried two fabricated numbers. Passing the citation script means every question has a home in core. It says nothing about whether the arithmetic in that home is correct.
+
+**And a second blind spot, which cost two more defects: the citation script cannot see across files.**
+
+| Defect | How it survived |
+|---|---|
+| "re-ranking reorders the top 10" | four core files were corrected and the script passed, while `qa/INTERVIEW-PREP-SUMMARY.md` still contradicted all four |
+| core 5.1 vs 5.2 | the same five example videos, disagreeing on a creator, on the selected slate, and on a similarity value |
+
+Each file was internally coherent. Neither defect is visible from reading either file alone, and no per-file review would find them.
+
+**The detection method that worked, and the one now automated:** when two files share an example or a constant, **diff the shared data explicitly**. `check-constants.py` does this for load-bearing constants; the manual version is to list what both files claim about the same object and compare line by line.
 
 **Two defect classes worth checking for by name:**
 - **Fabricated arithmetic.** Recompute every number rather than reading it. Three of the fourteen were numbers that look plausible and do not compute.

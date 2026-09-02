@@ -541,4 +541,89 @@ ADD: price-band         no video analogue       ten results all at $500 when the
 
 ---
 
+### 98. Module 5.1: Intra-List Similarity Moved But Category Entropy Did Not
+
+> **Q:** (checkpoint Q5) You are running an alpha experiment. Intra-list similarity dropped from 0.72 to 0.51 as expected, but category entropy is flat at the control value. Nothing errored. What is your first hypothesis and how would you confirm it?
+
+**Answer, given correctly at checkpoint and preserved here because core did not carry it:**
+
+> "the re-ranking chose lots of items from the same category but with very different embedding. I will do a segment analysis category by category, and within each category, I will calculate the similarity"
+
+That is the right diagnosis and the right confirmation, in one pass.
+
+**Why it happens:** MMR reads embeddings; entropy reads labels (Q85). MMR is free to pick two sports videos that sit far apart in embedding space - a 10-second goal clip and a 2-hour tactical breakdown. That satisfies the similarity term and leaves the category counts untouched.
+
+```
+intra-list similarity   0.72 -> 0.51    moved
+category entropy        flat            unchanged
+                        -> MMR is diversifying WITHIN categories
+```
+
+**Confirmation:** split the served slates by category, compute intra-list similarity inside each. If it fell within categories while the category distribution held, that is the cause.
+
+**Is it a bug? Not necessarily.** MMR is doing exactly what it was asked, and it has no idea the taxonomy exists. Whether it is a problem depends on which diversity the product wants. If category spread is a real requirement, similarity alone will not deliver it and you need a category quota alongside MMR.
+
+**The general form:** when a lever and a gauge read different spaces, they can disagree without either being broken. Check what each one reads before concluding something failed.
+
+*Context: Module 5.1 checkpoint Q5, the strongest answer of that checkpoint. Logged 2026-09-02 on discovering core never recorded it.*
+
+---
+
+### 99. Module 5.1: "Then Just Add a Diversity Feature to the Ranking Model's Input"
+
+> **Q:** (checkpoint Q4 follow-up) A junior engineer accepts that ranking cannot see the other items, then asks: so why not add a diversity feature to the DCNv2 input?
+
+**This is the sharpest form of the objection**, and answering it is what separates understanding the argument from reciting it. It was posed at checkpoint and not attempted.
+
+**It cannot be done without destroying what makes ranking cheap.** To compute "how redundant is this item?" as a feature, you must look at the other candidates. The moment you do, the scorer is no longer pointwise - each score depends on the whole batch.
+
+You have not added a feature. **You have moved re-ranking inside ranking**, and you pay for it three ways:
+
+```
+1. You pay it on 100 candidates instead of 50
+2. You cannot change it without retraining - the entire operational
+   argument for a separate stage disappears
+3. Ranking can no longer be parallelized per item, because each score
+   now depends on the others
+```
+
+**The exception worth knowing, because a good interviewer may raise it:** listwise ranking models do exactly this deliberately, taking the candidate set as input. They are a real architecture, not a mistake. They are also slower, harder to train, and harder to constrain with business rules - which is why production systems overwhelmingly keep a pointwise ranker with a cheap set-level stage after it.
+
+**So the honest answer is not "you cannot."** It is: "you can, that is listwise ranking, and here is what it costs."
+
+*Context: Module 5.1 checkpoint Q4 follow-up, unanswered at the time. Logged 2026-09-02.*
+
+---
+
+### 100. Module 5.3: Defending a CTR Drop - the Metric Hierarchy
+
+> **Q:** (checkpoint Q4) Your A/B comes back CTR -2.4%, watch time +3.6%. Your VP sees the CTR line and says "kill it." What do you put in front of them?
+
+**First answer:** "we shouldn't make the decision just based on a single metric, we should see the whole picture including CTR, watch time and diversity score."
+
+Right instinct, and it is not yet an argument. The specific content:
+
+**1. The four engagement metrics do not carry equal weight.**
+
+```
+CTR                proxy      cheap, fast, and gameable
+Watch time         business   what the platform is actually selling
+Engagement rate    business   sparse but high-value
+DAU                business   the retention check
+```
+
+**2. CTR down with watch time up is the signal improving, not degrading.** Users click less and watch more, which means they are clicking on things they actually wanted. Core 1.1 makes the same point from the other side: optimizing CTR alone produces a clickbait optimizer.
+
+**3. Show the diversity block**, so the CTR loss has a visible purchase rather than looking like a pure regression.
+
+**4. DAU +0.5%** is the no-harm check on retention.
+
+**The order matters:** reframe CTR as a proxy first, then show the business metrics moving the right way, then show what was bought.
+
+**The honest boundary:** if watch time had fallen alongside CTR, none of this applies. The argument works because the business metrics moved the right way. It is not a general licence to dismiss a CTR drop.
+
+*Context: Module 5.3 checkpoint Q4*
+
+---
+
 *Last updated: 2026-09-02*

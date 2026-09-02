@@ -124,7 +124,7 @@
 
 **By Completeness:**
 - [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
-- Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q97 logged)
+- Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
 - Written but unquestioned: Sections 6-7 (8 modules, no Q&A entries logged against them yet)
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 
