@@ -66,13 +66,13 @@
 ---
 
 ### Section 5: Re-Ranking Stage (3 modules)
-**Folder:** `section-5-reranking-stage/` | **Status:** Complete, and the only section past 4 to have been through the learning loop
+**Folder:** `section-5-reranking-stage/` | **Status:** Complete - all three modules taught, checkpointed and consolidated. The only section past 4 to have been through the full learning loop
 
 | Module | File | Status |
 |--------|------|--------|
 | 5.1 | `5.1-reranking-purpose-framing.md` | Why a pointwise scorer cannot do set-level objectives, selection vs sorting, when ordering matters, cross-domain pattern |
 | 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha direction, greedy trace through slot 3, why max not mean, monotonicity, greedy's NP-hard cost, debugging when diversity does not move, degenerate pool, cross-domain (search/summarization/RAG), why MMR and entropy are not connected |
-| 5.3 | `5.3-reranking-results.md` | What Shannon entropy measures, diversity metrics (entropy, creator diversity, intra-list similarity), alpha tuning, engagement tradeoff |
+| 5.3 | `5.3-reranking-results.md` | What Shannon entropy measures and how to read it (ceiling then control), the three diversity metrics and what each is blind to, entropy as a general tool, reporting both halves of the A/B, alpha tuning and why the peak is not the diversity maximum, diversity as instrument not goal, metric drift when config is unchanged, nudge vs guarantee for business constraints, e-commerce transfer |
 
 ---
 
@@ -124,7 +124,7 @@
 
 **By Completeness:**
 - [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
-- Complete: Section 5 (3 modules, taught and checkpointed; Q85-Q87 logged)
+- Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q97 logged)
 - Written but unquestioned: Sections 6-7 (8 modules, no Q&A entries logged against them yet)
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 

@@ -85,16 +85,19 @@ So the entry generalizes: **the habit is stopping short of the demonstration.** 
 
 **The confusion:** not a confusion. The fact is known and gets stated correctly, then is not retrieved when the same fact is asked for in different words.
 
-**Two occurrences, two modules:**
+**Three occurrences, three modules. This is the most reliable finding in the project about how answers come out.**
 
 | Module | Answered correctly | Missed |
 |--------|-------------------|--------|
 | 5.1 | Q4: "ranking scores each item independently without referring to other items" | Q1: why more capacity does not fix diversity - restated the symptom instead |
 | 5.2 | Q2: "the MMR value is only impacted by the max similarity, regardless of other items with smaller similarity" | Q5b: why candidates get harder to admit - answered about compute cost instead |
+| 5.3 | Q3: "it's a score boost... even at 99% likelihood there is still 1%... to ensure 100% we should use programmatic coding" | Q7: a moderation penalty of -0.5 - **not attempted at all** |
 
-In both cases the correct statement and the missed question were **in the same checkpoint, minutes apart.**
+In every case the correct statement and the missed question were **in the same checkpoint, minutes apart.**
 
-In 5.2 the gap is a single inference: Q2 establishes that only the max matters, and "the max over a growing set cannot shrink" is the other half. The two were never joined.
+**The 5.3 pair is the cleanest evidence, because it was a deliberate test.** Q3 and Q7 were placed four questions apart specifically to check whether this pattern would repeat. Q3 got a complete, well-argued answer. Q7 got "I don't know the answer." The two questions are the same fact - a score adjustment cannot deliver a guarantee - wearing different clothes: one about ad placement and legal, one about moderation and safety.
+
+**Note the escalation across the three.** In 5.1 the missed question got a wrong answer. In 5.2 it got an answer to a different question. In 5.3 it was not attempted. The subjective sense of "I don't know this" is strongest exactly where the knowledge is most firmly held elsewhere.
 
 **What helped:** showing the two answers side by side and naming that they are the same fact. Re-explaining the mechanism would have been wasted - it had already been explained, and correctly repeated back.
 
@@ -102,9 +105,11 @@ In 5.2 the gap is a single inference: Q2 establishes that only the max matters, 
 
 > When an answer is wrong, check whether the same fact was answered correctly elsewhere in the same checkpoint **before** re-teaching. If it was, the fix is to connect the two answers, not to re-explain either one.
 
-**Diagnostic for the user:** when a question feels unfamiliar, ask what has already been established in this session that bears on it. The material is usually present; retrieval under a new surface form is what fails.
+**Diagnostic for the user:** when a question feels unfamiliar - especially when the reaction is "I don't know this" - ask what has already been established in this session that bears on it. The material is usually present; retrieval under a new surface form is what fails.
 
-**Status:** open (pattern named, not yet rehearsed)
+**Interview relevance, which is why this matters more than the individual topics.** An interviewer will not ask the question in the words core used. Reframing is the normal condition of an interview, not an unusual one. A fact that only surfaces under its original phrasing is not yet usable.
+
+**Status:** open, and now the highest-priority pattern in this file (3 occurrences, 3 modules, escalating)
 
 ---
 
@@ -121,6 +126,49 @@ Specifically untested:
 - naming the two MMR terms for RAG (core 5.2 now has it)
 
 All four are written into core, so the material is available if this is revisited.
+
+---
+
+### Production debugging under time pressure (4.7, 5.2 Q6, 5.3 Q9)
+
+**The confusion:** not a confusion - a consistent shortfall. Three occasions across the project, in unrelated modules.
+
+| Where | Asked | Result |
+|-------|-------|--------|
+| Module 4.7 | "metric dropped, what do you check first" | flagged as weak in the checkpoint |
+| Module 5.2 Q6 | diversity did not move after shipping alpha - three hypotheses and how to tell them apart | one good hypothesis, no discrimination step |
+| Module 5.3 Q9 | watch time drifted with no config change - where do you look | not attempted |
+
+**The specific missing piece, now identifiable from three samples:** naming a plausible cause is not the difficulty. **The discrimination step is** - saying what measurement separates cause 1 from cause 3, when all of them produce the same symptom.
+
+**What helped:** the framing that recurs in both core sections written for this - *measure the inputs, not the output.* The served slate, or the falling metric, looks identical under every candidate cause. They separate only at the pool, the embeddings, the upstream stage, the user mix.
+
+**The second missing piece, from 5.3 Q9:** "nobody changed the config" is treated as evidence that the model is not the problem. It is the opposite - it is the reason to suspect a tuned constant, because **a tuned constant is a measurement with an expiry date.**
+
+**Status:** open. Core 3.3, core 5.2 (debugging section) and core 5.3 (drift section) now all carry the material. It has never been answered correctly at a checkpoint.
+
+---
+
+### Open by choice: Module 5.3 Q7 and Q9
+
+Two checkpoint questions not attempted, logged as weakness at the user's direction rather than re-asked.
+
+- **Q7** - the moderation penalty. Covered by Q93; also an instance of the reframing pattern above, since Q3 of the same checkpoint answered the same fact correctly.
+- **Q9** - metric drift with no config change. Covered by Q96; also the third instance of the production-debugging entry above.
+
+**Status: open.** Both are written into core (5.3's business-constraints and drift sections). Neither has been demonstrated.
+
+---
+
+### Reading a metric without its scale (5.3 Q10)
+
+**The confusion:** asked what is needed to judge "our category entropy is 1.09", the answer named the control and stopped. The ceiling `log(K)` was not mentioned.
+
+**Why it matters more than it sounds:** the ceiling is the decisive half. The same 1.09 is 99% of maximum with 3 categories and 36% with 20. Without K the number cannot be read at all, whereas without the control it can at least be placed on a scale.
+
+**What helped:** the four-row table showing one number receiving four verdicts. The general habit worth building: **a bounded metric is meaningless without its bound**, which applies well beyond entropy - to recall@K, to any normalized score, to nDCG.
+
+**Status:** in-progress (core 5.3 now has the reading procedure: ceiling first, then control)
 
 ---
 

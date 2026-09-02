@@ -342,4 +342,203 @@ You do not get a worse-value version of the right answer. You get a confidently 
 
 ---
 
+### 92. Module 5.3: Creator Diversity Is Blind to Concentration - Point Entropy at Creators
+
+> **Q:** (checkpoint Q2) Two slates: A = [c1,c1,c1,c1,c2,c2,c3,c3,c4,c5], B = [c1,c1,c2,c2,c3,c3,c4,c4,c5,c5]. Compute creator diversity for each. What is the metric failing to see, and what would you compute instead?
+
+**Computation, both correct:** 5 unique creators out of 10 in each, so 50% and 50%.
+
+**First answer on the diagnosis:** "it didn't consider intra-list similarity and category-entropy."
+
+Those point at the wrong things. Category entropy reads *categories*; intra-list similarity reads *embeddings*. Neither sees creator concentration.
+
+**What the metric misses is the distribution.** Slate A has c1 owning 4 of 10 slots. Slate B is perfectly even. Identical unique count, very different experience for the viewer.
+
+**What catches it: the same entropy formula, pointed at creators instead of categories.**
+
+```
+Slate A   counts [4,2,2,1,1]    creator-entropy = 1.4708
+Slate B   counts [2,2,2,2,2]    creator-entropy = 1.6094  = log(5), the maximum
+```
+
+**The generalization is the transferable part: entropy is a tool, not a category metric.** Point it at any categorical attribute - category, creator, language, format, price band, publisher. Wherever you have counts over discrete classes, entropy measures evenness.
+
+**Why unique-count is used anyway** despite being blind: it is trivially explainable to a business stakeholder, and the creator constraint people actually enforce is a cap ("no more than N per creator"), which is a count rather than a distribution.
+
+*Context: Module 5.3 checkpoint Q2*
+
+---
+
+### 93. Module 5.3: Why a Moderation Penalty Fails, With Numbers
+
+> **Q:** (checkpoint Q7) A teammate implements content moderation by subtracting 0.5 from the relevance score of flagged videos before MMR runs. What is wrong, and what is the worst case?
+
+**Not attempted at checkpoint.** Recorded because the same fact was answered correctly four questions earlier (Q3 of the same checkpoint), which makes it a retrieval failure rather than a knowledge gap - see `weakness/05`.
+
+**What is wrong:** a score adjustment is a nudge. Moderation is a guarantee. Subtracting a constant changes what is *likely*, not what is *possible*.
+
+**The worst case, in numbers:**
+
+```
+flagged video, relevance 0.98, penalty -0.5   ->  0.48
+clean video,   relevance 0.45, no penalty     ->  0.45
+
+the flagged video wins
+```
+
+**Unsafe content ships precisely when it is most popular** - which is when the largest number of people will see it. The penalty protects you in every case except the one that matters. A bigger penalty does not fix this; it only moves the threshold at which popularity overcomes it.
+
+**The fix: exclusion, not penalty.** Filter flagged items out of the 50-candidate pool before MMR runs. It is also cheaper, because MMR then never scores them at all.
+
+**The general rule (same as Q3, and as Part 5.2):** if the requirement contains the words *exactly*, *at most*, or *never*, it is a count or a filter. No penalty weight delivers it.
+
+*Context: Module 5.3 checkpoint Q7*
+
+---
+
+### 94. Module 5.3: An Entropy Number Is Unreadable Without Its Ceiling
+
+> **Q:** (checkpoint Q10) A colleague reports "our category entropy is 1.09." What do you need to know before you can say whether that is good?
+
+**First answer:** the control - a baseline where the top-k from ranking is served without re-ranking.
+
+Correct, and it is one of two things. The other is the one that was missed, and it is the more decisive half.
+
+**You need the ceiling, `log(K)`, where K is the number of categories available.** Without it the number cannot be read at all:
+
+```
+ 3 categories: ceiling log(3)  = 1.0986   ->  1.09 is 99% of maximum   excellent
+ 4 categories: ceiling log(4)  = 1.3863   ->  1.09 is 79% of maximum   decent
+ 8 categories: ceiling log(8)  = 2.0794   ->  1.09 is 52% of maximum   mediocre
+20 categories: ceiling log(20) = 2.9957   ->  1.09 is 36% of maximum   poor
+```
+
+**Same number, four different verdicts.** "1.09" alone carries no information.
+
+**So the reading procedure is:**
+1. **Ceiling** - 1.09 out of what? `log(K)` sets the scale
+2. **Control** - what did the same slate score before re-ranking? That sets the gain
+3. Only then is the number interpretable
+
+**And a third check, from Q85:** if a reported entropy *exceeds* `log(K)`, it is not a diverse slate, it is a bug.
+
+*Context: Module 5.3 checkpoint Q10*
+
+---
+
+### 95. Module 5.3: Why alpha = 0.6 Beats alpha = 0.3, Which Wins Every Diversity Metric
+
+> **Q:** (checkpoint Q6, teach-back) A junior engineer asks why you recommend alpha = 0.6 when alpha = 0.3 scores better on every diversity metric.
+
+**First answer:** "we should consider metrics like watch time and CTR as well as entropy and intra-list similarity - a comprehensive picture."
+
+True, and it is not the reason. It also repeats the answer given to a different question in the same checkpoint, which is a sign the two were not distinguished.
+
+**The reason: diversity is not the goal. It is an instrument.**
+
+Nobody is paid to maximise entropy. Diversity exists to keep users engaged. At alpha = 0.3 you buy more diversity and the user watches *less* - the extra diversity is not converting into value. It has stopped doing the job it was hired for.
+
+```
+alpha 1.0 -> 0.6    watch time +3.6%    diversity is paying off
+alpha 0.6 -> 0.3    watch time -2.0%    diversity now costs more than it returns
+```
+
+This is why the diversity columns are monotonic in alpha and the watch-time column is not. Diversity metrics respond directly to the knob. Watch time is the **net of two competing effects** - gain from variety minus loss from relevance - and a difference of two monotonic curves can peak.
+
+**Junior-engineer phrasing:** "We are not trying to make the list diverse. We are trying to make people watch. Diversity does that up to a point, and past that point it just removes things they wanted."
+
+**The general form, worth carrying beyond re-ranking:** when a metric is instrumental rather than terminal, maximising it is a mistake. Find the point where it stops converting into the terminal metric.
+
+*Context: Module 5.3 checkpoint Q6*
+
+---
+
+### 96. Module 5.3: Watch Time Drifted Down and Nobody Changed the Config
+
+> **Q:** (checkpoint Q9) Six months after shipping alpha = 0.6, watch time has drifted down 4%. Nobody has touched the re-ranking config. Where do you look?
+
+**Not attempted at checkpoint.** Third occasion across this project where production debugging under time pressure came back weak (Module 4.7, Module 5.2 Q6, here).
+
+**The key that unlocks it: config unchanged means the data moved around it.** "Nobody changed the config" is the reason to suspect a tuned constant, not the reason to rule it out.
+
+```
+1. Catalog drift        the content mix changed, so the same alpha now produces
+                        different diversity. Check category distribution of the
+                        50-candidate pool, this month vs six months ago
+
+2. Embedding staleness  item embeddings were retrained or drifted, so a cosine
+                        similarity of 0.45 no longer means what it meant. Check
+                        the intra-list similarity distribution, not just its mean
+
+3. Upstream change      retrieval or ranking changed, so the composition of the
+                        pool changed even though re-ranking did not. Check pool
+                        entropy before MMR runs
+
+4. User mix shift       more new users, or seasonality. Segment the metric before
+                        concluding anything about the model
+
+5. The peak moved       alpha = 0.6 was MEASURED, not derived. Re-run the sweep
+```
+
+**Number 5 is the one people miss, and it is the module's own point.** A tuned constant is a measurement with an expiry date. Anything chosen empirically needs re-tuning on a schedule, because the curve it sat on top of belongs to a data distribution that moves.
+
+**The discriminator, as in Q89: measure the inputs, not the output.** Every cause above produces the same falling watch-time line. They separate only when you look at the pool, the embeddings and the user mix.
+
+*Context: Module 5.3 checkpoint Q9*
+
+---
+
+### 97. Module 5.3: Diversity Metrics Transferred to E-Commerce Search
+
+> **Q:** (checkpoint Q8) Applying diversity re-ranking to an e-commerce search page: which of the three metrics transfers unchanged, which needs redefining, and what would you add?
+
+**First answer:** unchanged = intra-list similarity; redefine = category entropy; not needed = creator diversity.
+
+The first two are right. The third is wrong, and the "what would you add" half was not attempted.
+
+```
+Intra-list similarity   transfers unchanged     product embeddings instead of
+                                                video embeddings, same formula
+
+Category entropy        transfers directly      product taxonomy instead of
+                                                content categories. Watch the
+                                                ceiling: retail taxonomies have
+                                                far more classes, so log(K) is
+                                                much larger (see Q94)
+
+Creator diversity       RENAMED, not removed    becomes brand or seller diversity.
+                                                Ten results from one seller is
+                                                exactly the same failure as ten
+                                                videos from one creator
+
+ADD: price-band         no video analogue       ten results all at $500 when the
+     diversity                                  shopper's budget is unknown is a
+                                                set-level failure specific to
+                                                commerce
+```
+
+**The pattern, from Part 5.1:** the diversity axes are always domain-specific; the structure never changes. Do not ask "does this metric transfer?" Ask **"what is the axis along which redundancy hurts this user?"** In video it is creator and category. In commerce it is brand and price. In job search it is employer and seniority.
+
+*Context: Module 5.3 checkpoint Q8*
+
+---
+
+### Checkpoint Questions: Module 5.3 (10 asked, 2 not attempted)
+
+**Correct (3 plus one computation):** Q1 (diversity metrics must be monotonic in alpha because lowering alpha strengthens the diversity term; non-monotonic means the pipeline is wrong, not the theory), Q3 (a penalty raises probability and cannot deliver a legal guarantee; needs programmatic enforcement), Q5 (the watch-time peak is a balance point between relevance and diversity), and the numeric half of Q2.
+
+**Partial (4):** Q2 (computation right, diagnosis pointed at the wrong metrics - see Q92), Q4 (right instinct to show the whole picture, missing the metric hierarchy that CTR is a proxy while watch time and DAU are the business), Q8 (two of three classifications, creator diversity wrongly dropped rather than renamed - see Q97), Q10 (named the control, missed the ceiling - see Q94).
+
+**Weak (1):** Q6, a teach-back, answered with the same generic "look at more metrics" given to Q4. The actual reason - diversity is instrumental, not terminal - was not reached. See Q95.
+
+**Not attempted (2):** Q7 (see Q93) and Q9 (see Q96). Logged to `weakness/05` as open at the user's direction rather than re-asked.
+
+**The finding this checkpoint was designed to test.** Q3 and Q7 are the same fact in different costumes, placed four apart deliberately, because `weakness/05` already recorded two occurrences of correct knowledge failing to surface under a reframing. Q3 was answered correctly and completely. Q7 was not attempted. **Third occurrence, third module.**
+
+**Second observation:** Q4 and Q6 received the same generic answer. Where the reframing pattern is a failure to retrieve a specific fact, this is the inverse - one general frame applied to two questions that needed different specific answers.
+
+*Context: Module 5.3 checkpoint, 2026-09-02. Completes Section 5.*
+
+---
+
 *Last updated: 2026-09-02*

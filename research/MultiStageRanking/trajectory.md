@@ -51,7 +51,11 @@ Asked three separate times for arithmetic, the setup came back correct every tim
 
 Distinct from all of the above, and the one most likely to be mishandled.
 
-Twice now - once in 5.1, once in 5.2 - a fact was stated correctly in one checkpoint answer and missed in another question testing the same fact, minutes apart in the same session. The knowledge was present and articulable. Retrieval under a different surface form is what failed.
+Three times now - 5.1, 5.2 and 5.3 - a fact was stated correctly in one checkpoint answer and missed in another testing the same fact, minutes apart in the same session. The knowledge was present and articulable. Retrieval under a different surface form is what failed.
+
+The 5.3 instance was a deliberate test: two questions on the same fact, placed four apart. The first got a complete, well-argued answer; the second got "I don't know the answer."
+
+**Note the escalation.** 5.1's missed question got a wrong answer; 5.2's got an answer to a different question; 5.3's was not attempted. **The sense of not knowing is strongest exactly where the knowledge is most firmly held elsewhere.** That is worth saying to the user directly, because the subjective signal is actively misleading here.
 
 **Diagnostic, and the reason this matters:** re-teaching is actively wasteful here, because the explanation has already landed and been repeated back correctly.
 
@@ -110,12 +114,13 @@ Tracked in `weakness/`; summarized here for sequencing.
 
 **Open:**
 - **Element-wise multiply as a memory mechanism** (`weakness/004`) - the benefit is clear, the mechanism is not fully internalized
-- **Production debugging under time pressure** - the ordering discipline (systematic error -> parameters -> infrastructure -> model) is written down in core 3.3. **Rehearsed once, 2026-09-02**, in the Module 5.2 checkpoint: asked for three hypotheses and a way to tell them apart, the answer gave one good hypothesis and no discrimination step. The gap held. The missing half is consistently the *discrimination*, not the hypothesis - naming a plausible cause is easy, and saying what measurement separates it from the others is what does not come
+- **Production debugging under time pressure** - **three occasions, never answered correctly** (Module 4.7, 5.2 Q6, 5.3 Q9), the last one not attempted. Core 3.3, core 5.2 and core 5.3 all carry the material now. Two specific missing pieces, identifiable from three samples: (1) the difficulty is never naming a plausible cause, it is the **discrimination step** - what measurement separates cause 1 from cause 3 when all of them produce the same symptom; the framing that helps is *measure the inputs, not the output*. (2) "nobody changed the config" is read as evidence the model is fine, when it is the reason to suspect a tuned constant - **a tuned constant is a measurement with an expiry date**
 - **Segment analysis and tradeoff reasoning** in A/B results - flagged in the Module 4.7 checkpoint, not yet revisited
 - **Stage attribution inside the pipeline** (`weakness/05`) - which stage selects and which orders. Surfaced twice in one module, the second time *after* the distinction had been taught, attached to the wrong pair of stages. Level confusion again, in its structural form rather than its numerical one
 - **Correct knowledge not surfacing under a different framing** (`weakness/05`) - **the most consequential open item, and the one most easily mishandled.** Twice, in two modules, a fact was stated correctly in one checkpoint answer and missed in another testing the same fact minutes later. Re-teaching is the wrong response, because the explanation has already landed
 - **Stopping short of the demonstration** (`weakness/05`) - improved on numbers after being named directly, then reappeared one level up when a question asked for a worked case and got the principle
-- **Module 5.2 re-asks R1-R4** (`weakness/05`) - **open by the user's decision**, on the judgment that 5.2 is unlikely to be an interview focus. A priority call, not a demonstration of understanding. All four topics are written into core if revisited
+- **Reading a metric without its scale** (`weakness/05`) - a bounded metric was judged without its bound. The habit to build generalizes past entropy, to recall@K, nDCG, and any normalized score
+- **Module 5.2 re-asks R1-R4, and Module 5.3 Q7/Q9** (`weakness/05`) - **open by the user's decision**, priority calls rather than demonstrations of understanding. All are written into core if revisited
 
 **Recently closed:**
 - Layer-by-layer interaction mechanism (core 4.5 now unpacks the three-way multiplication explicitly)
@@ -158,4 +163,4 @@ What has worked, worth repeating:
 ---
 
 *Last updated: 2026-09-02*
-*Status: Section 5 partly through the loop - 5.1 and 5.2 taught, checkpointed and consolidated; 5.3 not taught. Section 6 set aside mid-module: 6.1 corrected but never taught; 6.2-6.6 and Section 7 written-but-unquestioned.*
+*Status: Section 5 complete - all three modules taught, checkpointed and consolidated. Section 6 set aside mid-module: 6.1 corrected but never taught; 6.2-6.6 and Section 7 written-but-unquestioned.*

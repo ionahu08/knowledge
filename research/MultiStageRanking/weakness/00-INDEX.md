@@ -54,8 +54,11 @@
 | Stage attribution: which stage selects, which orders | in-progress (core 5.1, 5.2) | 2026-09-02 |
 | Entropy: sum over categories, not items | corrected and held (core 5.3) | 2026-09-02 |
 | Stopping one step before the number | improved on numbers, open on demonstrations | 2026-09-02 |
-| Correct knowledge not surfacing under a different framing | open (2 occurrences, 2 modules) | 2026-09-02 |
+| Correct knowledge not surfacing under a different framing | **open - highest priority** (3 occurrences, 3 modules) | 2026-09-02 |
+| Production debugging under time pressure | open (3 occurrences, never answered correctly) | 2026-09-02 |
+| Reading a metric without its scale | in-progress (core 5.3) | 2026-09-02 |
 | Module 5.2 re-asks R1-R4 | open by choice, not resolved | 2026-09-02 |
+| Module 5.3 Q7 and Q9 | open by choice, not resolved | 2026-09-02 |
 
 ### Part 6: Evaluation & Production
 **File:** `06-evaluation-production.md`
@@ -90,11 +93,13 @@ Consequence: "do you get it?" returns a yes that does not survive follow-up. The
 ---
 
 **Summary:**
-- Total gaps tracked: 9
-- In-progress: 4 (3 in Part 4, 1 in Part 5)
+- Total gaps tracked: 12
+- In-progress: 5 (3 in Part 4, 2 in Part 5)
 - Corrected and holding: 1 (Part 5)
-- Open: 3 (Part 5: two method patterns, one deprioritized by user decision)
+- Open: 5 (Part 5: three method patterns, two sets deprioritized by user decision)
 - Resolved: 1 (Part 3)
+
+**The single highest-priority item** is "correct knowledge not surfacing under a different framing" - three occurrences across three modules, escalating from a wrong answer to a non-attempt. It is not a knowledge gap, so re-teaching does not address it, and it matters disproportionately for interviews, where reframing is the normal condition rather than an unusual one.
 
 *Last updated: 2026-09-02*
 *Note: Parts 1-2 and 6-7 show no gaps because nothing has been checkpointed against them yet - not because they are solid. Part 5 was checkpointed on 2026-09-02 and produced three entries plus three core defects, which is the evidence for treating "written but never questioned" as untested rather than complete.*

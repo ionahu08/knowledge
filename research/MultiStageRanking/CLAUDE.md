@@ -194,9 +194,11 @@ Result: one comprehensive section, citing all four Q&As
 - **Sections 1-5 (28 modules):** complete, and questioned against
 - **Sections 6-7 (8 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base, and the natural next target for the learning loop
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 91 Q&A entries consolidated and cited**, no dangling references
+- **All 97 Q&A entries consolidated and cited**, no dangling references
 
-**Where the loop stopped (2026-09-02).** Section 5 is partly through: 5.1 and 5.2 have been taught, checkpointed and consolidated; **5.3 has not been taught.** Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Four re-ask questions from the 5.2 checkpoint are open by the user's decision, recorded in `weakness/05` as a priority call rather than a resolution.
+**Where the loop stopped (2026-09-02).** **Section 5 is complete** - all three modules taught, checkpointed and consolidated. Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Several checkpoint questions (5.2 R1-R4, 5.3 Q7 and Q9) are open by the user's decision, recorded in `weakness/05` as priority calls rather than resolutions.
+
+**The finding to carry into Section 6.** `weakness/05` records three occurrences, across three modules, of a fact being stated correctly in one checkpoint answer and missed in another testing the same fact minutes later - escalating from a wrong answer, to an answer to a different question, to a non-attempt. **Re-teaching is the wrong response**, since the explanation has already landed. Before re-teaching anything, check whether the same fact was answered correctly elsewhere in the same checkpoint; if so, connect the two answers instead. Reframing is the normal condition of an interview, so a fact that only surfaces under its original phrasing is not yet usable.
 
 **Evidence for the "written is not tested" distinction.** One session on 2026-09-02 produced **fourteen defects** in content marked complete and proofread:
 
