@@ -80,30 +80,35 @@ Answer first, log later. Do not interrupt the learning flow to file paperwork - 
 
 ---
 
-### Step 3: Checkpoint - 10 questions, iterate to all correct
+### Step 3: Checkpoint - 6 to 8 questions, iterate to all correct
 
 When the module's material is covered, run a checkpoint before moving on.
 
 **Format:**
-- **10 questions**, open-ended, interview-style. Never yes/no or multiple choice.
+- **6 to 8 questions**, open-ended, interview-style. Never yes/no or multiple choice.
+  Ten was tried and rejected by the user as too long to sit through in one pass; the cost
+  was real, because the last questions went unanswered rather than answered badly, which
+  is a worse diagnostic.
 - Draw across categories: conceptual, trade-offs, design decisions, debugging, teach-back, cross-domain, production, edge cases.
 - At least two must demand a **mechanism** ("walk me through why", "show the arithmetic") - that is where this user's gaps concentrate.
 - At least one must be a **teach-back** ("explain this to a junior engineer").
 
 **Iterate until all 10 are correct:**
 ```
-Ask 10 -> user answers
+Ask 6-8 -> user answers
   Correct        -> move on
   Shaky/partial  -> follow up ("tell me more", "what happens if...") before judging
   Wrong          -> RE-TEACH that specific point, then RE-ASK a fresh question on it
-Repeat until all 10 are answered correctly.
+Repeat until all of them are answered correctly.
 ```
 
 Do not paper over a weak answer, and do not accept a restatement of the question as an answer. The checkpoint exists to find what is missing, so finding something is a success.
 
 **Record what needed re-teaching.** Anything that took a second pass becomes a `weakness/` entry in Step 4 - the highest-signal output the whole learning loop produces.
 
-> The parent `CLAUDE.md` argues against a fixed question count. That objection targets *shallow* fixed sets; 10 open-ended questions iterated to all-correct satisfies its intent. Follow-ups beyond the 10 are expected.
+> The parent `CLAUDE.md` argues against a fixed question count. That objection targets *shallow* fixed sets; 6-8 open-ended questions iterated to all-correct satisfies its intent. Follow-ups beyond them are expected.
+
+**Never checkpoint material that has not been taught this session without saying so, question by question.** Module 6.1 was checkpointed after one of five subsections; the caveat given named three untaught questions when five were untaught. A checkpoint on untaught material is a legitimate diagnostic, but only when it is labelled accurately - otherwise a blank answer cannot be told apart from a gap.
 
 ---
 
@@ -191,7 +196,7 @@ Result: one comprehensive section, citing all four Q&As
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
 - **Correctness outranks fidelity to a past answer.** If a settled Q&A conclusion turns out to be wrong or too absolute, fix core and say plainly that it revises the earlier conclusion. Never preserve an indefensible claim for consistency.
-- **A module is done** when it can be taught straight from core with no improvisation, all 10 checkpoint questions are answered from the mechanism rather than from memory, and new questions stop revealing gaps.
+- **A module is done** when it can be taught straight from core with no improvisation, every checkpoint question is answered from the mechanism rather than from memory, and new questions stop revealing gaps.
 
 ---
 
