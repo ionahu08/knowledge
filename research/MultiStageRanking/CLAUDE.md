@@ -194,6 +194,8 @@ Result: one comprehensive section, citing all four Q&As
 - **Sections 1-5 (28 modules):** complete, and questioned against
 - **Sections 6-7 (8 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base, and the natural next target for the learning loop
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 87 Q&A entries consolidated and cited**, no dangling references
+- **All 91 Q&A entries consolidated and cited**, no dangling references
+
+**Where the loop stopped (2026-09-02).** Section 5 is partly through: 5.1 and 5.2 have been taught, checkpointed and consolidated; **5.3 has not been taught.** Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Four re-ask questions from the 5.2 checkpoint are open by the user's decision, recorded in `weakness/05` as a priority call rather than a resolution.
 
 **Evidence for the "written is not tested" distinction:** running the loop on Section 5 (2026-09-02) produced three defects in content that had been marked complete and proofread. Two were structural - core claimed re-ranking was `10 -> 10 (reorder)` across four files, which is incompatible with its own diversity metrics, since those metrics are permutation-invariant. One was a wrong latency claim in 6.3 that the user caught. Sections 6-7 carry the same risk until checkpointed.

@@ -71,7 +71,7 @@
 | Module | File | Status |
 |--------|------|--------|
 | 5.1 | `5.1-reranking-purpose-framing.md` | Why a pointwise scorer cannot do set-level objectives, selection vs sorting, when ordering matters, cross-domain pattern |
-| 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha as the relevance weight, greedy worked example, why MMR and entropy are not connected |
+| 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha direction, greedy trace through slot 3, why max not mean, monotonicity, greedy's NP-hard cost, debugging when diversity does not move, degenerate pool, cross-domain (search/summarization/RAG), why MMR and entropy are not connected |
 | 5.3 | `5.3-reranking-results.md` | What Shannon entropy measures, diversity metrics (entropy, creator diversity, intra-list similarity), alpha tuning, engagement tradeoff |
 
 ---

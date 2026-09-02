@@ -69,7 +69,58 @@ The formulas were right every time. The final step was skipped every time.
 
 **Teaching implication:** when this user sets up a formula correctly, the next prompt is "now evaluate it," not "let me explain that again."
 
-**Status:** open (named, not yet rehearsed)
+**Update 2026-09-02 (Module 5.2 checkpoint): better in its narrow form, still present in its general one.**
+
+The habit was named explicitly before the 5.2 checkpoint rather than re-taught. It did not recur: Q2 asked for arithmetic and came back with `0.48 - 0.36 = 0.12`, then a correct recomputation for the added item and an explanation of why it was unchanged. Naming worked where re-teaching would not have, since nothing was misunderstood.
+
+But the same shape appeared one level up. Q3 asked for a **case** where max and mean pick different candidates, and got the principle ("mean dilutes, redundancy is pairwise") with no case. Correct, and not what was asked.
+
+So the entry generalizes: **the habit is stopping short of the demonstration.** Skipping the number is its narrow form; skipping the worked example is the same move on a bigger unit. Both leave a claim standing where evidence was requested.
+
+**Status:** improved on numbers, open on demonstrations
+
+---
+
+### Correct knowledge does not surface under a different framing (5.1 Q1/Q4, 5.2 Q2/Q5b)
+
+**The confusion:** not a confusion. The fact is known and gets stated correctly, then is not retrieved when the same fact is asked for in different words.
+
+**Two occurrences, two modules:**
+
+| Module | Answered correctly | Missed |
+|--------|-------------------|--------|
+| 5.1 | Q4: "ranking scores each item independently without referring to other items" | Q1: why more capacity does not fix diversity - restated the symptom instead |
+| 5.2 | Q2: "the MMR value is only impacted by the max similarity, regardless of other items with smaller similarity" | Q5b: why candidates get harder to admit - answered about compute cost instead |
+
+In both cases the correct statement and the missed question were **in the same checkpoint, minutes apart.**
+
+In 5.2 the gap is a single inference: Q2 establishes that only the max matters, and "the max over a growing set cannot shrink" is the other half. The two were never joined.
+
+**What helped:** showing the two answers side by side and naming that they are the same fact. Re-explaining the mechanism would have been wasted - it had already been explained, and correctly repeated back.
+
+**Teaching implication - this is the useful part:**
+
+> When an answer is wrong, check whether the same fact was answered correctly elsewhere in the same checkpoint **before** re-teaching. If it was, the fix is to connect the two answers, not to re-explain either one.
+
+**Diagnostic for the user:** when a question feels unfamiliar, ask what has already been established in this session that bears on it. The material is usually present; retrieval under a new surface form is what fails.
+
+**Status:** open (pattern named, not yet rehearsed)
+
+---
+
+### Open by choice: Module 5.2 re-asks R1-R4
+
+Four re-ask questions were issued after the 5.2 checkpoint and **were not answered.** Skipped by the user's decision, on the judgment that 5.2 is unlikely to be a main interview focus.
+
+**Status: open by choice, not resolved.** This is a priority call, not a demonstration of understanding. A future session should not read this as closed.
+
+Specifically untested:
+- articulating monotonicity without prompting (core 5.2 now has the trace)
+- producing the max-vs-mean worked case (core 5.2 now has it)
+- the degenerate-pool mechanism, that MMR silently becomes relevance ranking (core 5.2 now has it)
+- naming the two MMR terms for RAG (core 5.2 now has it)
+
+All four are written into core, so the material is available if this is revisited.
 
 ---
 

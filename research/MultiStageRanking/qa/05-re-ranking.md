@@ -213,4 +213,133 @@ answered by me.
 
 ---
 
+### 88. Module 5.2: Why Candidates Get Harder to Admit As the Slate Fills
+
+> **Q:** (checkpoint Q5b) Explain to a junior engineer why candidates get progressively harder to admit as the slate fills up.
+
+**First answer:** "we have to compare the remaining items with every already selected item, so the comparison matrix becomes # remaining x # selected, and the product grows quickly."
+
+**That is computational cost, not admission difficulty.** It describes the work the CPU does, not what happens to the scores. Different axis.
+
+**Answer: the max is monotonically non-decreasing.**
+
+Each new selection can only raise a candidate's max similarity, never lower it. `max(S)` over a growing set S cannot shrink. So the penalty term `(1-alpha) * max_sim` only grows, and the MMR score only falls.
+
+Candidate Z, relevance 0.80, alpha 0.6:
+
+```
+after selecting X (sim to Z = 0.30):   max = 0.30   MMR = 0.360
+after selecting Y (sim to Z = 0.55):   max = 0.55   MMR = 0.260
+after selecting W (sim to Z = 0.20):   max = 0.55   MMR = 0.260   unchanged
+after selecting V (sim to Z = 0.80):   max = 0.80   MMR = 0.160
+```
+
+Never rises. W changed nothing because 0.20 lost to the standing max of 0.55. V hurt because 0.80 beat it.
+
+**The fact needed for this was already stated correctly in the same checkpoint**, in the Q2 answer: "the MMR value is only impacted by the max similarity to the already selected items, regardless of other items with smaller similarity." That plus "the max can only go up" is the entire argument. See `weakness/05` - this is the second occurrence of correct knowledge failing to surface under a different framing.
+
+*Context: Module 5.2 checkpoint Q5b*
+
+---
+
+### 89. Module 5.2: Diversity Did Not Move After Shipping Alpha - How to Diagnose
+
+> **Q:** (checkpoint Q6) You ship alpha = 0.6. A week later the slates are still visibly repetitive and intra-list similarity has barely moved from the control. Nothing errored. Give three hypotheses and how you would tell them apart.
+
+**First answer:** one hypothesis - the ranked list arriving from the ranking stage is already repetitive, so re-ranking cannot improve much.
+
+That is real and it is the right first guess. But the interview skill is the discrimination step, because **all of these produce the same symptom downstream.**
+
+```
+1. Pool is homogeneous       -> measure intra-pool similarity across the 50,
+                                not just the served 10. If the pool sits at 0.9,
+                                MMR has nothing to pick from
+
+2. Pool is too small         -> log the actual candidate count reaching
+                                re-ranking. If it is 10, you are permuting, not
+                                selecting, and no alpha can help (Part 5.1).
+                                This was a real defect in this knowledge base
+
+3. Embeddings miss the axis  -> hand-check sim() on two known near-duplicates.
+                                If it returns 0.3, the embedding does not encode
+                                what a user perceives as redundant
+
+4. Implementation bug        -> push a fixed slate through and assert the selected
+                                set differs from the top-10 by score. If identical,
+                                MMR is not running or alpha is pinned at 1.0
+```
+
+**The discriminator: measure the pool, not the output.** The served slate looks the same under every one of these causes. The pool is where they separate.
+
+*Context: Module 5.2 checkpoint Q6*
+
+---
+
+### 90. Module 5.2: What MMR Does When the Whole Pool Is Near-Duplicates
+
+> **Q:** (checkpoint Q9) Retrieval has a bad day and all 50 candidates are near-duplicates of one another. What does MMR do, is that correct, and where is the fault?
+
+**First answer:** "MMR will be low no matter how it selected. The real fault lies in the retrieval stage."
+
+Fault attribution correct. The mechanism needs sharpening, because "scores are low" is not what determines the output - **ordering** is.
+
+**What actually happens:** if every candidate is alike, then after slot 1 the penalty term is approximately **the same constant for every remaining candidate**. Subtracting a constant from everything does not change their order. So:
+
+> **MMR degenerates to pure relevance ranking.** It returns approximately the top 10 by score.
+
+**Is that correct behaviour? Yes.** MMR selects; it does not generate. It cannot produce diversity that is not present in the pool. Nothing is broken in the algorithm.
+
+**Why this matters operationally:** it fails as a **no-op, not as an error**. No exception, no alert, and the served slate looks like a normal ranking result. This is exactly why the diagnosis in Q89 requires measuring the pool - the output gives no signal.
+
+**Where the fault lies:** upstream. Either retrieval returned a homogeneous candidate set, or ranking forwarded too few, or both. Consistent with the rule in Part 6.3: retrieval errors are unrecoverable, because no later stage can score or select an item that was never returned.
+
+*Context: Module 5.2 checkpoint Q9*
+
+---
+
+### 91. Module 5.2: MMR for RAG Chunk Selection
+
+> **Q:** (checkpoint Q7) You retrieve 10 chunks per query in a RAG pipeline. How does MMR apply - what are the two inputs, and what goes wrong without it?
+
+**First answer:** described the algorithm's state (already-selected chunks plus the request, and the remaining chunks), and gave token cost as the failure.
+
+**The two inputs are the two terms of the formula**, not the algorithm's state:
+
+```
+relevance   = retrieval score of the chunk against the query
+similarity  = chunk-to-chunk embedding similarity
+```
+
+That is the whole adaptation. MMR needs nothing else, which is why it ports across domains without modification.
+
+**The failure that matters is not cost, it is answer quality.**
+
+Token spend is real but secondary. The primary failure is that **duplicates occupy slots**. Ten chunks with six near-duplicates hands the model four distinct facts, not ten. The chunk holding the missing piece of the answer was at rank 11 and never made it into the context.
+
+You do not get a worse-value version of the right answer. You get a confidently incomplete one, because the model cannot cite what it was never shown.
+
+**This is the same argument as the video case at a different scale:** a per-item scorer ranks each chunk against the query independently, so redundancy between chunks is invisible to it. Set-level problem, pointwise scorer, same fix.
+
+*Context: Module 5.2 checkpoint Q7*
+
+---
+
+### Checkpoint Questions: Module 5.2 (10 asked, 4 re-asks unanswered)
+
+**Correct (5):** Q1 (alpha direction - identified the raise as backwards and cited the formula), Q2 (computed 0.12, recomputed for the added item, and explained why it was unchanged), Q4 (greedy gives no optimality guarantee, accepted for speed and interpretability), Q8 (entropy after selection, MMR on embeddings vs entropy on labels, plus a correct divergence case), Q10 (alpha cannot deliver a hard per-creator cap because similarity blends many dimensions; needs explicit rules).
+
+**Partial (4):** Q3 (max-vs-mean principle correct, the requested worked case not given), Q6 (one valid hypothesis of the three asked, no discrimination step - see Q89), Q7 (described algorithm state rather than the two formula terms; gave cost rather than the answer-quality failure - see Q91), Q9 (fault correctly attributed to retrieval, mechanism imprecise - see Q90).
+
+**Wrong (1):** Q5b - answered about computational cost growing rather than about admission difficulty. See Q88.
+
+**Notable positive:** the arithmetic habit logged in `weakness/05` after the 5.1 checkpoint did not recur. It was named explicitly before this checkpoint rather than re-taught, and Q2 came back with complete arithmetic unprompted.
+
+**Notable negative:** Q2 and Q5b test the same fact. It was stated correctly in Q2 and missed in Q5b. Second occurrence of this shape across two modules.
+
+**Re-asks R1-R4 were issued and not answered.** Skipped by the user's decision, on the judgment that 5.2 is unlikely to be a main interview focus. **They are open by choice, not resolved.** Untested: monotonicity articulation, the max-vs-mean demonstration, degenerate-pool mechanism, RAG two-inputs.
+
+*Context: Module 5.2 checkpoint, 2026-09-02*
+
+---
+
 *Last updated: 2026-09-02*

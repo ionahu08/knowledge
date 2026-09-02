@@ -43,7 +43,21 @@ Asked three separate times for arithmetic, the setup came back correct every tim
 
 **Diagnostic:** before re-explaining, check whether what is missing is understanding or just the last step. If the expression on the page is correct, the gap is not conceptual.
 
-**The response that worked** was naming it as a habit and asking for the number, not another pass over the concept. Worth watching whether it recurs outside Section 5; if it does, it belongs in Method Notes rather than in any one section's weakness file.
+**The response that worked** was naming it as a habit and asking for the number, not another pass over the concept.
+
+**Confirmed in Module 5.2.** The habit was named before the checkpoint rather than re-taught, and it did not recur on numbers - a question asking for arithmetic came back fully computed and explained. But it reappeared one level up: a question asking for a worked *case* got the principle instead. So the general form is **stopping short of the demonstration**, and the number-skipping is its narrow version.
+
+### A fourth case: right knowledge, wrong doorway
+
+Distinct from all of the above, and the one most likely to be mishandled.
+
+Twice now - once in 5.1, once in 5.2 - a fact was stated correctly in one checkpoint answer and missed in another question testing the same fact, minutes apart in the same session. The knowledge was present and articulable. Retrieval under a different surface form is what failed.
+
+**Diagnostic, and the reason this matters:** re-teaching is actively wasteful here, because the explanation has already landed and been repeated back correctly.
+
+> When an answer is wrong, check whether the same fact was answered correctly elsewhere in the same checkpoint **before** re-teaching. If it was, connect the two answers rather than re-explaining either.
+
+Taken with the case above, the standing instruction for this project is: **establish that the gap is in understanding at all before treating it as one.** In Section 5 it twice was not.
 
 **Second recurring confusion:** distinguishing *levels* of a system. Task weight vs learning rate. Within-task temperature vs between-task weighting. Per-example gradient vs batch-level gradient. When something oscillates or vanishes, the useful diagnostic question is "at which level?" - and that framing has been worth teaching explicitly each time.
 

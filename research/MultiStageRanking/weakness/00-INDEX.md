@@ -53,7 +53,9 @@
 |---------|--------|--------------|
 | Stage attribution: which stage selects, which orders | in-progress (core 5.1, 5.2) | 2026-09-02 |
 | Entropy: sum over categories, not items | corrected and held (core 5.3) | 2026-09-02 |
-| Stopping one step before the number | open (habit, not knowledge) | 2026-09-02 |
+| Stopping one step before the number | improved on numbers, open on demonstrations | 2026-09-02 |
+| Correct knowledge not surfacing under a different framing | open (2 occurrences, 2 modules) | 2026-09-02 |
+| Module 5.2 re-asks R1-R4 | open by choice, not resolved | 2026-09-02 |
 
 ### Part 6: Evaluation & Production
 **File:** `06-evaluation-production.md`
@@ -75,17 +77,23 @@
 
 Most entries above have the same shape: **concept understood, mechanism not yet articulable.** That is the dominant weakness signature in this project - see `trajectory.md` for the teaching implication.
 
-Part 5 added a variant worth distinguishing. In "stopping one step before the number," both the concept *and* the mechanism were intact - the formulas were written correctly - and only the final evaluation was skipped. Re-teaching would have been the wrong response. The right one was to name the habit and ask for the number. Not every gap is a gap in understanding.
+Part 5 added two variants worth distinguishing, and neither responds to re-teaching.
+
+**Setup right, demonstration skipped.** In "stopping one step before the number," the concept *and* the mechanism were intact - the formulas were written correctly - and only the evaluation was skipped. Naming the habit fixed it for numbers; it then reappeared for worked examples. The response is a prompt, not a lesson.
+
+**Right knowledge, wrong doorway.** In "correct knowledge not surfacing under a different framing," the fact was stated correctly minutes earlier in the same checkpoint and was not retrieved when asked differently. Re-teaching is actively wasteful here, because the explanation has already landed. The fix is to put the two answers side by side.
+
+Together these say something about the diagnosis step: **before re-teaching, establish that the gap is in understanding at all.** Twice in Section 5 it was not.
 
 Consequence: "do you get it?" returns a yes that does not survive follow-up. The productive question is *"walk me through the mechanism"* or *"show me the arithmetic."*
 
 ---
 
 **Summary:**
-- Total gaps tracked: 7
+- Total gaps tracked: 9
 - In-progress: 4 (3 in Part 4, 1 in Part 5)
 - Corrected and holding: 1 (Part 5)
-- Open: 1 (Part 5, a method habit rather than a concept)
+- Open: 3 (Part 5: two method patterns, one deprioritized by user decision)
 - Resolved: 1 (Part 3)
 
 *Last updated: 2026-09-02*
