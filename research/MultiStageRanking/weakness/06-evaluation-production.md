@@ -149,6 +149,34 @@ still confounded, so discounting alone visibly removes none of the problem.
 
 ---
 
+### Calibration reporting and correction (6.1.4 Steps 6-8)
+
+**Deferred by the user's choice**, 2026-09-03: "these steps are too difficult and detailed at this
+moment, I will circle back to them later."
+
+Covered and not tested:
+```
+Step 6   RIG and normalized entropy; Brier score
+Step 7   reliability diagram; Expected Calibration Error
+Step 8   pos_weight breaking calibration deliberately; recalibration with
+         Platt scaling and isotonic regression
+```
+
+**Consistent with core's own ranking.** Core 6.1 already lists the reliability diagram, ECE, Brier
+and RIG as Peripheral - names for things understood from log loss. Step 8 is Supporting, not
+Central.
+
+**What was taught and is not deferred (6.1.4 Steps 1-5):** every metric before this subsection uses
+only the order, so a strictly increasing rescale of the scores changes none of them; the blend in
+Part 4.5 uses scores as numbers, so an uncalibrated head can reverse the ranking while its own AUC
+is unchanged; log loss is the metric that uses the values; log loss is a proper scoring rule, so it
+is minimized only at the true probability; log loss decreases for two different reasons, so AUC
+must be reported next to it.
+
+**Status:** open by the user's choice. Do not re-ask unless requested.
+
+---
+
 **Entry format for new gaps:**
 ```markdown
 ### <concept name>
