@@ -130,4 +130,109 @@ The second half of the question was not answered. Three remedies, matching the t
 
 ---
 
+### 106. Averaging Precision@K when every user has a different cap
+
+> **Q:** Each user should have different precision@k cap and measured precision@k, for all of users, do we just average the precision@k across all the users? Does this make sense? If so, how to interpret the average value?
+
+Yes, the standard practice is per-user Precision@K then averaged. The objection is correct: the
+average conflates model quality with how much users engage.
+
+```
+user   good available   hits in top 10   Precision@10   cap    fraction of cap
+A            2                2             0.20        0.20        100%
+B           10                2             0.20        1.00         20%
+C            5                3             0.30        0.50         60%
+
+average Precision@10   0.233        average fraction of cap   60%
+```
+
+Users A and B score the same. For A the model did everything possible; for B it captured a fifth.
+
+The interpretation depends on the use. As a product number, "2.3 of 10 slots were good for an
+average user" is correct and the cap is not a defence - a narrow user really does get a worse
+feed. As a model number it is confounded, because it rises when users engage more with no model
+change.
+
+This is the concrete reason nDCG divides by Ideal DCG. nDCG normalizes each user against their
+own ceiling before averaging. Use nDCG to compare models, Precision@K to describe the product.
+
+R-precision self-normalizes by computing precision at K = R, so the cap is 100% for everyone.
+
+Macro averaging weights each user equally; micro pools the counts so each relevant item counts
+equally and heavy users dominate. For recall with 2/10/5 relevant items and 2/4/3 found, macro is
+0.667 and micro is 0.529. Macro is the usual choice.
+
+*Source: core 6.1, Precision@K*
+
+---
+
+### 107. Is MRR used in recommendation systems
+
+> **Q:** Because MMR is only used when there is only one correct answer, so usually it is usally not used in RecSys right?
+
+Mostly correct. MRR uses only the first hit, and a feed shows ten items where a user may engage
+with four, so it is the wrong tool for feed ranking.
+
+Two places it does appear. Recommendation research commonly evaluates by holding out each user's
+single most recent interaction and ranking it against sampled negatives, which creates exactly
+one correct answer by construction - this is why MRR and Hit Rate fill the sequential-
+recommendation literature and almost no production dashboards. And search-like surfaces inside a
+recommendation product (in-app search, autocomplete, known-item lookup) genuinely have one right
+answer.
+
+*Source: core 6.1, Core Metrics*
+
+---
+
+### 108. Why a recall number needs a segment attached
+
+> **Q:** "Step 4: A recall number needs a user segment attached" --> I don't understand why we need to discuss this?
+
+Two reasons.
+
+An overall number can hide a broken segment. At roughly 20% warm, 70% regular, 10% new traffic,
+75/65/45 and 90/66/10 both report about 65% overall. In the second, new users get 10% recall and
+the cold-start path is broken. The overall number cannot show it, because new users are a tenth
+of traffic.
+
+An improvement in a small segment looks like noise. Lifting new-user recall from 45% to 65% is a
+20-point segment gain and moves the overall number by 0.10 x 20 = 2 points, which is inside
+week-to-week variation. Reporting only the overall number makes a real win indistinguishable from
+nothing.
+
+A third, smaller reason: numbers get quoted out of context. "Our recall is 75%" turning out to be
+the warm-user figure is a defect that shipped in this knowledge base.
+
+*Source: core 6.1, Recall@K*
+
+---
+
+### 109. Why it matters how you score three billion items
+
+> **Q:** "3. How do you check 3 billion videos?" --> I don't even understand why we care about this question
+
+Because exact and approximate search give different numbers, and production uses the approximate
+one.
+
+To compute Recall@100 you need the 100 candidates the model would return. Scoring all 3 billion
+items exactly and sorting gives one answer. Running the FAISS index gives another, because the
+index skips most of the catalog to stay inside the latency budget and misses some items exact
+search would find.
+
+```
+exact search    Recall@100 = 65%
+FAISS index     Recall@100 = 61%    <- what users actually get
+```
+
+Evaluating exactly overstates recall by a fixed amount in a fixed direction. The team ships, sees
+61%, and looks for a bug that does not exist.
+
+The rule is to evaluate the system you ship. Production is model plus index, so the index's
+approximation error belongs in the measurement. Exact search is also usually infeasible: 3e9
+items times a 100,000-user eval set is 3e14 score computations.
+
+*Source: core 6.1, Building the Offline Eval Set*
+
+---
+
 *Last updated: 2026-09-02*
