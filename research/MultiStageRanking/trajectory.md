@@ -16,6 +16,11 @@
 
 **Terminology sensitivity.** You caught CF vs TTNN as a conflation before it was taught. Distinctions between *principle* and *implementation* are a natural handhold for you.
 
+**Core and chat have opposite jobs.** Chat builds up from a small worked example; core states
+the result. The derivations are preserved in `qa/` verbatim, so core does not need them and gets
+unusable when it carries them - 6.1 reached 1,121 lines before this was said out loud. The test
+for a core passage is whether a reader who already understands the topic would want the lines.
+
 **Flat sentences.** State one fact per sentence and stop. Rhetorical arrangement - a dash for
 a pause, a trailing clause for emphasis, a contrast set up and then revealed - makes the sentence
 harder to read for this user, not more memorable. Named directly on 2026-09-02 with a rewrite

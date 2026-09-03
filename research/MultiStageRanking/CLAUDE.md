@@ -211,6 +211,24 @@ Result: one comprehensive section, citing all four Q&As
   end?** If a sentence would only make sense to someone who already knows the answer, it belongs
   in core, not in the explanation.
 
+- **Core states knowledge. Chat carries the examples.** Stated by the user on 2026-09-03 after
+  core 6.1 reached 1,121 lines. The worked derivations belong in the conversation and are
+  preserved verbatim in `qa/`, so cutting them from `core/` loses nothing.
+
+  | Keep in core | Move out of core |
+  |---|---|
+  | the claim, the formula, the mechanism | the step-by-step derivation of it |
+  | the **result** of a worked example, when the number is itself the knowledge | the table showing how the number was reached |
+  | one compact table where it IS the content (a decision matrix, a diagnostic key) | a second table making the same point |
+  | the failure attached to each rule | a narrated scenario illustrating that failure |
+
+  Test: **would a reader who already understands this want the lines?** A reference is read by
+  someone who needs to check something, not by someone learning it for the first time. If a
+  passage only helps a first-time reader, it belongs in chat and in `qa/`.
+
+  Numbers that ARE the finding stay - "ROC-AUC 0.891 and PR-AUC 0.261 for one model" is the
+  knowledge. The four-row trapezoid table that produced 0.891 is not.
+
 - **Plain declarative sentences. No rhetorical construction.** Stated directly by the user on
   2026-09-02. State the fact, then stop. Do not stack a clause on the end for emphasis, do not
   set up a contrast and then reveal it, do not use dashes to create a pause.
