@@ -555,4 +555,43 @@ cancels. Precision mixes both classes in one denominator, so it does not.
 
 ---
 
+### 121. Where log loss sits relative to the six ranking metrics
+
+> **Q:** before 6.1.4, question regarding 6.1.3. You mention 6 metrics, how do you think log-loss? Is it another metrics we should consider other than the 6?
+
+Log loss is not a seventh metric of the same kind. It is a different family.
+
+The organizing question is what each metric reads. A model produces scores; the order derives from
+the scores by sorting, and the set derives from the order by truncation. Each step discards
+information, and none is reversible.
+
+```
+READS THE SET ONLY          entropy, coverage, intra-list similarity
+                            blind to order and values (Part 5.1)
+READS THE ORDER, TOP K      Recall@K, Precision@K, nDCG@K, MRR, Hit Rate@K
+                            blind below rank K, and to values
+READS THE ORDER, WHOLE LIST ROC-AUC, PR-AUC / AP
+                            blind to values
+READS THE VALUES            log loss, Brier, ECE; MAE/RMSE for continuous targets
+                            sees ranking and calibration both
+```
+
+The six metrics of 6.1.3 occupy the middle two families. Log loss is the fourth, which is why it
+appears only in 6.1.4.
+
+Log loss catches what AUC cannot because it sits one level up: values determine order, so it sees
+everything AUC sees plus the scale.
+
+Reading more is not automatically better. AUC has one meaning and is easy to interpret; log loss
+mixes calibration error with refinement, so a change is ambiguous until AUC is placed beside it.
+This is why the pair is reported rather than either alone.
+
+Yes, log loss should be considered, and it is not optional. For any head that outputs a
+probability, AUC alone is half a report, and a launch gated on AUC will not see a calibration
+regression.
+
+*Source: core 6.1, What Each Metric Reads*
+
+---
+
 *Last updated: 2026-09-03*
