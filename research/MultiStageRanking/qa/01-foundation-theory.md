@@ -16,7 +16,7 @@
 
 > **Q:** Beyond TTNN collaborative filtering, what other retrieval sources can be considered? How do you blend results from different sources?
 
-**Summary:** Real systems use ensemble retrieval—multiple sources combined to improve coverage and diversity:
+**Summary:** Real systems use ensemble retrieval-multiple sources combined to improve coverage and diversity:
 - Neural Collaborative Filtering (TTNN)
 - Content-Based (similarity to past items)
 - Popularity-Based (trending, helps new creators)
@@ -37,7 +37,7 @@ Blending example: 40 videos from TTNN + 30 popularity + 20 content-based + 10 gr
 
 > **Q:** Is TTNN the same as Collaborative Filtering? I thought CF was independent from TTNN.
 
-**Clarification:** 
+**Clarification:**
 - **Two-Tower Neural Network (TTNN)** = *Architecture* (how you implement)
   - User tower + item tower + similarity computation
 - **Collaborative Filtering (CF)** = *Principle* (what you optimize)
@@ -173,7 +173,7 @@ Then train single model to predict this composite label.
 
 ---
 
-### 8. Checkpoint Q1: Offline AUC ≠ Online CTR Guarantee
+### 8. Checkpoint Q1: Offline AUC != Online CTR Guarantee
 
 > **Q:** If offline model achieves 0.93 AUC on test set, are you guaranteed it will improve CTR in production?
 
@@ -184,9 +184,9 @@ Then train single model to predict this composite label.
 3. **Concept drift:** User preferences evolve; seasonal trends, new creators, freshness matter
 4. **Feedback loops:** Recommendations influence future behavior, create self-reinforcing cycles
 
-**Real risk:** Model learns "action videos high engagement" → deploy → recommend more action → users click more → data shifts → model doubles down → niche creators disappear → long-term retention drops despite short-term CTR gain.
+**Real risk:** Model learns "action videos high engagement" -> deploy -> recommend more action -> users click more -> data shifts -> model doubles down -> niche creators disappear -> long-term retention drops despite short-term CTR gain.
 
-**Key insight:** Offline ≠ Online. AUC is necessary but not sufficient. Need online A/B testing to validate.
+**Key insight:** Offline != Online. AUC is necessary but not sufficient. Need online A/B testing to validate.
 
 *Context: Subsection 1.1.4 - Problem Formulation, Checkpoint Q1*
 
@@ -201,7 +201,7 @@ Then train single model to predict this composite label.
 1. **User behavior drift:** Preferences change seasonally (summer = short-form, winter = binges)
 2. **Feature drift:** New creators shift feature distributions; avg creator age, verification rates change
 3. **Data leakage:** Training accidentally used future information (e.g., "trending score" computed from future clicks)
-4. **Sample vs population mismatch:** Test set (20-30 urban users) ≠ production (50+ rural users)
+4. **Sample vs population mismatch:** Test set (20-30 urban users) != production (50+ rural users)
 
 **Most dangerous for watch time:**
 - **Survivorship bias:** Trained on videos that survived moderation; online you serve new unvetted videos
@@ -215,7 +215,7 @@ Then train single model to predict this composite label.
 
 ### 10. Module 1.2: Subsection 1.2.1 - Dying ReLU Problem Clarification
 
-> **Q:** Dying ReLU problem—why is it bad if value is 0.01? Doesn't 0.01 work fine?
+> **Q:** Dying ReLU problem-why is it bad if value is 0.01? Doesn't 0.01 work fine?
 
 **Answer:** You're intuitively right, and that's exactly why LeakyReLU exists!
 
@@ -229,7 +229,7 @@ Then train single model to predict this composite label.
 - Gradient = 0.01 even when x < 0 (not 0)
 - Neurons can still learn
 
-**Status:** ✅ Clarified | Understanding: LeakyReLU is the fix
+**Status:** [x] Clarified | Understanding: LeakyReLU is the fix
 
 *Context: Module 1.2, Subsection 1.2.1*
 
@@ -245,7 +245,7 @@ Then train single model to predict this composite label.
 ```
 Hidden: Dense + ReLU     (learn features, inject non-linearity)
 Output: Dense only       (raw scores, no activation)
-  ↓
+   v
 Then apply sigmoid/softmax (convert scores to probabilities)
 ```
 
@@ -254,7 +254,7 @@ Then apply sigmoid/softmax (convert scores to probabilities)
 - Loses information (can't represent negative scores)
 - Raw scores can be negative; sigmoid/softmax handles interpretation
 
-**Status:** ✅ Answered correctly
+**Status:** [x] Answered correctly
 
 *Context: Module 1.2, Subsection 1.2.1*
 
@@ -268,7 +268,7 @@ Then apply sigmoid/softmax (convert scores to probabilities)
 
 **Mechanism:**
 ```
-32 samples × 300 features
+32 samples x 300 features
 For each feature (1 to 300):
   - Compute mean across 32 samples
   - Compute std across 32 samples
@@ -280,7 +280,7 @@ For each feature (1 to 300):
 - Test: batch_size=1, stats unreliable
 - Solution: use running average from training
 
-**Status:** ✅ Answered correctly
+**Status:** [x] Answered correctly
 
 *Context: Module 1.2, Subsection 1.2.2*
 
@@ -291,9 +291,9 @@ For each feature (1 to 300):
 > **Q:** What are vanishing and exploding gradients? Why do they happen?
 
 **Vanishing gradient:**
-- Sigmoid derivative at extremes: ≈0.007
+- Sigmoid derivative at extremes: ~0.007
 - Chain rule: gradient *= 0.007 * 0.25 * 0.001...
-- After 10 layers: gradient ≈ 0
+- After 10 layers: gradient ~ 0
 - Early layers don't learn
 
 **Exploding gradient:**
@@ -302,12 +302,12 @@ For each feature (1 to 300):
 - Weights become NaN/Inf
 
 **Root cause:** Chain rule in backprop multiplies gradients
-- Small values → vanishing
-- Large values → exploding
+- Small values -> vanishing
+- Large values -> exploding
 
 **Solution:** Normalization keeps gradients in reasonable range (0.1 to 10)
 
-**Status:** ✅ Explained
+**Status:** [x] Explained
 
 *Context: Module 1.2, Subsection 1.2.2*
 
@@ -317,10 +317,10 @@ For each feature (1 to 300):
 
 > **Q:** Why L2 norm embeddings? Is it just for similarity=dot product and stability?
 
-**Your understanding:** ✅ Correct, but incomplete. Full picture:
+**Your understanding:** [x] Correct, but incomplete. Full picture:
 
 1. **Similarity = dot product (cosine similarity)**
-   - If ||a||=1 and ||b||=1, then dot(a,b) = cos(θ)
+   - If ||a||=1 and ||b||=1, then dot(a,b) = cos(theta)
    - More efficient similarity computation
 
 2. **Training stability**
@@ -343,7 +343,7 @@ For each feature (1 to 300):
 - Only direction matters for semantics
 - Normalization decouples magnitude from semantics
 
-**Status:** ✅ Answered, expanded understanding
+**Status:** [x] Answered, expanded understanding
 
 *Context: Module 1.2, Subsection 1.2.2*
 
@@ -385,7 +385,7 @@ model.eval()  # automatically disables dropout
 # No manual scaling needed
 ```
 
-**Status:** ✅ Explained with minimal examples
+**Status:** [x] Explained with minimal examples
 
 *Context: Module 1.2, Subsection 1.2.3*
 
@@ -397,28 +397,28 @@ model.eval()  # automatically disables dropout
 ```
 Epoch 1: train_loss=0.50, val_loss=0.52
 Epoch 2: train_loss=0.40, val_loss=0.48
-Epoch 3: train_loss=0.30, val_loss=0.47 ← plateau
-Epoch 4: train_loss=0.20, val_loss=0.51 ← worse
+Epoch 3: train_loss=0.30, val_loss=0.47 <- plateau
+Epoch 4: train_loss=0.20, val_loss=0.51 <- worse
 Epoch 5: train_loss=0.10, val_loss=0.55
 ```
 
 **Q1: When to stop training?**
 - **Answer:** Epoch 3 (or checkpoint at epoch 3, not 4)
 - **Reasoning:** Validation loss plateaued at epoch 3; epoch 4 proves overfitting started
-- **Status:** ✅ Correct
+- **Status:** [x] Correct
 
 **Q2: Is this overfitting?**
 - **Answer:** Yes, clear overfitting
-- **Reasoning:** Training loss continues improving but validation worsens → memorizing noise
-- **Status:** ✅ Correct
+- **Reasoning:** Training loss continues improving but validation worsens -> memorizing noise
+- **Status:** [x] Correct
 
 **Q3: Which regularization techniques help?**
 - **Answer:** Dropout + L2 regularization + early stopping
-- **Reasoning:** 
+- **Reasoning:**
   - Dropout: internal redundancy
   - L2: weight constraints
   - Early stopping: stop at epoch 3
-- **Status:** ✅ Correct (all three work together)
+- **Status:** [x] Correct (all three work together)
 
 *Context: Module 1.2, Subsection 1.2.3*
 
@@ -447,7 +447,7 @@ Epoch 5: train_loss=0.10, val_loss=0.55
 2. Backprop: compute `gradient = dTotal_Loss/dweights`
 3. Update: `weights -= lr * gradient`
 
-**Status:** ✅ Clarified as three distinct layers
+**Status:** [x] Clarified as three distinct layers
 
 *Context: Module 1.2, Subsections 1.2.4-1.2.5*
 
@@ -496,7 +496,7 @@ For each batch (t = 1, 2, 3, ...):
 - SGD+momentum: faster, smooth
 - Adam: fastest, adaptive per-parameter, standard in practice
 
-**Status:** ✅ All three formulas explained
+**Status:** [x] All three formulas explained
 
 *Context: Module 1.2, Subsection 1.2.4*
 
@@ -519,7 +519,7 @@ For each batch (t = 1, 2, 3, ...):
 
 **Your ranking model:** Uses cosine annealing by default
 
-**Status:** ✅ Clarified
+**Status:** [x] Clarified
 
 *Context: Module 1.2, Subsection 1.2.5*
 
@@ -527,7 +527,7 @@ For each batch (t = 1, 2, 3, ...):
 
 ### 20. Module 1.2: Subsection 1.2.5 - Cosine Annealing Plot & Formula
 
-> **Q:** Plot shows low→high→low but description says "start high, gradually decrease." They don't match!
+> **Q:** Plot shows low->high->low but description says "start high, gradually decrease." They don't match!
 
 **You're RIGHT. My plot was WRONG. I apologize.**
 
@@ -561,7 +561,7 @@ lr_min |      ●___
 - Middle: lr=0.0005 (medium steps)
 - Late: lr=0.00001 (tiny steps, fine-tuning)
 
-**Status:** ✅ Corrected
+**Status:** [x] Corrected
 
 *Context: Module 1.2, Subsection 1.2.5*
 
@@ -589,14 +589,14 @@ Loss = -log(P(positive | random negatives))
 - At inference: Principle generalizes to *any* items (seen or unseen)
 - Reason: Loss doesn't learn specific class mappings; it learns a ranking rule
 
-**Key insight:** Cross-entropy learns *class identities* (class A ≠ class B). Contrastive learns *relative ranking* (positive > negative).
+**Key insight:** Cross-entropy learns *class identities* (class A != class B). Contrastive learns *relative ranking* (positive > negative).
 
 **Why it matters for retrieval:**
 - Training: 1M user-video pairs
 - Inference: Need to rank from 3B videos
 - Only contrastive generalizes; cross-entropy fails
 
-**Status:** ✅ Answered; clarified vs teacher's "unseen pairs" phrasing
+**Status:** [x] Answered; clarified vs teacher's "unseen pairs" phrasing
 
 *Context: Module 1.3, Subsection 1.3.1*
 
@@ -615,11 +615,11 @@ InfoNCE loss gradient flows per-negative:
   Total gradient = sum(gradient_per_negative_i)
 
 Batch size 32 (31 negatives):
-  Each negative contributes: 1/31 ≈ 3.2% to total gradient
+  Each negative contributes: 1/31 ~ 3.2% to total gradient
   Gradient signal per negative: STRONG
 
 Batch size 256 (255 negatives):
-  Each negative contributes: 1/255 ≈ 0.4% to total gradient
+  Each negative contributes: 1/255 ~ 0.4% to total gradient
   Gradient signal per negative: WEAK
 ```
 
@@ -630,7 +630,7 @@ Batch size 256 (255 negatives):
 
 **Practical sweet spot:** Batch = 128-256. Beyond 256, gains don't justify GPU memory cost.
 
-**Status:** ✅ Mechanism clarified (gradient dilution, not just "hard negatives")
+**Status:** [x] Mechanism clarified (gradient dilution, not just "hard negatives")
 
 *Context: Module 1.3, Subsection 1.3.3 - In-batch negatives*
 
@@ -640,20 +640,20 @@ Batch size 256 (255 negatives):
 
 > **Q (Checkpoint):** Loss decreases smoothly then plateaus at epoch 5. Recall plateau at epoch 5. Learning rate or temperature problem?
 
-**User's answer:** ✅ **Correct diagnosis: TEMPERATURE**
+**User's answer:** [x] **Correct diagnosis: TEMPERATURE**
 
 **Reasoning provided:**
-1. Loss curve is smooth (no oscillation) → not learning rate
-2. Recall plateaus before loss stops improving → model too-early confident on easy negatives
+1. Loss curve is smooth (no oscillation) -> not learning rate
+2. Recall plateaus before loss stops improving -> model too-early confident on easy negatives
 
 **Why this diagnosis is correct:**
 - Smooth loss + recall plateau = classic temperature-too-low signature
 - High temperature would show slow convergence (not plateau)
 - High learning rate would show oscillation (not smooth)
 
-**Action:** Increase temperature (e.g., 0.02 → 0.07)
+**Action:** Increase temperature (e.g., 0.02 -> 0.07)
 
-**Status:** ✅ Diagnostic framework confirmed
+**Status:** [x] Diagnostic framework confirmed
 
 *Context: Module 1.3, Subsection 1.3.4*
 
@@ -670,25 +670,25 @@ Epoch 1 (random initialization):
   user_1 embedding: [0.1, 0.2, 0.3]
   video_1+ embedding: [0.15, 0.25, 0.35]  (random positive)
   video_2 embedding: [0.12, 0.22, 0.32]  (random negative from batch)
-  
-  sim(user_1, video_1+) ≈ 0.1
-  sim(user_1, video_2) ≈ 0.08
-  P(positive) = exp(0.1) / [exp(0.1) + exp(0.08)] ≈ 0.51 (barely better)
+
+  sim(user_1, video_1+) ~ 0.1
+  sim(user_1, video_2) ~ 0.08
+  P(positive) = exp(0.1) / [exp(0.1) + exp(0.08)] ~ 0.51 (barely better)
 
 Epoch 50 (trained):
-  sim(user_1, video_1+) ≈ 0.95  (high positive)
-  sim(user_1, video_2) ≈ 0.05  (low negative)
-  P(positive) = exp(0.95) / [exp(0.95) + exp(0.05)] ≈ 0.99 (strongly positive)
+  sim(user_1, video_1+) ~ 0.95  (high positive)
+  sim(user_1, video_2) ~ 0.05  (low negative)
+  P(positive) = exp(0.95) / [exp(0.95) + exp(0.05)] ~ 0.99 (strongly positive)
 ```
 
 **Why training works:**
 - InfoNCE loss has two parts: numerator (pull positive up) + denominator (push negatives down)
-- Gradient on negative = -exp(score_neg) / sum(...) → always negative
+- Gradient on negative = -exp(score_neg) / sum(...) -> always negative
 - So gradient always pushes negative scores DOWN
 - In-batch negatives are pushed down; model learns not to give them high scores
 - Principle generalizes to unseen negatives at inference
 
-**Status:** ✅ Loss mechanism prevents collapse
+**Status:** [x] Loss mechanism prevents collapse
 
 *Context: Module 1.3, Subsection 1.3.3*
 
@@ -715,14 +715,14 @@ New creator (0 videos in training):
 **Why quality differs:**
 - Embeddings learn from *interaction patterns* in training data
 - Popular creators have rich training signals
-- New creators have zero training signals → embedding is uninformed
+- New creators have zero training signals -> embedding is uninformed
 
-**Real solution:** 
+**Real solution:**
 - Don't rely purely on embeddings for new items
 - Combine with *content features* (duration, hashtags, category)
 - This is Module 2 (Data Pipeline) and Module 6.6 (Production cold-start)
 
-**Status:** ✅ Limitation identified; cold-start requires hybrid approach
+**Status:** [x] Limitation identified; cold-start requires hybrid approach
 
 *Context: Module 1.3, Subsection 1.3.5*
 
@@ -737,12 +737,12 @@ New creator (0 videos in training):
 **Complete answer: Yes, BUT with diminishing returns**
 
 **What improves:**
-- More negatives per example → richer learning signal
+- More negatives per example -> richer learning signal
 - Better sampling of user distribution
 
 **What gets worse:**
 1. **Gradient per negative shrinks** (gradient dilution from Q22)
-2. **GPU memory increases** → latency per epoch increases
+2. **GPU memory increases** -> latency per epoch increases
 3. **Staleness:** By the time model sees 1024th example, weights have changed from 1st example
 
 **Practical tradeoff:**
@@ -750,12 +750,12 @@ New creator (0 videos in training):
 Batch 32: fast epochs, weak per-negative signal
 Batch 128: good balance
 Batch 256: diminishing returns kick in
-Batch 512+: minimal gain for 2× memory cost
+Batch 512+: minimal gain for 2x memory cost
 ```
 
 **Recommendation:** Batch = 128-256 for production retrieval training
 
-**Status:** ✅ Tradeoff clarified
+**Status:** [x] Tradeoff clarified
 
 *Context: Module 1.3, Subsection 1.3.3*
 
@@ -772,19 +772,19 @@ Scenario: embeddings produce scores [0.1, 0.05, 0.03] (positive, neg1, neg2)
 
 Temperature T=1.0:
   softmax([0.1, 0.05, 0.03]) = [0.43, 0.37, 0.30]
-  All probabilities similar → weak gradient signal
+  All probabilities similar -> weak gradient signal
   Model learns slowly
 
 Temperature T=0.07 (sharp):
   softmax([1.43, 0.71, 0.43]) = [0.78, 0.16, 0.06]
-  Probabilities are polarized → strong gradient signal
+  Probabilities are polarized -> strong gradient signal
   Model learns quickly
 ```
 
 **Why low T is better:**
 - Low T makes softmax output sharp (high prob for positive, low for negatives)
-- Sharp output → large gradient → fast learning
-- Without temperature, embedding scores are naturally small → softmax becomes nearly uniform → vanishing gradients
+- Sharp output -> large gradient -> fast learning
+- Without temperature, embedding scores are naturally small -> softmax becomes nearly uniform -> vanishing gradients
 
 **Why high T hurts:**
 - Softmax becomes uniform (all negatives treated equally)
@@ -793,7 +793,7 @@ Temperature T=0.07 (sharp):
 
 **Practical sweet spot:** T = 0.05-0.10 (learned empirically across retrieval tasks)
 
-**Status:** ✅ Mechanism clarified (gradient sharpness, not negative count)
+**Status:** [x] Mechanism clarified (gradient sharpness, not negative count)
 
 *Context: Module 1.3, Subsection 1.3.4*
 
@@ -811,7 +811,7 @@ Temperature T=0.07 (sharp):
 - InfoNCE generalizes to unseen items; cross-entropy doesn't
 
 **Terminology clarification (IMPORTANT):**
-- The negatives in InfoNCE are NOT "unseen" — they're items from other users in the batch
+- The negatives in InfoNCE are NOT "unseen" - they're items from other users in the batch
 - But they're *treated as noise/random negatives*, not as distinct classes
 - So the principle generalizes: any random item = noise
 
@@ -822,7 +822,7 @@ Temperature T=0.07 (sharp):
 - In practice, in-batch negatives *are* mostly unseen items at inference
 - But mechanism is: they're treated as noise, not as unseen *classes*
 
-**Status:** ✅ Verified; terminology refined
+**Status:** [x] Verified; terminology refined
 
 *Context: Module 1.3, Post-checkpoint clarification*
 
@@ -844,14 +844,14 @@ When tasks are positively correlated (users who click are more likely to engage)
 4. **Both losses improve together:** Not competing, cooperating
 
 ```
-User interest → shared representation
+User interest -> shared representation
    ↙ CTR head (learns: this user clicks)
    ↘ Engagement head (learns: this user engages)
 ```
 
-Contrast with negative transfer: CTR and engagement *anti-correlated* (users click without engaging → gradients pull in opposite directions).
+Contrast with negative transfer: CTR and engagement *anti-correlated* (users click without engaging -> gradients pull in opposite directions).
 
-**Status:** ✅ Correct; explained shared representation
+**Status:** [x] Correct; explained shared representation
 
 *Context: Module 1.4, Subsection 1.4.2 - Task Relationships*
 
@@ -873,24 +873,24 @@ Contrast with negative transfer: CTR and engagement *anti-correlated* (users cli
 
 ```
 Gradient flows during training:
-  Gradient_ctr: 0.5 × batch_size = large (abundant 50% positive rate)
-  Gradient_engagement: 0.025 × batch_size = tiny (rare 2-5% positive rate)
-  Gradient_watch: 0.4 × batch_size = medium (abundant 70% positive rate)
+  Gradient_ctr: 0.5 x batch_size = large (abundant 50% positive rate)
+  Gradient_engagement: 0.025 x batch_size = tiny (rare 2-5% positive rate)
+  Gradient_watch: 0.4 x batch_size = medium (abundant 70% positive rate)
 
 What happens:
-  CTR and Engagement compete (clicks ≠ engagement) → CONFLICT
-  CTR dominates (large gradient) → Engagement drowned out
-  Watch time caught in middle → optimizes for CTR, loses watch time learning
+  CTR and Engagement compete (clicks != engagement) -> CONFLICT
+  CTR dominates (large gradient) -> Engagement drowned out
+  Watch time caught in middle -> optimizes for CTR, loses watch time learning
 ```
 
 **Real issue:** CTR and engagement *conflict* (users click out of curiosity but don't engage). CTR's large gradient wins, pushing watch time aside.
 
 **Detection signs:**
 1. Loss_watch worsens (symptom of CTR dominance)
-2. Recall@watch (0.65) much lower than Recall@ctr (0.82) → model prioritizing CTR
+2. Recall@watch (0.65) much lower than Recall@ctr (0.82) -> model prioritizing CTR
 3. If we measured Recall@engagement, likely very low (drowned out)
 
-**Status:** ❌ Wrong task identified; correct approach (loss-weighted strategy) but wrong target
+**Status:** [ ] Wrong task identified; correct approach (loss-weighted strategy) but wrong target
 
 *Context: Module 1.4, Subsection 1.4.3 - Conflict Detection*
 
@@ -929,7 +929,7 @@ Problem: Weights are fixed business logic, not learned
 - Weights must be tuned manually
 ```
 
-**Status:** ✅ Correct choice and reasoning
+**Status:** [x] Correct choice and reasoning
 
 *Context: Module 1.4, Subsection 1.4.1 - Approach Selection*
 
@@ -951,14 +951,14 @@ Epoch 1: Equal gradient balance
   Weight 50.0 on eng makes it competitive
 
 Epoch 25: Gradient landscapes change
-  CTR task converged (loss=0.1) → gradient shrinks
-  Engagement task stuck (loss=0.6) → gradient still large
-  Fixed weights (50.0) now *over-amplify* engagement → oscillation
+  CTR task converged (loss=0.1) -> gradient shrinks
+  Engagement task stuck (loss=0.6) -> gradient still large
+  Fixed weights (50.0) now *over-amplify* engagement -> oscillation
 ```
 
 **When to switch to dynamic (loss-weighted):**
 - Monitor loss curves for each task
-- If one task's loss *worsens* while others improve → negative transfer detected
+- If one task's loss *worsens* while others improve -> negative transfer detected
 - Switch to: weight = loss (direct proportional weighting)
 - Dynamic weights adapt as tasks converge at different rates
 
@@ -966,16 +966,16 @@ Epoch 25: Gradient landscapes change
 ```
 Epoch 10:
   Loss_ctr = 0.30, Loss_watch = 0.45, Loss_engagement = 0.72
-  
+
 Dynamic weights = 0.30 : 0.45 : 0.72
   CTR gets lowest weight (converged, doing well)
   Watch gets medium weight (struggling)
   Engagement gets highest weight (struggling most)
-  
+
 This adapts automatically without manual tuning
 ```
 
-**Status:** ✅ Identified problem; added when to switch
+**Status:** [x] Identified problem; added when to switch
 
 *Context: Module 1.4, Subsection 1.4.4 - Weight Strategy Comparison*
 
@@ -993,10 +993,10 @@ This adapts automatically without manual tuning
 
 ```
 Conflict structure:
-  CTR (50% positive) ↔ Engagement (2-5% positive) = CONFLICT
+  CTR (50% positive) <-> Engagement (2-5% positive) = CONFLICT
   CTR gradient = large (50% positive rate)
   Engagement gradient = tiny (2-5% positive rate)
-  
+
 Result: CTR dominates; engagement drowned out
 
 Solution: Amplify engagement weight to be heard
@@ -1010,7 +1010,7 @@ Solution: Amplify engagement weight to be heard
 - Watch time worsens because CTR dominates, not because watch time itself conflicts
 - Increasing watch time weight makes the CTR vs engagement conflict *worse*
 
-**Status:** ❌ Initial answer wrong; corrected to engagement with reasoning
+**Status:** [ ] Initial answer wrong; corrected to engagement with reasoning
 
 *Context: Module 1.4, Subsection 1.4.3 - Conflict Resolution Strategy*
 
@@ -1018,36 +1018,36 @@ Solution: Amplify engagement weight to be heard
 
 ### 34. Module 1.4: Subsection 1.4.4 - Loss-Weighted Strategy (Corrected Formula)
 
-> **Q (User caught error):** "When loss large → inverse loss small → smaller weight. This logic doesn't feel right."
+> **Q (User caught error):** "When loss large -> inverse loss small -> smaller weight. This logic doesn't feel right."
 
 **User is CORRECT. My formula was WRONG.**
 
 **Wrong formula (what I taught):**
 ```
-weight = 1 / loss  ← BACKWARDS
-Loss_eng = 0.8 → weight = 1/0.8 = 1.25 (LOW weight for high loss!)
+weight = 1 / loss  <- BACKWARDS
+Loss_eng = 0.8 -> weight = 1/0.8 = 1.25 (LOW weight for high loss!)
 ```
 
 **Correct formula:**
 ```
-weight = loss  ← DIRECT weighting
-Loss_eng = 0.8 → weight = 0.8 (HIGH weight for high loss)
+weight = loss  <- DIRECT weighting
+Loss_eng = 0.8 -> weight = 0.8 (HIGH weight for high loss)
 ```
 
 **Why direct weighting is right:**
 
 ```
-Intuition: High-loss task is struggling → weight it MORE to pull it down
+Intuition: High-loss task is struggling -> weight it MORE to pull it down
 
 Epoch 1:
   Loss_ctr = 0.5, Loss_watch = 0.4, Loss_engagement = 0.8
   Weights: 0.5 : 0.4 : 0.8 (direct proportional)
-  
+
 Gradient effect:
   gradient_ctr = 0.5 * dLoss_ctr (smaller update)
   gradient_engagement = 0.8 * dLoss_engagement (larger update)
-  
-Engagement gets pushed harder → catches up
+
+Engagement gets pushed harder -> catches up
 ```
 
 **Why inverse (1/loss) is wrong:**
@@ -1057,7 +1057,7 @@ Engagement gets pushed harder → catches up
 
 **Correct intuition:** "High loss = struggling = needs help = weight more"
 
-**Status:** ✅ Error identified and corrected; user showed critical thinking
+**Status:** [x] Error identified and corrected; user showed critical thinking
 
 *Context: Module 1.4, Subsection 1.4.4 - Task Weighting Mechanisms*
 
@@ -1078,7 +1078,7 @@ Temperature (within-task):
   - Controls softmax sharpness for ONE task
   - Makes rare examples' gradients sharper *within* that task
   - Example: within CTR task, temperature helps rare clickers
-  
+
 Task weight (between-task):
   - Controls contribution of each task's gradient to total
   - Rebalances gradient *between* different tasks
@@ -1089,11 +1089,11 @@ Task weight (between-task):
 
 ```
 Engagement task has 2% positive rate (imbalanced)
-  → Low temperature (T=0.07) within engagement makes gradients sharper
-  → But still contributes (engagement_weight * gradient) to total
+  -> Low temperature (T=0.07) within engagement makes gradients sharper
+  -> But still contributes (engagement_weight * gradient) to total
 
 Still need:
-  → High task weight on engagement to balance against CTR gradient
+  -> High task weight on engagement to balance against CTR gradient
 
 Temperature alone won't fix task imbalance
 Analogy: Turning up volume (temperature) on quiet person doesn't help
@@ -1101,7 +1101,7 @@ Analogy: Turning up volume (temperature) on quiet person doesn't help
          You need to amplify the quiet person's microphone (task weight)
 ```
 
-**Status:** ✅ Clarified; no, different mechanisms
+**Status:** [x] Clarified; no, different mechanisms
 
 *Context: Module 1.4, Subsection 1.4.5 - Concepts Distinct from Weighting*
 
@@ -1127,10 +1127,10 @@ Epoch 18:
 
 Epoch 19:
   Model jerks backward
-  
+
 Epoch 20:
-  Bounces forward again → oscillates
-  
+  Bounces forward again -> oscillates
+
 CTR loss stabilizes (moderate weight, reasonable gradients)
 ```
 
@@ -1140,11 +1140,11 @@ CTR loss stabilizes (moderate weight, reasonable gradients)
 - Engagement affected (high weight amplifies its instability)
 
 **How to fix:**
-1. Reduce weight_engagement from 100 → 50 or 30
+1. Reduce weight_engagement from 100 -> 50 or 30
 2. Use adaptive weighting (caps maximum weight)
 3. Could also reduce learning rate (helps all tasks)
 
-**Status:** ✅ Diagnosis: over-weighting causes instability
+**Status:** [x] Diagnosis: over-weighting causes instability
 
 *Context: Module 1.4, Subsection 1.4.4 - Weight Tuning Pitfalls*
 
@@ -1157,9 +1157,9 @@ CTR loss stabilizes (moderate weight, reasonable gradients)
 **User's answer (PARTIAL):** "When class imbalance: 50% CTR, 30% watch time, 2% engagement. Or when loss is imbalance."
 
 **Feedback:**
-- ✅ Correct identification: class imbalance breaks equal weights
-- ✅ Correct numbers
-- ❌ Needed numerical example of gradient drowning
+- [x] Correct identification: class imbalance breaks equal weights
+- [x] Correct numbers
+- [ ] Needed numerical example of gradient drowning
 
 **Complete answer with numbers:**
 
@@ -1168,19 +1168,19 @@ Setup:
   Batch size: 128
   Engagement rate: 2% (2.56 positive examples per batch)
   CTR rate: 50% (64 positive examples per batch)
-  
+
 Equal weights: Total_Loss = Loss_ctr + Loss_watch + Loss_engagement
 
 During backprop (approximate gradient magnitude):
-  Gradient_ctr ∝ 64 × batch_size × positive_rate = large
-  Gradient_engagement ∝ 2.56 × batch_size × positive_rate = tiny
-  
-Ratio: Gradient_ctr / Gradient_engagement ≈ 64 / 2.56 ≈ 25× larger
+  Gradient_ctr ∝ 64 x batch_size x positive_rate = large
+  Gradient_engagement ∝ 2.56 x batch_size x positive_rate = tiny
+
+Ratio: Gradient_ctr / Gradient_engagement ~ 64 / 2.56 ~ 25x larger
 
 Model update:
   weights -= lr * (gradient_ctr + gradient_watch + gradient_engagement)
            = lr * (large + medium + tiny)
-  
+
 Engagement contributes ~2-4% of total gradient
 Result: Model learns CTR and watch time, IGNORES engagement
 ```
@@ -1188,14 +1188,14 @@ Result: Model learns CTR and watch time, IGNORES engagement
 **Why this fails:**
 - Engagement produces tiny gradients (rare, only 2% positive)
 - CTR produces huge gradients (abundant, 50% positive)
-- Gradients don't scale → equal weights meaningless
+- Gradients don't scale -> equal weights meaningless
 
 **To a junior engineer:**
 > "Imagine two students: one raises hand 50 times per class (CTR), one raises hand once per month (engagement). If you give equal 'points' to each contribution, the first student drowns out the second. You need to boost the rare student's points so they're actually heard."
 
 **Fix: Use inverse frequency or loss-weighted strategy**
 
-**Status:** ✅ Explained with concrete numbers
+**Status:** [x] Explained with concrete numbers
 
 *Context: Module 1.4, Subsection 1.4.2 - Why Class Imbalance Breaks Equal Weighting*
 
@@ -1209,7 +1209,7 @@ Result: Model learns CTR and watch time, IGNORES engagement
 
 **Why strong:** Identified scale, latency, and tradeoff explicitly. Understood that heavy model for all items is impossible.
 
-**Status:** ✅ Strong; shows core understanding
+**Status:** [x] Strong; shows core understanding
 
 *Context: Interview simulation (Q1), Module 1.1*
 
@@ -1223,7 +1223,7 @@ Result: Model learns CTR and watch time, IGNORES engagement
 
 **Why strong:** Made business decision with full awareness. Understood speed vs quality, feedback delay, class imbalance. Showed pragmatic thinking.
 
-**Status:** ✅ Strong; business + technical understanding
+**Status:** [x] Strong; business + technical understanding
 
 *Context: Interview simulation (Q2), Modules 1.1-1.4*
 
@@ -1241,7 +1241,7 @@ Result: Model learns CTR and watch time, IGNORES engagement
 
 **Why strong:** Understood hybrid strategy. Identified freshness vs quality tradeoff. Understood drift detection (watch time = validation metric).
 
-**Status:** ✅ Strong; production mindset
+**Status:** [x] Strong; production mindset
 
 *Context: Interview simulation (Q3), Module 2.4*
 
@@ -1266,17 +1266,17 @@ Result: Model learns CTR and watch time, IGNORES engagement
 **Monitoring setup:**
 ```
 Online retrain (6-12h):
-  → Monitor: watch_time on validation
-  → Alarm: if watch_time drops > 2%
-  → Action: manual review or reduce model weight
+  -> Monitor: watch_time on validation
+  -> Alarm: if watch_time drops > 2%
+  -> Action: manual review or reduce model weight
 
 Weekly offline:
-  → Retrain on all 3 signals
-  → Corrects clickbait drift
-  → Resets baseline for next week
+  -> Retrain on all 3 signals
+  -> Corrects clickbait drift
+  -> Resets baseline for next week
 ```
 
-**Status:** ✅ Excellent; holistic production thinking
+**Status:** [x] Excellent; holistic production thinking
 
 *Context: Interview simulation (Q7), Module 2.4 + 1.4 - Systems integration*
 
@@ -1289,11 +1289,11 @@ Weekly offline:
 **User's answer (EXCELLENT):** Temperature problem.
 
 **Reasoning:**
-1. Recall plateaus before loss stops → model stops learning while loss still drops (overconfidence signature)
-2. Smooth loss curve (no oscillations) → not learning rate problem
+1. Recall plateaus before loss stops -> model stops learning while loss still drops (overconfidence signature)
+2. Smooth loss curve (no oscillations) -> not learning rate problem
 3. Root cause: model overconfident too early, stops learning hard cases
 
-**Fix:** Increase temperature (T=0.02 → T=0.07) to soften gradients, force continued learning.
+**Fix:** Increase temperature (T=0.02 -> T=0.07) to soften gradients, force continued learning.
 
 **Why strong:**
 - Nailed diagnostic framework from Module 1.3
@@ -1301,7 +1301,7 @@ Weekly offline:
 - Understood root cause (overconfidence) not just symptoms
 - Prescribed correct fix
 
-**Status:** ✅ Strong; production-ready debugging mindset
+**Status:** [x] Strong; production-ready debugging mindset
 
 *Context: Interview simulation, Module 1.3 - Contrastive Learning*
 
@@ -1332,7 +1332,7 @@ Conflict: Click dominates, engagement drowned out, watch squeezed
 - Engagement degrades: gradient too small, pushed aside by click
 
 **Diagnostic steps:**
-1. Check gradient magnitudes (ratio > 10× = imbalance)
+1. Check gradient magnitudes (ratio > 10x = imbalance)
 2. Monitor loss curves (engagement_loss worsening = negative transfer)
 3. Check recall per-task (click high, engagement low = conflict)
 
@@ -1349,10 +1349,10 @@ weight_engagement = 20.0 (high, rare + conflicting)
 
 **Correct answer:** Task weight (20.0) too high, NOT global learning rate.
 - Oscillation is engagement-specific, not global
-- High learning rate → ALL losses oscillate
-- High engagement_weight → ONLY engagement oscillates
+- High learning rate -> ALL losses oscillate
+- High engagement_weight -> ONLY engagement oscillates
 
-**Fix:** Reduce engagement weight (20.0 → 10.0 or 15.0), not global learning rate.
+**Fix:** Reduce engagement weight (20.0 -> 10.0 or 15.0), not global learning rate.
 
 **Status:** 🟡 Identified conflict correctly, but confused weight tuning with learning rate; corrected
 
@@ -1392,23 +1392,23 @@ Usage: When divergence detected during training
 
 **Practical workflow:**
 ```
-BEFORE training → Use inverse frequency (fixed, handles class imbalance)
-DURING training → Monitor losses
-  If divergence detected → Switch to loss-weighted (adaptive)
-  If stable → Keep inverse frequency
+BEFORE training -> Use inverse frequency (fixed, handles class imbalance)
+DURING training -> Monitor losses
+  If divergence detected -> Switch to loss-weighted (adaptive)
+  If stable -> Keep inverse frequency
 
-WEEKLY batch retrain → Use inverse frequency again (simpler, works well)
+WEEKLY batch retrain -> Use inverse frequency again (simpler, works well)
 ```
 
 **Example (from Q7 scenario):**
 ```
 Applied inverse frequency (20.0 on engagement)
 After training: conflict detected (engagement degrades)
-Fix: Reduce weight 20.0 → 10.0 (manual inverse frequency tuning)
+Fix: Reduce weight 20.0 -> 10.0 (manual inverse frequency tuning)
 If still broken: Switch to loss-weighted strategy
 ```
 
-**Status:** ✅ Clarified strategy; inverse frequency is START, loss-weighted is ADAPTIVE
+**Status:** [x] Clarified strategy; inverse frequency is START, loss-weighted is ADAPTIVE
 
 *Context: Interview follow-up, Module 1.4 - Task Weighting Strategies*
 

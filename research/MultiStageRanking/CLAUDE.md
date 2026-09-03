@@ -300,7 +300,7 @@ Result: one comprehensive section, citing all four Q&As
 *Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
 
 - **Sections 1-5 (28 modules):** complete, and questioned against
-- **Module 6.1:** complete. All five subsections taught, checkpointed and consolidated, Q101-Q126. Rewritten as a reference at 690 lines after the core-states-knowledge rule; the worked derivations live in `qa/06`
+- **Module 6.1:** complete. All five subsections taught, checkpointed and consolidated, Q101-Q126. Rewritten as a reference at 749 lines after the core-states-knowledge rule; the worked derivations live in `qa/06`
 - **Sections 6.2-6.6 and 7 (7 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 - **All 126 Q&A entries consolidated and cited**, no dangling references

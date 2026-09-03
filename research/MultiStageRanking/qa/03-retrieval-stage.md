@@ -14,13 +14,13 @@
 
 **User's first answer:** Ranking/scoring individual pairs is slowest; fetching features also takes time; network latency.
 
-**Clarified answer:** User was thinking about inference costs, but missed the critical bottleneck—**vector search**.
+**Clarified answer:** User was thinking about inference costs, but missed the critical bottleneck-**vector search**.
 
 **The real problem:**
 ```
 You have: user embedding (1 vector), 3B video embeddings (3B vectors)
 Naive search: compare user to all 3B videos
-Cost: 3B × 64 multiplications = 192B operations
+Cost: 3B x 64 multiplications = 192B operations
 Time: ~192 seconds at typical hardware speeds (way over 50ms budget)
 
 Solution: Use approximate nearest neighbor (FAISS) to search without checking all 3B
@@ -36,7 +36,7 @@ Tradeoff: Might miss 5% of relevant videos, catch 95% (acceptable for retrieval)
 
 **Key insight:** Vector search is the architectural bottleneck, not inference or features.
 
-**Status:** ✅ Clarified; user now understands scale constraint
+**Status:** [x] Clarified; user now understands scale constraint
 
 *Context: Module 3.1 - Candidate Generation Problem*
 
@@ -48,7 +48,7 @@ Tradeoff: Might miss 5% of relevant videos, catch 95% (acceptable for retrieval)
 
 **User's first answer:** Every several hours. Tradeoff between freshness and rebuild cost.
 
-**Critical clarification:** FAISS rebuild frequency is **not independent**—it's **locked to model retraining**.
+**Critical clarification:** FAISS rebuild frequency is **not independent**-it's **locked to model retraining**.
 
 **Why they're coupled:**
 ```
@@ -71,7 +71,7 @@ Therefore: Must rebuild FAISS every time you retrain the model
 
 **Why "several hours" is correct:** Not arbitrary; determined by model retraining necessity.
 
-**Status:** ✅ Clarified; user understands architectural coupling
+**Status:** [x] Clarified; user understands architectural coupling
 
 *Context: Module 3.1 - FAISS and retrieval pipeline integration*
 
@@ -105,15 +105,15 @@ Classification:
 Contrastive learning:
 - Variable number of negatives (batch size varies, hard negative mining changes it)
 - Softmax sharpness directly impacts gradient distribution
-- More negatives → sharper softmax needed (lower T) to focus on hard negatives
-- Fewer negatives → softer softmax okay (higher T)
+- More negatives -> sharper softmax needed (lower T) to focus on hard negatives
+- Fewer negatives -> softer softmax okay (higher T)
 - **Temperature becomes essential knob** because task structure is fluid
 
 **Practical impact:**
 - Cross-entropy: "Tune learning rate for gradient flow"
 - InfoNCE: "Tune temperature for batch-dependent gradient sharpness"
 
-**Status:** ✅ Clarified; temperature is same mechanism, different importance
+**Status:** [x] Clarified; temperature is same mechanism, different importance
 
 *Context: Module 3.2 - TTNN training with contrastive loss*
 
@@ -144,7 +144,7 @@ New video (0 views, 0 engagement):
 
 **Solution (preview):** Hybrid approach (content-based initially) + fast retraining loop to update embeddings as interactions arrive (Module 3.8-3.9).
 
-**Status:** ✅ Correct; deepened with out-of-distribution insight
+**Status:** [x] Correct; deepened with out-of-distribution insight
 
 *Context: Module 3.2 - TTNN architecture and cold-start problem*
 
@@ -161,11 +161,11 @@ New video (0 views, 0 engagement):
 Step 1: Look up embedding for each video in history
   Last 5 videos: [video_123, video_456, video_789, video_234, video_567]
   Each video already has learned embedding (64-dim) from video tower
-  
+
 Step 2: Aggregate (e.g., average)
   user_sequence_embed = mean([emb1, emb2, emb3, emb4, emb5])
   Result: 64-dim vector summarizing user's recent watching
-  
+
 Step 3: Concatenate with other user features and feed to user tower
   user_features = [age, country, device, user_sequence_embed, ...]
 ```
@@ -181,15 +181,15 @@ Use LSTM or Transformer on sequence of video embeddings
   Input: [video_emb1, video_emb2, video_emb3, video_emb4, video_emb5]
   LSTM processes order: captures "user watched educational then comedy"
   Output: 64-dim embedding aware of sequence
-  
+
 Benefit: Captures order-dependent patterns
 Cost: Higher latency, marginal gain in most cases
 Decision: Usually not worth it for production
 ```
 
-**Interview answer:** "For production, we average the embeddings of recent videos—it's fast and captures user preference without sequence complexity. In research, we tested LSTM-based approaches for order awareness, but the latency-to-accuracy tradeoff wasn't worth it at 200-300ms budget."
+**Interview answer:** "For production, we average the embeddings of recent videos-it's fast and captures user preference without sequence complexity. In research, we tested LSTM-based approaches for order awareness, but the latency-to-accuracy tradeoff wasn't worth it at 200-300ms budget."
 
-**Status:** ✅ Explained; practical guidance provided
+**Status:** [x] Explained; practical guidance provided
 
 *Context: Module 3.2 - User tower feature representation*
 
@@ -205,16 +205,16 @@ Decision: Usually not worth it for production
 
 Three similarity approaches:
 ```
-1. Dot product: sum(u*v) — fastest, unbounded, magnitude-dependent
-2. Cosine similarity: dot(u,v) / (||u|| * ||v||) — medium cost, bounded [-1,1], direction-focused
-3. L2 distance: sqrt(sum((u-v)^2)) — slowest, rare in retrieval, magnitude-dependent
+1. Dot product: sum(u*v) - fastest, unbounded, magnitude-dependent
+2. Cosine similarity: dot(u,v) / (||u|| * ||v||) - medium cost, bounded [-1,1], direction-focused
+3. L2 distance: sqrt(sum((u-v)^2)) - slowest, rare in retrieval, magnitude-dependent
 ```
 
 **L2 Normalization Trick:**
 ```
 If ||u|| = 1 and ||v|| = 1, then:
   cosine_similarity = dot(u, v)
-  
+
 Strategy: Pre-normalize all embeddings offline
   Preprocessing: emb = emb / ||emb|| (one-time, parallel)
   Query time: dot product acts as cosine similarity (fast)
@@ -230,7 +230,7 @@ User embedding magnitude: "random artifact from training" (noise)
 L2 distance measures magnitude differences (wrong for retrieval)
 Cosine/dot product measure direction similarity (correct)
 
-Example: User_A and User_B have same preferences but embeddings scaled 2×
+Example: User_A and User_B have same preferences but embeddings scaled 2x
   L2 distance: large (wrong; same preferences, different magnitude)
   Cosine: 1.0 (correct; identical direction)
 ```
@@ -247,7 +247,7 @@ Example: User_A and User_B have same preferences but embeddings scaled 2×
 4. Query: dot(normalized_user, normalized_videos) = cosine similarity
 5. Result: Semantically correct ranking, computational efficiency
 
-**Status:** ✅ Explained; user understands tradeoff and semantic reasoning
+**Status:** [x] Explained; user understands tradeoff and semantic reasoning
 
 *Context: Module 3.4 - Vector similarity metrics and FAISS implementation*
 
@@ -291,9 +291,9 @@ Collaborative filtering:
   - Cosine keeps them aligned
 ```
 
-**Interview answer:** "L2 distance applies when spatial proximity matters (clustering, anomaly detection). For retrieval, we use cosine similarity or normalized dot product—we care about preference direction, not Euclidean distance in embedding space."
+**Interview answer:** "L2 distance applies when spatial proximity matters (clustering, anomaly detection). For retrieval, we use cosine similarity or normalized dot product-we care about preference direction, not Euclidean distance in embedding space."
 
-**Status:** ✅ Clarified; L2 distance context understood
+**Status:** [x] Clarified; L2 distance context understood
 
 *Context: Module 3.4 - Follow-up on similarity metrics*
 
@@ -311,7 +311,7 @@ Collaborative filtering:
 Direction: "What this user/video represents in preference space"
   User embedding direction: cooking, educational, entertainment
   Video embedding direction: cooking content, short-form
-  
+
 Magnitude: "How large the vectors happened to grow during training"
   Not meaningful; random artifact of:
     - Optimizer dynamics
@@ -323,15 +323,15 @@ Magnitude: "How large the vectors happened to grow during training"
 
 ```
 User_A: [0.1, -0.2, 0.3] (magnitude = 0.374)
-User_B: [0.2, -0.4, 0.6] (magnitude = 0.748, exactly 2× User_A)
+User_B: [0.2, -0.4, 0.6] (magnitude = 0.748, exactly 2x User_A)
 
 Semantically: User_B has identical preferences to User_A
   Both like cooking (positive 1st dim)
   Both dislike sports (negative 2nd dim)
   Both like music (positive 3rd dim)
 
-L2 distance: 0.535 (says they're far apart — WRONG)
-Cosine similarity: 1.0 (says they're identical — CORRECT)
+L2 distance: 0.535 (says they're far apart - WRONG)
+Cosine similarity: 1.0 (says they're identical - CORRECT)
 
 Why different? L2 penalizes magnitude; cosine normalizes it away
 ```
@@ -342,7 +342,7 @@ Why different? L2 penalizes magnitude; cosine normalizes it away
 Training produces embeddings with random magnitudes
   By chance, some end up large, some small
   This noise corrupts similarity comparisons
-  
+
 L2-normalize: emb = emb / ||emb||
   Removes magnitude; keeps direction
   Now all vectors have ||v|| = 1
@@ -356,7 +356,7 @@ Semantic correctness: Same preferences recognized, even if magnitudes differ
 Computational: Dot product faster than computing cosine normalization at query time
 ```
 
-**Status:** ✅ Clarified; user understands direction = semantic meaning, magnitude = noise
+**Status:** [x] Clarified; user understands direction = semantic meaning, magnitude = noise
 
 *Context: Module 3.4 - Deep understanding of why similarity metrics work*
 
@@ -368,8 +368,8 @@ Computational: Dot product faster than computing cosine normalization at query t
 
 **Storage calculation (K=1M clusters):**
 ```
-Centroids: 1M × 64 floats × 4 bytes = 256 MB
-Video lists: 3B video IDs × 4 bytes = 12 GB
+Centroids: 1M x 64 floats x 4 bytes = 256 MB
+Video lists: 3B video IDs x 4 bytes = 12 GB
 Total: ~12.3 GB (fits on single machine, ~$50/month)
 ```
 
@@ -384,9 +384,9 @@ User correctly calculated: 256 MB for centroids.
 **FAISS defaults (IVF_FLAT index):**
 ```
 nlist (number of clusters): sqrt(N)
-  - For 3B items: sqrt(3B) ≈ 54k clusters
-  - Alternative heuristic: N / 1000 ≈ 3M clusters
-  
+  - For 3B items: sqrt(3B) ~ 54k clusters
+  - Alternative heuristic: N / 1000 ~ 3M clusters
+
 nprobe (clusters to search): 1 (default)
   - Search only closest cluster
   - Result: 50% latency, <5% recall (too aggressive)
@@ -400,7 +400,7 @@ Default configuration:
   Search only closest 54k-video cluster
   Recall: ~2% (unacceptable; misses 98% of relevant videos)
   Latency: ~10ms (fast, but useless)
-  
+
 Production tuning:
   nlist=1M, nprobe=10
   Search top-10 clusters (total ~100k videos)
@@ -410,7 +410,7 @@ Production tuning:
 
 **Interview answer:** "FAISS has defaults tuned for speed (sqrt(N) clusters, nprobe=1), but we override for production. We tune nlist and nprobe via A/B testing to hit our latency budget (50ms) while maintaining recall (50-70%) that ranking can work with."
 
-**Status:** ✅ Clarified; user understands memory efficiency and parameter tuning necessity
+**Status:** [x] Clarified; user understands memory efficiency and parameter tuning necessity
 
 *Context: Module 3.5 - FAISS implementation details*
 
@@ -432,7 +432,7 @@ Production tuning:
 | **IVF_PQ** | Large data (1B+), memory-constrained | Low (25GB) | Fast (50ms) | 70-80% recall |
 | **HNSW** | Medium data, ultra-low latency requirement | High (800GB) | Very fast (20ms) | 90-95% recall |
 
-**Interview answer:** "For 3B videos at 50ms latency with 25GB budget, we chose IVF_PQ. We trade 20% recall (compression) for 32× memory savings. Ranking filters the compression artifacts, so it works."
+**Interview answer:** "For 3B videos at 50ms latency with 25GB budget, we chose IVF_PQ. We trade 20% recall (compression) for 32x memory savings. Ranking filters the compression artifacts, so it works."
 
 ---
 
@@ -446,14 +446,14 @@ Production tuning:
 
 **IVF_PQ: Product Quantization**
 ```
-Principle: Compress embeddings 32× without losing too much accuracy
+Principle: Compress embeddings 32x without losing too much accuracy
 
 Mechanism:
   1. Split 64-dim embedding into 8 chunks (8-dim each)
   2. Quantize each chunk separately (256 centers per chunk)
   3. Store as 1 byte per chunk = 8 bytes total (vs 256 bytes original)
-  
-Result: 32× memory reduction (768GB → 24GB)
+
+Result: 32x memory reduction (768GB -> 24GB)
 Cost: ~20% recall loss (compression noise), but ranking handles it
 ```
 
@@ -466,7 +466,7 @@ Mechanism:
   2. Each node connects to ~16 nearest neighbors
   3. Query: Greedy traversal from top to bottom
   4. Find nearest neighbors by following edges
-  
+
 Result: Very fast (~20ms), no compression, high recall
 Cost: Huge memory (graph edges on top of embeddings = 960GB for 3B items)
 ```
@@ -488,7 +488,7 @@ Ask yourself:
 3. **Latency target?** (<20ms: HNSW | 50ms: PQ or FLAT | 100ms: FLAT)
 4. **Accuracy needed?** (exact: FLAT | 70%+ recall: PQ | 90%+ recall: HNSW)
 
-**Status:** ✅ Full understanding; priority-marked for interview prep
+**Status:** [x] Full understanding; priority-marked for interview prep
 
 *Context: Module 3.6 - ANN algorithm selection strategy*
 
@@ -499,40 +499,40 @@ Ask yourself:
 > **Q:** You rebuild FAISS index after model retrain. CTR drops 5%. What do you check first?
 > Options: A) Hyperparameters wrong | B) Embeddings not normalized | C) New model worse | D) Index corrupted/stale
 
-**User's diagnostic order: B → A → D → C**
+**User's diagnostic order: B -> A -> D -> C**
 
 **Why this order is correct:**
 
-**B (Normalization mismatch) - First check ✅**
+**B (Normalization mismatch) - First check [x]**
 - Most likely culprit after model retrain
 - High impact: breaks entire index if mismatched
 - Fast to verify: check if embeddings normalized before training and before querying
 - Symptom match: sudden CTR drop indicates systematic error, not model quality
-- If wrong: cluster structure doesn't align with queries → bad recall
+- If wrong: cluster structure doesn't align with queries -> bad recall
 
-**A (Hyperparameters) - Second check ✅**
+**A (Hyperparameters) - Second check [x]**
 - If normalization is correct, maybe tuning issue
 - nprobe too low (e.g., 1) = misses candidates = low recall
 - nlist changed inadvertently = different cluster structure
 - Fast to check/adjust
 - Symptom match: if nprobe=1, you'd see low recall + CTR drop
 
-**D (Corruption/staleness) - Third check ✅**
+**D (Corruption/staleness) - Third check [x]**
 - Lower probability but catastrophic if true
 - Verify: Was index actually rebuilt? Did rebuild complete? Is right version serving?
 - Staleness: old index still being used (deployment issue)
 - Corruption: rebuild was interrupted (hardware, process failure)
 - Less likely in modern systems but worth verifying
 
-**C (Model is worse) - Last check ✅**
+**C (Model is worse) - Last check [x]**
 - Valid diagnosis, but only after ruling out infrastructure
 - If recall is good, then model quality drop is answer
 - If recall is bad, model quality is irrelevant (fix index first)
-- Shows disciplined debugging: systematic → infrastructure → model
+- Shows disciplined debugging: systematic -> infrastructure -> model
 
-**Production insight:** This order reflects real debugging priority. Engineers often jump to "model is bad" without checking systematic errors first (most expensive investigation). Normalization → parameters → infrastructure → model is the right sequence.
+**Production insight:** This order reflects real debugging priority. Engineers often jump to "model is bad" without checking systematic errors first (most expensive investigation). Normalization -> parameters -> infrastructure -> model is the right sequence.
 
-**Status:** ✅ Correct reasoning; good production debugging discipline demonstrated
+**Status:** [x] Correct reasoning; good production debugging discipline demonstrated
 
 *Context: Module 3.7 - FAISS integration troubleshooting*
 
@@ -544,7 +544,7 @@ Ask yourself:
 
 **User's answer: No, for two reasons**
 
-1. **Engineering cost:** Hard negative mining takes 2× training time. Recall gain (65% → 70-75%) doesn't justify cost.
+1. **Engineering cost:** Hard negative mining takes 2x training time. Recall gain (65% -> 70-75%) doesn't justify cost.
 
 2. **Architectural conflict:** Hard negatives push model toward ranking objectives (precision on similar items). But retrieval needs broad recall. Trade-off: gain 5-10% recall, but lose broad-categorization ability. Model becomes ranking-like (picky), misses relevant items.
 
@@ -555,12 +555,12 @@ Retrieval and ranking have different objectives:
 ```
 Retrieval training objective: Learn broad preferences
   - Question: "Does this user like this type of content?"
-  - Negatives needed: Different types (sports ≠ cooking)
+  - Negatives needed: Different types (sports != cooking)
   - In-batch negatives work (free, natural, correct objective)
-  
+
 Ranking training objective: Learn precise ordering
   - Question: "Among liked content, what's best?"
-  - Negatives needed: Similar items (5-min pasta ≠ 10-min pasta)
+  - Negatives needed: Similar items (5-min pasta != 10-min pasta)
   - Hard negatives work (distinguish within category)
 
 Conflating them:
@@ -574,11 +574,11 @@ Conflating them:
 1. Improve training data quality (reduce noisy clicks)
 2. Improve TTNN architecture (stronger embeddings)
 3. Accept 65% and rely on ranking stage (its job is precision)
-4. Add multiple retrieval sources (Module 3.9 — hybrid retrieval for higher effective recall)
+4. Add multiple retrieval sources (Module 3.9 - hybrid retrieval for higher effective recall)
 
 **Hard negatives:** Not the right optimization lever for retrieval. Save them for ranking stage.
 
-**Status:** ✅ Correct; demonstrates production thinking (cost-benefit + architectural awareness)
+**Status:** [x] Correct; demonstrates production thinking (cost-benefit + architectural awareness)
 
 *Context: Module 3.8 - Why retrieval training uses easy negatives, not hard negatives*
 
@@ -602,9 +602,9 @@ Conflating them:
 4. **CLIP-Image:** Image encoder aligned with text semantically, understands semantic meaning not just pixels
 5. **Comparison:** Pre-training data, semantic alignment, latency, accuracy, cold-start performance
 6. **When to use each:** CLIP for content-rich cold-start? BERT for fine-tuned domains? ResNet for visual-only?
-7. **Integration:** Project 512/2048 → 64-dim, latency implications at scale
+7. **Integration:** Project 512/2048 -> 64-dim, latency implications at scale
 
-**Resume context:** You used CLIP → be ready to explain:
+**Resume context:** You used CLIP -> be ready to explain:
 - Why you chose CLIP over BERT/ResNet
 - How you integrated it into your system
 - Tradeoffs you discovered (accuracy vs latency)
@@ -626,14 +626,14 @@ Conflating them:
 
 Four CF implementations with scaling reality:
 
-**1. User-Based CF — ❌ Doesn't scale**
+**1. User-Based CF - [ ] Doesn't scale**
   - Approach: Precompute user-user similarity, lookup at serving
-  - Problem: User preferences change hourly → precomputation stales within hours
+  - Problem: User preferences change hourly -> precomputation stales within hours
   - Cost to fix: Hourly recomputation = same cost as TTNN retraining
   - If paying hourly cost, TTNN better (learns non-linear patterns)
   - Production status: Rarely used at billion-scale
 
-**2. Item-Based CF — ✅ Scales**
+**2. Item-Based CF - [x] Scales**
   - Approach: Precompute item-item co-occurrence, lookup and rank by count
   - Advantage: Video patterns STABLE day-to-day (unlike user preferences)
   - Daily/weekly precomputation sufficient
@@ -641,13 +641,13 @@ Four CF implementations with scaling reality:
   - Works for new users (no embeddings needed)
   - Production status: Used (handles new users, exploration)
 
-**3. Matrix Factorization — ❌ Doesn't scale**
+**3. Matrix Factorization - [ ] Doesn't scale**
   - Approach: Factorize user-video matrix via SVD/ALS
-  - Problems: O(users × items) training slow; can't parallelize; user vectors freeze at training time
+  - Problems: O(users x items) training slow; can't parallelize; user vectors freeze at training time
   - Linear only; can't learn non-linear patterns
   - Production status: Superseded by TTNN
 
-**4. TTNN (Neural CF) — ✅ Scales with FAISS**
+**4. TTNN (Neural CF) - [x] Scales with FAISS**
   - Approach: Two-tower neural network trained with InfoNCE loss
   - Advantages: SGD parallelizes on GPUs; 6-12h retraining affordable; real-time features at serving time; non-linear learning
   - User tower computes embeddings at serving time using current features (watch history, demographics)
@@ -657,13 +657,13 @@ Four CF implementations with scaling reality:
 **The key stability insight:**
 ```
 User preferences: UNSTABLE (change hourly)
-  → Precomputation fails (becomes stale within hours)
-  → Solution: Frequent retraining (TTNN) or real-time features (TTNN at serving)
-  
+  -> Precomputation fails (becomes stale within hours)
+  -> Solution: Frequent retraining (TTNN) or real-time features (TTNN at serving)
+
 Video patterns: STABLE (remain consistent day-to-day)
-  → Precomputation works (remains valid for days)
-  → Solution: Daily/weekly refresh (item-based CF)
-  
+  -> Precomputation works (remains valid for days)
+  -> Solution: Daily/weekly refresh (item-based CF)
+
 This explains the production mix:
   - TTNN (0.35): Personalization, handles preference changes via real-time features
   - Item-based CF (0.15): New users, stable patterns
@@ -675,28 +675,28 @@ This explains the production mix:
 **Why multiple sources beat single source:**
 
 TTNN alone:
-  - Warm users: 65-70% recall ✅
-  - New users: 15-20% recall ❌
-  - New videos: 30-40% recall ❌
-  - Average: 50% ❌
+  - Warm users: 65-70% recall [x]
+  - New users: 15-20% recall [ ]
+  - New videos: 30-40% recall [ ]
+  - Average: 50% [ ]
 
 Multiple sources:
-  - Warm users: TTNN 65-70% ✅
-  - New users: Item-CF + content + popularity 50-60% ✅
-  - New videos: Content + popularity 40-50% ✅
-  - Average: 65-75% ✅
+  - Warm users: TTNN 65-70% [x]
+  - New users: Item-CF + content + popularity 50-60% [x]
+  - New videos: Content + popularity 40-50% [x]
+  - Average: 65-75% [x]
 
 **Interview answer (consolidated):**
 
-"Four CF types exist, but only two scale to billions. Matrix factorization is elegant but batch-based (SVD/ALS) — too slow to train and you'd need hourly retraining for preference drift. User-based CF sounds like a fix (precompute + serve fast), but user preferences change hourly so precomputation stales within hours. If you retrain hourly to keep it fresh, you pay the same cost as TTNN but get worse results (linear vs non-linear).
+"Four CF types exist, but only two scale to billions. Matrix factorization is elegant but batch-based (SVD/ALS) - too slow to train and you'd need hourly retraining for preference drift. User-based CF sounds like a fix (precompute + serve fast), but user preferences change hourly so precomputation stales within hours. If you retrain hourly to keep it fresh, you pay the same cost as TTNN but get worse results (linear vs non-linear).
 
 Item-based CF scales because video patterns are stable daily. Precompute co-occurrence, rank by count, serve in O(K). Works for new users.
 
-TTNN scales because neural training parallelizes on GPUs. 6-12h retraining is affordable. Key insight: user embeddings are computed at serving time using real-time features (watch history, context). User preferences change → watch history changes → embedding recomputed at serving → next request reflects change without retraining.
+TTNN scales because neural training parallelizes on GPUs. 6-12h retraining is affordable. Key insight: user embeddings are computed at serving time using real-time features (watch history, context). User preferences change -> watch history changes -> embedding recomputed at serving -> next request reflects change without retraining.
 
 So production uses both: TTNN (0.35 weight) for personalization on warm users, item-based CF (0.15) for new users + exploration. Add content-based (0.25) for new videos, popularity (0.15) for discovery, social (0.10) for community. Blending gives 65-75% average recall vs 50% for TTNN alone."
 
-**Status:** ✅ Complete understanding; demonstrates deep knowledge of CF types, stability dynamics, architectural decisions
+**Status:** [x] Complete understanding; demonstrates deep knowledge of CF types, stability dynamics, architectural decisions
 
 **Interview importance:** 🔴 VERY HIGH (TTNN architecture), 🔴 HIGH (item-based CF, stability dynamics), 🟡 MODERATE (matrix factorization context, user-based CF context)
 

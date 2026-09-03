@@ -29,11 +29,11 @@ Also useful: noticing CLIP is trained with the same contrastive setup as the TTN
 ## Section 3 Complete
 
 All 7 modules (3.1-3.7) completed with strong understanding:
-- ✅ Vector search bottleneck & FAISS (Q50, Q51)
-- ✅ TTNN architecture & training (Q52-Q54)
-- ✅ Multiple retrieval sources & stability dynamics (Q63, Module 3.9)
-- ✅ Hard negatives reasoning (Q62)
-- ✅ Cold-start handling (all modules)
+- [x] Vector search bottleneck & FAISS (Q50, Q51)
+- [x] TTNN architecture & training (Q52-Q54)
+- [x] Multiple retrieval sources & stability dynamics (Q63, Module 3.9)
+- [x] Hard negatives reasoning (Q62)
+- [x] Cold-start handling (all modules)
 
 **Nothing pending from Section 3.** The CLIP deep-dive (Q55) is resolved above.
 

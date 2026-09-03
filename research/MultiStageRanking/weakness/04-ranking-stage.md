@@ -12,7 +12,7 @@
 
 **What helped:** Concrete numerical example showing:
 - Layer 0: W_0^T x_0 = weighted sum of features (2-way)
-- Layer 1: W_1^T x_1 = weight × feature × Layer0_pattern (3-way)
+- Layer 1: W_1^T x_1 = weight x feature x Layer0_pattern (3-way)
 - Key insight: x_1 contains encoded Layer 0 patterns, so Layer 1 sees "three things multiplied"
 
 **Status:** in-progress (understand conceptually, need to articulate clearly)
@@ -22,11 +22,11 @@
 
 ### Element-Wise Multiply & Exponential Parameters (Q8)
 
-**The confusion:** How does element-wise multiply (⊙) prevent exponential parameters when capturing high-order interactions? Why does stacking enable 7-way interactions efficiently?
+**The confusion:** How does element-wise multiply ( (*) ) prevent exponential parameters when capturing high-order interactions? Why does stacking enable 7-way interactions efficiently?
 
 **What helped:** Comparison:
 - Pure DNN: needs 300k+ params in hidden layer to learn 3-way combinations
-- Cross Network: stacks 6 layers × ~300 params each = ~115k total (with low-rank)
+- Cross Network: stacks 6 layers x ~300 params each = ~115k total (with low-rank)
 - Element-wise multiply encodes "memory" so next layer builds on it
 
 **Status:** in-progress (understand the benefit, still need to fully grasp the mechanism)
@@ -41,8 +41,8 @@
 - Dead neurons: neuron permanently broken (pathology)
 
 **What helped so far:** Visual examples showing:
-- Strategic: neuron outputs 0 now, but gradient flows through other paths → weights can change → neuron can activate later
-- Dead: neuron always outputs 0 AND gradient is 0 → weights never change → permanently stuck
+- Strategic: neuron outputs 0 now, but gradient flows through other paths -> weights can change -> neuron can activate later
+- Dead: neuron always outputs 0 AND gradient is 0 -> weights never change -> permanently stuck
 - How higher learning rate and L2 regularization can pull neurons out of dead state
 
 **Status:** in-progress (understand conceptually at surface level, need deeper intuition on gradient flow paths and why gradient=0 is different from forward-pass=0)

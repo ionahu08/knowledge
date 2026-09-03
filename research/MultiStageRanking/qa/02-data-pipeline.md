@@ -16,7 +16,7 @@
 
 **Reasoning:**
 
-For short-video platform, trends change hourly. Waiting 24 hours for complete labels (watch time, engagement) means the model is stale—it doesn't reflect current viral videos or trending topics.
+For short-video platform, trends change hourly. Waiting 24 hours for complete labels (watch time, engagement) means the model is stale-it doesn't reflect current viral videos or trending topics.
 
 **Strategy: Accept the tradeoff**
 
@@ -32,10 +32,10 @@ Online training:
   - Wait: 1 hour for click labels only
   - Train: every 6 hours on clicks
   - Deploy: Version 2, 3, 4... (frequent updates, incomplete labels)
-  
+
 Validation:
   - Monitor watch time + engagement metrics separately
-  - If metrics drop → model is drifting (over-optimizing clicks)
+  - If metrics drop -> model is drifting (over-optimizing clicks)
   - Weekly full retrain with complete labels to correct drift
 ```
 
@@ -50,15 +50,15 @@ Validation:
 
 > "In production, we face a feedback delay problem. When a user clicks a video, we get that signal immediately. But to know if they actually watched or engaged, we need to wait 5-30 minutes.
 >
-> For offline training, we can afford to wait 24 hours for complete labels—clicks, watch time, and engagement—so the model learns all three signals together.
+> For offline training, we can afford to wait 24 hours for complete labels-clicks, watch time, and engagement-so the model learns all three signals together.
 >
 > For online retraining, we have a choice: retrain frequently on incomplete data (clicks only) or wait for complete labels and retrain slowly. We choose **fast + incomplete**.
 >
-> Why? On a short-video platform, trends change hourly. A viral video needs to be caught quickly. Retraining every 6 hours on clicks is good enough—clicks and early watch time correlate closely anyway. We monitor watch time separately to catch if the model drifts, and we do a full retrain weekly with complete labels to correct any drift.
+> Why? On a short-video platform, trends change hourly. A viral video needs to be caught quickly. Retraining every 6 hours on clicks is good enough-clicks and early watch time correlate closely anyway. We monitor watch time separately to catch if the model drifts, and we do a full retrain weekly with complete labels to correct any drift.
 >
 > So the strategy is: train fast on clicks to stay fresh, validate on watch time to catch problems, and do weekly deep retraining on complete data."
 
-**Status:** ✅ Explained; interview answer polished
+**Status:** [x] Explained; interview answer polished
 
 *Context: Module 2.4 discussion on labeling strategy and online training*
 
@@ -84,7 +84,7 @@ Examples:
 Why min(64)?
   - Empirically, 64 dims captures most semantic info
   - Above 64, diminishing returns; risk of overfitting
-  
+
 Why max(4)?
   - Minimum expressive power (at least 4 dimensions)
   - Can encode differences between rare categories
@@ -102,19 +102,19 @@ Log scaling: for power-law distributions
   Examples: views (100, 1000, 10M), engagement (1 like, 100 likes)
   Formula: log(x + 1)
   Why: handles outliers; spreads values evenly
-  
+
 Min-max scaling: for bounded features
   Examples: age (0-100), percentiles (0-1), completion rate (0-1)
   Formula: (x - min) / (max - min)
   Why: preserves relationships; fits in [0,1]
-  
+
 Rule of thumb:
   - Unknown distribution? Use log scaling (safer)
   - Known bounds? Use min-max
   - Highly skewed (many small, few huge)? Use log
 ```
 
-**Status:** ✅ Explained; formula and strategy clarified
+**Status:** [x] Explained; formula and strategy clarified
 
 *Context: Module 2.3 discussion on feature engineering*
 
@@ -133,10 +133,10 @@ Random split (WRONG):
   - Shuffle all Aug 1-31 data randomly
   - Training: 80% (mix of Aug 1, 15, 30)
   - Test: 20% (mix of Aug 2, 16, 31)
-  
+
   Model during training sees: "On Aug 30, user watched 100 videos"
   Model during test predicts: "On Aug 2, will user click?" (user has watched only 2)
-  
+
   Leakage: Model learned patterns from future (Aug 30) but tests on past (Aug 2)
   Result: AUC = 0.92 offline, AUC = 0.65 in production (huge gap!)
 
@@ -144,9 +144,9 @@ Temporal split (CORRECT):
   - Keep time order: Aug 1-25 train, Aug 26-27 val, Aug 28-31 test
   - Model trained on: Aug 1-25 data
   - Model tested on: Aug 28-31 data (actual future)
-  
+
   No leakage: Model trained on past, tested on future
-  Result: AUC in validation ≈ AUC in production (trust offline metrics)
+  Result: AUC in validation ~ AUC in production (trust offline metrics)
 ```
 
 **Why this matters specifically for recommendation:**
@@ -161,7 +161,7 @@ With temporal split:
 - Tests on Aug 28-31 where user has only watched recent videos
 - Generalizes correctly
 
-**Status:** ✅ Explained; leakage mechanism clear
+**Status:** [x] Explained; leakage mechanism clear
 
 *Context: Module 2.5 discussion on data split*
 
@@ -183,7 +183,7 @@ Embedding dimension shows diminishing returns above 64:
   dim=32: good (captures basic patterns)
   dim=64: excellent (captures nuanced patterns)
   dim=128: slightly better (+5% gain)
-  dim=256: minimal gain, 4× memory waste
+  dim=256: minimal gain, 4x memory waste
 
 Result: 64 is empirical sweet spot across recommendation systems
 Not theoretical, learned from practice
@@ -192,9 +192,9 @@ Not theoretical, learned from practice
 **Why cardinality // 2 (heuristic):**
 ```
 Balances information vs overfitting:
-  cardinality=100 → dim=50 (not too sparse, not too dense)
-  cardinality=10M → dim=5M (capped at 64)
-  cardinality=10 → dim=5 (bounded at 4)
+  cardinality=100 -> dim=50 (not too sparse, not too dense)
+  cardinality=10M -> dim=5M (capped at 64)
+  cardinality=10 -> dim=5 (bounded at 4)
 
 Why not // 3 (too sparse, info loss)?
 Why not // 1 (too dense, overfitting)?
@@ -215,16 +215,16 @@ Why not // 1 (too dense, overfitting)?
 
 **User's first answer (CORRECT):** Chronological events + random split = leakage. Model sees future to predict past.
 
-**Follow-up:** Specific example — user watched 100 videos in August, clicked video_X on Aug 15. What data in train vs test?
+**Follow-up:** Specific example - user watched 100 videos in August, clicked video_X on Aug 15. What data in train vs test?
 
 **User's answer (EXCELLENT):** Aug 30 data in training, Aug 1 data in test. Model uses future to predict past. Ignores temporal shifts in user preference and content patterns.
 
 **Why strong:**
-- Traced specific leakage (Aug 30 → Aug 1)
+- Traced specific leakage (Aug 30 -> Aug 1)
 - Identified consequence (ignores temporal drift)
 - Showed understanding of changing user behavior over time
 
-**Status:** ✅ Strong; understands mechanism, not just the rule
+**Status:** [x] Strong; understands mechanism, not just the rule
 
 *Context: Interview simulation, Module 2.5 - Data Leakage*
 
@@ -247,8 +247,8 @@ Traditional overfitting:
 
 Concept drift (temporal overfitting):
   Aug 1-15: Users prefer action videos
-  Aug 26-31: Back-to-school season → users prefer educational videos
-  
+  Aug 26-31: Back-to-school season -> users prefer educational videos
+
   Model trained on Aug 1-15 performs poorly on Aug 26-31
   Looks like overfitting but it's distribution shift
 ```
@@ -257,7 +257,7 @@ Concept drift (temporal overfitting):
 
 ```
 1. Monitor validation loss
-   If validation plateaus/increases while training decreases → drift detected
+   If validation plateaus/increases while training decreases -> drift detected
 
 2. Retrain frequently (not just regularization)
    Online training every 6-12 hours catches trend shifts
@@ -274,7 +274,7 @@ Concept drift (temporal overfitting):
 - Traditional overfitting: model memorizes noise (fixed by regularization)
 - Temporal overfitting: model memorizes training *period* (fixed by frequent retraining)
 
-**Status:** ✅ Clarified; concept drift ≠ traditional overfitting
+**Status:** [x] Clarified; concept drift != traditional overfitting
 
 *Context: Interview follow-up, Module 2.5 - Data Quality*
 
