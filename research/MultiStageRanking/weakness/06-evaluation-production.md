@@ -38,10 +38,27 @@ Two possible causes, and they need different responses:
 - a knowledge gap about the remedies themselves
 - the second half absorbing no effort once the first half is written
 
-**The discriminating test:** ask the remedy half on its own, with no diagnosis half to absorb the
-effort. If it is answered, the cause is the question shape. If not, the cause is the remedies.
+**Fourth occurrence, 6.1.5 Q2.** "What do you tell them, and what would you measure?" The
+measurement half was answered correctly (catalog coverage, right direction). The "what do you tell
+them" half was not answered, and it was the half that decides whether the project is cancelled.
 
-**What helped:** not yet resolved. Test not yet run at time of writing.
+**The discriminating test was proposed and never run** - the user moved on rather than answering
+the remedy-only follow-up. But 6.1.5 Q2 supplies the evidence anyway, and it points away from a
+knowledge gap:
+
+```
+the missing-label mechanism was explained correctly in the 6.1.1 checkpoint Q1
+the same mechanism transferred correctly to the spam-filter question
+the same mechanism was NOT retrieved when the question was framed as
+    "why does the popularity baseline score well?"
+```
+
+So the knowledge is present and articulable. What failed is retrieval under a different surface
+form, which makes this an instance of the `weakness/05` reframing pattern rather than a separate
+gap. The two entries should be read together.
+
+**Response:** do not re-teach. Connect the answer the user already gave to the question that did
+not retrieve it.
 
 **Status:** in-progress
 
@@ -174,6 +191,25 @@ is minimized only at the true probability; log loss decreases for two different 
 must be reported next to it.
 
 **Status:** open by the user's choice. Do not re-ask unless requested.
+
+---
+
+### Offline significance is cheap, and it addresses the wrong risk
+
+**The confusion:** given a statistically significant offline difference (0.004 mean nDCG, p <
+0.001, 100,000 users), the answer was "not sure". The instinct offered was to look per user.
+
+**The point missed:** at 100,000 users a difference of 0.002 is still significant, so essentially
+any real difference clears the bar. A p-value rules out random noise, and random noise was never
+the offline risk. The offline risk is the missing-label bias, which makes both models wrong in the
+same direction by an unknown amount, and no confidence interval measures bias.
+
+**Why this is worth its own entry:** the mechanics of the interval were taught and were not the
+gap. The gap is the conclusion built on them - "very small variance, very large bias" - which
+inverts the usual instinct that a significant result is a strong result. Segment analysis, the
+answer that was offered, addresses where a change happened and not whether the estimate is biased.
+
+**Status:** in-progress, one occurrence
 
 ---
 

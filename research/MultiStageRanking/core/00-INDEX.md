@@ -77,7 +77,7 @@
 ---
 
 ### Section 6: Evaluation & Production (6 modules)
-**Folder:** `section-6-evaluation-production/` | **Status:** In progress. 6.1 rebuilt and partly taught (6.1.1, 6.1.2 checkpointed; 6.1.3-6.1.5 not yet taught). 6.2-6.6 written but never questioned against. **6.1 is now ~1,200 lines, 3.6x its previous size and the largest module in the repository - a split into "what to measure" and "which metric and why" is pending the user's decision**
+**Folder:** `section-6-evaluation-production/` | **Status:** 6.1 complete - all five subsections taught, checkpointed and consolidated (Q101-Q126). 6.2-6.6 written but never questioned against
 
 | Module | File | Status |
 |--------|------|--------|
@@ -125,7 +125,7 @@
 **By Completeness:**
 - [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
 - Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
-- In progress: Section 6.1 (Q101-Q109 logged; 6.1.1 and 6.1.2 taught and checkpointed)
+- Complete: Module 6.1 (Q101-Q126 logged; all five subsections taught and checkpointed)
 - Written but unquestioned: 6.2-6.6 and Section 7 (7 modules)
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 
@@ -138,5 +138,5 @@
 - **Format:** Each section is a folder; each module is an .md file with ## Part X headers
 
 *Last updated: 2026-09-02*
-*Structure: Sections 1-5 complete and questioned against. Section 6.1 in progress. 6.2-6.6 and Section 7 written but never questioned. Section 8: 8.2 complete, 8.1 locked pending implementation.*
+*Structure: Sections 1-5 complete and questioned against. Module 6.1 complete. 6.2-6.6 and Section 7 written but never questioned. Section 8: 8.2 complete, 8.1 locked pending implementation.*
 *Note: treat "written" as untested until a checkpoint has been run against it. Running the loop on Section 5 produced three core defects in content marked complete. Running it on 6.1 produced seven more defects and fourteen gaps in a module that had already been corrected once and passed the citation script.*

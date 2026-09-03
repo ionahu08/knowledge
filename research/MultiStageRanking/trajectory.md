@@ -128,6 +128,29 @@ with no failure attached cannot be checked and cannot be remembered. The respons
 both times was to supply the failure: what number you get if you do it the other way, and what
 happens next.
 
+### What worked teaching module 6.1
+
+**The order that worked** was limitation first, metrics second. 6.1.1 taught what offline
+evaluation cannot do before any metric was defined, and the checkpoint answers on it were the
+strongest of the module. Teaching the metrics first would have made the limitation read as a
+footnote.
+
+**Every "why do we care about this?" was a defect in core, not a gap in understanding.** It
+occurred twice, both times where core stated a rule with no consequence attached. Now a named
+defect class in `CLAUDE.md`.
+
+**The user's own questions produced more core material than the checkpoints did.** Six of the
+questions asked during the lesson found content core did not have at all, including two things
+that were simply wrong. The checkpoints found weaknesses in understanding; the questions found
+weaknesses in the material. Both are needed and they are not substitutes.
+
+**Style rules accumulated faster here than anywhere else**, in four rounds: plain declarative
+sentences; then three explicit bans (metaphor, personification, fronted clauses) after the first
+version was violated within minutes; then core-states-knowledge-chat-carries-examples; then no
+word that has to be decoded. Each round came from the user naming a specific sentence. The pattern
+worth noting: **a style rule stated as a principle does not hold. A rule stated with a
+before-and-after pair does.**
+
 **Second recurring confusion:** distinguishing *levels* of a system. Task weight vs learning rate. Within-task temperature vs between-task weighting. Per-example gradient vs batch-level gradient. When something oscillates or vanishes, the useful diagnostic question is "at which level?" - and that framing has been worth teaching explicitly each time.
 
 ---
@@ -237,4 +260,4 @@ What has worked, worth repeating:
 ---
 
 *Last updated: 2026-09-02*
-*Status: Section 5 complete. Section 6 in progress - 6.1.1 and 6.1.2 taught and checkpointed, 6.1.3 to 6.1.5 not yet taught. 6.2-6.6 and Section 7 written-but-unquestioned.*
+*Status: Section 5 complete. Module 6.1 complete - all five subsections taught, checkpointed and consolidated, Q101-Q126. 6.2-6.6 and Section 7 written-but-unquestioned.*

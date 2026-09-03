@@ -73,6 +73,7 @@
 | Two mechanisms inside one metric get fused | in-progress | 2026-09-03 |
 | A rule applied outside its conditions | in-progress | 2026-09-03 |
 | Calibration reporting and correction (6.1.4 Steps 6-8) | open by user's choice | 2026-09-03 |
+| Offline significance addresses the wrong risk | in-progress, 1 occurrence | 2026-09-03 |
 
 ### Part 7: Reflection & Integration
 **File:** `07-reflection.md`

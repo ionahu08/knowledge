@@ -669,4 +669,85 @@ strictly increasing, so they change the values and cannot change AUC.
 
 ---
 
+### 124. A correct temporal split with a leaking feature
+
+> **Q:** (checkpoint 6.1.5) Training through Aug 25, test Aug 28-31, every test row verified after Aug 27. nDCG@10 = 0.81 offline and 0.62 in the A/B test. Which of (a) video category, (b) creator follower count computed nightly on the day of the request, (c) video average watch-completion rate computed over its lifetime as of Sept 1 explains the gap?
+
+> **User's answer:** c) leaks - recompute at request time. I would do the aggregation for events occuring before each row's timestamp to aovid future info leaking into the training data
+
+Correct, with the right fix stated precisely.
+
+Two additions. The standard term for the fix is **point-in-time correctness**: every feature value
+must be reconstructible from data that existed at the row's event time. Feature stores exist to
+provide it.
+
+And (b) is safe because of **when it was computed**, not because follower count is a safe kind of
+feature. Run the same nightly job once on Sept 1 and backfill it across all dates and (b) leaks
+exactly as (c) does. Computation time decides whether a feature leaks; feature type does not. The
+fix is therefore never to drop a feature, only to recompute it as of the correct moment.
+
+*Source: core 6.1, Temporal Evaluation*
+
+---
+
+### 125. A significant offline difference is not an argument for shipping
+
+> **Q:** (checkpoint 6.1.5) Two models on 100,000 users. Model B's mean nDCG@10 is 0.004 higher. The team reports p < 0.001 and recommends shipping B. What is your assessment?
+
+> **User's answer:** not sure, what I guess is mean NDCG@k is not the only metrics we should look at. We also need to see per user
+
+The significance claim is correct:
+
+```
+standard error = 0.3 / sqrt(100,000) = 0.00095
+95% half-width = 1.96 x 0.00095      = 0.0019
+observed 0.004 = 2.2x the half-width -> significant
+```
+
+That is not the problem. At this sample size almost any real difference clears the bar - 0.002 is
+still 1.1x the half-width. So p < 0.001 only says the difference is not random noise, and **random
+noise was never the offline risk**.
+
+The offline risk is the missing-label bias, which makes both models wrong in the same direction by
+an unknown amount. No confidence interval measures bias; an interval around a biased estimate is a
+precise measurement of the wrong quantity.
+
+Assessment: the statistics are correct and are not an argument for shipping, because they rule out
+the one failure mode offline evaluation was never at risk of. 0.004 is a small effect, the
+offline-online correlation is weak, and the A/B test is the only thing that answers whether B is
+better.
+
+Looking per user is a reasonable but different concern - segment analysis says where a change
+happened, and does not address bias.
+
+*Source: core 6.1, Is an Offline Difference Real?*
+
+---
+
+### 126. Why the popularity baseline scores well, and what to tell a colleague
+
+> **Q:** (checkpoint 6.1.5) Your model scores nDCG@10 = 0.66 and the popularity-only baseline scores 0.64. A colleague wants to cancel the project. What do you tell them, and what would you measure?
+
+> **User's answer:** Other than nDCG@10, I wil also look at catalog coverage, which also measure how personalized the recommended list is to each user. The baseline method is expected to have much lower catalog rate than that of the trained model
+
+The measurement is right, and the expected direction is right. The first half of the question was
+not answered.
+
+The colleague's inference is that 0.66 against 0.64 means the model is barely better than doing
+nothing. That inference is wrong, because **the popularity baseline is not good at recommending -
+it is good at agreeing with the log.** The previous model showed popular items most often, so
+popular items are the ones with labels, so they are the ones a log-based metric can reward.
+
+The 0.02 gap is therefore a contaminated comparison by an unknown amount. It does not support "the
+model is barely better", and a large gap would not support the reverse. Offline evaluation cannot
+settle it.
+
+What to say: the baseline is strong for a reason unrelated to quality; coverage will separate them,
+around 0.2% for popularity against double digits for the model; and the offline gap does not
+predict the online gap, so run the A/B test.
+
+*Source: core 6.1, Compare Against a Popularity Baseline*
+
+---
+
 *Last updated: 2026-09-03*

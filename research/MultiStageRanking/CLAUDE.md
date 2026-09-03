@@ -300,12 +300,12 @@ Result: one comprehensive section, citing all four Q&As
 *Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
 
 - **Sections 1-5 (28 modules):** complete, and questioned against
-- **Section 6.1:** rebuilt and partly taught. 6.1.1 and 6.1.2 checkpointed; 6.1.3 to 6.1.5 not yet taught. Now 937 lines, 3.6x its size at the start of the day and the largest module in the repository. A split into "what to measure" and "which metric and why" is proposed and awaiting the user's decision
+- **Module 6.1:** complete. All five subsections taught, checkpointed and consolidated, Q101-Q126. Rewritten as a reference at 690 lines after the core-states-knowledge rule; the worked derivations live in `qa/06`
 - **Sections 6.2-6.6 and 7 (7 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 109 Q&A entries consolidated and cited**, no dangling references
+- **All 126 Q&A entries consolidated and cited**, no dangling references
 
-**Where the loop stopped (2026-09-02, later).** Section 5 is complete. Module 6.1 was rebuilt and taught through 6.1.2. Open by the user's decision, not to be re-asked unless requested: 5.2 R1-R4, 5.3 Q7/Q9, and IPW (`weakness/06`). One follow-up on the two-part-question pattern was asked and skipped, so that weakness stays in-progress with its discriminating test not yet run.
+**Where the loop stopped (2026-09-03).** Section 5 and Module 6.1 are complete. Open by the user's decision, not to be re-asked unless requested: 5.2 R1-R4, 5.3 Q7/Q9, IPW, and 6.1.4 Steps 6-8 (RIG, Brier, reliability diagram, ECE, recalibration) - all in `weakness/06`.
 
 **What 6.1 cost, and why it matters for 6.2 onward.** 6.1 had already been corrected once, cited three Q&A entries, and passed the citation script. Teaching it produced **seven more outright defects and fourteen gaps**, and four further gaps came from the user's own questions during the lesson - including two that were straightforwardly wrong in core (AUC listed as retrieval's primary metric; no treatment of calibration or log loss at all). **A module that has been corrected is not a module that has been tested.** Assume 6.2 through 6.6 carry the same density of problems.
 
