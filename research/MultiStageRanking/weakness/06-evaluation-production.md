@@ -94,6 +94,38 @@ misunderstood here - both setups were right.
 from it. A comparative word ("slightly", "much", "roughly the same") standing where a number
 belongs is the signal.
 
+**Third occurrence, 6.1.3 Q1.** A fraud model at 1% prevalence, 70% recall and FPR 0.08. Both
+critiques of the team's claim were correct and no number was produced. TP = 3,500, FP = 39,600,
+precision 8.1%. "FPR is only 8%" and "we wrongly block 39,600 customers a day" are the same fact;
+only the second ends the discussion.
+
+**Status:** in-progress
+
+---
+
+### A rule applied outside the conditions that make it true
+
+**The confusion:** "use PR-AUC on imbalanced data" is a statement about **production** prevalence.
+Asked about an eval set built by keeping all positives and sampling 1 in 50 of the negatives, the
+answer was that PR-AUC is the trustworthy number. The sampling had removed the imbalance - the
+eval set is now roughly 50% positive - so the rule's premise was gone and the correct answer is
+ROC-AUC.
+
+**What makes this different from not knowing the rule:** the rule was known and correctly stated.
+What was not checked was whether its condition still held.
+
+**And the evidence for the right answer was in the same paragraph.** The answer ended with "if
+positives are majority, PR-AUC would not be trustful because even if my model just guess all value
+as positives, both precision and recall are still high" - which is correct, and which combined
+with "this eval set was just made 50% positive" gives the opposite conclusion. Both pieces were
+present and were joined the wrong way round.
+
+**This is the fourth occurrence of the shape recorded in `weakness/05`:** a fact stated correctly
+in one place and not connected to the question it answers.
+
+**The check to build:** before applying a conditional rule, say the condition out loud and test it
+against the specific case. "PR-AUC for imbalanced data - is this data still imbalanced?"
+
 **Status:** in-progress
 
 ---

@@ -69,6 +69,9 @@
 | Inverse propensity weighting | open by user's choice | 2026-09-02 |
 | Second half of a two-part question dropped | in-progress, 3 occurrences | 2026-09-02 |
 | Cross-domain transfer | improving, 1 clean transfer vs 2 earlier failures | 2026-09-02 |
+| Reasoning stops before the deciding number | in-progress, 3 occurrences | 2026-09-03 |
+| Two mechanisms inside one metric get fused | in-progress | 2026-09-03 |
+| A rule applied outside its conditions | in-progress | 2026-09-03 |
 
 ### Part 7: Reflection & Integration
 **File:** `07-reflection.md`

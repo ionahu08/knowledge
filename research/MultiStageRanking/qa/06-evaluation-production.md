@@ -383,4 +383,176 @@ is for choosing; the single point is for operating.
 
 ---
 
+### 115. If PR-AUC is better, why keep ROC-AUC
+
+> **Q:** Feels like PR-AUC curves is always better than ROC-AUC, we do we still need it
+
+Six reasons. The first is the one that costs teams time.
+
+**Prevalence drifts and PR-AUC moves with it.** Same model, unchanged, as the fraud rate falls
+from 2% to 1%:
+
+```
+prevalence 2%                          prevalence 1%
+TPR .20 FPR .005  prec 44.9%           TPR .20 FPR .005  prec 28.8%
+TPR .50 FPR .030  prec 25.4%           TPR .50 FPR .030  prec 14.4%
+TPR .80 FPR .150  prec  9.8%           TPR .80 FPR .150  prec  5.1%
+TPR .95 FPR .400  prec  4.6%           TPR .95 FPR .400  prec  2.3%
+
+PR-AUC  = 0.261                        PR-AUC  = 0.158    dropped 39%
+ROC-AUC = 0.891                        ROC-AUC = 0.891    unchanged
+```
+
+PR-AUC cannot separate "the model got worse" from "positives got rarer".
+
+The other five: the eval set may not carry production's class ratio (Q113); ROC-AUC is comparable
+across datasets and PR-AUC is not; a fixed baseline is readable without context, and ROC-AUC below
+0.5 is a visible bug signal; ROC-AUC has a direct reading as the probability that a random hit
+scores above a random non-hit; and the pair localizes the problem where one number cannot.
+
+Where PR-AUC genuinely wins: at low prevalence the useful part of the ROC curve is compressed near
+FPR = 0, so ROC-AUC barely moves while that region changes a lot.
+
+Report both, with the prevalence next to the PR-AUC.
+
+*Source: core 6.1, Why ROC-AUC Is Still Needed*
+
+---
+
+### 116. Fraud model reported as ready at 8% FPR
+
+> **Q:** (checkpoint 6.1.3) A fraud model scores 500,000 transactions a day. 1% are fraudulent. At the chosen cutoff it catches 70% of the fraud and its FPR is 0.08. The team writes "FPR is only 8%. This is ready to ship." What is your assessment?
+
+> **User's answer:** The FPR is low and the recall is high but I feel there are two issues: (1) Only consider metrics at a threshold is not enough to evaluate a model, it woudl be better to see the trade-off across all threshold. So AUC score would be necesity (2) Only considering Recall and FPR overlooks imbalanced class issue, these metrics could look deceptively high but when looking at PR-AUC score, this value will be low
+
+Point 2 is correct and is the relevant one. The number was not computed, and the number is what
+settles it:
+
+```
+500,000 transactions, 1% fraud  ->  5,000 fraud, 495,000 legitimate
+TP = 0.70 x 5,000   =  3,500
+FP = 0.08 x 495,000 = 39,600
+flagged per day     = 43,100
+precision = 3,500 / 43,100 = 8.1%
+```
+
+The team blocks 43,100 transactions a day and 39,600 belong to legitimate customers, so 92% of
+what they flag is wrong. "FPR is only 8%" and "we wrongly block 39,600 customers a day" are the
+same fact stated two ways; only the second ends the discussion.
+
+Correction to point 1: the team has already chosen a cutoff, so it is their operating point. AUC
+is a fair general critique but not the immediate problem, which is precision at the point they
+picked.
+
+*Source: core 6.1, Metric Choice*
+
+---
+
+### 117. Two teams both report AUC 0.35
+
+> **Q:** (checkpoint 6.1.3) Two teams, two problems, both report AUC 0.35. One reported ROC-AUC, the other PR-AUC. What can you say about each?
+
+> **User's answer:** We can't make the judgement based on a single AUC value, we should compare the value against the baseline we we have a ramdom gussing model. For PR-AUC, the baseline can change based on data distribution... e.g. if 20% positive, the baseline would be 0.2, then the 0.35 can proves it's a good model but when 40% positive, the baseline would be 0.4, the model will be worse than random guess. For ROC-AUC, the baseline will always be 0.5 regardless of the data distribution. compared with the baseline, 0.35 is worse than random guess so the model is poor
+
+Correct and complete, including the part usually missed: at 40% positives a PR-AUC of 0.35 is
+worse than random.
+
+One addition. ROC-AUC below 0.5 usually indicates a bug rather than a bad model. 0.35 means the
+model ranks non-hits above hits more often than chance; flipping the sign of the scores gives
+0.65. Check for inverted labels, a flipped sign, or swapped columns before concluding the model
+is poor.
+
+*Source: core 6.1, baselines*
+
+---
+
+### 118. Eval set built by downsampling negatives 1 in 50
+
+> **Q:** (checkpoint 6.1.3) To save storage, the eval set keeps every positive and samples 1 in 50 of the negatives. They report ROC-AUC = 0.88 and PR-AUC = 0.79. Which can you trust? What happens after you ship?
+
+> **User's answer:** I cannot judge if the data is balanced or not after adjusting the sampling. So in case unimbalance exists, I would say PR-AUC is more trustable since it handles imbalanced data better than PR-AUC. If positives are majority, PR-AUC would not be trustful because even if my model just guess all value as positives, both precision and recall are still high but it will have a very high FPR
+
+Backwards. **ROC-AUC is the number to trust here and PR-AUC is the corrupted one.**
+
+The sampling removed the imbalance. At a true rate of 2%:
+
+```
+before:  20,000 positives   980,000 negatives    prevalence  2.0%
+after :  20,000 positives    19,600 negatives    prevalence 50.5%
+```
+
+"Use PR-AUC on imbalanced data" is a statement about production prevalence. Once the eval set is
+resampled, PR-AUC measures a class ratio that does not exist in production. ROC-AUC is unaffected,
+because TPR and FPR are each computed inside one class.
+
+After shipping, live precision collapses: 84.2% on the downsampled eval set against 9.8% in
+production, same model, same cutoff.
+
+The final sentence of the answer is correct and argues for the opposite conclusion. PR metrics do
+look good when positives are common, and this eval set was just made 50% positive. Both pieces
+were present and were joined the wrong way round.
+
+*Source: core 6.1, ROC-AUC Is Invariant to Class Balance*
+
+---
+
+### 119. Higher AUC but ship the other model
+
+> **Q:** (checkpoint 6.1.3) Model P has a higher ROC-AUC than model Q. Under what circumstances would you ship Q anyway?
+
+> **User's answer:** When the data is imbalanced e.g. only 5% positives in the data and model Q have higher PR-AUC than P. In this case, the ROC-AUC is misleading high, PR-AUC is more reliable. It's likely that the model with lower ROC-AUC have much higher PR-AUC compared with the baseline
+
+Correct, and a different valid answer from the one being tested.
+
+The second circumstance: **the curves cross and the operating point decides**, even comparing on
+one metric.
+
+```
+             flag 50           flag 200          flag 500
+model P    precision .800    precision .275    recall .70
+model Q    precision .400    precision .300    recall .92
+```
+
+P is better at flag 50, Q at flag 500. If the product reviews 500 items a day, ship Q whatever
+the area says. An area cannot show a crossing.
+
+*Source: core 6.1, Why Sweep the Threshold at All*
+
+---
+
+### 120. Why class balance moves PR-AUC and not ROC-AUC
+
+> **Q:** (checkpoint 6.1.3) Explain to a colleague why the class balance of an evaluation set changes PR-AUC but leaves ROC-AUC unchanged. Build your explanation from the denominators.
+
+> **User's answer:** Because we need to consider the impact of imalanced data on the metrics, so we will set the model as random guess as the default condition. xxxx  (not attempted)
+
+Everything follows from which class each denominator counts.
+
+```
+TPR       = TP / (TP + FN)     denominator = the positives only
+FPR       = FP / (FP + TN)     denominator = the negatives only
+Precision = TP / (TP + FP)     denominator = BOTH classes mixed
+```
+
+The ROC curve is built from TPR and FPR, and each looks at one class only. Adding negatives cannot
+move TPR at all, and cannot move FPR either, because FP and TN grow by the same factor and the
+ratio holds.
+
+Precision divides by TP + FP, where TP comes from the positives and FP from the negatives. Add
+negatives and FP grows while TP does not, so precision falls. Same model, same cutoff, doubling
+the negatives:
+
+```
+              TPR     FPR     precision
+before        0.80    0.15      0.098
+after         0.80    0.15      0.052
+```
+
+In one sentence: ROC-AUC is built from two within-class rates, so the ratio between classes
+cancels. Precision mixes both classes in one denominator, so it does not.
+
+*Source: core 6.1, ROC-AUC Is Invariant to Class Balance*
+
+---
+
 *Last updated: 2026-09-03*

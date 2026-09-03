@@ -77,11 +77,11 @@
 ---
 
 ### Section 6: Evaluation & Production (6 modules)
-**Folder:** `section-6-evaluation-production/` | **Status:** In progress. 6.1 rebuilt and partly taught (6.1.1, 6.1.2 checkpointed; 6.1.3-6.1.5 not yet taught). 6.2-6.6 written but never questioned against. **6.1 is now 937 lines, 3.6x its previous size and the largest module in the repository - a split into "what to measure" and "which metric and why" is pending the user's decision**
+**Folder:** `section-6-evaluation-production/` | **Status:** In progress. 6.1 rebuilt and partly taught (6.1.1, 6.1.2 checkpointed; 6.1.3-6.1.5 not yet taught). 6.2-6.6 written but never questioned against. **6.1 is now ~1,200 lines, 3.6x its previous size and the largest module in the repository - a split into "what to measure" and "which metric and why" is pending the user's decision**
 
 | Module | File | Status |
 |--------|------|--------|
-| 6.1 | `6.1-evaluation-offline.md` | Offline/online/production terminology; eval-set construction; the missing-label problem with worked six-item case, three biases, IPW derived in full, reject inference across five domains; Recall@K / Precision@K / nDCG@K / MRR with their ceilings and averaging; fixed-slot vs threshold metrics; ROC-AUC vs PR-AUC with the threshold sweep; PR-AUC vs nDCG; calibration and log loss; popularity baseline and coverage; temporal splits and feature leakage; offline significance; debugging a moved metric |
+| 6.1 | `6.1-evaluation-offline.md` | Offline/online/production terminology; eval-set construction; the missing-label problem with worked six-item case, three biases, IPW derived in full, reject inference across five domains; Recall@K / Precision@K / nDCG@K / MRR with their ceilings and averaging; fixed-slot vs threshold metrics; why the threshold is swept at all; ROC-AUC vs PR-AUC with the threshold sweep, class-balance invariance, the downsampling trap, and why both are reported; PR-AUC vs nDCG; calibration and log loss; popularity baseline and coverage; temporal splits and feature leakage; offline significance; debugging a moved metric |
 | 6.2 | `6.2-evaluation-online.md` | Experiment design, sample size, power/MDE, experiment phases, p-value interpretation |
 | 6.3 | `6.3-production-latency.md` | End-to-end budget (50+100+10+50+80 = 290ms), p50/p95/p99, optimization techniques |
 | 6.4 | `6.4-production-retrieval-sources.md` | Five sources and weights, blending arithmetic, coverage by user segment |
