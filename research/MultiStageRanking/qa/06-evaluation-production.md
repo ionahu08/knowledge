@@ -315,4 +315,72 @@ unchanged, regular unchanged, new 45% -> 65%. The change worked and the reportin
 
 ---
 
-*Last updated: 2026-09-02*
+### 113. Is ROC-AUC affected by class imbalance
+
+> **Q:** Will Roc-AUC score be impacted by imbalanced class. E.g. we know our model is just random prediction
+
+No. A random model scores ROC-AUC 0.5 at every prevalence.
+
+Its scores are random, so at any cutoff the fraction of hits above it equals the fraction of
+non-hits above it. TPR = FPR at every cutoff, the ROC curve is the diagonal, and the area is 0.5.
+
+```
+RANDOM model, cutoff flags the top X% of all items
+
+2% hits (20,000 / 980,000)          50% hits (500,000 / 500,000)
+ top 10%  TPR .10  FPR .10  prec .02   top 10%  TPR .10  FPR .10  prec .50
+ top 30%  TPR .30  FPR .30  prec .02   top 30%  TPR .30  FPR .30  prec .50
+ top 60%  TPR .60  FPR .60  prec .02   top 60%  TPR .60  FPR .60  prec .50
+```
+
+TPR and FPR are identical at both prevalences. Precision equals the prevalence at every cutoff,
+which is why PR-AUC's baseline moves and ROC-AUC's does not.
+
+The reason, in one sentence: ROC-AUC is the probability that the model scores a randomly chosen
+hit above a randomly chosen non-hit. For a random scorer that is 0.5 by symmetry.
+
+This holds for real models too. TPR is computed inside the hits, FPR inside the non-hits, and
+neither looks outside its own group, so the class ratio does not move either. Precision mixes both
+groups in one denominator, so PR-AUC does move.
+
+The practical trap: downsampling negatives inflates PR-AUC and leaves ROC-AUC alone. Same model
+at recall 0.80 and FPR 0.15, precision is 9.8% against 980,000 negatives and 84.2% when they are
+downsampled to 20,000. If negatives are downsampled, PR-AUC is meaningless unless the eval set
+uses the true class ratio or the negatives are reweighted.
+
+*Source: core 6.1, ROC-AUC Is Invariant to Class Balance*
+
+---
+
+### 114. Why a curve across thresholds rather than one threshold
+
+> **Q:** We we need a curve at different threshold for precision/recall/FPR
+
+Because the cutoff is not part of the model. The model produces scores; the cutoff is a separate
+decision made later by whoever runs the product, and it differs per product.
+
+Measuring at one cutoff can pick the wrong model. 1,000 items, 100 hits, 900 non-hits:
+
+```
+model P                                     model Q
+flag  50: TP=40 FP= 10  rec .40  prec .800  flag  50: TP=20 FP= 30  rec .20  prec .400
+flag 200: TP=55 FP=145  rec .55  prec .275  flag 200: TP=60 FP=140  rec .60  prec .300
+flag 500: TP=70 FP=430  rec .70  prec .140  flag 500: TP=92 FP=408  rec .92  prec .184
+```
+
+At flag 50 P wins on precision, 0.800 to 0.400. At flag 200 they are roughly tied. At flag 500 Q
+wins on recall, 0.92 to 0.70. The curves cross, so neither model is better in general.
+
+Evaluating at 0.5 because it is the default returns "about the same". If the product operates at
+flag 500, that choice costs 22 points of recall.
+
+AUC collapses the curve to one number so dozens of candidate models can be ranked automatically.
+The cost is that one number cannot show a crossing. Use AUC to rank candidates during
+development, and the curve when the decision matters and the operating point is known. The curve
+is for choosing; the single point is for operating.
+
+*Source: core 6.1, Why Sweep the Threshold at All*
+
+---
+
+*Last updated: 2026-09-03*
