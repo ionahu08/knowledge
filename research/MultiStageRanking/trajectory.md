@@ -16,6 +16,12 @@
 
 **Terminology sensitivity.** You caught CF vs TTNN as a conflation before it was taught. Distinctions between *principle* and *implementation* are a natural handhold for you.
 
+**Flat sentences.** State one fact per sentence and stop. Rhetorical arrangement - a dash for
+a pause, a trailing clause for emphasis, a contrast set up and then revealed - makes the sentence
+harder to read for this user, not more memorable. Named directly on 2026-09-02 with a rewrite
+supplied: "Model 3 is perfect, but with only existing offline data Model 1 and Model 3 show the
+same metrics." Applies in core too; professional does not mean dramatic. Examples in `CLAUDE.md`.
+
 **Build up, do not summarize down.** The single most important thing about explaining to this
 user. A compressed statement of a correct idea does not teach it, however accurate it is - it
 only reads as correct to someone who already knows it. What works: a concrete example small

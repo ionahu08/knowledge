@@ -211,6 +211,21 @@ Result: one comprehensive section, citing all four Q&As
   end?** If a sentence would only make sense to someone who already knows the answer, it belongs
   in core, not in the explanation.
 
+- **Plain declarative sentences. No rhetorical construction.** Stated directly by the user on
+  2026-09-02. State the fact, then stop. Do not stack a clause on the end for emphasis, do not
+  set up a contrast and then reveal it, do not use dashes to create a pause.
+
+  | Do not write | Write |
+  |---|---|
+  | "Model 3 is perfect - three out of three - and it measured exactly the same as Model 1, which is the worst of the four." | "Model 3 is perfect. But with the offline data we have, Model 1 and Model 3 get the same score." |
+  | "The measurement is close to backwards." | "The measured ranking does not match the true ranking." |
+  | "If you report the first number, everyone nods. If you report the second, someone asks what went wrong." | "ROC-AUC 0.891 looks good. PR-AUC 0.261 looks bad. They describe the same model." |
+  | "That sentence is the whole idea." | "This is the main point." |
+  | "One model, four different answers, because the denominator moved every time." | "Precision changes at each cutoff because the denominator changes." |
+
+  The test: if a sentence is arranged to land rather than to inform, rewrite it flat. This
+  applies to `core/` as well as chat - being professional is not the same as being dramatic.
+
 - **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not.
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
