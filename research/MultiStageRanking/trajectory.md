@@ -16,7 +16,7 @@
 
 **Terminology sensitivity.** You caught CF vs TTNN as a conflation before it was taught. Distinctions between *principle* and *implementation* are a natural handhold for you.
 
-**Interview-framing.** You consistently ask what an answer would sound like under questioning. Content that cannot be defended out loud is content you treat as not yet learned.
+**Defensibility as the test of understanding.** You consistently ask what an explanation would sound like said out loud, and treat content that cannot be defended that way as not yet learned. Do not turn this into interview framing - stated directly on 2026-09-02, after core 6.1 was given tiers ranked by how often a topic gets asked: rank by how much of the system's behaviour a concept explains, never by how often it comes up. The instinct being described here is about whether an explanation holds together, not about who is listening.
 
 ---
 

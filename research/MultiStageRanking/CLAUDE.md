@@ -85,7 +85,7 @@ Answer first, log later. Do not interrupt the learning flow to file paperwork - 
 When the module's material is covered, run a checkpoint before moving on.
 
 **Format:**
-- **6 to 8 questions**, open-ended, interview-style. Never yes/no or multiple choice.
+- **6 to 8 questions**, open-ended. Never yes/no or multiple choice.
   Ten was tried and rejected by the user as too long to sit through in one pass; the cost
   was real, because the last questions went unanswered rather than answered badly, which
   is a worse diagnostic.
@@ -193,6 +193,7 @@ Result: one comprehensive section, citing all four Q&As
 
 ## Standing Obligations
 
+- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not.
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
 - **Correctness outranks fidelity to a past answer.** If a settled Q&A conclusion turns out to be wrong or too absolute, fix core and say plainly that it revises the earlier conclusion. Never preserve an indefensible claim for consistency.
@@ -211,7 +212,7 @@ Result: one comprehensive section, citing all four Q&As
 
 **Where the loop stopped (2026-09-02).** **Section 5 is complete** - all three modules taught, checkpointed and consolidated. Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Several checkpoint questions (5.2 R1-R4, 5.3 Q7 and Q9) are open by the user's decision, recorded in `weakness/05` as priority calls rather than resolutions.
 
-**The finding to carry into Section 6.** `weakness/05` records three occurrences, across three modules, of a fact being stated correctly in one checkpoint answer and missed in another testing the same fact minutes later - escalating from a wrong answer, to an answer to a different question, to a non-attempt. **Re-teaching is the wrong response**, since the explanation has already landed. Before re-teaching anything, check whether the same fact was answered correctly elsewhere in the same checkpoint; if so, connect the two answers instead. Reframing is the normal condition of an interview, so a fact that only surfaces under its original phrasing is not yet usable.
+**The finding to carry into Section 6.** `weakness/05` records three occurrences, across three modules, of a fact being stated correctly in one checkpoint answer and missed in another testing the same fact minutes later - escalating from a wrong answer, to an answer to a different question, to a non-attempt. **Re-teaching is the wrong response**, since the explanation has already landed. Before re-teaching anything, check whether the same fact was answered correctly elsewhere in the same checkpoint; if so, connect the two answers instead. A fact that only surfaces under its original phrasing is not yet usable - real problems never arrive worded the way the explanation was.
 
 **Evidence for the "written is not tested" distinction.** One session on 2026-09-02 produced **fourteen defects** in content marked complete and proofread:
 
