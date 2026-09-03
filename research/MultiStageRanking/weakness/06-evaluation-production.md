@@ -60,6 +60,18 @@ gap. The two entries should be read together.
 **Response:** do not re-teach. Connect the answer the user already gave to the question that did
 not retrieve it.
 
+**Fifth occurrence, 6.2.1 Q3.** The question named three reasons and asked about each. Two were
+addressed correctly. The third, delayed metrics, was not mentioned. It had been taught two messages
+earlier and is not conceptually harder than the other two.
+
+**The shape is stable across five instances.** The answered part is correct, and one requested part
+receives nothing at all - not a wrong answer, not "not sure", nothing. That distinguishes it from a
+knowledge gap, because "not sure" is this user's normal and reliable response when they do not know
+something. They use it readily.
+
+**The check to build:** before sending, count what the question asked for and count what the answer
+contains. This is a mechanical check and does not require knowing which part was dropped.
+
 **Status:** in-progress
 
 ---
