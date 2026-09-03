@@ -80,6 +80,42 @@ The 5.3 instance was a deliberate test: two questions on the same fact, placed f
 
 Taken with the case above, the standing instruction for this project is: **establish that the gap is in understanding at all before treating it as one.** In Section 5 it twice was not.
 
+### A fifth case: the summary that is not an explanation
+
+Section 6 produced the clearest instance yet, and it is the one that changes how to open a
+subsection.
+
+6.1.1 opened with "you are measuring a new model using a log that was written by the model you
+want to replace." The sentence is accurate and it is the whole idea. It taught nothing. The reply
+was "I don't fucking understand this, please explain this with simple examples."
+
+The same point rebuilt as a six-item worked case landed immediately, and it also produced the
+best checkpoint answers of the session. What changed was not the content but the direction:
+**start at a concrete case small enough to hold in your head, work it fully, and state the
+general rule only after the case has already shown it.**
+
+The diagnostic is easy to apply before sending: **would this sentence make sense to someone who
+does not already know the answer?** A correct summary reads as obviously true to the person who
+wrote it and as noise to everyone else.
+
+Two more style requirements came out of the same exchange and are recorded in `CLAUDE.md` with
+before/after pairs. Sentences must be flat - one fact, no clause stacked on the end for emphasis,
+no contrast set up and revealed. And no metaphor for a mechanism, no personification, no
+sentence opening with a subordinate clause. The first version of the flat-sentence rule was not
+specific enough and was violated within minutes of being written; the three explicit bans came
+from that failure.
+
+### "Why do we care about this?" means core stated a rule without its failure
+
+Two questions in the 6.1.2 checkpoint had the same shape - "I don't even understand why we care
+about this question" and "I don't understand why we need to discuss this?". Both pointed at a
+place where core gave an instruction with no consequence attached to ignoring it.
+
+This is worth reading as a defect report on core rather than as a gap in understanding. A rule
+with no failure attached cannot be checked and cannot be remembered. The response that worked
+both times was to supply the failure: what number you get if you do it the other way, and what
+happens next.
+
 **Second recurring confusion:** distinguishing *levels* of a system. Task weight vs learning rate. Within-task temperature vs between-task weighting. Per-example gradient vs batch-level gradient. When something oscillates or vanishes, the useful diagnostic question is "at which level?" - and that framing has been worth teaching explicitly each time.
 
 ---
@@ -189,4 +225,4 @@ What has worked, worth repeating:
 ---
 
 *Last updated: 2026-09-02*
-*Status: Section 5 complete - all three modules taught, checkpointed and consolidated. Section 6 set aside mid-module: 6.1 corrected but never taught; 6.2-6.6 and Section 7 written-but-unquestioned.*
+*Status: Section 5 complete. Section 6 in progress - 6.1.1 and 6.1.2 taught and checkpointed, 6.1.3 to 6.1.5 not yet taught. 6.2-6.6 and Section 7 written-but-unquestioned.*

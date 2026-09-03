@@ -66,7 +66,9 @@
 
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
-| (none yet) | - | - |
+| Inverse propensity weighting | open by user's choice | 2026-09-02 |
+| Second half of a two-part question dropped | in-progress, 3 occurrences | 2026-09-02 |
+| Cross-domain transfer | improving, 1 clean transfer vs 2 earlier failures | 2026-09-02 |
 
 ### Part 7: Reflection & Integration
 **File:** `07-reflection.md`

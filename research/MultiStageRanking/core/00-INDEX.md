@@ -77,11 +77,11 @@
 ---
 
 ### Section 6: Evaluation & Production (6 modules)
-**Folder:** `section-6-evaluation-production/` | **Status:** [x] Complete
+**Folder:** `section-6-evaluation-production/` | **Status:** In progress. 6.1 rebuilt and partly taught (6.1.1, 6.1.2 checkpointed; 6.1.3-6.1.5 not yet taught). 6.2-6.6 written but never questioned against. **6.1 is now 937 lines, 3.6x its previous size and the largest module in the repository - a split into "what to measure" and "which metric and why" is pending the user's decision**
 
 | Module | File | Status |
 |--------|------|--------|
-| 6.1 | `6.1-evaluation-offline.md` | Recall@K, Precision@K, nDCG@K, ROC-AUC vs PR-AUC, classification vs ranking metrics |
+| 6.1 | `6.1-evaluation-offline.md` | Offline/online/production terminology; eval-set construction; the missing-label problem with worked six-item case, three biases, IPW derived in full, reject inference across five domains; Recall@K / Precision@K / nDCG@K / MRR with their ceilings and averaging; fixed-slot vs threshold metrics; ROC-AUC vs PR-AUC with the threshold sweep; PR-AUC vs nDCG; calibration and log loss; popularity baseline and coverage; temporal splits and feature leakage; offline significance; debugging a moved metric |
 | 6.2 | `6.2-evaluation-online.md` | Experiment design, sample size, power/MDE, experiment phases, p-value interpretation |
 | 6.3 | `6.3-production-latency.md` | End-to-end budget (50+100+10+50+80 = 290ms), p50/p95/p99, optimization techniques |
 | 6.4 | `6.4-production-retrieval-sources.md` | Five sources and weights, blending arithmetic, coverage by user segment |
@@ -125,7 +125,8 @@
 **By Completeness:**
 - [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
 - Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
-- Written but unquestioned: Sections 6-7 (8 modules, no Q&A entries logged against them yet)
+- In progress: Section 6.1 (Q101-Q109 logged; 6.1.1 and 6.1.2 taught and checkpointed)
+- Written but unquestioned: 6.2-6.6 and Section 7 (7 modules)
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 
 ---
@@ -137,5 +138,5 @@
 - **Format:** Each section is a folder; each module is an .md file with ## Part X headers
 
 *Last updated: 2026-09-02*
-*Structure: Sections 1-5 complete and questioned against. Sections 6-7 written but never questioned. Section 8: 8.2 complete, 8.1 locked pending implementation.*
-*Note: running the loop on Section 5 produced three core defects in content previously marked complete (the 10->10 reorder claim in 1.1/5.1/5.3/6.3, and the K-saves-3ms claim in 6.3). Treat "written" as untested until a checkpoint has been run against it.*
+*Structure: Sections 1-5 complete and questioned against. Section 6.1 in progress. 6.2-6.6 and Section 7 written but never questioned. Section 8: 8.2 complete, 8.1 locked pending implementation.*
+*Note: treat "written" as untested until a checkpoint has been run against it. Running the loop on Section 5 produced three core defects in content marked complete. Running it on 6.1 produced seven more defects and fourteen gaps in a module that had already been corrected once and passed the citation script.*

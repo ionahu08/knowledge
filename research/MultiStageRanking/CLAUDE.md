@@ -257,11 +257,14 @@ Result: one comprehensive section, citing all four Q&As
 *Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
 
 - **Sections 1-5 (28 modules):** complete, and questioned against
-- **Sections 6-7 (8 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base, and the natural next target for the learning loop
+- **Section 6.1:** rebuilt and partly taught. 6.1.1 and 6.1.2 checkpointed; 6.1.3 to 6.1.5 not yet taught. Now 937 lines, 3.6x its size at the start of the day and the largest module in the repository. A split into "what to measure" and "which metric and why" is proposed and awaiting the user's decision
+- **Sections 6.2-6.6 and 7 (7 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 100 Q&A entries consolidated and cited**, no dangling references
+- **All 109 Q&A entries consolidated and cited**, no dangling references
 
-**Where the loop stopped (2026-09-02).** **Section 5 is complete** - all three modules taught, checkpointed and consolidated. Section 6 was started and set aside: `6.1` had five defects fixed and committed but **was never taught**, so it is corrected-and-untaught rather than done. Several checkpoint questions (5.2 R1-R4, 5.3 Q7 and Q9) are open by the user's decision, recorded in `weakness/05` as priority calls rather than resolutions.
+**Where the loop stopped (2026-09-02, later).** Section 5 is complete. Module 6.1 was rebuilt and taught through 6.1.2. Open by the user's decision, not to be re-asked unless requested: 5.2 R1-R4, 5.3 Q7/Q9, and IPW (`weakness/06`). One follow-up on the two-part-question pattern was asked and skipped, so that weakness stays in-progress with its discriminating test not yet run.
+
+**What 6.1 cost, and why it matters for 6.2 onward.** 6.1 had already been corrected once, cited three Q&A entries, and passed the citation script. Teaching it produced **seven more outright defects and fourteen gaps**, and four further gaps came from the user's own questions during the lesson - including two that were straightforwardly wrong in core (AUC listed as retrieval's primary metric; no treatment of calibration or log loss at all). **A module that has been corrected is not a module that has been tested.** Assume 6.2 through 6.6 carry the same density of problems.
 
 **The finding to carry into Section 6.** `weakness/05` records three occurrences, across three modules, of a fact being stated correctly in one checkpoint answer and missed in another testing the same fact minutes later - escalating from a wrong answer, to an answer to a different question, to a non-attempt. **Re-teaching is the wrong response**, since the explanation has already landed. Before re-teaching anything, check whether the same fact was answered correctly elsewhere in the same checkpoint; if so, connect the two answers instead. A fact that only surfaces under its original phrasing is not yet usable - real problems never arrive worded the way the explanation was.
 
@@ -286,8 +289,9 @@ Each file was internally coherent. Neither defect is visible from reading either
 
 **The detection method that worked, and the one now automated:** when two files share an example or a constant, **diff the shared data explicitly**. `check-constants.py` does this for load-bearing constants; the manual version is to list what both files claim about the same object and compare line by line.
 
-**Two defect classes worth checking for by name:**
+**Three defect classes worth checking for by name:**
 - **Fabricated arithmetic.** Recompute every number rather than reading it. Three of the fourteen were numbers that look plausible and do not compute.
 - **Unsourced authority.** Core asserted MMR "works across Netflix, YouTube, TikTok." Nothing supports a claim about what named companies run internally, and it is more dangerous than a wrong number because it sounds like fluency and collapses under one follow-up.
+- **A rule stated with no failure attached.** Added 2026-09-02 after it fired twice in one checkpoint. Both times the user asked "why do we care about this?" and both times core had given an instruction with the consequence of ignoring it left out - "use the real ANN index" without the 65%-vs-61% gap, and "say which segment" without the 90/66/10 case that also reads 65% overall. A rule with no failure attached cannot be checked and does not survive. **Before teaching a rule, state what number you get if you break it.**
 
 Sections 6-7 carry the same risk until checkpointed, and being consolidated does not lower it.
