@@ -193,6 +193,24 @@ Result: one comprehensive section, citing all four Q&As
 
 ## Standing Obligations
 
+- **Teach in chat like the reader is new to it; write core like a professional reference.** The
+  two have different rules and must not be collapsed. Stated directly by the user on 2026-09-02,
+  after a subsection opened with "you are measuring a new model using a log written by the model
+  you want to replace" - a correct summary of something never built up, and unreadable to anyone
+  who did not already know it.
+
+  | In chat, teaching new material | In `core/` |
+  |---|---|
+  | Small concrete example FIRST, general rule after it | Dense, precise, organized for lookup |
+  | Numbered steps, one idea each | Sections and tables |
+  | Define every term before using it | Terms of art used freely |
+  | State the conclusion only once the example has made it obvious | Conclusion can lead |
+  | Tiny numbers you can hold in your head | Full worked arithmetic |
+
+  The test for a chat explanation: **could someone who has never seen this follow it end to
+  end?** If a sentence would only make sense to someone who already knows the answer, it belongs
+  in core, not in the explanation.
+
 - **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not.
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.

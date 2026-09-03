@@ -16,6 +16,17 @@
 
 **Terminology sensitivity.** You caught CF vs TTNN as a conflation before it was taught. Distinctions between *principle* and *implementation* are a natural handhold for you.
 
+**Build up, do not summarize down.** The single most important thing about explaining to this
+user. A compressed statement of a correct idea does not teach it, however accurate it is - it
+only reads as correct to someone who already knows it. What works: a concrete example small
+enough to hold in your head, worked all the way through, with the general rule stated only after
+the example has already made it obvious. Established on 2026-09-02 when a subsection opened with
+its own conclusion and got "I don't understand this, explain with simple examples"; rebuilding
+the same point as a six-video worked case landed immediately.
+
+This applies to chat only. `core/` is a reference and should be as dense and professional as it
+needs to be - the user has said so explicitly. Do not let the two converge.
+
 **Defensibility as the test of understanding.** You consistently ask what an explanation would sound like said out loud, and treat content that cannot be defended that way as not yet learned. Do not turn this into interview framing - stated directly on 2026-09-02, after core 6.1 was given tiers ranked by how often a topic gets asked: rank by how much of the system's behaviour a concept explains, never by how often it comes up. The instinct being described here is about whether an explanation holds together, not about who is listening.
 
 ---
