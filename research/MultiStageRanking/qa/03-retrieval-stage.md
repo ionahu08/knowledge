@@ -424,7 +424,7 @@ Production tuning:
 
 ---
 
-**🔴 INTERVIEW-CRITICAL: Quick Comparison**
+**[CRITICAL] INTERVIEW-CRITICAL: Quick Comparison**
 
 | Algorithm | Use Case | Memory | Speed | Accuracy |
 |-----------|----------|--------|-------|----------|
@@ -436,7 +436,7 @@ Production tuning:
 
 ---
 
-**🟡 USEFUL BACKGROUND: Algorithm Details**
+**[INFO] USEFUL BACKGROUND: Algorithm Details**
 
 **IVF_FLAT: Hierarchical Clustering**
 - Partition 3B videos into K clusters (e.g., 1M)
@@ -473,7 +473,7 @@ Cost: Huge memory (graph edges on top of embeddings = 960GB for 3B items)
 
 ---
 
-**⚪ REFERENCE (Optional, Skip if Rushed)**
+**o REFERENCE (Optional, Skip if Rushed)**
 - LSH (Locality-Sensitive Hashing): Hash-based bucketing, rarely used now
 - PQ + HNSW hybrid: Compress + use HNSW on compressed vectors (bleeding edge)
 - Detailed traversal algorithms for HNSW (graph-specific optimizations)
@@ -588,7 +588,7 @@ Conflating them:
 
 > **Q:** How do BERT, ResNet, CLIP-Text, and CLIP-Image compare? Which should I use when? What are the tradeoffs?
 
-**Status:** 🚧 **PENDING DEEP-DIVE** (User needs this for interview prep)
+**Status:** NOTE: **PENDING DEEP-DIVE** (User needs this for interview prep)
 
 **Why this matters:**
 - User has CLIP mentioned on resume
@@ -698,7 +698,7 @@ So production uses both: TTNN (0.35 weight) for personalization on warm users, i
 
 **Status:** [x] Complete understanding; demonstrates deep knowledge of CF types, stability dynamics, architectural decisions
 
-**Interview importance:** 🔴 VERY HIGH (TTNN architecture), 🔴 HIGH (item-based CF, stability dynamics), 🟡 MODERATE (matrix factorization context, user-based CF context)
+**Interview importance:** [CRITICAL] VERY HIGH (TTNN architecture), [CRITICAL] HIGH (item-based CF, stability dynamics), [INFO] MODERATE (matrix factorization context, user-based CF context)
 
 *Context: Module 3.9 - Multiple Retrieval Sources; Section 3 capstone; Production system design*
 

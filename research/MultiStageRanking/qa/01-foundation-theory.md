@@ -533,24 +533,24 @@ For each batch (t = 1, 2, 3, ...):
 
 **Correct formula:**
 ```
-lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(π * t / T))
+lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))
 
 t = 0:   cos(0) = 1,     lr = lr_max (START HIGH)
-t = T/2: cos(π/2) = 0,   lr = middle
-t = T:   cos(π) = -1,    lr = lr_min (END LOW)
+t = T/2: cos(pi/2) = 0,   lr = middle
+t = T:   cos(pi) = -1,    lr = lr_min (END LOW)
 ```
 
 **Correct plot:**
 ```
 lr
-lr_max |●________________
+lr_max |*________________
        | \
        |  \
-middle |   ●
+middle |   *
        |    \
        |     \
-lr_min |      ●___
-      +-----●----- time
+lr_min |      *___
+      +-----*----- time
       0    T/2    T
 ```
 
@@ -788,7 +788,7 @@ Temperature T=0.07 (sharp):
 
 **Why high T hurts:**
 - Softmax becomes uniform (all negatives treated equally)
-- Gradients too small (gradient ∝ probability difference)
+- Gradients too small (gradient  proportional to  probability difference)
 - Training stalls
 
 **Practical sweet spot:** T = 0.05-0.10 (learned empirically across retrieval tasks)
@@ -845,8 +845,8 @@ When tasks are positively correlated (users who click are more likely to engage)
 
 ```
 User interest -> shared representation
-   ↙ CTR head (learns: this user clicks)
-   ↘ Engagement head (learns: this user engages)
+   <- CTR head (learns: this user clicks)
+   -> Engagement head (learns: this user engages)
 ```
 
 Contrast with negative transfer: CTR and engagement *anti-correlated* (users click without engaging -> gradients pull in opposite directions).
@@ -1172,8 +1172,8 @@ Setup:
 Equal weights: Total_Loss = Loss_ctr + Loss_watch + Loss_engagement
 
 During backprop (approximate gradient magnitude):
-  Gradient_ctr ∝ 64 x batch_size x positive_rate = large
-  Gradient_engagement ∝ 2.56 x batch_size x positive_rate = tiny
+  Gradient_ctr  proportional to  64 x batch_size x positive_rate = large
+  Gradient_engagement  proportional to  2.56 x batch_size x positive_rate = tiny
 
 Ratio: Gradient_ctr / Gradient_engagement ~ 64 / 2.56 ~ 25x larger
 
@@ -1354,7 +1354,7 @@ weight_engagement = 20.0 (high, rare + conflicting)
 
 **Fix:** Reduce engagement weight (20.0 -> 10.0 or 15.0), not global learning rate.
 
-**Status:** 🟡 Identified conflict correctly, but confused weight tuning with learning rate; corrected
+**Status:** [INFO] Identified conflict correctly, but confused weight tuning with learning rate; corrected
 
 *Context: Interview simulation, Module 1.4 - Multi-Task Learning*
 

@@ -203,7 +203,7 @@ Why not // 1 (too dense, overfitting)?
 
 **Key insight:** Empirical rules beat theory in practice. Engineers learn these through A/B testing, not derivation.
 
-**Status:** 🟡 Gap identified; user understood *what* but not *why*; provided answer
+**Status:** [INFO] Gap identified; user understood *what* but not *why*; provided answer
 
 *Context: Interview simulation, Module 2.3 - Feature Engineering*
 
