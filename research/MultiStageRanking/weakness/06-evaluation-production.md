@@ -69,8 +69,18 @@ receives nothing at all - not a wrong answer, not "not sure", nothing. That dist
 knowledge gap, because "not sure" is this user's normal and reliable response when they do not know
 something. They use it readily.
 
-**The check to build:** before sending, count what the question asked for and count what the answer
-contains. This is a mechanical check and does not require knowing which part was dropped.
+**Sixth occurrence, 6.3 Q3.** "Which do you pick and why? Then: which is easier to approve, and
+why is that a problem?" The choice and its reasoning were correct. The approval half received
+nothing.
+
+**The check proposed after the fifth occurrence did not work.** The user had been told, one
+checkpoint earlier, to count what the question asked for against what the answer contains. It
+recurred immediately.
+
+**Changing the instruction is the wrong lever. Change the question format instead.** From 6.4
+onward, number the parts explicitly inside the question, so the structure is visible in the prompt
+rather than something the reader reconstructs. This moves the work from the user to the question,
+which is where it belongs after six failures of the other approach.
 
 **Status:** in-progress
 

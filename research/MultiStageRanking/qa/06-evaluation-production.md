@@ -859,4 +859,85 @@ No monitor added later will find them.
 
 ---
 
+### 131. Categorizing three latency fixes and their limits
+
+> **Q:** (checkpoint 6.3) Ranking is 40ms over budget. For each proposal, say which of the four ways to go faster it is and what it costs: (a) quantize float32 to int8, (b) precompute user embeddings hourly, (c) split ranking across four machines.
+
+> **User's answer:** a) Do less work -- quantizetion will improve the latency and easy to conduct but it may reduce the accuracy a bit. b) Do it Early -- The limit whether the embedding refresh is faster than the the speed the stored embeddings go stale. c) Do it in parallel -- ... the more machine we split the task into, the more likely one of them get slower and the final waiting time is determined by the slowest machine. So we trade latency for throughput
+
+All three categorized correctly with the right limits. The phrasing on (b) applies the Section 3
+test exactly.
+
+Two refinements. On (b) there is a second limit besides refresh rate: an hour-old embedding does
+not know what the user did in the last hour, which for someone mid-session is the most informative
+hour there is. The question is both "can we refresh fast enough" and "is a stale view good enough
+for this decision".
+
+On (c) the trade is not latency for throughput. Splitting across four machines makes the median
+faster, because each machine does a quarter of the work; what it costs is the tail. That is median
+latency bought with tail latency. Latency-for-throughput is the batching trade, technique 2.
+
+*Source: core 6.3, The Four Ways to Make Anything Faster*
+
+---
+
+### 132. Six faster services, slower product
+
+> **Q:** (checkpoint 6.3) A team splits one large service into six smaller ones. Each new service is measurably faster than the part it replaced. User-visible latency is worse. How?
+
+> **User's answer:** Split work across multiple machine; The main limit is the tail -- the more machine we split the task into, the more likely one of them get slower and the final waiting time is determined by the slowest machine. So we trade latency for throughput
+
+The mechanism is right. Two things missing.
+
+First, the compounding, which is what makes "each part faster" and "the total slower" compatible:
+
+```
+6 services, each fast 99% of the time -> the request is fast about 94% of the time
+```
+
+A request completes only when every service has completed, so request-level reliability is the
+product of the components. Every component can improve its own p99 while the composition gets
+worse.
+
+Second, a median effect distinct from the tail effect. Six services connected by five network hops
+pay serialization and a round trip at each boundary, on every request, fast or slow. Even with no
+tail effect at all, six fast services with five hops can be slower than one slower service with
+none.
+
+```
+tail effect     compounding p99s      makes slow requests more common
+median effect   added network hops    makes every request slower by a fixed amount
+```
+
+*Source: core 6.3, Optimizing the Tail*
+
+---
+
+### 133. Which 20ms saving to take, and which is easier to approve
+
+> **Q:** (checkpoint 6.3) Two proposals each saving 20ms: (a) reduce nprobe in the ANN search, (b) quantize the ranking model at a cost of 1% nDCG. Which do you pick and why? Which is easier to approve, and why is that a problem?
+
+> **User's answer:** I would do b since since the the quantization the ranking model is at later stage, whcih will pose less impact on the downstrem pipleline compared with the retrieval stage. Since if the recall is lower, it means it miss lots of potentially good candidates which cannot be recovered by any of the downstream operations
+
+The choice and its reasoning are correct. The second half was not answered.
+
+Option (a) is far easier to approve, because of what each proposal costs on paper:
+
+```
+reduce nprobe    cost is a recall drop on an offline report nobody reads daily,
+                 plus a slow CTR decline attributed to seasonality or content mix.
+                 Benefit appears on the latency dashboard immediately.
+quantize         cost is "1% of nDCG" - a specific number, in the proposal, that a
+                 named person signs off on.
+```
+
+The proposal with the larger real cost carries the smaller visible cost. The problem is that any
+review process weighing stated costs will systematically favour changes whose costs are unstated -
+not through carelessness, but because one cost is measured and the other is not. This is why the
+retrieval asymmetry has to be written into the proposal.
+
+*Source: core 6.3, Latency Optimization*
+
+---
+
 *Last updated: 2026-09-03*
