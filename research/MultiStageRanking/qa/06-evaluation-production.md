@@ -750,4 +750,74 @@ predict the online gap, so run the A/B test.
 
 ---
 
+### 127. Does the two-week rule hold at 80k DAU and at 20M DAU
+
+> **Q:** (checkpoint 6.2.1) A team at a startup with 80,000 daily users adopts the two-week rule. Two years later the same people work at a company with 20 million daily users and keep running two-week experiments. Is the rule correct in both places? Give the reason it holds in each case.
+
+> **User's answer:** For the first case, 2 weeks might not be enough give the smaple size is not that large (<100k)... For the 2nd case when the company gained more users, the 2 week is probability enough; When making the desicion about the experiment duration, we need to consider, sample size in each arm, the minimal detetcion effect we want to observe, significant level and power. For the 2nd case, the 1st week is used let the novelty effect fade, the 2nd week is to collect a whole week cleanup data
+
+Correct on both cases, with the reasons correctly separated. At 80k the constraint is sample size;
+at 20M it is novelty decay plus one clean week.
+
+Two refinements. At 80k, "might not be enough" is often an understatement - the effect is
+frequently not detectable in any acceptable time, and the right response is to change the
+experiment rather than extend it.
+
+At 20M, "two weeks is probably enough" still frames duration as a sample-size question. The sharper
+statement is that sample size never enters the decision. The four factors listed (sample size per
+arm, MDE, alpha, power) are the case-1 list; in case 2 none of them decides anything.
+
+*Source: core 6.2, sample size and duration*
+
+---
+
+### 128. Why 6.1 is about bias and 6.2 is about variance
+
+> **Q:** (checkpoint 6.2.1) Section 6.1 concluded that offline evaluation has large bias and very small variance. Section 6.2 is mostly about variance and validity. Explain why the two sections have opposite emphasis.
+
+> **User's answer:** Because offline eveluation cannot solved bias introduced by not having unserved data in the log which would be treated as negative automaticlly... Some common issues like position bias, selection bias essentially refer to the same thing caused by this bias. [Online] evaluation solves this bias since it evaluates based on the items itself serves and how the user reacts... For online evaluation, it cares whether the Online metrics is significantly improved rather than due to random noises
+
+The offline half is complete and correct, including position and selection bias being instances of
+one problem rather than three separate ones.
+
+What was missing is the trade itself. Each method has exactly one of the two problems:
+
+```
+OFFLINE   bias large (labels from a different model)
+          variance negligible (millions of rows, rerunning is free)
+ONLINE    bias gone (your model chose what to show)
+          variance the limit (DAU is fixed, and exposure costs engagement)
+```
+
+Offline gives unlimited sample and contaminated labels. Online gives clean labels and a sample you
+must pay for. That asymmetry is the answer.
+
+*Source: core 6.2, Why Online Testing is Required*
+
+---
+
+### 129. Shortening an experiment from two weeks to one
+
+> **Q:** (checkpoint 6.2.1) Take each of the three reasons an experiment runs two weeks. For each, say whether a one-week experiment is acceptable and what you would lose.
+
+> **User's answer:** not acceptable; The first week is to let the Novelty effect diminish, the 2nd week is to collect a whole week's clean data; with only 1 week, metric improvement might be just because of noverty effect not because the model really improves; Also since user's enagement pattern is different on weekdays and weekends So after the novelty effect is gone, collecting a whole week clean data is important
+
+Two of the three reasons addressed correctly. The third, metrics that need time to exist, was not
+addressed, and it is where one week fails hardest: D7 retention exists only for the day-0 cohort,
+so everyone who joined on days 1-6 has no value. If retention is a guardrail, the guardrail is gone.
+
+There is also an interaction between the first two reasons that the answer treats separately.
+Novelty fades by about day 5, so the clean data in a one-week test is days 6 and 7, which is a
+weekend. One week is a whole week in aggregate, but the usable part of it is not.
+
+```
+novelty          not acceptable. 2 clean days remain.
+day of week      acceptable alone; not acceptable after the novelty cut.
+delayed metrics  not acceptable. D7 exists for the day-0 cohort only.
+```
+
+*Source: core 6.2, sample size and duration*
+
+---
+
 *Last updated: 2026-09-03*
