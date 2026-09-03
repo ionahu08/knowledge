@@ -6,9 +6,67 @@
 
 ## Tracked Gaps
 
-*Gaps will be added here as they're identified during learning*
+### Inverse propensity weighting
 
-**Entry format:**
+**The confusion:** not demonstrated. The user asked the question that produced the full
+derivation (two-video example, propensity logging, variance, support limit) and read it, then
+declined the checkpoint question on it.
+
+**What helped:** not yet tested. The material is in core 6.1 under "IPW, worked on two items".
+
+**Status:** open by the user's choice - "log this as my weakness since I don't have time to dig
+into it for now. Will circle back to this later." A priority call, not a demonstration of not
+understanding.
+
+---
+
+### The second half of a two-part question gets dropped
+
+**The confusion:** three occurrences, all the same shape. The diagnosis half is answered well and
+the action half is not answered at all.
+
+```
+6.1 checkpoint Q1   "...and what would you need to know before agreeing?"
+                    -> "I don't know what we need to know"
+6.1 checkpoint Q3   "...and what data would let you get around it?"
+                    -> "I am not sure"
+6.1.1 checkpoint Q3 "...and what would they need in order to get around it?"
+                    -> not addressed
+```
+
+Two possible causes, and they need different responses:
+- a knowledge gap about the remedies themselves
+- the second half absorbing no effort once the first half is written
+
+**The discriminating test:** ask the remedy half on its own, with no diagnosis half to absorb the
+effort. If it is answered, the cause is the question shape. If not, the cause is the remedies.
+
+**What helped:** not yet resolved. Test not yet run at time of writing.
+
+**Status:** in-progress
+
+---
+
+### Cross-domain transfer - improving
+
+**The confusion:** `weakness/05` records two failures at transferring a concept to a new domain
+(job recommendations not attempted; e-commerce dropping creator diversity rather than renaming it
+to brand).
+
+**What helped:** the spam-filter question in the 6.1.1 checkpoint was transferred correctly and
+in full, to a domain that had not been worked as an example. The structure was identified without
+prompting: labels come from user behaviour, blocked messages are unseen, so blocked messages have
+no labels.
+
+The difference from the Section 5 failures is that this question named a mechanism to transfer
+rather than a metric. The useful prompt is "what decision produced this data", not "does this
+concept apply here".
+
+**Status:** improving - one clean transfer against two earlier failures. Keep testing.
+
+---
+
+**Entry format for new gaps:**
 ```markdown
 ### <concept name>
 
@@ -21,4 +79,4 @@
 
 ---
 
-*Last updated: 2026-08-27*
+*Last updated: 2026-09-02*
