@@ -23,6 +23,10 @@ RULES = [
  ("ranking forwards 50, not 10",                             r"Ranking.*100 -> 10(?![0-9])"),
  ("retrieval blend has five sources incl. item-CF",          r"TTNN \(40\)|Popularity \(30\)"),
  ("re-ranking input is the ~50 pool, not the served 10",     r"[Ii]nput:.*10 ranked items"),
+ # watch-time distribution is load-bearing in 4.8 and 6.2; both power tables depend on it
+ ("watch time sigma is 500s, not another value",            r"sigma\s*=\s*(?!500)[0-9]+\s*second|SD.*=\s*(?!500)[0-9]{3}\s*second"),
+ ("watch-time mean is 195s in every power calculation",     r"mean\s+(?!195)[0-9]{3}s.*sigma|watch time.*mean\s+(?!195)[0-9]{3}"),
+ ("A/B sample size at 80% power is ~165k (2.5%) / ~115k (3%)", r"~?50k users per variant|~?100k users per variant|~?39k users|~?67k users|~?83k users"),
 ]
 fail = False
 for d in ("core", "qa"):

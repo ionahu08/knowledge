@@ -732,6 +732,26 @@ If you want to detect 0.5% improvement:
   Need 16 weeks (impractical)
 ```
 
+> **SUPERSEDED, 2026-09-03.** The entry above is preserved as asked and answered. Two of its
+> claims do not survive recomputation, and the corrected versions are in core 4.8 and core 6.2.
+>
+> **The power table numbers are too small.** With watch time at mean 195s and sigma 500s, an MDE
+> of 2.5% (4.875s) at alpha 0.05 needs `n = 2 x (1.96 + z_beta)^2 x 500^2 / 4.875^2` per variant:
+> ```
+> 70% power  ~130k    80% power  ~165k    90% power  ~221k    95% power  ~273k
+> ```
+> The figures above (40k / 50k / 60k / 70k) imply sigma near 282s and are also spaced too evenly -
+> cost grows as (z_alpha/2 + z_beta)^2, so 95% power costs about 2.1x what 70% does, not 1.75x.
+>
+> **The duration claims invert the actual constraint.** At 17.5M users per variant the MDE is
+> 0.24%, not 2.5%. Detecting 1% needs ~1.03M per variant, which is a few hours of traffic at 10M
+> DAU, not 4 weeks. Detecting 0.5% needs ~4.1M, under a day, not 16 weeks.
+>
+> **The correction that matters:** at consumer scale, sample size is never the binding constraint,
+> so it does not set the duration. Novelty decay (about 5 days), day-of-week seasonality (run whole
+> weeks) and delayed metrics (D7 retention needs 7 days) do. The power table remains correct as a
+> statement of what a smaller product would need.
+
 **Why industry standard?**
 
 80% power balances two risks:
