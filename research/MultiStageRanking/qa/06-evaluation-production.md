@@ -820,4 +820,43 @@ delayed metrics  not acceptable. D7 exists for the day-0 cohort only.
 
 ---
 
+### 130. Are the four validity checks production monitors
+
+> **Q:** Those are some production checkers to make sure it is actually working right?
+
+Only one of the four is a running check.
+
+```
+                     what it is             when            if wrong, how found?
+SRM                  automated monitor      during the run  it alerts, loudly
+Randomization unit   design decision        before          you do not
+Interference         design decision        before          you do not
+A/A test             platform validation    on a schedule   it fails visibly
+```
+
+SRM is a genuine monitor: continuous, cheap, and it fires an alert, so the experiment can be
+stopped and the cause fixed. A/A is also visible but tests the platform rather than any particular
+experiment.
+
+The randomization unit is a decision, not a check. Splitting by user and analyzing by session turns
+nothing red; the p-values are simply too small by a constant factor and every experiment looks fine
+individually.
+
+Interference is worse because it errs in the reassuring direction. Contamination between arms makes
+the measured effect smaller than the truth, which reads as a change that did not work rather than
+as a defect, so good changes get rejected and the idea takes the blame.
+
+```
+a defect that makes results look WRONG   gets found
+a defect that makes results look WEAK    gets attributed to the idea
+a defect that makes results look FINE    never gets found
+```
+
+That is why SRM is worth automating and the other two must be settled before the experiment starts.
+No monitor added later will find them.
+
+*Source: core 6.2, Validity*
+
+---
+
 *Last updated: 2026-09-03*
