@@ -235,4 +235,84 @@ items times a 100,000-user eval set is 3e14 score computations.
 
 ---
 
+### 110. A rise in average Precision@10 is not evidence on its own
+
+> **Q:** (checkpoint 6.1.2) Your team reports that average Precision@10 rose from 0.22 to 0.25 after a model change. A colleague concludes the new model is better. What else would you check before agreeing, and why does nDCG not have this problem?
+
+> **User's answer:** average Precision@10 is impacted by two factors: model and the data; The value can increase just because users have more enagegments during a period. nDCG fixes this by mainly considering the ordering --> giving more discount to to position near the bottom, and normalizing by divided by idel_DCG. Why enagements won't impact it is because not only how many of them in the displayed matter, the ordering is more important.
+
+The confound is stated correctly. The mechanism is attributed to the wrong half of nDCG.
+
+nDCG does two separate things. Discounting fixes the fact that Precision@K cannot tell an early
+hit from a late one. Normalizing fixes the fact that Precision@K cannot be compared across users
+with different numbers of relevant items. Only the second removes this confound.
+
+```
+          relevant items   model puts them at   Precision@10   DCG     nDCG
+user X          2              pos 1, 2            0.20        1.631   1.00
+user Y          5              pos 1-5             0.50        2.949   1.00
+```
+
+Both models are perfect. Precision reports 0.20 and 0.50. nDCG reports 1.00 and 1.00. The DCG
+column is discounting without normalizing, and it still favours the user with more relevant items
+at 1.631 against 2.949. Ordering is not what makes nDCG robust here.
+
+What else to check for the 0.22 -> 0.25 rise: whether relevant items per user changed between the
+eval windows, whether the user filter changed, whether the label definition changed, and above
+all, re-run the OLD model on the NEW eval set. If it also rises, the data moved.
+
+*Source: core 6.1, nDCG@K*
+
+---
+
+### 111. nDCG@10 computed for two hit positions
+
+> **Q:** (checkpoint 6.1.2) Model A has hits at positions 1 and 5, model B at positions 2 and 3, same user with 2 relevant items. Both reported as nDCG@10 = 0.85. Compute each and say whether the report can be correct.
+
+> **User's answer:** nDCG@10_A = (1 + 0.387)/(1+0.631); nDCG@10_B = (0.631 + 0.5)/(1+0.631). The report should be incorrect because with the same denominator, the numerator of A is slightly larger than B
+
+Both setups correct, including Ideal DCG as the two largest discounts. Conclusion correct.
+
+```
+A:  1.387 / 1.631 = 0.850
+B:  1.131 / 1.631 = 0.693
+```
+
+The gap is not slight. A's numerator is 22.6% larger and the nDCG gap is 0.157. This changes the
+strength of the conclusion available: at a small gap, "both 0.85" could be a rounding artifact and
+the report might stand. At 0.850 against 0.693 there is no rounding story, and one of the two
+reported numbers is definitely wrong.
+
+*Source: core 6.1, nDCG@K*
+
+---
+
+### 112. An improvement that does not appear in the overall recall number
+
+> **Q:** (checkpoint 6.1.2) Retrieval recall has been flat at 65% for three months. The cold-start team says they shipped a change that should have helped a lot. Nobody can see it in the number. What do you tell them to do, and what do you expect to find?
+
+> **User's answer:** should look into the recall across different segments and see in which user segment the value is abnormally low; What I expect is regular users' recall will be closest to the overall value becuase this segment is the marjority in the population. The new user segment would have a lower value and the warm user group would have the highest value.
+
+The action is correct: break recall out by segment. The expectation describes the normal healthy
+shape of the table rather than this situation.
+
+The scenario is an improvement that is invisible, not a segment that is broken. Those are the two
+separate reasons for segment reporting, and this one calls for the second.
+
+```
+new users are about 10% of traffic
+their recall went 45% -> 65%, a 20-point gain
+
+effect on the overall number:  0.10 x 20 = 2 points
+overall recall:                65% -> 67%
+```
+
+Week-to-week variation in recall is often 1 to 2 points, so a genuine 20-point win in the target
+segment is indistinguishable from noise in the overall figure. The expected breakdown is warm
+unchanged, regular unchanged, new 45% -> 65%. The change worked and the reporting hid it.
+
+*Source: core 6.1, Recall@K, segment reporting*
+
+---
+
 *Last updated: 2026-09-02*

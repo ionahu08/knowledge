@@ -66,6 +66,57 @@ concept apply here".
 
 ---
 
+### Reasoning stops one step before the deciding number
+
+**The confusion:** the setup is correct, the number is not computed, and a qualitative word does
+work that only the arithmetic can do. Two occurrences in the 6.1.2 checkpoint.
+
+```
+Q1  nDCG for two models. Both expressions written correctly, neither evaluated.
+    Conclusion: "the numerator of A is slightly larger than B".
+    Actual: 0.850 vs 0.693. A 22.6% gap in the numerator, 0.157 in nDCG.
+    Cost: "slightly" supports "both 0.85 could be rounding". The number does not.
+
+Q3  Recall flat while a cold-start fix shipped. Right action (break out by
+    segment), but no arithmetic on what a segment gain does to the overall
+    number. 0.10 x 20 = 2 points is the whole answer, and it was taught two
+    messages earlier.
+```
+
+**This is the Section 5 pattern at one level up.** `weakness/05` records "stopping short of the
+demonstration", which improved on direct arithmetic requests after being named. It now appears
+where the arithmetic is not requested but is required to reach the conclusion.
+
+**What helped:** in Section 5, naming the habit rather than re-teaching the concept. Nothing is
+misunderstood here - both setups were right.
+
+**The check to build:** after writing an expression, evaluate it before drawing any conclusion
+from it. A comparative word ("slightly", "much", "roughly the same") standing where a number
+belongs is the signal.
+
+**Status:** in-progress
+
+---
+
+### Two mechanisms inside one metric get fused
+
+**The confusion:** nDCG's discounting and its normalization solve different problems, and the
+checkpoint answer attributed the cap-confound fix to discounting. Stated as "why engagements
+won't impact it is because ... the ordering is more important."
+
+Only the division by Ideal DCG removes the differing-cap problem. Discounting fixes a different
+thing - that Precision@K cannot tell an early hit from a late one.
+
+**What helped:** showing DCG *without* normalization for two users, where 1.631 against 2.949 is
+still confounded, so discounting alone visibly removes none of the problem.
+
+**This is level confusion in its structural form**, the second recurring shape in
+`trajectory.md`. Two operations inside one formula, each fixing a different failure.
+
+**Status:** in-progress
+
+---
+
 **Entry format for new gaps:**
 ```markdown
 ### <concept name>
