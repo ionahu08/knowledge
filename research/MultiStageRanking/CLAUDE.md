@@ -211,6 +211,23 @@ Result: one comprehensive section, citing all four Q&As
   end?** If a sentence would only make sense to someone who already knows the answer, it belongs
   in core, not in the explanation.
 
+- **Teach concepts, scenarios and logic. Do not derive.** Stated by the user on 2026-09-03:
+  "don't do a lot of mathematical calculation or formula derivation. For fast concept learning
+  and iteration please focus on concepts and scenarios and logics."
+
+  | Keep | Cut |
+  |---|---|
+  | the scenario, and what goes wrong in it | the formula it came from |
+  | a number when the number IS the insight ("114,675 arrives in 33 minutes, so power was never the constraint") | the substitution that produced it |
+  | a comparison that surprises | the intermediate arithmetic |
+
+  **This does not contradict "show the arithmetic".** That rule is about the *user's* answers -
+  a conclusion reached without evaluating the expression is not yet an answer, and
+  `weakness/06` records three occurrences. This rule is about *my* explanations. Teach the logic;
+  let them do the arithmetic at the checkpoint.
+
+  The derivations still belong somewhere: `qa/` keeps them, and core keeps the results.
+
 - **Core states knowledge. Chat carries the examples.** Stated by the user on 2026-09-03 after
   core 6.1 reached 1,121 lines. The worked derivations belong in the conversation and are
   preserved verbatim in `qa/`, so cutting them from `core/` loses nothing.
