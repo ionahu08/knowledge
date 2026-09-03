@@ -940,4 +940,72 @@ retrieval asymmetry has to be written into the proposal.
 
 ---
 
+### 134. Cold start restated: most sources return nothing
+
+> **Q:** (6.4, taught) Why does a recommender keep unsophisticated retrieval sources like popularity?
+
+Cold start is usually described as low recall for new users, which suggests a model performing
+badly. The accurate version is that most sources return nothing at all - the model is not running.
+
+Each source needs particular evidence before it can produce anything:
+
+```
+source        needs                          dead when
+TTNN          user history AND item history  user is new, or item is new
+item-CF       item co-watch history          item is new
+content       item metadata only             never
+popularity    nothing about the user         never
+social        an explicit follow             user follows nobody
+```
+
+```
+                   old item                 new item
+old user     everything works         content, popularity, social
+new user     content, popularity,     content, popularity
+             item-CF (weakly)
+```
+
+A new user looking at new content has two live sources, neither of which knows anything about them.
+Popularity is not in the mix because it is good. It is there because it always returns something.
+
+*Source: core 6.4, Why Multiple Sources Matter*
+
+---
+
+### 135. Score fusion versus quota merging, and why it matters
+
+> **Q:** (6.4, taught) The blending formula multiplies each source's score by a weight and sums them. What does that assume?
+
+It assumes the five scores are the same kind of number. A TTNN dot product, a normalized view count
+and a binary follow flag are unrelated quantities. This is the calibration problem from Part 6.1 in
+a new place: a source whose scores run systematically higher dominates the blend regardless of its
+weight, and tuning the weight down to compensate leaves the weight meaning something other than
+what it says.
+
+It also assumes every source can score every candidate, which is false. Content-based retrieval
+surfaces items TTNN would never reach, and popularity produces no per-user score at all.
+
+Two designs exist, and "weight" means something different in each:
+
+```
+SCORE FUSION   weight = coefficient in a linear combination
+               requires comparable scales and full coverage
+QUOTA / MERGE  weight = how many slots each source gets
+               requires nothing about scales
+```
+
+Quota is usually the right design for candidate generation, because the sources do not share a
+candidate universe. Ranking then scores the merged pool with one model, which is where a single
+comparable score is finally produced. The blend does not need to be accurate, it needs to be
+inclusive - retrieval's job is coverage, ranking's job is precision.
+
+Two further consequences. Deduplication silently changes the allocation, because sources overlap
+and the shortfall concentrates in whichever overlap most, so effective weights are not configured
+weights. And a source failing should reduce the candidate count rather than fail the request, or
+the system has been made less reliable by being made more sophisticated.
+
+*Source: core 6.4, Two Designs*
+
+---
+
 *Last updated: 2026-09-03*
