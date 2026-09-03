@@ -21,6 +21,13 @@ the result. The derivations are preserved in `qa/` verbatim, so core does not ne
 unusable when it carries them - 6.1 reached 1,121 lines before this was said out loud. The test
 for a core passage is whether a reader who already understands the topic would want the lines.
 
+**No word that has to be decoded.** Sharper than the flat-sentence rule and stated separately on
+2026-09-03: spatial metaphors for abstract relationships ("sits one level above"), idioms ("cannot
+be gamed", "where this bites"), and verbs with two meanings in context ("log loss falls" - reduces
+or fails?). Each one costs the reader a translation step before they reach the content. Technical
+terms are not the problem and stay; the ban is on ordinary words used non-literally. Substitution
+table in `CLAUDE.md`.
+
 **Flat sentences.** State one fact per sentence and stop. Rhetorical arrangement - a dash for
 a pause, a trailing clause for emphasis, a contrast set up and then revealed - makes the sentence
 harder to read for this user, not more memorable. Named directly on 2026-09-02 with a rewrite

@@ -594,4 +594,79 @@ regression.
 
 ---
 
+### 122. Computing RIG, and whether larger is better
+
+> **Q:** how to calculate "RIG = 1 - (model log loss) / (log loss of predicting the base rate)" can I say the log loss of predicting the base rate: plog(1/p) where both p is the actual probability? Is the RIG larger better?
+
+The proposed formula covers the positives only. The base-rate model predicts the constant p for
+every item, including the negatives, and those contribute as well:
+
+```
+a fraction p    of items have y = 1, each contributing  -log(p)
+a fraction 1-p  of items have y = 0, each contributing  -log(1-p)
+
+base-rate log loss = -[ p*log(p) + (1-p)*log(1-p) ]
+```
+
+That expression is the Shannon entropy of the label distribution, the Part 5.3 formula with two
+categories, which is where the name normalized entropy comes from.
+
+```
+p = 0.02 -> H = 0.0980       p = 0.10 -> H = 0.3251       p = 0.50 -> H = 0.6931
+```
+
+At p = 0.02, with a base-rate log loss of 0.0980:
+
+```
+model log loss 0.0980 -> NE 1.000  RIG  0.000   no better than the average
+model log loss 0.0850 -> NE 0.867  RIG +0.133
+model log loss 0.0500 -> NE 0.510  RIG +0.490
+model log loss 0.0000 -> NE 0.000  RIG +1.000   perfect
+model log loss 0.1200 -> NE 1.224  RIG -0.224   worse than the average
+```
+
+Larger is better. The range is (-inf, 1], and 0 is the meaningful zero: the model has learned
+nothing beyond the average rate. Production CTR values are often single-digit percent, which is
+normal. RIG is a ratio of two log losses, so the logarithm base cancels.
+
+*Source: core 6.1, Calibration*
+
+---
+
+### 123. Why halving every score leaves ROC-AUC unchanged
+
+> **Q:** in step1 why after shifting model2's scores halved and shifted against model1, why the ROC-AUC, PR-AUC can still be idemtical, I think the values will not be identical becasue at different threshold, the Recall/Precision/FPR will all be changed so the area under the curve should also be changed.
+
+The threshold is swept over every value, so it is not a fixed list carried from one model to the
+next. When the scores change, the thresholds change with them.
+
+```
+MODEL 1                        MODEL 2
+t = 0.90  flags {A}            t = 0.50  flags {A}
+t = 0.70  flags {A,B}          t = 0.40  flags {A,B}
+t = 0.60  flags {A,B,C}        t = 0.35  flags {A,B,C}
+t = 0.30  flags {A,B,C,D}      t = 0.20  flags {A,B,C,D}
+t = 0.10  flags all            t = 0.10  flags all
+```
+
+The threshold values differ and the flagged sets are identical. Precision, recall and FPR are
+computed from the flagged set, not from the threshold value, so both models produce the same
+(FPR, TPR) points and the same curve.
+
+The pairwise definition shows it more directly. ROC-AUC is the fraction of (positive, negative)
+pairs where the positive scores higher. With positives A, C and negatives B, D, E, both models get
+5 of 6 = 0.8333. Every line is a comparison `score_i > score_j`, and halving and shifting both
+sides does not change which is larger.
+
+**General rule: any strictly increasing transformation of the scores leaves every order-based
+metric unchanged** - halving, adding a constant, taking a log, applying a sigmoid. A non-monotonic
+transformation would change them.
+
+This is also why Platt scaling and isotonic regression are safe recalibration methods. Both are
+strictly increasing, so they change the values and cannot change AUC.
+
+*Source: core 6.1, Calibration*
+
+---
+
 *Last updated: 2026-09-03*

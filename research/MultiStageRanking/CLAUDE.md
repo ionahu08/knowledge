@@ -256,6 +256,31 @@ Result: one comprehensive section, citing all four Q&As
     label, so they are counted as misses"
 
   **Subject first.** Do not open a sentence with a subordinate clause.
+
+  **No word that has to be decoded.** Added 2026-09-03 after three in one subsection. Three kinds:
+
+  *Spatial metaphors for abstract relationships.* They force the reader to build a picture and
+  then translate it back.
+  - Not "log loss sits one level above the order" -> "log loss uses the score values; the
+    other metrics use only the order"
+  - Not "this reaches backwards into Section 5" -> "this also explains something in Section 5"
+
+  *Idioms.* State the literal meaning.
+  - Not "why log loss cannot be gamed" -> "why you cannot improve log loss by reporting a
+    probability other than the true one"
+  - Not "where this bites" -> "where this causes a problem"
+  - Not "this closes the loop with Step 8" -> "this connects to Step 8"
+
+  *Verbs with two meanings in context.* Pick the unambiguous one.
+  - Not "log loss falls for two reasons" (falls = decreases, or fails?) -> "log loss decreases
+    for two reasons"
+  - Not "the metric moves" -> "the metric changes"
+  - Not "the pattern fired again" -> "the pattern occurred again"
+  - Not "the explanation landed" -> "the explanation was understood"
+  - Not "the audit surfaced a defect" -> "the audit found a defect"
+
+  Technical terms stay: proper scoring rule, prevalence, propensity, monotonic. They have one
+  meaning and are worth learning. The ban is on ordinary words used non-literally.
   - Not "Online, with no log to agree with, it lost." -> "In the A/B test, Model A's click rate
     went down 2%."
 
