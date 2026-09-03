@@ -223,6 +223,24 @@ Result: one comprehensive section, citing all four Q&As
   | "That sentence is the whole idea." | "This is the main point." |
   | "One model, four different answers, because the denominator moved every time." | "Precision changes at each cutoff because the denominator changes." |
 
+  Three specific bans, added after the first version of this rule was not enough to stop it:
+
+  **No metaphor for a mechanism.** Say the numbers.
+  - Not "FPR hides the false positives" -> "FPR divides 147,000 by 980,000, so it reads 0.15"
+  - Not "the weights get wild" -> "the weights become very large, up to 100"
+  - Not "one row is shouting" -> "one row contributes 100 times as much as an average row"
+
+  **No personification.** A model, a metric or a number does not want, reward, punish, notice,
+  suffer, or have anything left.
+  - Not "online, with no log to agree with, it had nothing left" -> "the A/B test does not compare
+    against a log, so the similarity gave Model A no advantage. Its click rate went down 2%."
+  - Not "the model is punished where it differs" -> "picks that differ from the old model have no
+    label, so they are counted as misses"
+
+  **Subject first.** Do not open a sentence with a subordinate clause.
+  - Not "Online, with no log to agree with, it lost." -> "In the A/B test, Model A's click rate
+    went down 2%."
+
   The test: if a sentence is arranged to land rather than to inform, rewrite it flat. This
   applies to `core/` as well as chat - being professional is not the same as being dramatic.
 
