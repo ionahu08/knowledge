@@ -27,6 +27,11 @@ RULES = [
  ("watch time sigma is 500s, not another value",            r"sigma\s*=\s*(?!500)[0-9]+\s*second|SD.*=\s*(?!500)[0-9]{3}\s*second"),
  ("watch-time mean is 195s in every power calculation",     r"mean\s+(?!195)[0-9]{3}s.*sigma|watch time.*mean\s+(?!195)[0-9]{3}"),
  ("A/B sample size at 80% power is ~165k (2.5%) / ~115k (3%)", r"~?50k users per variant|~?100k users per variant|~?39k users|~?67k users|~?83k users"),
+ # two distinct CTR rates: 8.5% product rate, 50% post-downsampling training rate
+ ("the 50% CTR positive rate must be labelled as the TRAINING-SET rate",
+  r"CTR: 50% positive(?!.*TRAINING)"),
+ ("unsourced claims about what named companies run internally",
+  r"[Pp]roven at (YouTube|Netflix|TikTok|Google|Meta|Amazon) scale|works across Netflix"),
 ]
 fail = False
 for d in ("core", "qa"):
@@ -38,7 +43,9 @@ for d in ("core", "qa"):
             for what, pat in RULES:
                 if re.search(pat, ln):
                     window = "\n".join(lines[i:i+25])
-                    if "SUPERSEDED" in window:          # annotated original, allowed
+                    # an annotated original is allowed: a correction note, or a
+                    # nearby label that disambiguates the flagged term
+                    if any(tok in window for tok in ("SUPERSEDED", "TRAINING-SET")):
                         continue
                     print(f"FAIL: {what}\n       {f}:{i+1}: {ln.strip()}")
                     fail = True
