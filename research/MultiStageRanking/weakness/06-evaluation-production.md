@@ -235,6 +235,30 @@ answer that was offered, addresses where a change happened and not whether the e
 
 ---
 
+### Failure modes of two designs get swapped
+
+**The confusion:** asked what a score-fusion retrieval design assumes, the answer named
+deduplication and overlap. Those are quota-merge failures. In fusion every source scores every
+candidate, each candidate has one final score, and dedup does not arise.
+
+The fusion-specific assumption - that every source *can* score every candidate - was not named, and
+it is the more fundamental one, because there is no correct value to substitute when a source is
+silent.
+
+**Why this is worth its own entry:** both designs were taught in the same section, one after the
+other, with their weights explicitly meaning different things. The failure is not a knowledge gap
+about either design. It is that a property of one was carried to the other.
+
+**Related:** `weakness/05` records level confusion in its structural form, and this is that shape -
+two adjacent designs, each with a distinct failure, and the distinction not held.
+
+**The check to build:** when naming a failure mode, say which design it belongs to and confirm that
+design is the one in the question.
+
+**Status:** in-progress, one occurrence
+
+---
+
 **Entry format for new gaps:**
 ```markdown
 ### <concept name>

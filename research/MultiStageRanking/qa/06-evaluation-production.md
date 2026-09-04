@@ -1008,4 +1008,77 @@ the system has been made less reliable by being made more sophisticated.
 
 ---
 
+### 136. Which retrieval sources are alive for a new user and a new job
+
+> **Q:** (checkpoint 6.4) A job board with five sources. A brand-new user uploads a resume; a startup posts its first-ever job. (1) Which sources can produce anything? (2) One of these is far more valuable on a job board than in video. Which, and why?
+
+> **User's answer:** (1) job co-application CF, skills and title matching, most-applied-to jobs. (2) skills and title matching
+
+(1) Two of three. Skills/title matching and most-applied-to are correct. Job co-application CF is
+dead on both counts: it needs a seed the user already applied to, and the new job has no applicants
+so it appears in nobody's co-application data.
+
+The core table contributed to this error and has been corrected. It stated only the item half of
+item-CF's requirement. **item-CF needs two things** - the item to have co-occurrence history, AND
+the user to have at least one interaction to seed from. A user with zero interactions gives it
+nothing to be similar to. It is the first source to come alive, since one click is enough, which
+makes it the bridge out of cold start rather than a cold-start source.
+
+(2) The source is correct; the reason was not given. A resume and a job posting are both rich text
+describing the same thing - skills, titles, seniority, domain - so content matching compares two
+dense descriptions in one concept space. Video metadata is thin (category, duration, hashtags) and
+there is no user-side document to match against. Content-based retrieval is close to a primary
+source on a job board and a cold-start backstop in video.
+
+*Source: core 6.4, Why Multiple Sources Matter*
+
+---
+
+### 137. What a weighted-sum retrieval design assumes
+
+> **Q:** (checkpoint 6.4) All five sources score every candidate, multiply by weights, sum, take top 100. (1) Name two assumptions. (2) For each, say what breaks if it is false.
+
+> **User's answer:** (1) Assumption1: The socre scale is the same across the five sources. Assumption2: There is no overlap between the sources so the setup weight is equal configured weight. (2) Assumption1 breaks: Some sources with larger scale will dominal the blended the retrieval and some will be underepresented. Assumption2: even if thieor summed weight score = 1, there are not 100 item after deduplicate
+
+Assumption 1 and its consequence are correct.
+
+Assumption 2 belongs to the other design. Overlap and deduplication are quota-merge problems and do
+not arise in score fusion, where every source scores every candidate and each candidate has one
+final score.
+
+The second assumption of score fusion is that **every source can score every candidate**, which is
+usually false. Popularity has no per-user score, content-based reaches items TTNN's index never
+surfaces, and social produces nothing outside followed creators. What goes in the blank? Zero
+penalizes an item for a source's silence; the source mean is arbitrary. There is no correct answer,
+which is the strongest argument for quota merging - it never asks the question.
+
+The two designs fail differently and the failures do not transfer: dedup is a quota failure, the
+coverage gap is a fusion failure.
+
+*Source: core 6.4, Two Designs*
+
+---
+
+### 138. Aggregate recall, and 100 configured candidates arriving as 65
+
+> **Q:** (checkpoint 6.4) Aggregate recall goes 50% to 65%. (1) Why might that understate the change? (2) Each source was configured for 20 candidates, 100 in total, but the merged pool has 65 unique items. What happened, and does it matter?
+
+> **User's answer:** (1) It may have much larger impact for some segements of users e.g. cold start users. (2) Because there are overlaps between outputs from different sources. If the retrieved items are too few it can lower the recall@k, we can consider increasing the quota from different sources to reach a 100 retrieval. Also for users in different segment, it would be better to setup different quota...
+
+(1) Correct. The gain concentrates in cold-start users, so the aggregate understates it.
+
+(2) The cause is correct and the fixes are sensible. What is missing is that **the shortfall is not
+spread evenly.** The 35 lost items come from wherever overlap is highest, which is between the
+sources doing similar work - TTNN and item-CF surface many of the same items. The surviving pool is
+therefore not the configured mix at a smaller size; it is shifted away from the overlapping sources
+and toward the ones that stand alone.
+
+Raising the quota to reach 100 treats it as a volume problem. It is also a composition problem, and
+raising the quota buys more of whatever survived rather than restoring the intended balance.
+Effective weights cannot be read off the config file.
+
+*Source: core 6.4, Two Designs*
+
+---
+
 *Last updated: 2026-09-03*
