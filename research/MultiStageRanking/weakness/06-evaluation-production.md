@@ -270,6 +270,60 @@ design is the one in the question.
 
 ---
 
+### Module 6.6, serving infrastructure - deferred
+
+**Deferred by the user's choice**, 2026-09-03: "skip 6.6 for now, circle back to infra later."
+
+Taught conceptually in chat and not checkpointed. Core was audited before teaching and one
+arithmetic defect was fixed on the spot (the three cost optimizations composed to a 62% saving
+against a stated 17% target). **The other findings from that audit are recorded here so the
+deferred pass does not have to rediscover them:**
+
+```
+canary          Core lists "monitor CTR" during a 1-hour 1% canary. Per 6.2 an
+                hour of data measures the novelty response. A canary is a SAFETY
+                check - crashes, latency, malformed output - not a quality check.
+
+rollback        Core states "rollback to previous model (2 min)" with no
+                condition. Rollback is fast only if the change is rollback-safe,
+                which is a design property: schema changes, shared-state writes,
+                data migrations and logging changes are not trivially reversible.
+
+retraining      Core says "retrieval model: every 6-12 hours". That phrase hides
+                four different operations at four costs - retrain weights,
+                recompute all item embeddings, rebuild the ANN index, refresh a
+                user representation. They are coupled: new weights invalidate
+                every existing embedding and force an index rebuild. The
+                bottleneck is re-embedding and rebuilding, not training. New
+                items are the exception and are added incrementally.
+
+feedback loop   Absent. Each model trains on data its predecessor produced, so
+                the system narrows toward what it already does. This is the 6.1
+                missing-label problem operating on training rather than
+                evaluation, and exploration traffic is the same countermeasure.
+
+alerting        Absent. 8 metrics x 288 refreshes = 2,304 checks a day, so a 0.1%
+                false-alarm rate per check is >2 false pages daily. This is 6.2's
+                multiple-comparisons problem at far greater scale, and the real
+                cost is that people stop reading alerts.
+
+silent failure  Absent as a theme, though it appears in 6.1, 6.3 and 6.5. Every
+                major failure in Section 6 makes the dashboard look BETTER. A
+                monitoring strategy built on "watch for numbers getting worse"
+                misses all of them.
+
+fallbacks       Core lists good fallback scenarios but not the two points that
+                matter: an untested degraded path does not work when needed, and
+                the choice of degraded response is a product decision made before
+                the incident. Also worth noting: the fallback ladder is the 6.4
+                source table read as a reliability ordering - the sources needing
+                least evidence survive the most failures.
+```
+
+**Status:** open by the user's choice. Do not re-ask unless requested.
+
+---
+
 **Entry format for new gaps:**
 ```markdown
 ### <concept name>

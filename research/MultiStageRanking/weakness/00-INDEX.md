@@ -74,6 +74,8 @@
 | A rule applied outside its conditions | in-progress | 2026-09-03 |
 | Calibration reporting and correction (6.1.4 Steps 6-8) | open by user's choice | 2026-09-03 |
 | Offline significance addresses the wrong risk | in-progress, 1 occurrence | 2026-09-03 |
+| Failure modes of two designs get swapped | in-progress, 1 occurrence | 2026-09-03 |
+| Module 6.6 serving infrastructure | deferred by user's choice | 2026-09-03 |
 
 ### Part 7: Reflection & Integration
 **File:** `07-reflection.md`
