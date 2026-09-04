@@ -20,6 +20,7 @@ import re, sys, pathlib
 # A claim is stale unless a SUPERSEDED note follows within 25 lines.
 RULES = [
  ("re-ranking SELECTS 50->10; it never reorders a fixed 10", r"10 -> 10|100 -> 10 reorder"),
+ ("re-ranking selects, it does not reorder",                 r"[Rr]eorders? (the |a )?(fixed )?top-?10(?![0-9])"),
  ("ranking forwards 50, not 10",                             r"Ranking.*100 -> 10(?![0-9])"),
  ("retrieval blend has five sources incl. item-CF",          r"TTNN \(40\)|Popularity \(30\)"),
  ("re-ranking input is the ~50 pool, not the served 10",     r"[Ii]nput:.*10 ranked items"),
@@ -33,6 +34,16 @@ RULES = [
  ("unsourced claims about what named companies run internally",
   r"[Pp]roven at (YouTube|Netflix|TikTok|Google|Meta|Amazon) scale|works across Netflix"),
 ]
+# Some claims span two lines and no single-line regex can see them. A CONTEXT rule
+# fires only when BOTH patterns appear within the same window, in either direction.
+# Added after two single-line attempts failed to catch "Ranking ... -> Returns top-10"
+# written across a pipeline diagram in 7.2: a regex guards the sentences you have
+# seen, not the claim.
+CONTEXT_RULES = [
+ ("ranking forwards ~50 to re-ranking, not 10",
+  r"^\s*Ranking\b", r"[Rr]eturns? top-?10(?![0-9])"),
+]
+
 fail = False
 for d in ("core", "qa"):
     for f in sorted(pathlib.Path(d).rglob("*.md")):
@@ -49,5 +60,18 @@ for d in ("core", "qa"):
                         continue
                     print(f"FAIL: {what}\n       {f}:{i+1}: {ln.strip()}")
                     fail = True
+        for what, anchor, claim in CONTEXT_RULES:
+            for i, ln in enumerate(lines):
+                if ln.lstrip().startswith(">") or not re.search(anchor, ln):
+                    continue
+                lo, hi = max(0, i - 3), i + 8
+                window = "\n".join(lines[lo:hi])
+                if any(tok in window for tok in ("SUPERSEDED", "TRAINING-SET")):
+                    continue
+                for j in range(lo, hi):
+                    if j < len(lines) and re.search(claim, lines[j]) and not lines[j].lstrip().startswith(">"):
+                        print(f"FAIL: {what}\n       {f}:{j+1}: {lines[j].strip()}")
+                        fail = True
+                        break
 print("cross-file constants:", "FAIL" if fail else "OK")
 sys.exit(1 if fail else 0)
