@@ -82,6 +82,17 @@ onward, number the parts explicitly inside the question, so the structure is vis
 rather than something the reader reconstructs. This moves the work from the user to the question,
 which is where it belongs after six failures of the other approach.
 
+**The numbering worked, at the level it was applied.** In 6.4 and 6.5 every numbered part was
+addressed, including one answered "not sure" rather than skipped silently - which is an answer and
+a useful one.
+
+**It failed one level down.** 6.5 Q3(1) read "What breaks, and why does no monitor catch it?" - two
+questions inside one numbered part. The first was answered and the second was not.
+
+**Refined fix, from 6.6 onward: one question per numbered part, no sub-clauses.** Not "(1) What
+breaks, and why does no monitor catch it?" but "(1) What breaks? (2) Why does no monitor catch
+it?". The failure tracks the grammar, not the content, so the remedy is grammatical.
+
 **Status:** in-progress
 
 ---

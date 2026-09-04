@@ -1081,4 +1081,95 @@ Effective weights cannot be read off the config file.
 
 ---
 
+### 139. Staleness tolerance inside a single cached object
+
+> **Q:** (checkpoint 6.5) Four items - restaurant menu, current wait time, list of restaurants serving a postcode, personalized ordering. (1) Rank by safe cache duration. (2) Which one bundles two very different staleness tolerances, and what would you do?
+
+> **User's answer:** (1) menu > postcode list > wait time > personalized ordering; menu barely changes, personalized ordering cache will make the system stop responding to users. (2) d; it bundle user interactions which requires more frequent refresh and resturant which needs less
+
+(1) Correct, with both extreme reasons right. Menu and postcode list are close enough that either
+order is defensible.
+
+(2) The reasoning is sound but applied to the wrong item. The personalized ordering does combine
+slow and fast inputs, but it is the object you simply do not cache, so identifying it produces no
+action.
+
+The answer is the postcode list, and it is the interesting case because it looks safe - shared and
+slow-moving:
+
+```
+WHICH restaurants serve this postcode   changes rarely
+WHETHER each is open right now          changes constantly
+```
+
+Cache it for an hour and you show restaurants that closed twenty minutes ago.
+
+**General form: a cached object is only as cacheable as its most volatile field.** When one field
+forces a short TTL on a large object, split the object - cache the slow-moving set, check the
+volatile field live. Same rule as "cache the inputs, compute the ordering", one level down.
+
+*Source: core 6.5*
+
+---
+
+### 140. What a cold cache does to capacity
+
+> **Q:** (checkpoint 6.5) A service at 95% hit rate on comfortable CPU deploys a new version, restarting every machine. (1) What happens and why? (2) Two things you could do, and their costs.
+
+> **User's answer:** (1) There will be no cache to hit, because when it start, eveything need to be cached from the beginning and everthing requires the complete computation. (2) Not sure
+
+(1) The cause is correct. The consequence is the part that matters:
+
+```
+normal        95% hit rate  ->   5% of requests take the slow path
+after deploy   0% hit rate  ->  100% of requests take the slow path
+```
+
+That is 20x the load on the slow path, on hardware provisioned for the normal case. CPU saturates,
+requests queue, latency goes non-linear, and retries can compound it. A cache does not only make
+the system faster - it changes what the system is capable of and hides that. Capacity planning has
+to assume the cache is empty.
+
+(2) Options and costs:
+
+```
+roll out gradually                    a longer deploy window. Usually first choice.
+warm the cache before serving         deploy time and complexity
+shared cache surviving restarts       a network hop per read, plus a dependency
+provision for the cold case           money, permanently, for a rare event
+serve degraded results while warming  quality briefly, and deciding in advance
+                                      what degraded means
+```
+
+*Source: core 6.5*
+
+---
+
+### 141. Why caching the final feed is invisible to monitoring
+
+> **Q:** (checkpoint 6.5) A team caches each user's final ranked feed for 15 minutes. Latency and cost improve, no errors appear. (1) What breaks, and why does no monitor catch it? (2) What would you cache instead?
+
+> **User's answer:** (1) Caching the outpuut for each user will stop the model serving the user. Because with the cache the list, the user will watch the same items within the period the cache works. (2) I would cache relatively static features like item embedding, item metadata
+
+(1) The first half is correct - the feed stops responding within a session. The second half was not
+answered.
+
+```
+latency      improves     dashboard looks better
+cost         improves     dashboard looks better
+error rate   unchanged    nothing is failing
+```
+
+Every signal being watched says the change worked. The damage appears as engagement declining over
+weeks and is attributed to the model, the content mix, or seasonality. It is a correctness failure
+presenting as a quality failure - the same shape as the retrieval-latency trade in Part 6.3, where
+the benefit is measured and the cost is not.
+
+(2) Correct. Add candidate lists, the popularity table and the ANN index. The rule: cache the
+inputs, compute the ordering, because the ordering is what the user is judging.
+
+*Source: core 6.5*
+
+---
+
 *Last updated: 2026-09-03*
