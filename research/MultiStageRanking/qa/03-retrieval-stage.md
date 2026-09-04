@@ -705,3 +705,50 @@ So production uses both: TTNN (0.35 weight) for personalization on warm users, i
 ---
 
 *Last updated: 2026-08-31*
+---
+
+### 144. If IDs carry no information, how can collaborative filtering work?
+
+> **Q:** I'm telling my teacher that it is just using user ID and Item ID to create a interaction matrix and do factorization to do retrieval. My teacher doubt about this because this didn't make sense at all, user ID almost carry no information, and you could also permute ID, and suddenly the remaining information is completely gone... if user ID 2 watched a ski video which is item ID 5, now a new item ID 20 is also skiing video, but only using ID number will not give us any relation between item ID 5 and Item ID 20.
+
+Both halves of the objection are true and neither matters. CF does not use IDs as information; it
+uses them as addresses. The information is the pattern of which cells are filled.
+
+```
+who watched item5:   { u2, u7, u19 }
+who watched item20:  { u7, u19, u44 }
+overlap:             { u7, u19 }   -> related, so predict u2 likes item20
+```
+
+No step uses the value of any ID.
+
+Permutation destroys nothing. Relabelling is R -> P R Q, and if R ~ U V^T then
+P R Q ~ (P U)(Q V)^T, so the embeddings permute the same way the rows did and the geometry is
+identical. The property is equivariance, not invariance. Rename every city on a map and the map
+still tells you which cities are close.
+
+**The example given actually demonstrates cold start.** A NEW item 20 has an all-zero column, no
+overlap, and CF produces nothing - correct, and a limitation for new items rather than all items.
+After fifty interactions CF relates item 5 and item 20 without anyone labelling either as skiing.
+
+**The sharpest form:** a neural two-tower model using only ID embeddings has exactly the same
+problem, because an ID embedding is a lookup table learned from behaviour. The distinction is not
+IDs versus neural but only-interaction-data versus interaction-data-plus-content-features. MF is
+not limited because it uses IDs; it is limited because it uses only IDs.
+
+**The positive case:** content similarity is limited to axes somebody encoded. CF finds whatever
+axes exist in behaviour - items with no shared metadata appealing to the same audience,
+complementary items that are nothing alike, taste clusters matching no category anyone would
+create.
+
+**Follow-up, user-based stated correctly:** if two users share many watched videos, a video one
+watched and the other has not is a good recommendation for the second. That is user-based CF
+exactly. The same logic transposed gives item-based CF, and item-based is what ships, because a
+user's taste moves in hours while item co-watch patterns hold for days - so only the item version
+can be precomputed.
+
+*Source: core 3.4, The Objection That Always Comes Up*
+
+---
+
+*Last updated: 2026-09-03*
