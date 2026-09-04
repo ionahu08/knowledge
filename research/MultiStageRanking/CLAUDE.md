@@ -347,7 +347,7 @@ Result: one comprehensive section, citing all four Q&As
 
 | Defect | How it survived |
 |---|---|
-| "re-ranking reorders the top 10" | four core files were corrected and the script passed, while `qa/INTERVIEW-PREP-SUMMARY.md` still contradicted all four |
+| "re-ranking reorders the top 10" | four core files were corrected and the script passed, while a summary file in `qa/` still contradicted all four. The same claim then survived a second time in core 7.2, written as prose, past a `check-constants.py` rule written specifically for it |
 | core 5.1 vs 5.2 | the same five example videos, disagreeing on a creator, on the selected slate, and on a similarity value |
 
 Each file was internally coherent. Neither defect is visible from reading either file alone, and no per-file review would find them.
