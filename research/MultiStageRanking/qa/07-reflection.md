@@ -6,8 +6,47 @@
 
 ## Q&A Entries (Chronological)
 
-*Entries will be added here as questions are asked and settled*
+### 142. What the five design choices have in common
+
+> **Q:** (7.1, taught) The section lists five design decisions across the stages. Is there anything they share?
+
+Two things hold across all of them.
+
+**The architecture is arithmetic, not a preference.** 3 billion items and 300 milliseconds forces
+the shape:
+
+```
+retrieval    3B items    a dot product and nothing else - the only operation an
+                         index can search, so the two-tower shape is forced
+ranking      100 items   any model that fits the latency budget
+re-ranking   50 items    anything
+```
+
+Complexity is inverted from intuition: retrieval has the simplest model and the most complicated
+infrastructure, ranking the reverse. The item count causes it.
+
+**Every one of the five decisions went to the option requiring less information that does not
+exist:**
+
+```
+TTNN over matrix factorization   MF needs interaction history a new item lacks
+DCNv2 over Wide and Deep         Wide and Deep needs feature crosses a human
+                                 must specify in advance
+MMR over learned re-ranking      learned re-ranking needs diversity labels, and
+                                 nobody can define one
+fixed loss weights over dynamic  loss-weighting needs loss values, and at step 0
+                                 there are none
+log scaling over min-max         min-max needs bounds you may not know
+```
+
+Not the more powerful option and not the more principled one - the one whose prerequisites exist.
+The reusable question is "what does each require, and do I have it?", which is the retrieval-source
+table from Part 6.4 applied to architecture instead of candidates.
+
+*Source: core 7.1, What Is True Across All of Them*
 
 ---
 
-*Last updated: 2026-08-27*
+---
+
+*Last updated: 2026-09-03*
