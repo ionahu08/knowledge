@@ -266,4 +266,4 @@ What has worked, worth repeating:
 ---
 
 *Last updated: 2026-09-02*
-*Status: Sections 5 and 7 done, Module 6.1 complete, Modules 6.2-6.5 taught and checkpointed. Deferred by the user: 6.2.3-6.2.4, Module 6.6, the 7.1 checkpoint. Remaining: Section 8.*
+*Status: Sections 5 and 7 done, Module 6.1 complete, Modules 6.2-6.5 taught and checkpointed. Deferred by the user: 6.2.3-6.2.4, Module 6.6, the 7.1 checkpoint. Section 8 deferred. The learning loop has no open target - the next session starts from whichever deferred item the user picks.*

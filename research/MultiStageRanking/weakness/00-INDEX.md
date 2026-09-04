@@ -82,6 +82,20 @@
 
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
+| Module 7.1 checkpoint | skipped by user's choice | 2026-09-03 |
+
+### Section 8: Special Topics
+**File:** none yet
+
+| Concept | Status | Last Updated |
+|---------|--------|--------------|
+| Section 8 (8.1 draft, 8.2 reviewed) | deferred by user's choice | 2026-09-03 |
+
+### Part 7: Reflection & Integration
+**File:** `07-reflection.md`
+
+| Concept | Status | Last Updated |
+|---------|--------|--------------|
 | (none yet) | - | - |
 
 ---

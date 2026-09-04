@@ -321,7 +321,7 @@ Result: one comprehensive section, citing all four Q&As
 - **Modules 6.2-6.5:** taught and checkpointed. 6.2 covered through 6.2.2 (validity checks); 6.2.3 and 6.2.4 set aside by the user as detail. 6.3, 6.4 and 6.5 taught conceptually and checkpointed
 - **Module 6.6:** deferred by the user. Audited before teaching - one cost-arithmetic defect fixed, six further findings recorded in `weakness/06` so the deferred pass does not rediscover them
 - **Section 7:** both modules taught and defect-fixed. Checkpoints skipped by the user's choice, so understanding is untested while the material is not
-- **Section 8 (2 modules):** 8.2 reviewed but never questioned; 8.1 draft
+- **Section 8 (2 modules):** deferred by the user, 2026-09-03. 8.2 reviewed but never questioned against; 8.1 a locked draft (transformer design settled, implementation deferred). **Never audited**, so assume the same defect density as 6.2-6.6 and 7.1-7.2 - every one of those was written-and-proofread and every one produced defects when read carefully
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 - **All 143 Q&A entries consolidated and cited**, no dangling references. The whole repository is plain ASCII
 

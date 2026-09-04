@@ -127,7 +127,7 @@
 - Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
 - Complete: Module 6.1 (Q101-Q126), Modules 6.3-6.5, Section 7 (Q142-Q143)
 - Deferred by the user: 6.2.3-6.2.4, Module 6.6
-- Written but unquestioned: Section 8 (8.2 reviewed, 8.1 draft)
+- Deferred by the user: Section 8 (8.2 reviewed but unquestioned, 8.1 draft). Not audited
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 
 ---
