@@ -14,6 +14,16 @@ Add a rule here whenever a number becomes load-bearing in more than one file.
 An original preserved under an append-only rule is allowed if a SUPERSEDED
 note follows it within 25 lines.
 
+SCOPE, deliberately: only core/ and qa/ are scanned. CLAUDE.md, trajectory.md and
+weakness/ exist partly to DISCUSS defects, so they quote the forbidden strings on
+purpose and would false-positive constantly. core/ and qa/ are the layers where a
+claim being wrong is a claim being wrong.
+
+A correction note inside core/ or qa/ must therefore either carry an annotation
+token (SUPERSEDED, TRAINING-SET) within its window, or avoid quoting the guarded
+string literally. This bit once: a status line in core/00-INDEX.md described the
+reorder defect by quoting it, and tripped its own rule.
+
 Usage:  python3 check-constants.py     (from the MultiStageRanking directory)
 """
 import re, sys, pathlib

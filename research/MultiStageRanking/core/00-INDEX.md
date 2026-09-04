@@ -91,7 +91,7 @@
 ---
 
 ### Section 7: Reflection & Integration (2 modules)
-**Folder:** `section-7-reflection-integration/` | **Status:** Taught and defect-fixed (Q142-Q143). Checkpoints skipped by the user, so understanding is untested. **7.2 still carried the `10 -> 10 reorder` defect that four other files had been corrected for, and the guard rule did not catch it - see `CLAUDE.md`**
+**Folder:** `section-7-reflection-integration/` | **Status:** Taught and defect-fixed (Q142-Q143). Checkpoints skipped by the user, so understanding is untested. **7.2 still carried the reorder-a-fixed-slate defect that four other files had been corrected for, and the guard rule did not catch it - see `CLAUDE.md`**
 
 | Module | File | Status |
 |--------|------|--------|
