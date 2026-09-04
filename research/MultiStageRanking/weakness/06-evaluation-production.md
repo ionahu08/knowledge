@@ -324,6 +324,45 @@ fallbacks       Core lists good fallback scenarios but not the two points that
 
 ---
 
+### Propensity - deferred, and the teaching approach that failed
+
+**Deferred by the user**, 2026-09-03: "fk I don't understand what's propensity, defer this."
+
+**This is a teaching failure, not a comprehension gap.** Diagnosis, so the next attempt does not
+repeat it:
+
+```
+what I did wrong
+  introduced it INSIDE the IPW answer (Q102), so it arrived as a term in a
+  correction formula rather than as a thing
+  then re-introduced it in logging design as a column to record
+  then spent FOUR consecutive messages defending what it is NOT - not p_ctr,
+  not the model's belief, not a frequency count
+  never once showed an end-to-end concrete case
+```
+
+**Four messages of negative definition is the signal.** When an explanation is mostly "it is not
+X", the reader has no object to attach the corrections to, and each correction makes it worse.
+
+**What to try instead, if it is revisited:**
+
+```
+1. Start from a log file. Three rows, one extra column, values filled in.
+2. Show one number computed twice - once naively, once weighted - and let the
+   difference be the motivation. The two-video example (14% vs 30%) already
+   does this and should come FIRST, not after the definition.
+3. Do not mention p_ctr at all. The distinction between them is a refinement
+   that only makes sense once the object exists, and leading with it is what
+   derailed this attempt.
+4. Name the prerequisite early: a deterministic ranker has no propensity. That
+   frames it as a property of the SERVING POLICY rather than of the model, which
+   is the actual confusion.
+```
+
+**Status:** open by the user's choice. Do not re-raise unless requested.
+
+---
+
 **Entry format for new gaps:**
 ```markdown
 ### <concept name>
