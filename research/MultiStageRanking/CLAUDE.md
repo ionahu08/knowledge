@@ -317,12 +317,17 @@ Result: one comprehensive section, citing all four Q&As
 *Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
 
 - **Sections 1-5 (28 modules):** complete, and questioned against
-- **Module 6.1:** complete. All five subsections taught, checkpointed and consolidated, Q101-Q126. Rewritten as a reference at 749 lines after the core-states-knowledge rule; the worked derivations live in `qa/06`
-- **Sections 6.2-6.6 and 7 (7 modules):** written and proofread, but never questioned against. The least-tested part of the knowledge base
+- **Module 6.1:** complete. All five subsections taught, checkpointed and consolidated, Q101-Q126
+- **Modules 6.2-6.5:** taught and checkpointed. 6.2 covered through 6.2.2 (validity checks); 6.2.3 and 6.2.4 set aside by the user as detail. 6.3, 6.4 and 6.5 taught conceptually and checkpointed
+- **Module 6.6:** deferred by the user. Audited before teaching - one cost-arithmetic defect fixed, six further findings recorded in `weakness/06` so the deferred pass does not rediscover them
+- **Section 7:** both modules taught and defect-fixed. Checkpoints skipped by the user's choice, so understanding is untested while the material is not
+- **Section 8 (2 modules):** 8.2 reviewed but never questioned; 8.1 draft
 - **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 126 Q&A entries consolidated and cited**, no dangling references
+- **All 143 Q&A entries consolidated and cited**, no dangling references. The whole repository is plain ASCII
 
-**Where the loop stopped (2026-09-03).** Section 5 and Module 6.1 are complete. Open by the user's decision, not to be re-asked unless requested: 5.2 R1-R4, 5.3 Q7/Q9, IPW, and 6.1.4 Steps 6-8 (RIG, Brier, reliability diagram, ECE, recalibration) - all in `weakness/06`.
+**Where the loop stopped (2026-09-03, later).** Section 5, Module 6.1 and Section 7 are done. Modules 6.2-6.5 taught and checkpointed. Open by the user's decision, not to be re-asked unless requested: 5.2 R1-R4, 5.3 Q7/Q9, IPW, 6.1.4 Steps 6-8, 6.2.3 and 6.2.4, Module 6.6, and the 7.1 checkpoint. Recorded in `weakness/06` and `weakness/07`.
+
+**The finding from Section 7, and the reason to distrust the guards.** The `10 -> 10 reorder` claim was found in four files earlier and corrected. It was still in 7.2, written as prose across two lines, and `check-constants.py` had a rule for exactly that claim which did not fire. **A regex guards the sentences you have seen, not the claim.** Two attempts to widen it also failed - one required both halves on a single line, the other matched inside `top-100`. The checker now supports `CONTEXT_RULES`, which fire when an anchor and a claim appear within a window in either direction. **Treat every existing rule as covering one phrasing until a replay proves otherwise**, and replay a regression into a scratch copy whenever a rule is added or changed.
 
 **What 6.1 cost, and why it matters for 6.2 onward.** 6.1 had already been corrected once, cited three Q&A entries, and passed the citation script. Teaching it produced **seven more outright defects and fourteen gaps**, and four further gaps came from the user's own questions during the lesson - including two that were straightforwardly wrong in core (AUC listed as retrieval's primary metric; no treatment of calibration or log loss at all). **A module that has been corrected is not a module that has been tested.** Assume 6.2 through 6.6 carry the same density of problems.
 

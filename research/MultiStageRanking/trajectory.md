@@ -266,4 +266,4 @@ What has worked, worth repeating:
 ---
 
 *Last updated: 2026-09-02*
-*Status: Section 5 complete. Module 6.1 complete - all five subsections taught, checkpointed and consolidated, Q101-Q126. 6.2-6.6 and Section 7 written-but-unquestioned.*
+*Status: Sections 5 and 7 done, Module 6.1 complete, Modules 6.2-6.5 taught and checkpointed. Deferred by the user: 6.2.3-6.2.4, Module 6.6, the 7.1 checkpoint. Remaining: Section 8.*

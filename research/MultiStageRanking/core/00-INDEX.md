@@ -77,7 +77,7 @@
 ---
 
 ### Section 6: Evaluation & Production (6 modules)
-**Folder:** `section-6-evaluation-production/` | **Status:** 6.1 complete - all five subsections taught, checkpointed and consolidated (Q101-Q126). 6.2-6.6 written but never questioned against
+**Folder:** `section-6-evaluation-production/` | **Status:** 6.1 complete (Q101-Q126). 6.2 taught through validity checks, 6.3/6.4/6.5 taught and checkpointed. 6.6 deferred by the user, audited with findings in `weakness/06`
 
 | Module | File | Status |
 |--------|------|--------|
@@ -91,7 +91,7 @@
 ---
 
 ### Section 7: Reflection & Integration (2 modules)
-**Folder:** `section-7-reflection-integration/` | **Status:** [x] Complete
+**Folder:** `section-7-reflection-integration/` | **Status:** Taught and defect-fixed (Q142-Q143). Checkpoints skipped by the user, so understanding is untested. **7.2 still carried the `10 -> 10 reorder` defect that four other files had been corrected for, and the guard rule did not catch it - see `CLAUDE.md`**
 
 | Module | File | Status |
 |--------|------|--------|
@@ -125,8 +125,9 @@
 **By Completeness:**
 - [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
 - Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
-- Complete: Module 6.1 (Q101-Q126 logged; all five subsections taught and checkpointed)
-- Written but unquestioned: 6.2-6.6 and Section 7 (7 modules)
+- Complete: Module 6.1 (Q101-Q126), Modules 6.3-6.5, Section 7 (Q142-Q143)
+- Deferred by the user: 6.2.3-6.2.4, Module 6.6
+- Written but unquestioned: Section 8 (8.2 reviewed, 8.1 draft)
 - Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
 
 ---
