@@ -10,7 +10,9 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > checkpointed and **closed** (2026-09-06), with one closing follow-up left unanswered. Module 1.4 was taught
 > and checkpointed (2026-09-06) but is **open**: drill D1 is unwritten, and a ✎ module does not close on
 > discussion. Module 2.1 taught and checkpointed (2026-09-06), also **open** - re-asks skipped and the first
-> half of D2 deferred. Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> half of D2 deferred. Module 2.2 taught and checkpointed (2026-09-06), **open** - three wrong re-asks whose
+> re-teaching is unverified, and drill D2 unwritten. Every other module is untaught and unverified. See
+> `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -115,7 +117,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | [1.1 What We Are Building](section-1-text-to-tensors/1.1-what-we-are-building.md) | **C** | next-token prediction · where the Transformer came from · scope · the finished artifact |
 | [1.2 Tokenization](section-1-text-to-tensors/1.2-tokenization.md) | **B** | character-level encode/decode · **codebook size vs sequence length** · why a discrete lookup cannot be learned · **what swapping the tokenizer costs** · the tokenizer must ship with the model |
 | [1.3 Train/Validation Split](section-1-text-to-tensors/1.3-train-val-split.md) | **B** | the 90/10 cut · **why contiguous, not random** · what overfitting means generatively · **loss is surprise, lower is better** · the `block_size + 1` floor · what the split does not do |
-| [1.4 Blocks and Batches](section-1-text-to-tensors/1.4-blocks-and-batches.md) | **A** ✎ | `block_size` · **`T` examples in one chunk** · **the index rule, `y[t] = x[t+1]`** · why all context lengths · **independent offsets, not a partition** · **why the `randint` bound is `len(data) - block_size`** · `B` vs `T` |
+| [1.4 Blocks and Batches](section-1-text-to-tensors/1.4-blocks-and-batches.md) | **A** ✎ | `block_size` · **`T` examples in one chunk** · **the index rule, `y[t] = x[t+1]`** · why all context lengths · **independent offsets, not a partition** · **why the `randint` bound is `len(data) - block_size`** · `B` vs `T`, **and why `B` never mixes** |
 
 ## [Section 2 — The Bigram Baseline](section-2-bigram-baseline/) · 4 modules
 *The simplest working language model, and the scaffolding that never changes again.*
@@ -123,7 +125,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | Module | Depth | Covers |
 |---|:-:|---|
 | [2.1 Embedding Table as Logits](section-2-bigram-baseline/2.1-embedding-table-as-logits.md) | **B** ✎ | `nn.Embedding` as lookup · `(B,T)` -> `(B,T,C)` · **`C` is the last dimension, not `vocab_size`** · **logits are not probabilities** · what it structurally cannot do |
-| [2.2 Cross-Entropy and Shapes](section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md) | **A** ✎ | the loss · the `view(B*T, C)` contract · **the 4.1744 sanity check** · perplexity |
+| [2.2 Cross-Entropy and Shapes](section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md) | **A** ✎ | the loss · **its floor at zero** · the `view(B*T, C)` contract · **loss-independent vs model-independent** · **the 4.1744 sanity check** · perplexity **is relative to vocabulary size** |
 | [2.3 Autoregressive Generation](section-2-bigram-baseline/2.3-autoregressive-generation.md) | **A** ✎ | the sampling loop · last time step only · multinomial vs argmax · the crop |
 | [2.4 Training Loop and Script](section-2-bigram-baseline/2.4-training-loop-and-script.md) | **B** ✎ | AdamW · the five-line step · **`estimate_loss`** · `eval()`/`train()` · **result: 2.5** |
 

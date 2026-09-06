@@ -62,3 +62,80 @@ The row is still readable without normalizing. Softmax is monotonic, so the **ar
 being largest means `d` is the most likely successor either way.
 
 *Core: [2.1.3](../core/section-2-bigram-baseline/2.1-embedding-table-as-logits.md)*
+
+
+---
+
+### Q12. You build the same model on a corpus with a 200-character vocabulary. Before any training, what loss should it print?
+**Module:** 2.2 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+```
+loss = -ln(1/200) = +ln(200) = 5.30
+```
+
+**Mind the sign.** `ln(1/200)` equals `-ln(200)`, which is negative; the loss is the *negative* of that, so it
+is `+ln(200)`. Writing the loss as `-ln(200)` gives -5.30, and **a negative loss is impossible**: `p` is a
+probability, so `p <= 1`, so `ln p <= 0`, so `-ln p >= 0`. A negative loss is a broken loss, not a good one.
+
+Sanity check against the anchor already known: 65 characters gives `ln(65) = 4.17`. A larger vocabulary is a
+harder guess, so 200 must give a larger number. `ln(200) = 5.30`. Consistent.
+
+*Core: [2.2.1](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md), [2.2.3](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*
+
+---
+
+### Q13. In one batch, row 0 is a window from Act 1 and row 3 is a window from Act 5. Does anything in row 0 change the logits computed for row 3?
+**Module:** 2.2 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+**No.** Batch rows never interact, anywhere in this model, in any version of it.
+
+The demonstration is an index argument. The bigram forward pass is:
+
+```
+logits[b, t, :]  =  token_embedding_table[ idx[b, t] ]
+```
+
+To produce anything at `b = 3` the code reads `idx[3, t]` and never `idx[0, t]`. No line puts one value of
+`b` alongside another. That survives every later addition:
+
+```
+x     (B, T, C)
+wei   (B, T, T)      one T-by-T matrix PER batch element
+out   (B, T, C)
+```
+
+The `T x T` matrix is where positions talk, and there is **one per batch element**. `B` is a dimension the
+computation is *replicated over*; `T` is one it *combines across*. **No operation contracts `B`.**
+
+Why it must be so: `get_batch` draws offsets at random, so if rows influenced each other a passage's
+prediction would depend on which unrelated windows were drawn beside it, and the same text would score
+differently in different batches.
+
+**The one place `B` and `T` are mixed is the loss**, where `view(B*T, C)` collapses them for scoring
+([2.2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)). That is a flattening for
+independent classification, not communication.
+
+*Core: [1.4.5](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [2.2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*
+
+---
+
+### Q14. The final model reaches 1.48, and `e^1.48` is 4.4. What does "4.4" mean?
+**Module:** 2.2 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+The model is as uncertain about the next character as if it were picking uniformly among about four or five
+candidates - **out of the 65 it could have picked from.**
+
+The trailing clause is the whole content. **Perplexity is only meaningful against the number of options there
+were.** 4.4 is excellent over 65 characters and catastrophic over 4. A perplexity from a model with a
+different vocabulary is not comparable, which is the same trap as comparing token counts across tokenizers.
+
+The right reading is always a pair - where it started and where it got to:
+
+| Model | Options | Untrained | Trained |
+|---|---|---|---|
+| a 4-outcome weather model | 4 | 4 | - |
+| this build | **65** | **65** | **4.4** |
+
+So the build is a roughly fifteen-fold reduction in uncertainty, not a comparison against 4.
+
+*Core: [2.2.4](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*

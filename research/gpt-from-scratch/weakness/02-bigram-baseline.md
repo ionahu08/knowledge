@@ -12,8 +12,8 @@ Core for this section: [`../core/section-2-bigram-baseline/`](../core/section-2-
 
 ## Observed weaknesses
 
-*From the 2.1 checkpoint, 2026-09-06. Module 2.1 is **open** - Q3 was re-taught but its re-asks were skipped,
-and the first half of drill D2 was deferred.*
+*From the 2.1 and 2.2 checkpoints, 2026-09-06. **Both modules are open.** 2.1's re-asks were skipped; 2.2 had
+three wrong re-asks whose re-teaching was then also skipped. Drill D2 is unwritten.*
 
 ### W1. `C` read as "vocabulary size" rather than "the last dimension"
 **Module:** 2.1 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified**
@@ -77,6 +77,85 @@ time is rehearsal rather than re-teaching.
 
 ---
 
+### W4. `B` vs `T`: batch rows believed to interact
+**Module:** 2.2 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified** · **highest severity so far**
+
+**The confusion:** Asked directly whether row 0 of a batch changes the logits computed for row 3, the answer
+was "yes." Batch rows never interact, anywhere, in any version of this model.
+
+**This is a regression, not a gap.** The same fact was answered *correctly* in the 1.4 checkpoint - asked to
+name the mechanism by which two batch rows exchange information, the answer was "they never interact with each
+other." It did not survive being asked a different way one module later.
+
+It first surfaced as a loose clause inside an otherwise-correct answer ("all the tokens from one sequence will
+impact another sequence"), which was probed rather than assumed, and the probe confirmed it was real.
+
+**What helped:** *Unknown - the re-asks were skipped.* The re-teach used an index argument rather than a
+restatement: `logits[b,t,:] = table[idx[b,t]]` reads `idx[3,t]` and never `idx[0,t]`, so no line puts one
+value of `b` beside another. Plus the consequence - if rows influenced each other, a passage's prediction
+would depend on which unrelated windows were drawn beside it.
+
+**Trigger:** Checkpoint Q3 (loose clause) -> re-ask R2 (confirmed).
+
+**Why highest severity:** `B` vs `T` is the first of the four named level-confusions and it underpins all of
+Sections 3 to 5. Every shape argument from here on assumes it.
+
+**Possible contributing cause in the material:** 2.2 is where `B` and `T` are *deliberately collapsed*, by
+`view(B*T, C)`. Flattening them for the loss sits one paragraph from the claim that they never mix, and core
+did not distinguish the two until this session.
+
+*Core: [1.4.5](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md) "Why `B` never mixes", and [2.2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md), both added in response to this.*
+
+---
+
+### W5. Perplexity compared against the wrong baseline
+**Module:** 2.2 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified**
+
+**The confusion:** Asked what the final model's perplexity of 4.4 means, the answer compared it to 4 - a
+number that came from a *weather* example with four outcomes used earlier in the same teaching block - and
+concluded the model is "worse than random guessing."
+
+The character model's untrained baseline is **65**, not 4. Going 65 -> 4.4 is a roughly fifteen-fold
+reduction, and it is the headline result of the entire lecture. The answer had it as a failure.
+
+**What helped:** *Unknown, re-ask skipped.* The re-teach put the two models in one table so the baselines sat
+side by side, and stated the rule directly: perplexity is only meaningful against the number of options there
+were.
+
+**Trigger:** Checkpoint Q6 -> re-ask R4.
+
+**My example caused this.** The weather model with 4 outcomes was introduced in the same breath as the
+character model's 4.4, inviting exactly the comparison that was made. Recorded in `trajectory.md` as a
+question-design fault, not only a learner error.
+
+*Core: [2.2.4](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md), the perplexity-is-relative note, added in response to this.*
+
+---
+
+### W6. The causal boundary, in attention costume
+**Module:** 2.2 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified** · **recurrence of Section 1 [[W6]]**
+
+**The confusion:** Asked which positions position 5 cannot see, the answer was "any location equal and after
+position 5" - excluding position 5 itself. Causal masking is **inclusive**: position `t` sees `0` through `t`,
+and `tril` has ones on the diagonal.
+
+**This is the second occurrence of the same boundary.** Section 1 W6 logged it as `x[:t]` versus `x[:t+1]`,
+where it was re-taught and *verified correct*. It came back wrong one section later, phrased in terms of
+attention rather than slices.
+
+So the fact transfers across phrasings poorly. **A rule confirmed in one costume is not confirmed in another**
+- which is the same finding as [[W4]] above, on a different fact, in the same checkpoint.
+
+**What helped:** *Unknown, re-ask skipped.* The re-teach connected it back to the 1.4 example the learner had
+already accepted: context `[18,47,56]` predicts 57, and 56 sits *at* the position making the prediction. A
+token must be able to use its own identity - "what follows `q`" requires knowing it is a `q`.
+
+**Trigger:** Re-ask R3.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), which now names the attention form of the same rule. Full treatment is [3.1](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), not yet taught.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -84,8 +163,14 @@ likely to be misread, recorded so Step 1 knows where to slow down. **They are no
 learner.** After the section is taught, confirm the ones that materialized as real entries above and **delete
 the rest** — a stale prediction sitting next to real observations is worse than no prediction.
 
-- Why `view(B*T, C)` is legitimate - it is a framework convention, not a modelling claim (2.2.2) · **untested**, 2.2 not taught
-- 4.1744 as *derived* rather than measured, and why the observed 4.87 is higher (2.2.3) · **untested**, 2.2 not taught
+- Why `view(B*T, C)` is legitimate - it is a framework convention, not a modelling claim (2.2.2) ·
+  **did not materialize as predicted, but see [[W4]].** The convention itself was understood; what broke was
+  the neighbouring fact that `B` and `T` never mix *inside the model*. The prediction was aimed one step to
+  the side of the real trap.
+- 4.1744 as *derived* rather than measured, and why the observed 4.87 is higher (2.2.3) ·
+  **did not materialize.** Checkpoint Q5 applied the diagnostic correctly to an unseen value (2.9 on a
+  65-vocabulary -> "labels leaking, or the loss is not measuring what I think"), which is the transfer this
+  prediction was worried about.
 
 **Not predicted, and observed:** [[W1]] above - a value seen in one instance taken as a definition. Section 2's
 predictions all concern *misreading a mechanism*; the actual error was *over-generalising a coincidence*.

@@ -94,8 +94,20 @@ which kind of concept.*
   successes, all of which *substituted into the learner's own version and showed it breaking*. **A warning is
   not a test, and being told is not the same as being caught.** Where a trap is known in advance, prefer
   making them apply the rule to a case where it fails over telling them the rule.
+- **My own examples caused two of the errors in 2.2, and that is a question-design fault, not a learner one.**
+  A "which is it closer to" question used `p = 0.17`, whose loss of 1.77 sits almost exactly midway between
+  the two options, so it discriminated nothing. And a weather model with **4** outcomes was introduced in the
+  same breath as the character model's perplexity of **4.4**, which invited precisely the comparison that was
+  then made - concluding the finished model is worse than random. **Never place a second model's numbers
+  beside the anchor being taught.** Introduce the contrast only after the anchor has been tested.
+- **Asking for a value has now failed four times; stop asking.** "Give the number", "to two decimal places" -
+  the answer comes back as the expression each time. The expressions have been correct, so this is a reporting
+  habit rather than an inability to compute. **Ask for a comparison instead** ("larger or smaller than the
+  65-character case"), which was answered correctly and tests the same understanding.
 - **A question whose answer is a sentence in the material just delivered is not a test.** Checkpoint Q6 on
-  1.4 came back as the teaching text verbatim, trailing note included. Correct, and worth nothing as evidence.
+  1.4 came back as the teaching text verbatim, trailing note included. **Second occurrence in 2.2**, where the
+  perplexity teach-back returned the closing line of the teaching block. Correct, and worth nothing as
+  evidence.
   **Prefer questions whose answer is a value, a shape, or a substitution into the running example** - none of
   those appear ready-made in the text. The re-ask ("4 tensors of length 8 into `torch.stack`, what shape")
   could not be copied, and was answered correctly.
@@ -121,6 +133,23 @@ candidate (`weakness/` W2, W4, W6):
 Each time the conclusion was reached *from* the wrong mechanism and came out right anyway. **A correct answer
 is not evidence.** The practical rule: ask for the shape, the value, or a substitution into the example -
 never for the consequence, because the consequence is what survives a broken mechanism.
+
+### A fact confirmed in one costume is not confirmed in another - **NEW, and the most consequential**
+
+Two instances in a single checkpoint (2.2), on unrelated facts, both previously **answered correctly**:
+
+| Fact | Right when phrased as | Wrong when phrased as |
+|---|---|---|
+| batch rows never interact | "name the mechanism that lets two batch rows exchange information" (1.4) | "does row 0 change the logits for row 3" (2.2) |
+| the causal boundary is inclusive | "which slice of `x` is the context for `y[5]`" (1.4) | "which positions can position 5 not see" (2.2) |
+
+The second had been re-taught **and verified correct** in Section 1, then came back wrong one section later in
+attention wording rather than slice wording.
+
+**So a verified re-teach is verified only against the phrasing used to test it.** This is the strongest
+argument yet for the drills: writing `Head` from a blank file cannot be passed by a fact that only surfaces
+under one description. Practical form: **re-test a closed fact in a different costume one module later**, and
+treat a first-attempt failure there as a real weakness rather than a slip.
 
 ### Still candidates
 
