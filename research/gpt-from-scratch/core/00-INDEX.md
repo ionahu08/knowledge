@@ -6,7 +6,8 @@ Numbering is **`section.module.part`** — `4.5.2` is Section 4, module `4.5-sca
 Read in order. Every section depends on the one before it; the lecture builds strictly bottom-up.
 
 > **Status: written from the lecture on 2026-09-02.** Module 1.2 has been through one checkpoint
-> (2026-09-05) and is **not yet complete** - the third round was stopped by request. Every other module is
+> (2026-09-05) and is **not yet complete** - the third round was stopped by request. Module 1.3 was taught,
+> checkpointed and **closed** (2026-09-06), with one closing follow-up left unanswered. Every other module is
 > untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
@@ -111,8 +112,8 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 |---|:-:|---|
 | [1.1 What We Are Building](section-1-text-to-tensors/1.1-what-we-are-building.md) | **C** | next-token prediction · where the Transformer came from · scope · the finished artifact |
 | [1.2 Tokenization](section-1-text-to-tensors/1.2-tokenization.md) | **B** | character-level encode/decode · **codebook size vs sequence length** · why a discrete lookup cannot be learned · **what swapping the tokenizer costs** · the tokenizer must ship with the model |
-| [1.3 Train/Validation Split](section-1-text-to-tensors/1.3-train-val-split.md) | **B** | the 90/10 cut · what overfitting means generatively · what the split does not do |
-| [1.4 Blocks and Batches](section-1-text-to-tensors/1.4-blocks-and-batches.md) | **A** ✎ | `block_size` · **`T` examples in one chunk** · why all context lengths · `B` vs `T` |
+| [1.3 Train/Validation Split](section-1-text-to-tensors/1.3-train-val-split.md) | **B** | the 90/10 cut · **why contiguous, not random** · what overfitting means generatively · **loss is surprise, lower is better** · the `block_size + 1` floor · what the split does not do |
+| [1.4 Blocks and Batches](section-1-text-to-tensors/1.4-blocks-and-batches.md) | **A** ✎ | `block_size` · **`T` examples in one chunk** · why all context lengths · **why the `randint` bound is `len(data) - block_size`** · `B` vs `T` |
 
 ## [Section 2 — The Bigram Baseline](section-2-bigram-baseline/) · 4 modules
 *The simplest working language model, and the scaffolding that never changes again.*
