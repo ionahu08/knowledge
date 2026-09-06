@@ -10,15 +10,20 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Two modules taught: 1.2 (2026-09-05) and 1.3 (2026-09-06).** 1.1 was delivered as Tier C framing and not
-checkpointed. 1.4 is untouched.
+**Three modules taught: 1.2 (2026-09-05), 1.3 and 1.4 (2026-09-06).** 1.1 was delivered as Tier C framing and
+not checkpointed. **1.4 is taught but open** - drill D1 was deferred, and a drill module does not close on
+discussion.
 
 **The two modules give evidence of different quality, and it matters which is which.**
 
 - **1.2** ran two checkpoint rounds and was stopped before the third, so its re-teaching was never re-tested.
   Nothing below about explanation form comes from 1.2.
 - **1.3** ran a full round, a re-ask round that came back correct, and one follow-up left unanswered at close.
-  The entries about what worked come from here.
+- **1.4** ran a full round and a re-ask round that came back fully correct, but its drill is unwritten, so
+  nothing here says whether the code can be produced. Reading fluency and writing fluency are separate, and
+  only the first has been tested so far in this repo.
+
+The entries about what worked come from 1.3 and 1.4.
 
 ---
 
@@ -54,6 +59,11 @@ which kind of concept.*
   1.1. Reusing a known value as one row of an unfamiliar table appears to do a lot of the work.
 - **Walking the actual code path instead of stating the correction.** For an invented `padding` step, computing
   `100 - 256 = -156` and showing the call cannot run landed where "there is no padding" would not have.
+- **Substituting into the running example rather than restating the rule.** For an off-by-one in a slice
+  boundary, showing that the wrong rule predicts 57 where the example gives 56 fixed it in one pass;
+  restating "the boundary is inclusive" would not have. **Verified** - both re-asks correct, one unprompted.
+  This is the same shape as the two entries above: *run their version and show where it breaks*, rather than
+  assert the correct version. Three for three so far.
 - **Pointing at the learner's own earlier answer, instead of re-explaining.** When a fact came out correctly
   under one question and not another, quoting their correct answer back settled it in one line. `CLAUDE.md`
   Step 3's retrieval-vs-understanding rule; correct call the one time it came up.
@@ -74,9 +84,15 @@ which kind of concept.*
   trailing clause ("...and what goes wrong if", "...what would have to be different") that went unanswered
   while the first half was answered well. **Fixed in 1.3** by asking one thing per question, and the answer
   quality rose immediately: four of six correct on the first round, against one of six in 1.2. Keep doing it.
-- **Asking for a number gets a description of what the expression is for.** Asked what
-  `len(data) - block_size` evaluates to at `len(data) = 100`, the answer explained what the expression means
-  rather than giving `-156`. Ask "what does this evaluate to" and then, separately, "what is it for".
+- **Asking for a number gets an expression or a description, not a value.** Three occurrences now: asked what
+  `len(data) - block_size` evaluates to, got an explanation of the expression's purpose; asked for the example
+  count at `B=64, T=256` with "give the number", got `256 * 64`. Saying "give the number" is not sufficient.
+  **Ask for the value and the meaning as two separate questions.**
+- **A question whose answer is a sentence in the material just delivered is not a test.** Checkpoint Q6 on
+  1.4 came back as the teaching text verbatim, trailing note included. Correct, and worth nothing as evidence.
+  **Prefer questions whose answer is a value, a shape, or a substitution into the running example** - none of
+  those appear ready-made in the text. The re-ask ("4 tensors of length 8 into `torch.stack`, what shape")
+  could not be copied, and was answered correctly.
 
 ---
 
@@ -85,17 +101,38 @@ which kind of concept.*
 *Promoted from `weakness/` once a pattern appears across several unrelated topics. A single occurrence is a
 weakness entry; a pattern across sections belongs here.*
 
-*Nothing promoted yet - one module is not a pattern across sections. Two candidates being watched:*
+### Correct conclusion, wrong mechanism - **PROMOTED**
 
-- **Correct conclusion, wrong mechanism** (`weakness/` W2, W4). **Now twice**, in 1.2 and 1.3, on unrelated
-  content. One more and it is a recurring shape rather than a candidate. The practical form: a correct answer
-  is not evidence the mechanism is there, so ask for the shape or the arithmetic, never the consequence.
+Three occurrences across three consecutive modules on unrelated content, so this is now a shape rather than a
+candidate (`weakness/` W2, W4, W6):
+
+| Module | Conclusion, correct | Mechanism under it, wrong |
+|---|---|---|
+| 1.2 | the token embedding table does not change | its shape given as `1 x vocab_size` |
+| 1.3 | a memorizer is overfitting | loss direction inverted both ways |
+| 1.4 | nine characters hold eight examples | slice boundary off by one |
+
+Each time the conclusion was reached *from* the wrong mechanism and came out right anyway. **A correct answer
+is not evidence.** The practical rule: ask for the shape, the value, or a substitution into the example -
+never for the consequence, because the consequence is what survives a broken mechanism.
+
+### Still candidates
+
 - **A gap filled with an invented mechanism** (`weakness/` W5). Twice - "augments the data" in 1.2, "extra
-  padding" in 1.3. Highest-risk habit on this material specifically, because `gpt.py` has no padding, no data
-  loader and no masking utilities; general ML experience will supply machinery that is not there.
+  padding" in 1.3. Did not recur in 1.4. Highest-risk habit on this material specifically, because `gpt.py`
+  has no padding, no data loader and no masking utilities; general ML experience will supply machinery that
+  is not there.
 - **A stated cost stored as a benefit** (`weakness/` W1). The material says "X is affordable here" repeatedly -
-  in 1.3 about the split, in 1.4 about chunking, in 5.6 about dropout. 1.3's instance was flagged in advance
-  and did not recur. Keep flagging them in advance; it appears to work.
+  in 1.3 about the split, in 1.4 about chunking, in 5.6 about dropout. Flagged in advance in both 1.3 and 1.4
+  and did not recur in either. Keep flagging them in advance; it appears to work.
+
+### What the learner's own questions do
+
+One unprompted question in three modules, and it found a real coverage gap immediately: *do the random chunks
+overlap, or is the corpus partitioned?* Core said "random chunks" in two places and never said which. The
+question was about **data flow mechanics** - what concretely happens to the bytes - rather than about
+motivation or theory. Worth inviting more of these explicitly, since one of them outperformed six checkpoint
+questions at finding what core was missing.
 
 ---
 

@@ -179,3 +179,70 @@ Written as a slice instead, `data[len(data) - block_size:]` would return the sam
 value goes to `randint` because the window must be random.
 
 *Core: [1.3.1](../core/section-1-text-to-tensors/1.3-train-val-split.md), [1.4.4](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
+
+
+---
+
+### Q8. I have a question about random chunks: is there any overlap between chunks? For example, with two chunks of length 8, would it be characters 0-8 for the first chunk and 9-17 for the second?
+**Module:** 1.4 · **Asked:** 2026-09-06 · *(learner question)*
+
+No. There is no partition at all - the corpus is never divided up.
+
+`ix = torch.randint(len(data) - block_size, (batch_size,))` draws `batch_size` **independent** uniform
+integers. No dedup, no ordering, no exclusion of previously used ranges, no memory across batches. So windows
+can overlap, and can even repeat within one batch:
+
+```
+ix = [847213, 5, 302, 9]
+window 1:  data[5 : 13]
+window 3:  data[9 : 17]      <- shares characters 9-12 with window 1
+```
+
+**Overlap is common, not an edge case.** At the final settings (`block_size` 256, `batch_size` 64, 1,003,598
+valid offsets), two offsets overlap when they land within 256 of each other:
+
+```
+P(|i-j| < 256)  =  511 / 1,003,598  =  5.09e-4
+pairs per batch =  C(64,2) = 2016
+expected        =  2016 x 5.09e-4  =  1.03 overlapping pairs per batch
+```
+
+Simulation over 20,000 batches: 1.01 observed, plus an exact duplicate window about once in 588 batches. So
+roughly one overlapping pair every batch, and the code does nothing about it.
+
+Two reasons for sampling this way rather than partitioning:
+
+- **There is no epoch.** Training runs `max_iters = 5000` steps, each a fresh batch, never tracking what it
+  has seen. 5000 x 64 = 320,000 windows drawn from about a million starts, so the corpus is nowhere near
+  exhausted. A partition needs an index list, a shuffle and a pass counter; this needs one line.
+- **A partition would lock every character to one position in its window.** Tile at stride 8 and the character
+  at corpus index 11 sits at position 3 forever. With random offsets it appears at every position, which
+  matters because position is *learned*. The lecture does not measure whether this helps, and no claim is made
+  that it does.
+
+*Core: [1.4.1](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
+
+---
+
+### Q9. In the tensors `x` and `y`, what is the relationship between `y[t]` and `x`? State it as a rule about indices.
+**Module:** 1.4 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+Two forms, and the inclusive boundary in the first is the trap:
+
+```
+context for y[t]  =  x[0 .. t]  =  x[:t+1]      INCLUSIVE of t
+y[t] = x[t+1]                                    for t = 0 .. T-2
+```
+
+`x[:t]` **excludes** `t`, so it is the context for `y[t-1]`. Checked on the running example
+(`x = [18,47,56,57,58,1,15,47]`, `y = [47,56,57,58,1,15,47,58]`): at `t = 2`, `x[:2]` is `[18,47]` = `F i`,
+whose successor is `r` = 56 = `y[1]`. The context for `y[2]` = 57 is `x[:3]` = `[18,47,56]`.
+
+The second form is faster to verify: `x[1]` is 47 and `y[0]` is 47; `x[2]` is 56 and `y[1]` is 56. `y` is `x`
+slid left by one.
+
+**The exception is `y[T-1]`**, here 58, which is not in `x` at all. That is why the slice takes
+`block_size + 1` characters - the last target lives one past the end of the input window. This is the first
+listed trap on drill D1.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*

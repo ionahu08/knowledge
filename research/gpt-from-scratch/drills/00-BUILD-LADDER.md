@@ -136,3 +136,9 @@ skill from writing any single piece.
 | D12 | batched MHA *(stretch)* | — |
 
 **The user makes the call**, as with `weakness/` status. "Wrote it after peeking" is not a pass.
+
+*Log of attempts, kept separate from the pass/fail column above:*
+
+| Date | Drill | What happened |
+|---|:-:|---|
+| 2026-09-06 | D1 | Offered at the module 1.4 checkpoint, **deferred** by request. Not attempted, so the column stays `—`. Module 1.4 remains open until it is written. |

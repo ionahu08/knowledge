@@ -433,7 +433,11 @@ and the Step 4 scripts for citation coverage and constants.*
 **Teaching started 2026-09-05.** Module 1.1 delivered as Tier C framing. Module 1.2 taught and checkpointed
 twice, then stopped before the third round - **1.2 is not complete**, its re-teaching on three points was
 never re-tested. Module 1.3 taught 2026-09-06, checkpointed, re-asked, and **closed**; one closing follow-up
-went unanswered, so the `randint` bound is taught but unverified. 1.4 is untouched.
+went unanswered, so the `randint` bound is taught but unverified. Module 1.4 taught 2026-09-06, checkpointed,
+all re-asks correct, but **open** - drill D1 was deferred, and a ✎ module does not close on discussion.
+
+**Nothing in this repo has yet tested whether code can be written.** Three modules are through checkpoints and
+zero drills are done. Reading fluency is all that has been measured so far.
 
 **The first checkpoint found two numeric defects in core, exactly as this section predicted.** Both were
 GPT-2 token counts, both written from the lecture without measurement, and one of them had propagated into
@@ -447,15 +451,16 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 7 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3). All originated as checkpoint questions
-  rather than learner questions, and are marked as such.
-- **`weakness/`: 7 files, 5 entries** (W1-W3 module 1.2, W4-W5 modules 1.2/1.3, all `open`). **W5 is the one
-  to read**, and it is the only entry so far confirmed across two modules: an unknown gets filled with a
-  plausible mechanism that does not exist in this build (invented "data augmentation", invented "padding").
-  Dangerous here specifically, because `gpt.py` has no padding, no data loader and no masking utilities.
-- **`trajectory.md`: entries from 1.2 and 1.3.** One prior confirmed (conclusions arrive before mechanism,
-  now seen twice); one still untested (answer on-policy). The strongest actionable finding: **ask one thing
-  per question.** First-round accuracy went from 1/6 in 1.2 to 4/6 in 1.3 on that change alone.
+- **`qa/`: 7 files, 9 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4). Q8 is the only
+  learner-originated question so far; the rest came from checkpoints and are marked as such.
+- **`weakness/`: 7 files, 7 entries** (W1-W7, all `open`). **W6 completes the pattern worth reading**:
+  correct conclusion reached from a wrong mechanism, now three times across three consecutive modules, and
+  promoted to `trajectory.md` § Recurring shapes. W5 (a gap filled with an invented mechanism) is at two and
+  still a candidate.
+- **`trajectory.md`: entries from 1.2, 1.3 and 1.4**, with one shape promoted. Two findings that changed
+  results measurably: **ask one thing per question** (first-round accuracy 1/6 in 1.2 -> 4/6 in 1.3), and
+  **run the learner's own version and show where it breaks**, rather than asserting the correct version -
+  three for three on re-teaching.
 
 **The one thing to carry in: written is not tested.** The repo these rules come from produced *fourteen*
 defects in a single session on content that was marked complete and proofread — and the sharpest finding was

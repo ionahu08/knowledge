@@ -12,7 +12,8 @@ Core for this section: [`../core/section-1-text-to-tensors/`](../core/section-1-
 
 ## Observed weaknesses
 
-*From the 1.2 checkpoint (2026-09-05) and the 1.3 checkpoint (2026-09-06). Module 1.4 is not yet taught.*
+*From the 1.2 checkpoint (2026-09-05), the 1.3 checkpoint (2026-09-06), and the 1.4 checkpoint (2026-09-06).
+Module 1.4 is taught but **open** - drill D1 has not been written.*
 
 ### W1. A stated cost read as a benefit
 **Module:** 1.2 · **Logged:** 2026-09-06 · **Status:** open
@@ -128,6 +129,51 @@ Promote to `trajectory.md` if it appears once more.
 
 ---
 
+### W6. Slice boundary: inclusive vs exclusive in the context rule
+**Module:** 1.4 · **Logged:** 2026-09-06 · **Status:** open
+
+**The confusion:** Asked to state the relation between `y[t]` and `x`, the answer was "y[t] is the target the
+x[:t] (t exclusive) predicts." That is off by one - `x[:t]` excludes `t`, so it is the context for `y[t-1]`.
+The preceding question showed the same wobble in a different form: "the training sample is tokens[:index] -->
+index inclusive", where the slice notation and the verbal gloss contradict each other.
+
+**What helped:** Substituting into the running example rather than restating the rule. At `t = 2`, `x[:2]` is
+`[18,47]` = `F i`, whose successor is `r` = 56, not the 57 the wrong rule predicts. Then giving the second,
+checkable form `y[t] = x[t+1]`. **Verified:** re-asks R1 and R2 both correct, and R2 produced `x[t+1]`
+unprompted.
+
+**Trigger:** Checkpoint Q1 and Q2, the same boundary twice.
+
+**Why it matters:** this is the first listed trap on drill D1, and the reason the slice takes
+`block_size + 1` characters rather than `block_size`. A model built on the wrong boundary trains on shifted
+targets and still runs.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), "The index rule", added in response to this.*
+
+---
+
+### W7. An answer quoted verbatim from the teaching text
+**Module:** 1.4 · **Logged:** 2026-09-06 · **Status:** open · **about testing, not about content**
+
+**The confusion:** Checkpoint Q6 asked why `get_batch` uses `torch.stack` rather than `torch.tensor`. The
+answer returned the teaching text word for word, including its trailing sentence "This is a listed D1 trap,"
+which is a note to the reader rather than part of an answer.
+
+The answer was correct. It is simply not evidence, and the checkpoint exists to produce evidence.
+
+**What helped:** Re-asking as a shape question - "4 tensors of length 8 go into `torch.stack`; what shape
+comes out" - which cannot be answered by quoting. **Verified:** answered `[4, 8]`, correct.
+
+**Trigger:** Checkpoint Q6.
+
+**The generalisable form:** any checkpoint question whose answer appears as a sentence in the material just
+delivered can be passed by copying. Prefer questions whose answers are a *value*, a *shape*, or a
+*substitution into an example* - none of which appear ready-made in the text.
+
+*Core: [1.4.4](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -135,8 +181,13 @@ likely to be misread, recorded so Step 1 knows where to slow down. **They are no
 learner.** After the section is taught, confirm the ones that materialized as real entries above and **delete
 the rest** — a stale prediction sitting next to real observations is worse than no prediction.
 
-- `B` vs `T` - both look like tensor rows; only one carries communication (1.4.5) · **untested**, 1.4 not taught
-- Why one chunk of `T+1` characters is `T` examples and not one (1.4.2) · **untested**, 1.4 not taught
+- `B` vs `T` - both look like tensor rows; only one carries communication (1.4.5) ·
+  **did not materialize.** Checkpoint Q4 was correct, and it was the trap question - asked to name the
+  mechanism by which two batch rows exchange information, the answer was that there is none.
+- Why one chunk of `T+1` characters is `T` examples and not one (1.4.2) ·
+  **did not materialize** as a count - Q1 gave 8 correctly. It materialized one level down instead, as the
+  slice boundary inside the rule ([[W6]]). Worth noting for other predictions: the count was right and the
+  indexing under it was not.
 - Assuming the tokenizer is learned. It is a fixed lookup table built before training (1.2.1) ·
   **did not materialize.** Checkpoint Q1 got this right unprompted. Delete when Section 1 closes.
 
