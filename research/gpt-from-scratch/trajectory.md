@@ -88,6 +88,12 @@ which kind of concept.*
   `len(data) - block_size` evaluates to, got an explanation of the expression's purpose; asked for the example
   count at `B=64, T=256` with "give the number", got `256 * 64`. Saying "give the number" is not sufficient.
   **Ask for the value and the meaning as two separate questions.**
+- **Stating a fact in advance does not prevent the error; only running their version does.** This is the
+  sharpest negative result so far. The `C` collision was flagged during teaching, under its own heading, with
+  the 65-vs-384 split spelled out - and the very next question came back "vocabulary size." Compare the three
+  successes, all of which *substituted into the learner's own version and showed it breaking*. **A warning is
+  not a test, and being told is not the same as being caught.** Where a trap is known in advance, prefer
+  making them apply the rule to a case where it fails over telling them the rule.
 - **A question whose answer is a sentence in the material just delivered is not a test.** Checkpoint Q6 on
   1.4 came back as the teaching text verbatim, trailing note included. Correct, and worth nothing as evidence.
   **Prefer questions whose answer is a value, a shape, or a substitution into the running example** - none of
@@ -122,9 +128,13 @@ never for the consequence, because the consequence is what survives a broken mec
   padding" in 1.3. Did not recur in 1.4. Highest-risk habit on this material specifically, because `gpt.py`
   has no padding, no data loader and no masking utilities; general ML experience will supply machinery that
   is not there.
-- **A stated cost stored as a benefit** (`weakness/` W1). The material says "X is affordable here" repeatedly -
-  in 1.3 about the split, in 1.4 about chunking, in 5.6 about dropout. Flagged in advance in both 1.3 and 1.4
-  and did not recur in either. Keep flagging them in advance; it appears to work.
+- **A stated cost stored as a benefit** (Section 1 `weakness/` W1). The material says "X is affordable here"
+  repeatedly - in 1.3 about the split, in 1.4 about chunking, in 5.6 about dropout. Flagged in advance in both
+  1.3 and 1.4 and did not recur in either.
+- **A coincidence in the baseline taken as a definition** (Section 2 `weakness/` W1). `C` equals `vocab_size`
+  in 2.1 only because the table is square; it was reported as the meaning of `C`. First occurrence. **Watch
+  it in Section 4**, where `head_size` and `n_embd` coincide in the single-head worked example and separate
+  once there are six heads - the same trap with different letters.
 
 ### What the learner's own questions do
 

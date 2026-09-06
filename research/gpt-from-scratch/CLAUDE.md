@@ -436,8 +436,11 @@ never re-tested. Module 1.3 taught 2026-09-06, checkpointed, re-asked, and **clo
 went unanswered, so the `randint` bound is taught but unverified. Module 1.4 taught 2026-09-06, checkpointed,
 all re-asks correct, but **open** - drill D1 was deferred, and a ✎ module does not close on discussion.
 
-**Nothing in this repo has yet tested whether code can be written.** Three modules are through checkpoints and
-zero drills are done. Reading fluency is all that has been measured so far.
+Module 2.1 taught 2026-09-06, checkpointed, **open** - re-asks skipped, first half of D2 deferred.
+
+**Only 1.3 has closed.** Four modules are through checkpoints and **zero drills are done**; 1.2, 1.4 and 2.1
+are each open for the same reason, that the session moved on before the re-asks or the drill. Reading fluency
+is all that has been measured in this repo so far.
 
 **The first checkpoint found two numeric defects in core, exactly as this section predicted.** Both were
 GPT-2 token counts, both written from the lecture without measurement, and one of them had propagated into
@@ -451,16 +454,18 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 9 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4). Q8 is the only
-  learner-originated question so far; the rest came from checkpoints and are marked as such.
-- **`weakness/`: 7 files, 7 entries** (W1-W7, all `open`). **W6 completes the pattern worth reading**:
+- **`qa/`: 7 files, 11 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1).
+  Q8 is the only learner-originated question so far; the rest came from checkpoints and are marked as such.
+- **`weakness/`: 7 files, 10 entries** (Section 1 W1-W7, Section 2 W1-W3, all `open`). **W6 completes the pattern worth reading**:
   correct conclusion reached from a wrong mechanism, now three times across three consecutive modules, and
   promoted to `trajectory.md` § Recurring shapes. W5 (a gap filled with an invented mechanism) is at two and
   still a candidate.
 - **`trajectory.md`: entries from 1.2, 1.3 and 1.4**, with one shape promoted. Two findings that changed
   results measurably: **ask one thing per question** (first-round accuracy 1/6 in 1.2 -> 4/6 in 1.3), and
   **run the learner's own version and show where it breaks**, rather than asserting the correct version -
-  three for three on re-teaching.
+  three for three on re-teaching. And one sharp negative result: **stating a fact in advance does not prevent
+  the error.** The `C` collision was flagged under its own heading during teaching and missed on the next
+  question anyway.
 
 **The one thing to carry in: written is not tested.** The repo these rules come from produced *fourteen*
 defects in a single session on content that was marked complete and proofread — and the sharpest finding was
