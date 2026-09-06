@@ -430,9 +430,10 @@ Three cases, in priority order:
 *Snapshot, 2026-09-06. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count,
 and the Step 4 scripts for citation coverage and constants.*
 
-**Teaching started 2026-09-05.** Module 1.1 delivered as Tier C framing; module 1.2 taught and checkpointed
-twice, then stopped by request before the third round. **1.2 is not complete** - the re-teaching on three
-points was never re-tested. 1.3 and 1.4 are untouched.
+**Teaching started 2026-09-05.** Module 1.1 delivered as Tier C framing. Module 1.2 taught and checkpointed
+twice, then stopped before the third round - **1.2 is not complete**, its re-teaching on three points was
+never re-tested. Module 1.3 taught 2026-09-06, checkpointed, re-asked, and **closed**; one closing follow-up
+went unanswered, so the `randint` bound is taught but unverified. 1.4 is untouched.
 
 **The first checkpoint found two numeric defects in core, exactly as this section predicted.** Both were
 GPT-2 token counts, both written from the lecture without measurement, and one of them had propagated into
@@ -446,12 +447,15 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 4 entries** (Q1-Q4, all module 1.2, logged 2026-09-06). All four originated as
-  checkpoint questions rather than learner questions, and are marked as such.
-- **`weakness/`: 7 files, 3 entries** (W1-W3, all module 1.2, all `open`). W1 is the one to read: a stated
-  cost was stored as a benefit, which is an inversion rather than a gap and does not announce itself.
-- **`trajectory.md`: first entries written 2026-09-06.** One prior confirmed (conclusions arrive before
-  mechanism); one still untested (answer on-policy).
+- **`qa/`: 7 files, 7 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3). All originated as checkpoint questions
+  rather than learner questions, and are marked as such.
+- **`weakness/`: 7 files, 5 entries** (W1-W3 module 1.2, W4-W5 modules 1.2/1.3, all `open`). **W5 is the one
+  to read**, and it is the only entry so far confirmed across two modules: an unknown gets filled with a
+  plausible mechanism that does not exist in this build (invented "data augmentation", invented "padding").
+  Dangerous here specifically, because `gpt.py` has no padding, no data loader and no masking utilities.
+- **`trajectory.md`: entries from 1.2 and 1.3.** One prior confirmed (conclusions arrive before mechanism,
+  now seen twice); one still untested (answer on-policy). The strongest actionable finding: **ask one thing
+  per question.** First-round accuracy went from 1/6 in 1.2 to 4/6 in 1.3 on that change alone.
 
 **The one thing to carry in: written is not tested.** The repo these rules come from produced *fourteen*
 defects in a single session on content that was marked complete and proofread — and the sharpest finding was

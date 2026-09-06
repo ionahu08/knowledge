@@ -12,7 +12,7 @@ Core for this section: [`../core/section-1-text-to-tensors/`](../core/section-1-
 
 ## Observed weaknesses
 
-*From the 1.2 checkpoint, 2026-09-05. Modules 1.3 and 1.4 are not yet taught.*
+*From the 1.2 checkpoint (2026-09-05) and the 1.3 checkpoint (2026-09-06). Module 1.4 is not yet taught.*
 
 ### W1. A stated cost read as a benefit
 **Module:** 1.2 · **Logged:** 2026-09-06 · **Status:** open
@@ -73,6 +73,58 @@ this was retrieval, not understanding, so re-teaching would have been the wrong 
 **Trigger:** Q2 wrong, Q5 correct, same underlying fact.
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md)*
+
+---
+
+### W4. Loss direction inverted
+**Module:** 1.3 · **Logged:** 2026-09-06 · **Status:** open
+
+**The confusion:** Asked whether a memorizing model has higher or lower *training* loss than one that
+generalized, the answer was "its training loss will be much higher because its prediction characters
+perfectly match those in the original text. But it will have a very low test loss." Both directions are
+backwards, and the sentence contradicts itself - perfect predictions cannot give high loss.
+
+**What helped:** The `-ln(p)` table with five rows, from `p = 1.0` (loss 0) down to `p = 0.01` (loss 4.605),
+anchored on the already-familiar 4.174 for `p = 1/65`. Then running a memorizer through it on both splits.
+**Verified:** re-asks R1 and R2 were both correct, and R1 reproduced the mechanism (`loss = -log(p)`), not
+just the direction.
+
+**Trigger:** Checkpoint Q3. Notable because Q1, Q2 and Q6 of the same checkpoint were all correct - the
+*concept* of overfitting was solid while the direction of the number was absent.
+
+**Why it matters beyond this module:** "the loss went down" is the evidence for every architectural change in
+Sections 4 through 6, and the loss ladder (2.5 -> ... -> 1.48) is unreadable without it.
+
+*Core: [1.3.2](../core/section-1-text-to-tensors/1.3-train-val-split.md), "Which direction is good", added in response to this. Derived properly in [2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md).*
+
+---
+
+### W5. A gap filled with an invented mechanism
+**Module:** 1.2, 1.3 · **Logged:** 2026-09-06 · **Status:** open · **candidate for promotion to `trajectory.md`**
+
+**The confusion:** Twice now, an unknown has been answered with a plausible mechanism that does not exist in
+this build.
+
+| Where | Invented | Reality |
+|---|---|---|
+| 1.2, teach-back | small codebook lengthens sequences, which "augments the data" | information is fixed; nothing is added ([[W1]]) |
+| 1.3, Q5 | "we will make extra padding to make it fully equal to 250" | there is no padding anywhere, and `block_size` is 256 |
+
+In both cases the surrounding reasoning was correct. The 1.3 answer identified the real problem - validation
+shorter than one context window - and then invented a remedy for it.
+
+**What helped:** Showing the actual code path rather than stating the correction. For the padding case, walking
+`len(data) - block_size` to `-156` and pointing out the call cannot run made it concrete in a way "there is no
+padding" would not have.
+
+**Trigger:** 1.2 checkpoint Q6/R4; 1.3 checkpoint Q5.
+
+**Two occurrences in two modules is a pattern, not a one-off.** It is also the highest-risk habit for this
+material specifically, because `gpt.py` is 225 lines with no padding, no masking utilities, and no data
+loader - a reader who fills gaps from general ML experience will import machinery that is not there.
+Promote to `trajectory.md` if it appears once more.
+
+*Core: [1.3.1](../core/section-1-text-to-tensors/1.3-train-val-split.md), [1.4.4](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
 
 ---
 

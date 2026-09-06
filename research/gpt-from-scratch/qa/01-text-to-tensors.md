@@ -105,3 +105,77 @@ The consequence: the tokenizer is not part of the model, but it must **ship with
 only weights is not a usable model, and reconstructing `stoi` from "the same sort of text" is not good enough.
 
 *Core: [1.2.5](../core/section-1-text-to-tensors/1.2-tokenization.md)*
+
+
+---
+
+### Q5. Why is the validation set the last 10% as one continuous block, rather than 111,540 characters picked at random from across the file?
+**Module:** 1.3 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+Because of the context window, not because of anything about shuffling.
+
+Training draws windows of up to `block_size` consecutive characters. A randomly chosen held-out character
+would sit inside windows the model trained on, surrounded on both sides by seen text, and would have been a
+prediction target during training. That is the held-out item appearing in the training set. Validation loss
+would come out far too optimistic.
+
+A contiguous block at the end is the only cut where whole passages are genuinely unseen. The general rule:
+the unit of held-out data has to be at least as large as the model's context window, or holding it out means
+nothing.
+
+**Terminology.** This is *contamination*, not *future leakage*. Future leakage is [3.1](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)'s
+problem - a position seeing tokens that come after it inside one sequence - and the two must stay separate.
+
+*Core: [1.3.1](../core/section-1-text-to-tensors/1.3-train-val-split.md)*
+
+---
+
+### Q6. A model has memorized its training text perfectly. Compared to a model that genuinely generalized, is its training loss higher or lower?
+**Module:** 1.3 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+**Lower.** Near zero, in fact - the lowest of any model. And its validation loss is high.
+
+The direction follows from what the number is. Loss at one position is `-ln(p)`, where `p` is the probability
+the model gave to the character that actually came next. **Loss is surprise, and lower is better.**
+
+| `p` on the true character | `-ln(p)` | |
+|---:|---:|---|
+| 1.00 | 0.000 | certain and right |
+| 0.90 | 0.105 | |
+| 0.50 | 0.693 | |
+| 1/65 | 4.174 | knows nothing |
+| 0.01 | 4.605 | confidently wrong |
+
+A memorizer recalls the stored next character on training text, so `p` is near 1.0 and loss is near 0. On
+held-out text it has nothing stored, so `p` falls to about 1/65 or worse and loss is 4.17 or higher.
+
+This is exactly why the training loss cannot be trusted alone: **the failure mode produces the best-looking
+number.**
+
+*Core: [1.3.2](../core/section-1-text-to-tensors/1.3-train-val-split.md)*
+
+---
+
+### Q7. Your corpus is 1,000 characters instead of 1.1M, and you keep the 90/10 ratio with `block_size` at 256. Name the specific problem with the resulting validation set.
+**Module:** 1.3 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+The validation set is 100 characters, which is shorter than one context window.
+
+`get_batch` draws starting offsets with `torch.randint(len(data) - block_size, (batch_size,))`:
+
+```
+100 - 256 = -156
+```
+
+Negative. There are no valid starting positions, so the call fails. You do not get a short batch and you do
+not get a padded one - **this build has no padding anywhere.**
+
+**What the bound actually is.** `torch.randint(high, size)` draws from `0` up to `high`, excluding `high`, so
+`len(data) - block_size` is *how many valid starting offsets exist*, not a position. At `len(data) = 10` and
+`block_size = 4` the valid starts are `i = 0..5`, six of them, because `y = data[i+1:i+5]` needs `i+5 <= 10`.
+And `10 - 4 = 6`. The exclusive upper bound is exactly what keeps `y`'s last index in range.
+
+Written as a slice instead, `data[len(data) - block_size:]` would return the same final window every time; the
+value goes to `randint` because the window must be random.
+
+*Core: [1.3.1](../core/section-1-text-to-tensors/1.3-train-val-split.md), [1.4.4](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
