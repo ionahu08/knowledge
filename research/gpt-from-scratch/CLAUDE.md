@@ -427,17 +427,31 @@ Three cases, in priority order:
 
 ## Current State
 
-*Snapshot, 2026-09-02. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count,
+*Snapshot, 2026-09-06. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count,
 and the Step 4 scripts for citation coverage and constants.*
+
+**Teaching started 2026-09-05.** Module 1.1 delivered as Tier C framing; module 1.2 taught and checkpointed
+twice, then stopped by request before the third round. **1.2 is not complete** - the re-teaching on three
+points was never re-tested. 1.3 and 1.4 are untouched.
+
+**The first checkpoint found two numeric defects in core, exactly as this section predicted.** Both were
+GPT-2 token counts, both written from the lecture without measurement, and one of them had propagated into
+three places across two sections. Fixed and verified by running `tiktoken` against the source `input.txt`:
+`"hi there"` is 2 GPT-2 tokens, not 3; tiny Shakespeare is 338,025 GPT-2 tokens, not "roughly 300,000" (that
+figure matches `cl100k_base`, a different tokenizer). **`tiktoken` and `input.txt` are not in the repo** - a
+throwaway venv was used. Any future numeric claim about BPE needs the same treatment.
 
 - **`core/`: 7 sections, 34 modules, 158 parts — written, never taught.** Built in one pass on 2026-09-02
   from the lecture's auto-captions, with every hyperparameter, shape, and line count checked against
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 0 entries.** Initialized and empty by design.
-- **`weakness/`: 7 files, 0 entries.** Initialized and empty by design.
-- **`trajectory.md`: empty.** No teaching has happened, so there is no path to record yet.
+- **`qa/`: 7 files, 4 entries** (Q1-Q4, all module 1.2, logged 2026-09-06). All four originated as
+  checkpoint questions rather than learner questions, and are marked as such.
+- **`weakness/`: 7 files, 3 entries** (W1-W3, all module 1.2, all `open`). W1 is the one to read: a stated
+  cost was stored as a benefit, which is an inversion rather than a gap and does not announce itself.
+- **`trajectory.md`: first entries written 2026-09-06.** One prior confirmed (conclusions arrive before
+  mechanism); one still untested (answer on-policy).
 
 **The one thing to carry in: written is not tested.** The repo these rules come from produced *fourteen*
 defects in a single session on content that was marked complete and proofread — and the sharpest finding was

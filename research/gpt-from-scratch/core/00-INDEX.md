@@ -5,8 +5,14 @@ Numbering is **`section.module.part`** — `4.5.2` is Section 4, module `4.5-sca
 
 Read in order. Every section depends on the one before it; the lecture builds strictly bottom-up.
 
-> **Status: written from the lecture on 2026-09-02, never taught, zero questions asked against it.**
-> Treat every module as unverified until it has survived a checkpoint. See `CLAUDE.md` § Current State.
+> **Status: written from the lecture on 2026-09-02.** Module 1.2 has been through one checkpoint
+> (2026-09-05) and is **not yet complete** - the third round was stopped by request. Every other module is
+> untaught and unverified. See `CLAUDE.md` § Current State.
+>
+> **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
+> [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
+> and both now fixed and verified with `tiktoken`. That is the loop working, and it is evidence the
+> remaining 33 modules should be assumed to carry defects of the same kind.
 
 ---
 
@@ -104,7 +110,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | Module | Depth | Covers |
 |---|:-:|---|
 | [1.1 What We Are Building](section-1-text-to-tensors/1.1-what-we-are-building.md) | **C** | next-token prediction · where the Transformer came from · scope · the finished artifact |
-| [1.2 Tokenization](section-1-text-to-tensors/1.2-tokenization.md) | **B** | character-level encode/decode · **codebook size vs sequence length** · why characters here |
+| [1.2 Tokenization](section-1-text-to-tensors/1.2-tokenization.md) | **B** | character-level encode/decode · **codebook size vs sequence length** · why a discrete lookup cannot be learned · **what swapping the tokenizer costs** · the tokenizer must ship with the model |
 | [1.3 Train/Validation Split](section-1-text-to-tensors/1.3-train-val-split.md) | **B** | the 90/10 cut · what overfitting means generatively · what the split does not do |
 | [1.4 Blocks and Batches](section-1-text-to-tensors/1.4-blocks-and-batches.md) | **A** ✎ | `block_size` · **`T` examples in one chunk** · why all context lengths · `B` vs `T` |
 
@@ -204,3 +210,5 @@ editing any of them (`CLAUDE.md` § Step 4).
 | untrained loss | 4.1744 = ln 65 |
 | loss ladder | 2.5 -> 2.4 -> 2.28 -> 2.24 -> 2.08 -> 2.06 -> 1.48 |
 | reference code | `gpt.py` 225 lines · `bigram.py` 122 lines |
+| tiny Shakespeare in GPT-2 BPE | 338,025 tokens · 3.30 chars/token |
+| token embedding at GPT-2 vocab | `50,257 x 384` = 19,298,688 |
