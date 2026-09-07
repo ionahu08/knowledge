@@ -186,3 +186,41 @@ does not. `q @ k^T` does.
   `head_size = n_embd // n_head`.
 
 *Core: [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md)*
+
+
+---
+
+### Q40. It looks like you map `x` from 384 into 64 directly - where and how are the multiple heads handled?
+**Module:** 4.2 · **Asked:** 2026-09-07 · *(learner question)*
+
+**4.2 shows one head.** `n_head` appears nowhere in it, deliberately - the lecture builds a single head across
+4.2-4.8 and multiplies it afterwards.
+
+The six are constructed in 5.1 by a list comprehension:
+
+```python
+self.heads = nn.ModuleList([Head(head_size) for _ in range(num_heads)])
+```
+
+Six `Head` objects, each with **its own three `Linear` layers and its own initialization** - not copies, no
+shared weights. `head_size` comes from `Block`: `n_embd // n_head = 384 // 6 = 64`.
+
+```
+x                    (B, T, 384)      the same x goes to all six
+head 0 .. head 5     (B, T, 64) each  independent weights, each reading all 384
+torch.cat(dim=-1)    (B, T, 384)      6 x 64 = 384
+proj                 (B, T, 384)
+```
+
+| | parameters |
+|---|---|
+| per head, 3 x `Linear(384 -> 64)` | 73,728 |
+| six heads | 442,368 |
+| `proj`, `384 x 384 + 384` | 147,840 |
+| **`MultiHeadAttention` total** | **590,208** |
+
+**This closes the loop with [[Q37]].** Six heads' K projections cost `442,368` - exactly what one full-width
+`384 x 384` map costs. That is the same identity, and it is why the batched implementation can fuse them into
+one matmul. Multi-head is free relative to single-head of the same total width.
+
+*Core: [4.2.1](../core/section-4-self-attention/4.2-query-key-value.md)*
