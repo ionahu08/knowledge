@@ -64,9 +64,12 @@ which kind of concept.*
   restating "the boundary is inclusive" would not have. **Verified** - both re-asks correct, one unprompted.
   This is the same shape as the two entries above: *run their version and show where it breaks*, rather than
   assert the correct version. Three for three so far.
-- **Pointing at the learner's own earlier answer, instead of re-explaining.** When a fact came out correctly
-  under one question and not another, quoting their correct answer back settled it in one line. `CLAUDE.md`
-  Step 3's retrieval-vs-understanding rule; correct call the one time it came up.
+- **Pointing at the learner's own contradicting answer, in the same round.** The strongest single move so far.
+  In 3.1 two explanations of "the unmasked model's validation loss stays low" both failed. What worked was
+  naming a contradiction inside the learner's own answers: R3 had said the split *cannot detect* an unmasked
+  model, which requires both losses to look **good**, since a high validation loss is the only alarm the split
+  has. That settled it, and a third phrasing (R4) then came back fully correct. **Look for the contradiction
+  before writing another explanation** - it worked in 1.2 across questions, and in 3.1 within one round.
 - *Not evidence:* everything delivered in 1.2 after the checkpoint stopped. Do not record it as landing.
 
 ---
@@ -212,18 +215,29 @@ be quoted, was.
 
 ### What the learner's own questions do
 
-**Three unprompted questions so far, and all three found real gaps.** They are the highest-yield instrument in
-this loop by a wide margin.
+**Seven unprompted questions so far, and every one found a real gap.** They are the highest-yield instrument
+in this loop by a wide margin, and 3.1 made it decisive.
 
 | Module | Question | What it exposed |
 |---|---|---|
 | 1.4 | do the random chunks overlap, or is the corpus partitioned? | core said "random chunks" twice and never said which |
 | 2.4 | why no warmup or cosine decay? | core's LR table read like a schedule; it is three separate constant-rate runs |
 | 2.4 | no epoch is mentioned in the code | correct - and 2.4 never said so, though 1.4.1 did |
+| 3.1 | is `y` `x` shifted right by one? | "shifted" is ambiguous - right for the window, left for the elements |
+| 3.1 | lower triangle - the top-left half? | core never drew it, and the guess was wrong. Exposed two more defects while fixing it |
+| 3.1 | encoder or decoder for a recommendation sequence model? | core gave no decision rule for a new task |
+| 3.1 | is CLIP's encoder an encoder or a decoder? | core never said the word names two different things |
 
-All three are about **what concretely happens to the data or the code**, not about motivation or theory. Two
-of the three concerned something core *implied by omission*. **Invite these explicitly at the start of a
-module** - one of them has outperformed a whole checkpoint at finding what core was missing.
+**The decisive finding, from 3.1.** One question ("what do you mean by lower triangle?") uncovered **three
+defects in a single module**: a term used two modules before it is drawn, a self-contradicting phrase
+("strictly lower-triangular plus the diagonal"), and an enumeration that omitted position 0.
+
+**A checkpoint cannot find any of those, because a checkpoint tests the learner and not the text.** Learner
+questions are the only instrument in this loop that audits core's prose. **Invite them explicitly at the start
+of every module**, and treat a question about wording as seriously as one about mechanism.
+
+The shape of the productive ones is consistent: they ask **what concretely happens to the data or the code**,
+or **what a word actually means**. None have been about motivation or theory.
 
 ---
 

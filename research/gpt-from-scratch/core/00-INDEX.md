@@ -14,7 +14,8 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > re-teaching is unverified, and drill D2 unwritten. Module 2.3 taught and checkpointed (2026-09-06),
 > **open** - 5 of 7 correct and both planted re-tests passed, but one item is unresolved and drill D3 is
 > unwritten. Module 2.4 taught and checkpointed (2026-09-06), **open** - drill D4 unwritten and the re-asks
-> answered rather than tested. Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> answered rather than tested. **Module 3.1 taught and checkpointed (2026-09-07), all items resolved, and it
+> carries no drill - the first module since 1.3 that can close.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -136,7 +137,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 
 | Module | Depth | Covers |
 |---|:-:|---|
-| [3.1 The Causal Constraint](section-3-weighted-aggregation/3.1-the-causal-constraint.md) | **A** | information flows backwards only · why the future would leak · decoder vs encoder |
+| [3.1 The Causal Constraint](section-3-weighted-aggregation/3.1-the-causal-constraint.md) | **A** | information flows backwards only · why the future would leak · **the unmasked model is not overfitting, and the split misses it** · **what lower-triangular looks like** · decoder vs encoder, **and the test for a new task** |
 | [3.2 v1 — For-Loop Average](section-3-weighted-aggregation/3.2-v1-for-loop-average.md) | **B** | `xbow` · what averaging throws away · why it is the right starting point |
 | [3.3 v2 — Matrix Multiply](section-3-weighted-aggregation/3.3-v2-matrix-multiply.md) | **A** | **the mathematical trick** · `tril` · row-normalize · batched matmul |
 | [3.4 v3 — Softmax Formulation](section-3-weighted-aggregation/3.4-v3-softmax-formulation.md) | **A** ✎ | `-inf` masking · why softmax · **the slot where scores will go** |

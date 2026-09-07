@@ -13,4 +13,162 @@ Core for this section: [`../core/section-3-weighted-aggregation/`](../core/secti
 
 ---
 
-*No entries yet.*
+> **Note on provenance.** Entries marked *(learner question)* were raised while reading; the rest came from
+> checkpoints. Numbering is global across all seven files.
+
+---
+
+### Q21. So `y` is `x` shifted right by one? Am I correct?
+**Module:** 3.1 · **Asked:** 2026-09-07 · *(learner question)*
+
+Both directions are defensible in words, which is exactly why the relation is pinned as an equation.
+
+```
+the WINDOW slides right in the corpus       the ELEMENTS move left within the tensor
+    x = data[i   : i+block_size]                y[t] = x[t+1]
+    y = data[i+1 : i+block_size+1]              x's index 6 lands at y's index 5
+```
+
+"Shifted right" is correct about the window and backwards about the elements. `y[t] = x[t+1]` is unambiguous
+and checkable in seconds: `x[1]` is 47 and `y[0]` is 47.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
+
+---
+
+### Q22. What do you mean by lower triangle? The top-left half triangle?
+**Module:** 3.1 · **Asked:** 2026-09-07 · *(learner question)*
+
+**Bottom-left**, not top-left. Rows are the position doing the reading, columns the position being read, so
+row `t` holds ones in columns `0` through `t`:
+
+```
+                 reading from
+              0    1    2    3
+         0 [  1    0    0    0  ]     position 0 reads only itself
+    at   1 [  1    1    0    0  ]
+  pos    2 [  1    1    1    0  ]
+         3 [  1    1    1    1  ]     position 3 reads everything
+```
+
+With row 0 at the top the ones form the bottom-left triangle. `torch.tril` is "triangle, lower".
+
+**Two defects this exposed in core**, both fixed: 3.1 used "lower-triangular" with no picture, two modules
+before 3.3 draws one; and 3.1.3 said "strictly lower-triangular plus the diagonal", which is
+self-contradicting - *strictly* lower-triangular already excludes the diagonal.
+
+How much is discarded:
+
+| `T` | allowed | of | fraction |
+|---|---|---|---|
+| 8 | 36 | 64 | 56.25% |
+| 256 | 32,896 | 65,536 | 50.20% |
+
+*Core: [3.1.3](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
+
+---
+
+### Q23. For a recommendation system, if I want a Transformer-like model to learn sequence features - the last 10 watched items of each user - should I use decoder or encoder?
+**Module:** 3.1 · **Asked:** 2026-09-07 · *(learner question)*
+
+Domain does not decide it. One question does:
+
+> **Does the training objective ask a position to predict something that appears later in the same sequence?**
+
+If yes, mask - the answer would be sitting in the input, exactly as in 3.1.2. If no, do not.
+
+| Setup | Mask? |
+|---|---|
+| **next-item prediction** - pack the 10 items, score "what came next" at every position | **yes, causal** |
+| **user representation** - encode the full history into one vector for a separate ranking head | **no** - item 2 may legitimately be informed by item 10 |
+
+The two named systems split exactly this way: SASRec is causal and unidirectional; BERT4Rec is bidirectional
+with a masked-item objective, the recommendation analogue of BERT's masked language modelling.
+
+**Boundary:** this is outside this repo, which is the mechanism floor rather than an applications survey. It
+belongs with `MultiStageRanking/`. Both architecture claims above should be checked against their papers
+before being relied on.
+
+*Core: [3.1.4](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
+
+---
+
+### Q24. In a pretrained encoder like CLIP, did it use encoder or decoder?
+**Module:** 3.1 · **Asked:** 2026-09-07 · *(learner question)*
+
+CLIP's text tower is called an *encoder* and uses **masked (causal) self-attention** - architecturally a
+decoder-style block. The paper states it used masked self-attention in the text encoder to preserve the
+ability to initialize from a pretrained language model or add language modelling as an auxiliary objective.
+CLIP's **image** encoder, the ViT, uses no mask at all.
+
+So the word is doing two jobs:
+
+| Sense | Means | CLIP text tower |
+|---|---|---|
+| *encoder* as a **role** | produces an embedding rather than generating | **yes** |
+| *encoder* as an **architecture** | no mask; every position sees every other | **no** |
+
+A model can be the second without being the first. That is [4.7](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)'s
+"two independent axes", and it is the most common source of confusion about the word.
+
+**Boundary:** belongs in the `clip-from-scratch/` sibling, which does not exist yet. Verify against the paper
+when building it - an architecture claim should not be taken from memory.
+
+*Core: [3.1.4](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
+
+---
+
+### Q25. You delete the mask entirely and train. What function does the model learn, what are its losses, and where does it break?
+**Module:** 3.1 · **Asked:** 2026-09-07 · *(checkpoint, Q3/Q4 + R1/R4)*
+
+It learns `output = x[t+1]` - a copy. And **it is not overfitting.**
+
+That function is real, simple and fully general. It works on text it has never seen, because it never
+depended on having seen any. A validation batch is held-out text packed identically, with `y[t] = x[t+1]`
+just the same, so the copy works there too:
+
+| | what it learned | train | val | caught by the split? |
+|---|---|---|---|---|
+| memorizing model | a lookup of the training text | ~0 | high | **yes** |
+| **unmasked model** | copy position `t+1` | **~0** | **~0** | **no** |
+
+**Both losses look excellent.** A high validation loss is the only alarm the split has, and nothing raises it.
+
+It breaks at **generation**. Feed `idx` of length `L`, read position `L-1`; the model tries to copy from
+position `L`, which is the character being generated and does not exist. Its attention is wired to route from
+a position that is never there. Nothing raises - the routing picks up nothing useful and the output is
+garbage.
+
+**The only way to detect it is to generate text and look at it.** The split detects memorization; it is not a
+general correctness check.
+
+*Core: [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
+
+---
+
+### Q26. What will lead to a memorizing model?
+**Module:** 3.1 · **Asked:** 2026-09-07 · *(learner question)*
+
+**Capacity relative to how much information the data holds.** Enough parameters to store the training set,
+and the model will store it, because storing is the cheapest way to drive the loss down.
+
+```
+10,788,929 parameters / 1,003,854 training characters = 10.7 parameters per character
+```
+
+| Factor | Direction |
+|---|---|
+| parameters relative to dataset size | more parameters, more memorization |
+| regularization - dropout, weight decay | less of it, more memorization |
+| dataset size and diversity | smaller, more memorization |
+| training length on the same data | longer, more memorization |
+
+**The last row does not apply in this build.** There is no epoch: 5000 steps x 64 windows is 320,000 windows
+from about a million offsets, so the run never completes one pass. The pressure here is capacity, not
+repetition.
+
+**There is a named moment ahead.** [1.3.2](../core/section-1-text-to-tensors/1.3-train-val-split.md) records
+that when residual connections and the 4x feedforward arrive in 5.4, the network becomes large enough that
+train loss visibly pulls ahead of validation - and dropout in 5.6 is the response to that gap.
+
+*Core: [1.3.2](../core/section-1-text-to-tensors/1.3-train-val-split.md)*
