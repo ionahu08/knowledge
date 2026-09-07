@@ -199,3 +199,103 @@ which computes a value for any position and has no last row to fall off. Learned
 choice; RoPE and the alternatives are out of scope by design.
 
 *Core: [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md)*
+
+
+---
+
+### Q17. For 2.4.1, why did you not mention warmup and cosine decay - a scheduled learning rate?
+**Module:** 2.4 · **Asked:** 2026-09-06 · *(learner question)*
+
+Because this build has neither, and that is a deliberate boundary.
+
+`gpt.py` holds `learning_rate = 3e-4` fixed for all 5000 iterations and contains no scheduler object. The
+three rates in 2.4.1 are **three separate runs at three model sizes**, each at a constant rate - not a
+schedule.
+
+What was being asked about:
+
+| | What it does | Here |
+|---|---|---|
+| **warmup** | ramps the rate up over the first few hundred steps, because Adam's running estimates of gradient mean and variance are built from very few samples early on and are unreliable | absent |
+| **cosine decay** | anneals the rate down - large steps to move, small steps to settle | absent |
+
+Both are standard in real training runs. Neither is in this lecture. `7.2` lists LR decay among what nanoGPT
+adds and this build lacks, and `00-INDEX.md` assigns LR schedules to the `frontier-llm/` sibling. This repo is
+the mechanism floor: what a Transformer block *is*, not how a competitive run is tuned.
+
+*Core: [2.4.1](../core/section-2-bigram-baseline/2.4-training-loop-and-script.md)*
+
+---
+
+### Q18. Regarding 2.4.3, no epoch is mentioned in the code.
+**Module:** 2.4 · **Asked:** 2026-09-06 · *(learner question)*
+
+Correct, and not an omission - there is no epoch in this code.
+
+Training runs `max_iters = 5000` steps, each calling `get_batch` for a fresh random draw, and nothing tracks
+what has been seen. 5000 steps x 64 windows = **320,000 windows** drawn from about a million possible starting
+offsets, so the corpus is nowhere near exhausted and "one pass over the data" never becomes a meaningful unit.
+
+Same fact as the chunk-overlap question ([[Q8]]): offsets are independent uniform draws, not a partition.
+
+*Core: [1.4.1](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [2.4.2](../core/section-2-bigram-baseline/2.4-training-loop-and-script.md)*
+
+---
+
+### Q19. You delete `optimizer.zero_grad(set_to_none=True)`. At step 50, the update is roughly how many times larger than at step 1?
+**Module:** 2.4 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+The accumulated **gradient** is about 50x - it is `g1 + g2 + ... + g50`. The **update** is not.
+
+"Fifty times too large" is the SGD answer, and this code uses **AdamW**. Adam's step is roughly
+`lr * m / sqrt(v)`; scale every gradient by a constant `c` and `m` scales by `c` while `sqrt(v)` does too, so
+they cancel. Adam is **nearly invariant to a uniform rescaling of the gradient**, exactly so but for the
+epsilon in the denominator.
+
+The real damage is **direction**:
+
+```
+gradient at step 50  =  g1 + g2 + ... + g50
+                        ^^                ^^
+                        counted 50 times  counted once
+```
+
+`g1` has been added fifty times and `g50` once. The optimizer steps along a stale running sum that never
+forgets its earliest batches. Under SGD this is a clean blowup; under AdamW it is quieter and harder to spot.
+
+*Core: [2.4.2](../core/section-2-bigram-baseline/2.4-training-loop-and-script.md)*
+
+---
+
+### Q20. You forget `model.train()` at the end of `estimate_loss` in the final model. Is that a crash, a slowdown, or something else?
+**Module:** 2.4 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+Something else: a **silent wrongness**. Nothing raises and nothing slows.
+
+The model stays in **eval** mode, so **dropout is OFF** for the rest of training - regularization is silently
+lost. (The direction matters: eval disables dropout, it does not enable it.)
+
+**`Dropout` is the only mode-dependent module in `gpt.py`:**
+
+| Module | Differs between `train()` and `eval()`? |
+|---|---|
+| `nn.Dropout` | **yes** - active in train, identity in eval |
+| `nn.LayerNorm` | **no** - statistics come from the current input in both modes |
+| `nn.Linear`, `nn.Embedding`, `nn.ReLU`, `softmax` | no |
+
+LayerNorm is the one usually expected to be mode-dependent and is not; *BatchNorm* is, because it keeps
+running statistics, and this model has none.
+
+**The two failures are opposite and both silent:**
+
+| Forgotten | Stuck in | Consequence |
+|---|---|---|
+| `model.eval()` at the top | train | *measuring* with dropout active - reported loss too high |
+| `model.train()` at the bottom | eval | *training* without dropout - regularization lost |
+
+**How you notice:** a widening train/validation gap. Train loss lower than a correct run, validation loss
+higher. Note that `estimate_loss` calls `model.eval()` before measuring, so **both numbers are always measured
+without dropout** either way - the difference is never in the measurement, only in what the model became while
+training.
+
+*Core: [2.4.4](../core/section-2-bigram-baseline/2.4-training-loop-and-script.md)*

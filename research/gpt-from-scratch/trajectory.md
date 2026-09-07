@@ -94,12 +94,18 @@ which kind of concept.*
   successes, all of which *substituted into the learner's own version and showed it breaking*. **A warning is
   not a test, and being told is not the same as being caught.** Where a trap is known in advance, prefer
   making them apply the rule to a case where it fails over telling them the rule.
-- **Numbers I improvise while teaching are the least-verified content in the session, and they have now
-  caused an error.** In 2.3 I wrote "at step 100 the model recomputes 99 predictions it will discard." That is
-  false whenever `block_size < 100`, and the crop that makes it false was in the code block three lines above.
-  Core had not quantified the waste at all, which is exactly what invited an improvised figure. **Rule: if a
-  number is not in core, either compute it against core's own constraints before saying it, or add it to core
-  first.** Three of the errors in Section 2 trace to my material rather than to recall.
+- **Claims I improvise while teaching are the least-verified content in the session. Twice now they have been
+  wrong, and both times core was silent on the point.**
+
+  | Module | What I said | Why it is wrong | Core had |
+  |---|---|---|---|
+  | 2.3 | "at step 100 the model recomputes 99 predictions" | false whenever `block_size < 100`; the crop that falsifies it was three lines above in the same block | no quantification at all |
+  | 2.4 | "the optimizer takes a step a hundred times too big" | that is the SGD answer; this code uses **AdamW**, which is nearly invariant to a uniform gradient rescaling | "the sum of all gradients", no consequence |
+
+  The pattern is exact: **core states a mechanism without its consequence, and I supply the consequence from
+  general intuition rather than from this code.** Rule: if a claim is not in core, derive it against core's own
+  constraints before saying it, or write it into core first. Four of Section 2's errors trace to my material
+  rather than to recall.
 - **My own examples caused two of the errors in 2.2, and that is a question-design fault, not a learner one.**
   A "which is it closer to" question used `p = 0.17`, whose loss of 1.77 sits almost exactly midway between
   the two options, so it discriminated nothing. And a weather model with **4** outcomes was introduced in the
@@ -157,12 +163,38 @@ argument yet for the drills: writing `Head` from a blank file cannot be passed b
 under one description. Practical form: **re-test a closed fact in a different costume one module later**, and
 treat a first-attempt failure there as a real weakness rather than a slip.
 
-**The remedy was tried in 2.3 and it worked.** Both regressed facts were re-tested in generation wording -
-"does row 0 change what row 2 samples", and "which positions does the final prediction depend on" - and both
-came back correct, the second with an unprompted split between the general Transformer case and the bigram
-case. Two data points, but the method is cheap: **plant one re-test of a regressed fact in every subsequent
-checkpoint, worded from the new module's material.** It cost two of eight questions and recovered the two
-highest-severity items in the repo.
+**The remedy was tried in 2.3 and 2.4, and it worked both times.**
+
+| Module | Fact re-tested | Wording used | Result |
+|---|---|---|---|
+| 2.3 | `B` vs `T` ([[W4]]) | "does row 0 change what row 2 samples" | correct |
+| 2.3 | causal boundary ([[W6]]) | "which positions does the final prediction depend on" | correct, with an unprompted general-vs-bigram split |
+| 2.4 | computed vs used ([[W7]]) | "how many forward passes does one `estimate_loss` call run" | correct |
+| 2.4 | claim-type ([[W8]]) | "is this a crash, a slowdown, or something else" | **classification** correct, mechanism under it wrong |
+
+Four plants, four correct at the level being tested. **Plant one re-test of a regressed fact in every
+subsequent checkpoint, worded from the new module's material.** It costs one or two questions of eight.
+
+Note the 2.4 result carefully: the *classification* landed and the *mechanism* did not, which is the same
+split as the promoted shape below. A passed plant confirms the layer it asked about and nothing beneath it.
+
+### Answers returned as verbatim quotes of the teaching text - **PROMOTED**
+
+Five occurrences across three modules, rising in frequency: 1.4 (`torch.stack`), 2.2 (perplexity teach-back),
+and **three of seven answers in 2.4**, including fragments addressed to the reader rather than parts of an
+answer.
+
+Such answers are correct and carry no information. **This is a defect in the questions, not the learner.** A
+checkpoint that can be passed by scrolling up has failed at its only job.
+
+**The rule:** never write a question whose answer is a sentence in the material just delivered. Require one of
+- a **computed value** ("how many forward passes"),
+- a **shape** ("what comes out of `logits[:, -1, :]`"),
+- a **substitution** into the running example ("feed it `[3, 1]`"),
+- a **prediction about a case never shown** ("is this a crash or something else").
+
+Every question of those four kinds in 2.4 was answered in the learner's own words. Every question that could
+be quoted, was.
 
 ### Still candidates
 
@@ -180,11 +212,18 @@ highest-severity items in the repo.
 
 ### What the learner's own questions do
 
-One unprompted question in three modules, and it found a real coverage gap immediately: *do the random chunks
-overlap, or is the corpus partitioned?* Core said "random chunks" in two places and never said which. The
-question was about **data flow mechanics** - what concretely happens to the bytes - rather than about
-motivation or theory. Worth inviting more of these explicitly, since one of them outperformed six checkpoint
-questions at finding what core was missing.
+**Three unprompted questions so far, and all three found real gaps.** They are the highest-yield instrument in
+this loop by a wide margin.
+
+| Module | Question | What it exposed |
+|---|---|---|
+| 1.4 | do the random chunks overlap, or is the corpus partitioned? | core said "random chunks" twice and never said which |
+| 2.4 | why no warmup or cosine decay? | core's LR table read like a schedule; it is three separate constant-rate runs |
+| 2.4 | no epoch is mentioned in the code | correct - and 2.4 never said so, though 1.4.1 did |
+
+All three are about **what concretely happens to the data or the code**, not about motivation or theory. Two
+of the three concerned something core *implied by omission*. **Invite these explicitly at the start of a
+module** - one of them has outperformed a whole checkpoint at finding what core was missing.
 
 ---
 

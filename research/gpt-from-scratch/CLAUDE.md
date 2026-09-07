@@ -436,11 +436,22 @@ never re-tested. Module 1.3 taught 2026-09-06, checkpointed, re-asked, and **clo
 went unanswered, so the `randint` bound is taught but unverified. Module 1.4 taught 2026-09-06, checkpointed,
 all re-asks correct, but **open** - drill D1 was deferred, and a ✎ module does not close on discussion.
 
-Modules 2.1, 2.2 and 2.3 taught 2026-09-06, all checkpointed, all **open**.
+Modules 2.1 to 2.4 taught 2026-09-06, all checkpointed, all **open**. Section 2 is therefore taught end to
+end with nothing closed.
 
-**Only 1.3 has closed.** Six modules are through checkpoints and **zero drills are done**; the rest are open
+**Only 1.3 has closed.** Seven modules are through checkpoints and **zero drills are done**; the rest are open
 for the same reason, that the session moved on before the re-asks or the drill. Reading fluency is all that
 has been measured in this repo so far.
+
+**Two standing corrections to how this repo is taught**, both earned the hard way and both in
+`trajectory.md`:
+1. **Never write a checkpoint question whose answer is a sentence in the material just delivered.** Five
+   answers across three modules came back as verbatim quotes. Require a value, a shape, a substitution into
+   the running example, or a prediction about a case never shown.
+2. **Never improvise a consequence that core does not state.** Twice a plausible claim was supplied from
+   general intuition and was wrong for *this* code - once about how many predictions the crop discards, once
+   about what `zero_grad` prevents under AdamW rather than SGD. Derive it against core's constraints, or
+   write it into core first.
 
 **Read Section 2 `weakness/` W4 before teaching Section 3.** `B` vs `T` - the first of the four named
 level-confusions - was answered *correctly* in the 1.4 checkpoint and *incorrectly* in the 2.2 checkpoint one
@@ -465,10 +476,10 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 16 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2, Q15-Q16 module 2.3). Q8 is the only learner-originated question so far; the rest came from checkpoints and
-  are marked as such.
-- **`weakness/`: 7 files, 15 entries** (Section 1 W1-W7, Section 2 W1-W8, all `open`). **W6 completes the pattern worth reading**:
+- **`qa/`: 7 files, 20 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4). **Q8, Q17 and Q18 are learner-originated**, and
+  all three exposed real gaps; the rest came from checkpoints and are marked as such.
+- **`weakness/`: 7 files, 17 entries** (Section 1 W1-W7, Section 2 W1-W10, all `open`). **W6 completes the pattern worth reading**:
   correct conclusion reached from a wrong mechanism, now three times across three consecutive modules, and
   promoted to `trajectory.md` § Recurring shapes. W5 (a gap filled with an invented mechanism) is at two and
   still a candidate.

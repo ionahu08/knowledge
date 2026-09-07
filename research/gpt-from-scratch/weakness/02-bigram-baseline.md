@@ -12,7 +12,7 @@ Core for this section: [`../core/section-2-bigram-baseline/`](../core/section-2-
 
 ## Observed weaknesses
 
-*From the 2.1, 2.2 and 2.3 checkpoints, 2026-09-06. **All three modules are open.** Drills D2 and D3 are
+*From the 2.1 to 2.4 checkpoints, 2026-09-06. **All four modules are open.** Drills D2, D3 and D4 are
 unwritten.*
 
 **Read this first: 2.3 contains the only good news in this section.** Two facts that regressed in 2.2 -
@@ -212,6 +212,61 @@ Both times the surrounding mechanism was understood. What failed was classifying
 promotion to `trajectory.md` on a third occurrence.
 
 *Core: [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), now carrying the row count and the learned-vs-sinusoidal distinction.*
+
+---
+
+### W9. Eval mode believed to turn dropout on
+**Module:** 2.4 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified**
+
+**The confusion:** Asked what happens if `model.train()` is forgotten at the end of `estimate_loss`, the answer
+was "results may not be accurate since drop out and batch norm are all on." Eval mode turns dropout **off**,
+and this model contains no batch norm at all.
+
+**The classification was correct**, and that was the point of the question - it was a planted re-test of
+[[W8]]'s family, "is this a crash, a slowdown, or something else." The answer put it in the right category:
+not a crash, output looks normal, results quietly wrong. **The plant passed; the mechanism underneath did
+not.** That is the promoted `trajectory.md` shape - correct conclusion, wrong mechanism - for the fifth time.
+
+**What helped:** *Unknown, not re-verified.* The correction gave the direction (`eval -> dropout off`), the
+precise module list (`nn.Dropout` alone; `nn.LayerNorm` is *not* mode-dependent), and separated the two
+opposite failures, which core had conflated - core described forgetting `eval()` while drill D4 describes
+forgetting `train()`.
+
+**Trigger:** Checkpoint Q6.
+
+**Contributing cause in the material.** Core 2.4.4 stated only one of the two failures ("evaluating with
+dropout active reports a loss that is too high" = forgetting `eval()`), while D4's listed trap is the other
+one. Both are now in core, in one table. My teaching also said "no dropout and no batch norm", which implies a
+batch norm arrives later. None ever does.
+
+*Core: [2.4.4](../core/section-2-bigram-baseline/2.4-training-loop-and-script.md), rewritten in response to this.*
+
+---
+
+### W10. Answers returned as verbatim quotes of the teaching text
+**Module:** 2.1, 2.2, 2.4 · **Logged:** 2026-09-06 · **Status:** open · **about testing method** · **promoted to `trajectory.md`**
+
+**The confusion:** Not a knowledge gap. In the 2.4 checkpoint, **four of seven answers** were the teaching text
+pasted back, including fragments addressed to the reader rather than parts of any answer - "The first is the
+one to internalize", "the failure mode is nasty:", "2.5 is the reference point."
+
+Those answers were correct and carried **no information**. A checkpoint that cannot distinguish understanding
+from scrolling up has failed at its only job.
+
+**Occurrences:** Section 1 [[W7]] (1.4, `torch.stack`), 2.2 (the perplexity teach-back), and three in 2.4.
+Five across three modules, rising in frequency.
+
+**What helped:** Re-asking in a form that cannot be copied. The two questions in the same checkpoint that
+required a *computed value* and a *classification of an unseen case* - "how many forward passes does one
+`estimate_loss` call run" and "is this a crash or something else" - were both answered in the learner's own
+words, and both were correct.
+
+**Trigger:** 2.4 checkpoint Q2, Q5, Q7.
+
+**The fix is mine, not the learner's.** Stop writing questions whose answers sit in the text above them.
+Require a value, a shape, a substitution into an example, or a prediction about a case never shown.
+
+*Core: n/a - this is a property of the checkpoints, not of the material.*
 
 ---
 
