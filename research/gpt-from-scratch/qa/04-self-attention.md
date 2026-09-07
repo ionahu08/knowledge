@@ -91,3 +91,98 @@ A zero **score** is indifference and becomes a *uniform* weight. A zero **weight
 pre-softmax values "weights" collapses exactly the distinction that makes masking with `0` fail.
 
 *Core: [4.1.3](../core/section-4-self-attention/4.1-why-uniform-fails.md)*
+
+
+---
+
+### Q37. How are Q, K, V divided into heads in the original paper? Are they sliced like a cake, or passed through another weight matrix from embedding size to head size?
+**Module:** 4.2 · **Asked:** 2026-09-07 · *(learner question)*
+
+Both pictures are right, and they are the same computation written two ways. What matters is **where** the
+slice happens.
+
+```
+WRONG   x (384)  ->  split into 6 chunks of 64  ->  head h gets chunk h
+                     (head 3 would be blind to dimensions outside its chunk)
+
+RIGHT   x (384)  ->  W_q (384 x 384)  ->  q_full (384)  ->  split into 6 chunks
+```
+
+The cut is **after** a full-width mixing. And a column-slice of a product equals a projection by the
+corresponding column-slice of the matrix:
+
+```
+q_full[..., 64h : 64h+64]  ==  x @ W_q[:, 64h : 64h+64]
+                                    ^^^^^^^^^^^^^^^^^^  a 384 x 64 matrix
+```
+
+Every one of those 64 columns has 384 entries, so **head `h`'s query still depends on all 384 input
+dimensions.** The parameter counts confirm it:
+
+| | form | parameters |
+|---|---|---|
+| `gpt.py`, this build | 6 heads x 3 x `Linear(384 -> 64)` | 6 x 3 x 24,576 = **442,368** |
+| nanoGPT, batched | 3 x `Linear(384 -> 384)`, then reshape | 3 x 147,456 = **442,368** |
+
+**The paper uses the per-head form**, this build's form: it defines `head_i = Attention(Q W_i^Q, K W_i^K,
+V W_i^V)` with explicit per-head matrices of size `d_model x d_k`, and sets `d_k = d_model / h` - 64 for its
+base model, the same 64 as here. The single-matrix version is a GPU optimization, and it is drill D12, whose
+stated requirement is that it be *mathematically identical* to the per-head form.
+
+*Core: [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md)*
+
+---
+
+### Q38. After `q`, `k` and `v` are computed, does position 3 know anything about position 1?
+**Module:** 4.2 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**No.** Read the indices in the formula:
+
+```
+k[b,3,:] = x[b,3,:] @ W_k
+```
+
+The right-hand side mentions position 3 and nothing else. Same argument as
+[1.4.5](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)'s "why `B` never mixes".
+
+By hand:
+
+```
+W_k = [[2,3],[4,5]]
+
+x = [[1,0],[0,1]]     ->  k = [[2,3], [4,5]]
+x = [[1,0],[9,9]]     ->  k = [[2,3], [54,72]]      k[0] identical
+```
+
+`[1,0] @ W_k = [1*2 + 0*4, 1*3 + 0*5] = [2,3]` either way. **Changing `x[1]` changes only `k[1]`.**
+
+The module boundary:
+
+```
+4.2   k = key(x), q = query(x), v = value(x)     per position, NO communication
+4.3   wei = q @ k^T                               communication starts
+```
+
+A test that applies anywhere: **does the operation's formula contain more than one position index?** `Linear`
+does not. `q @ k^T` does.
+
+**And the projections do not consume `x`.** `k = key(x)` reads `x` and returns a new tensor; `x` stays
+`(B, T, n_embd)`, unnarrowed, and is still needed for the residual `x + self.sa(...)` in 5.4.
+
+*Core: [4.2.2](../core/section-4-self-attention/4.2-query-key-value.md)*
+
+---
+
+### Q39. Which of the three projections are forced to share an output width, and what forces it?
+**Module:** 4.2 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**`q` and `k`**, forced by the dot product: `(B,T,hs) @ (B,hs,T)` only contracts if the two `hs` agree.
+
+- **`v` is free in principle.** Its width sets the *output* width. It is `head_size` here so that
+  concatenating `n_head` heads returns exactly `n_embd`.
+- **`n_head * head_size = n_embd` is a convention, not enforced.** `MultiHeadAttention`'s projection is
+  `nn.Linear(head_size * num_heads, n_embd)`, so an odd `head_size` still runs - you get a narrower bottleneck
+  widened back to `n_embd`. In `gpt.py` it cannot be set independently anyway: `Block.__init__` computes
+  `head_size = n_embd // n_head`.
+
+*Core: [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md)*

@@ -442,7 +442,8 @@ drill** - the first module since 1.3 that can close. Module 3.2 taught 2026-09-0
 an index-bound slip. Module 3.3 taught 2026-09-07, **answered 8 of 8** - the first clean checkpoint in the
 repo - and it carries no drill, so it can close. Module 3.4 taught 2026-09-07,
 checkpointed, **open** - drill D5 unwritten, two items unverified. **Sections 2 and 3 are taught end to
-end.** Module 4.1 taught 2026-09-07, checkpointed, every item resolved, no drill - **it can close.**
+end.** Module 4.1 taught 2026-09-07, checkpointed, every item resolved, no drill - **it can close.** Module 4.2 taught 2026-09-07, checkpointed,
+every item resolved, no drill - **it can close too.**
 
 **Only 1.3 has closed.** Seven modules are through checkpoints and **zero drills are done**; the rest are open
 for the same reason, that the session moved on before the re-asks or the drill. Reading fluency is all that
@@ -492,11 +493,11 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 36 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q36 module 4.1).
+- **`qa/`: 7 files, 39 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q39 modules 4.1-4.2).
   **Seven are learner-originated and every one exposed a real gap** - see obligation 2 below; the rest came
   from checkpoints and are marked as such.
-- **`weakness/`: 7 files, 27 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W8, Section 4 W1-W2). **Section 3's
+- **`weakness/`: 7 files, 28 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W8, Section 4 W1-W3). **Section 3's
   three pre-written predictions scored 1 of 3** - the two that missed were both about the spine, the
   equivalence of v1/v2/v3, which held up; what broke were smaller mechanical things no prediction named. **W6 completes the pattern worth reading**:
   correct conclusion reached from a wrong mechanism, now three times across three consecutive modules, and

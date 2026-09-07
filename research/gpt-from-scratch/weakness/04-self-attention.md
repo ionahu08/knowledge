@@ -12,8 +12,8 @@ Core for this section: [`../core/section-4-self-attention/`](../core/section-4-s
 
 ## Observed weaknesses
 
-*From the 4.1 checkpoint, 2026-09-07. **4.1 carries no drill and every item was resolved**, so it can close.
-Status calls are the user's.*
+*From the 4.1 and 4.2 checkpoints, 2026-09-07. **Neither module carries a drill and every item was
+resolved**, so both can close. Status calls are the user's.*
 
 ### W1. The attended-to position supplies two of the three roles, not one
 **Module:** 4.1 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
@@ -65,6 +65,41 @@ projections, the answer gave one (`384 x 64` rather than `3 x 384 x 64`). Matter
 
 ---
 
+### W3. "No communication yet" - the 4.2/4.3 boundary
+**Module:** 4.2 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED on the third pass**
+
+**The confusion:** Asked whether position 3 knows anything about position 1 once `q`, `k`, `v` are computed,
+the answer was "True, because after `q @ k^T` we know the contribution of position 1 to position 3." Re-asked
+directly ("you change `x[b,1]`; does `k[b,3]` change?"), the answer was still "Yes."
+
+The reasoning about `q @ k^T` was **correct - for 4.3.** It answered a question about a later step. After the
+projections nothing has communicated: `nn.Linear` maps the last dimension and never sees `T`.
+
+**What helped:** Not the assertion, and not restating it. What worked on the third pass was the **index
+argument plus worked numbers**:
+
+```
+k[b,3,:] = x[b,3,:] @ W_k          the RHS mentions position 3 and nothing else
+
+W_k = [[2,3],[4,5]]
+x = [[1,0],[0,1]]  -> k = [[2,3],[4,5]]
+x = [[1,0],[9,9]]  -> k = [[2,3],[54,72]]        k[0] identical
+```
+
+**Verified:** re-ask R4 ("name every entry of `k` that changes") gave "only `k[b,1]`."
+
+**Trigger:** Checkpoint Q4, re-ask R2, resolved at R4.
+
+**The transferable test**, now stated in core: *does the operation's formula contain more than one position
+index?* `Linear` does not. `q @ k^T` does.
+
+**Third success for the index-argument move** - it settled `B` never mixing (1.4.5), which outputs a change
+reaches (3.2.2), and now this. See `trajectory.md`.
+
+*Core: [4.2.2](../core/section-4-self-attention/4.2-query-key-value.md), "The demonstration, not the assertion", added in response to this.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -72,7 +107,12 @@ likely to be misread, recorded so Step 1 knows where to slow down. **They are no
 learner.** After the section is taught, confirm the ones that materialized as real entries above and **delete
 the rest** — a stale prediction sitting next to real observations is worse than no prediction.
 
-- `n_embd` vs `head_size` — the residual stream is wide, a head works in a narrow slice (4.2.3)
+- `n_embd` vs `head_size` - the residual stream is wide, a head works in a narrow slice (4.2.3) ·
+  **did not materialize as predicted.** Checkpoint Q1, Q3 and Q6 were all correct on the widths. What the
+  learner actually asked about was subtler and better: whether the heads *slice the embedding* or project it
+  ([[Q37]]). Core had no answer to that at all - it said the projections narrow and never addressed the
+  slicing picture. The prediction aimed at confusion about the *sizes*; the real gap was about the
+  *mechanism* connecting them.
 - Why the head aggregates `v` and not `x` (4.4.3)
 - The scaling factor depending on `head_size` rather than `T` or `C`, and why (4.5.2)
 - Treating encoder/decoder and self/cross as one axis rather than two (4.7.3)

@@ -21,7 +21,8 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > checkpoint also exposed a contradiction between 3.3.6, 3.4.4 and 4.4 on the Section 3-to-4 seam, now fixed.
 > Module 3.4 taught and checkpointed (2026-09-07), **open** - drill D5 unwritten and two items unverified.
 > **Sections 2 and 3 are now taught end to end.** Module 4.1 taught and checkpointed (2026-09-07), every item
-> resolved, no drill - **it can close.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> resolved, no drill - **it can close.** Module 4.2 taught and checkpointed (2026-09-07), every item resolved
+> after three passes on the 4.2/4.3 boundary, no drill - **it can close too.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -154,7 +155,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | Module | Depth | Covers |
 |---|:-:|---|
 | [4.1 Why Uniform Fails](section-4-self-attention/4.1-why-uniform-fails.md) | **B** | the defect · **learned is not data dependent** · the specification · the vowel/consonant example · **who supplies `q` vs `k` and `v`** · **scores vs weights** |
-| [4.2 Query, Key, Value](section-4-self-attention/4.2-query-key-value.md) | **A** | three projections · **`n_embd` vs `head_size`** · `x` private, `v` public |
+| [4.2 Query, Key, Value](section-4-self-attention/4.2-query-key-value.md) | **A** | three projections · **`nn.Linear` maps the last dim only** · **no communication yet** · **`n_embd` vs `head_size`** · **heads project, they do not slice** · `x` private, `v` public |
 | [4.3 Affinities](section-4-self-attention/4.3-affinities.md) | **A** | `q @ k.transpose(-2,-1)` · `(B,T,T)` · asymmetry · **the quadratic cost** |
 | [4.4 The Complete Head](section-4-self-attention/4.4-the-complete-head.md) | **A** ✎ | the full module · why `v` not `x` · `register_buffer` · **the shape walk** |
 | [4.5 Scaled Attention](section-4-self-attention/4.5-scaled-attention.md) | **A** | **the variance argument** · softmax saturation · what the claim does not assert |

@@ -10,12 +10,12 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Twelve modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Thirteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4 | unwritten drill, unverified re-teaching, or both |
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
@@ -64,6 +64,17 @@ which kind of concept.*
   1.1. Reusing a known value as one row of an unfamiliar table appears to do a lot of the work.
 - **Walking the actual code path instead of stating the correction.** For an invented `padding` step, computing
   `100 - 256 = -156` and showing the call cannot run landed where "there is no padding" would not have.
+- **Writing the formula and reading its indices.** Three for three on the hardest structural facts, each of
+  which had resisted a plain assertion:
+
+  | Module | Fact | The argument that landed |
+  |---|---|---|
+  | 1.4.5 | batch rows never mix | `logits[b,t,:] = table[idx[b,t]]` reads `idx[3,t]`, never `idx[0,t]` |
+  | 3.2.2 | which outputs a change reaches | output row `t` is a mean over rows `0..t`, so input 0 is in every one |
+  | 4.2.2 | no communication after the projections | `k[b,3,:] = x[b,3,:] @ W_k` mentions position 3 and nothing else |
+
+  The generalisation now in core: **does the operation's formula contain more than one position index?** Pair
+  it with two-by-two worked numbers - in 4.2 the index argument alone failed and the numbers settled it.
 - **Substituting into the running example rather than restating the rule.** For an off-by-one in a slice
   boundary, showing that the wrong rule predicts 57 where the example gives 56 fixed it in one pass;
   restating "the boundary is inclusive" would not have. **Verified** - both re-asks correct, one unprompted.
@@ -129,7 +140,13 @@ which kind of concept.*
   | "asking for a value has failed five times; ask for a comparison instead" (after 2.2) | 3.3 Q1, 4.1 Q1, 4.1 R1 - now seven occurrences |
 
   The expressions have been correct every time, so the value habit is a **reporting preference and not a
-  gap** - stop counting it as an error and stop asking. **Re-read this file's "what did not land" section
+  gap** - stop counting it as an error and stop asking.
+
+  **A third and fourth question-design fault, both in the 4.2 checkpoint.** Q5 asked "what breaks if
+  `head_size = 20`" - nothing breaks, because `MultiHeadAttention`'s projection is
+  `nn.Linear(head_size * num_heads, n_embd)` and adapts. Q7's phrasing was opaque enough that the learner
+  said so rather than guessing, which was the right response. **Check a question's premise against the
+  reference code before asking it**, which is the same obligation as grading against the source. **Re-read this file's "what did not land" section
   before writing any checkpoint.** A lesson recorded and not applied is worth nothing.
 - **Asking for a value has now failed seven times; it is a reporting habit, not a gap. Stop asking.** "Give the number", "to two decimal places" -
   the answer comes back as the expression each time. The expressions have been correct, so this is a reporting
@@ -198,8 +215,9 @@ treat a first-attempt failure there as a real weakness rather than a slip.
 
 | 3.4 | the v3-to-v4 seam ([[W6]], a core defect) | "name the three things that change" | all three correct |
 | 4.1 | the two zeros ([[W8]]) | "scores are all zero - what weights, and what does a zero score mean" | substance correct |
+| 4.2 | index bounds / shapes | "give the shape of `k`", "give the last dimension of `q`" | correct |
 
-Six plants, six correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
+Seven plants, seven correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
 core** one module earlier, in two files, and the corrected version survived a differently-worded question
 immediately after. **Plant one re-test of a regressed fact in every
 subsequent checkpoint, worded from the new module's material.** It costs one or two questions of eight.
