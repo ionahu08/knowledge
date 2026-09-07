@@ -172,3 +172,58 @@ that when residual connections and the 4x feedforward arrive in 5.4, the network
 train loss visibly pulls ahead of validation - and dropout in 5.6 is the response to that gap.
 
 *Core: [1.3.2](../core/section-1-text-to-tensors/1.3-train-val-split.md)*
+
+
+---
+
+### Q27. Take `x = [[2,7],[6,4],[6,5]]`. Zero one row. Which rows of `xbow` change?
+**Module:** 3.2 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+Depends which row, and the reach runs the opposite way from the intuitive guess:
+
+```
+x = [[2,7],[6,4],[6,5]]   ->  xbow = [[2.0,7.0], [4.0,5.5], [4.6667,5.3333]]
+
+zero row 2:
+x = [[2,7],[6,4],[0,0]]   ->  xbow = [[2.0,7.0], [4.0,5.5], [2.6667,3.6667]]     row 2 only
+
+zero row 0:
+x = [[0,0],[6,4],[6,5]]   ->  xbow = [[0.0,0.0], [3.0,2.0], [4.0000,3.0000]]     all three
+```
+
+**Input row `i` affects output rows `i` through `T-1`.**
+
+| Input row changed | Output rows affected (`T = 3`) |
+|---|---|
+| 0 | 0, 1, 2 - **all** |
+| 1 | 1, 2 |
+| 2 | 2 - **only itself** |
+
+Earlier inputs reach further; row 0 is in everyone's past. This is the causal triangle read **by column**
+instead of by row - across a row asks *who does this output see*, down a column asks *who does this input
+reach*. Both are needed, because [4.3](../core/section-4-self-attention/4.3-affinities.md) reads the same
+square matrix as "how much does `i` attend to `j`", and swapping its axes gets attention backwards.
+
+**Index bound:** at `T = 8`, changing row 5 affects rows 5, 6 and 7. There is no row 8 - the last index is
+`T-1`, never `T`.
+
+*Core: [3.2.2](../core/section-3-weighted-aggregation/3.2-v1-for-loop-average.md)*
+
+---
+
+### Q28. You run v1 and row 0 of the output differs from row 0 of the input. What does that tell you, and why does it follow?
+**Module:** 3.2 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+The slice reached past `t` - a masking or slicing bug.
+
+The reason is one line:
+
+> At `t = 0` the slice is `x[b, :1]`, a single row. **A one-element average is the element.**
+
+So `xbow[0]` must equal `x[0]`, for any input, in every version of this operation. Write `:t+2` by mistake, or
+drop the causal restriction, and row 0 becomes the mean of rows 0 and 1 - it moves.
+
+That makes it a **free correctness check**: a place where a masking bug produces a visible, specific symptom
+rather than merely worse numbers.
+
+*Core: [3.2.2](../core/section-3-weighted-aggregation/3.2-v1-for-loop-average.md)*

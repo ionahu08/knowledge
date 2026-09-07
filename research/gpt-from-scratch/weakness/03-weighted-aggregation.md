@@ -12,8 +12,9 @@ Core for this section: [`../core/section-3-weighted-aggregation/`](../core/secti
 
 ## Observed weaknesses
 
-*From the 3.1 checkpoint, 2026-09-07. **3.1 carries no drill and every item was resolved**, so it is the
-first module since 1.3 that can close. The status call is the user's.*
+*From the 3.1 and 3.2 checkpoints, 2026-09-07. **3.1 carries no drill and every item was resolved**, so it is
+the first module since 1.3 that can close. **3.2 is open** on an index-bound slip. Status calls are the
+user's.*
 
 ### W1. The unmasked model read as overfitting
 **Module:** 3.1 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED on the third pass**
@@ -59,6 +60,76 @@ learner rather than the text. **Learner questions are the only instrument in thi
 prose.** See `trajectory.md`.
 
 *Core: [3.1.1](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), [3.1.3](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
+
+---
+
+### W3. Displayed numbers reused instead of recomputed
+**Module:** 3.2 · **Logged:** 2026-09-07 · **Status:** open
+
+**The confusion:** Given a *modified* input `[[2,7],[6,4],[0,0]]` and asked for `xbow[1]` and `xbow[2]`, the
+answer reproduced the original `xbow` table verbatim, including `[4.6667, 5.3333]` for row 2. The correct
+value is `[8/3, 11/3] = [2.6667, 3.6667]`.
+
+`xbow[1]` came out right **by luck** - it averages rows 0 and 1, neither of which changed. `xbow[2]` is where
+the perturbation lands, and it was not computed.
+
+**This is the numerical form of [[W10]] in Section 2** - answering from what is on the page rather than from
+the mechanism. There it was prose quoted back; here it is a table of numbers reused. Same failure, and the
+same fix: questions must require a value that does not already appear.
+
+**What helped:** *Partly verified.* Re-asks R1 and R3 were correct. R2 - "zero the first row instead, which
+rows change?" - was answered "rows 0 and 1", missing row 2, so the reach rule needed teaching in its own
+right ([[W4]]).
+
+**Trigger:** Checkpoint Q1 and Q2.
+
+*Core: [3.2.2](../core/section-3-weighted-aggregation/3.2-v1-for-loop-average.md), which now works the perturbation cases explicitly.*
+
+---
+
+### W4. Index bounds, at both ends
+**Module:** 3.2 · **Logged:** 2026-09-07 · **Status:** open · **third occurrence - PROMOTED to `trajectory.md`**
+
+**The confusion:** Asked which output rows change when input row 5 is altered at `T = 8`, the answer was
+"rows 5 -- 8". `T = 8` means rows `0` through `7`; there is no row 8.
+
+Also in the same checkpoint: `x[b, :t+1]` at `t = 5` was answered "6 rows... so total rows = 6*b", which reads
+as though the slice spans batch elements. Re-ask R3 gave `(6, 2)` correctly, so that half was wording.
+
+**Three occurrences across three sections, each at a different boundary:**
+
+| Section | Slip |
+|---|---|
+| 1.4 | `x[:t]` given as the context for `y[t]`; it is `x[:t+1]` |
+| 2.2 | "equal and after position 5" cannot be seen - position 5 sees *itself* |
+| 3.2 | "rows 5 -- 8" in a length-8 tensor |
+
+The anchor: **the last index is always `T-1`, never `T`**, and the causal window is always inclusive of the
+current position.
+
+**What helped:** *Not verified for this occurrence.* Earlier occurrences were fixed by substituting into the
+running example and showing the wrong rule predict a wrong value.
+
+**Trigger:** Re-ask R4.
+
+*Core: [3.2.2](../core/section-3-weighted-aggregation/3.2-v1-for-loop-average.md) now states the bound explicitly; [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md) holds the index rule.*
+
+---
+
+### W5. "Positional encoding" used for a learned position embedding
+**Module:** 2.3, 3.2 · **Logged:** 2026-09-07 · **Status:** open · *low severity*
+
+**The confusion:** The phrase "positional encoding layer" has now been used twice for this build's
+`position_embedding_table`, which is an `nn.Embedding` whose rows are **learned** parameters. *Positional
+encoding* conventionally names the fixed sinusoidal scheme of the original paper.
+
+It matters in one specific place: the learned table has a **last row**, which is why exceeding `block_size`
+raises rather than degrading ([2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md)). A
+sinusoidal encoding computes a value for any position and would not.
+
+**Trigger:** 2.3 re-ask R2, and again in the 3.2 checkpoint Q6.
+
+*Core: [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md)*
 
 ---
 

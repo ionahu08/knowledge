@@ -181,6 +181,23 @@ subsequent checkpoint, worded from the new module's material.** It costs one or 
 Note the 2.4 result carefully: the *classification* landed and the *mechanism* did not, which is the same
 split as the promoted shape below. A passed plant confirms the layer it asked about and nothing beneath it.
 
+### Index bounds, at both ends - **PROMOTED**
+
+Three occurrences across three sections, each at a different boundary, each in an otherwise-correct answer:
+
+| Section | Slip | Correct |
+|---|---|---|
+| 1.4 | `x[:t]` given as the context for `y[t]` | `x[:t+1]` - inclusive |
+| 2.2 | "equal and after position 5" cannot be seen | position 5 sees **itself** |
+| 3.2 | "rows 5 -- 8" in a length-8 tensor | rows 5, 6, 7 |
+
+Two anchors cover all three: **the last index is `T-1`, never `T`**, and **the causal window includes the
+current position**. Both were individually re-taught and verified, and the third occurrence still happened -
+consistent with the costume finding above.
+
+**Practical form:** whenever an answer names a range, check both ends. The lower end has been right every
+time; the upper end is where it goes.
+
 ### Answers returned as verbatim quotes of the teaching text - **PROMOTED**
 
 Five occurrences across three modules, rising in frequency: 1.4 (`torch.stack`), 2.2 (perplexity teach-back),
