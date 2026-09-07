@@ -11,8 +11,9 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > and checkpointed (2026-09-06) but is **open**: drill D1 is unwritten, and a ✎ module does not close on
 > discussion. Module 2.1 taught and checkpointed (2026-09-06), also **open** - re-asks skipped and the first
 > half of D2 deferred. Module 2.2 taught and checkpointed (2026-09-06), **open** - three wrong re-asks whose
-> re-teaching is unverified, and drill D2 unwritten. Every other module is untaught and unverified. See
-> `CLAUDE.md` § Current State.
+> re-teaching is unverified, and drill D2 unwritten. Module 2.3 taught and checkpointed (2026-09-06),
+> **open** - 5 of 7 correct and both planted re-tests passed, but one item is unresolved and drill D3 is
+> unwritten. Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -126,7 +127,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 |---|:-:|---|
 | [2.1 Embedding Table as Logits](section-2-bigram-baseline/2.1-embedding-table-as-logits.md) | **B** ✎ | `nn.Embedding` as lookup · `(B,T)` -> `(B,T,C)` · **`C` is the last dimension, not `vocab_size`** · **logits are not probabilities** · what it structurally cannot do |
 | [2.2 Cross-Entropy and Shapes](section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md) | **A** ✎ | the loss · **its floor at zero** · the `view(B*T, C)` contract · **loss-independent vs model-independent** · **the 4.1744 sanity check** · perplexity **is relative to vocabulary size** |
-| [2.3 Autoregressive Generation](section-2-bigram-baseline/2.3-autoregressive-generation.md) | **A** ✎ | the sampling loop · last time step only · multinomial vs argmax · the crop |
+| [2.3 Autoregressive Generation](section-2-bigram-baseline/2.3-autoregressive-generation.md) | **A** ✎ | the sampling loop · last time step only · **computed vs used vs discarded** · multinomial vs argmax · the crop, **and why removing it errors rather than slows** |
 | [2.4 Training Loop and Script](section-2-bigram-baseline/2.4-training-loop-and-script.md) | **B** ✎ | AdamW · the five-line step · **`estimate_loss`** · `eval()`/`train()` · **result: 2.5** |
 
 ## [Section 3 — Weighted Aggregation](section-3-weighted-aggregation/) · 4 modules

@@ -436,17 +436,22 @@ never re-tested. Module 1.3 taught 2026-09-06, checkpointed, re-asked, and **clo
 went unanswered, so the `randint` bound is taught but unverified. Module 1.4 taught 2026-09-06, checkpointed,
 all re-asks correct, but **open** - drill D1 was deferred, and a ✎ module does not close on discussion.
 
-Modules 2.1 and 2.2 taught 2026-09-06, both checkpointed, both **open**.
+Modules 2.1, 2.2 and 2.3 taught 2026-09-06, all checkpointed, all **open**.
 
-**Only 1.3 has closed.** Five modules are through checkpoints and **zero drills are done**; 1.2, 1.4, 2.1 and
-2.2 are each open for the same reason, that the session moved on before the re-asks or the drill. Reading
-fluency is all that has been measured in this repo so far.
+**Only 1.3 has closed.** Six modules are through checkpoints and **zero drills are done**; the rest are open
+for the same reason, that the session moved on before the re-asks or the drill. Reading fluency is all that
+has been measured in this repo so far.
 
 **Read Section 2 `weakness/` W4 before teaching Section 3.** `B` vs `T` - the first of the four named
 level-confusions - was answered *correctly* in the 1.4 checkpoint and *incorrectly* in the 2.2 checkpoint one
 module later. The causal inclusive boundary did the same thing: re-taught and verified in Section 1, wrong
 again in Section 2 under attention wording rather than slice wording. **A verified re-teach is verified only
 against the phrasing that tested it.** Every shape argument in Sections 3 to 5 rests on both of these.
+
+**The remedy works, so keep using it.** Both were re-tested in 2.3's checkpoint in generation wording and both
+came back correct. **Plant one re-test of a regressed fact in every subsequent checkpoint**, worded from the
+new module's material - it cost two questions of eight and recovered the two highest-severity items in the
+repo.
 
 **The first checkpoint found two numeric defects in core, exactly as this section predicted.** Both were
 GPT-2 token counts, both written from the lecture without measurement, and one of them had propagated into
@@ -460,10 +465,10 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 14 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2). Q8 is the only learner-originated question so far; the rest came from checkpoints and
+- **`qa/`: 7 files, 16 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3). Q8 is the only learner-originated question so far; the rest came from checkpoints and
   are marked as such.
-- **`weakness/`: 7 files, 13 entries** (Section 1 W1-W7, Section 2 W1-W6, all `open`). **W6 completes the pattern worth reading**:
+- **`weakness/`: 7 files, 15 entries** (Section 1 W1-W7, Section 2 W1-W8, all `open`). **W6 completes the pattern worth reading**:
   correct conclusion reached from a wrong mechanism, now three times across three consecutive modules, and
   promoted to `trajectory.md` § Recurring shapes. W5 (a gap filled with an invented mechanism) is at two and
   still a candidate.

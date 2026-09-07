@@ -94,13 +94,19 @@ which kind of concept.*
   successes, all of which *substituted into the learner's own version and showed it breaking*. **A warning is
   not a test, and being told is not the same as being caught.** Where a trap is known in advance, prefer
   making them apply the rule to a case where it fails over telling them the rule.
+- **Numbers I improvise while teaching are the least-verified content in the session, and they have now
+  caused an error.** In 2.3 I wrote "at step 100 the model recomputes 99 predictions it will discard." That is
+  false whenever `block_size < 100`, and the crop that makes it false was in the code block three lines above.
+  Core had not quantified the waste at all, which is exactly what invited an improvised figure. **Rule: if a
+  number is not in core, either compute it against core's own constraints before saying it, or add it to core
+  first.** Three of the errors in Section 2 trace to my material rather than to recall.
 - **My own examples caused two of the errors in 2.2, and that is a question-design fault, not a learner one.**
   A "which is it closer to" question used `p = 0.17`, whose loss of 1.77 sits almost exactly midway between
   the two options, so it discriminated nothing. And a weather model with **4** outcomes was introduced in the
   same breath as the character model's perplexity of **4.4**, which invited precisely the comparison that was
   then made - concluding the finished model is worse than random. **Never place a second model's numbers
   beside the anchor being taught.** Introduce the contrast only after the anchor has been tested.
-- **Asking for a value has now failed four times; stop asking.** "Give the number", "to two decimal places" -
+- **Asking for a value has now failed five times; stop asking.** "Give the number", "to two decimal places" -
   the answer comes back as the expression each time. The expressions have been correct, so this is a reporting
   habit rather than an inability to compute. **Ask for a comparison instead** ("larger or smaller than the
   65-character case"), which was answered correctly and tests the same understanding.
@@ -150,6 +156,13 @@ attention wording rather than slice wording.
 argument yet for the drills: writing `Head` from a blank file cannot be passed by a fact that only surfaces
 under one description. Practical form: **re-test a closed fact in a different costume one module later**, and
 treat a first-attempt failure there as a real weakness rather than a slip.
+
+**The remedy was tried in 2.3 and it worked.** Both regressed facts were re-tested in generation wording -
+"does row 0 change what row 2 samples", and "which positions does the final prediction depend on" - and both
+came back correct, the second with an unprompted split between the general Transformer case and the bigram
+case. Two data points, but the method is cheap: **plant one re-test of a regressed fact in every subsequent
+checkpoint, worded from the new module's material.** It cost two of eight questions and recovered the two
+highest-severity items in the repo.
 
 ### Still candidates
 

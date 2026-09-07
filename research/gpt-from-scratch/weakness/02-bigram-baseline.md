@@ -12,8 +12,14 @@ Core for this section: [`../core/section-2-bigram-baseline/`](../core/section-2-
 
 ## Observed weaknesses
 
-*From the 2.1 and 2.2 checkpoints, 2026-09-06. **Both modules are open.** 2.1's re-asks were skipped; 2.2 had
-three wrong re-asks whose re-teaching was then also skipped. Drill D2 is unwritten.*
+*From the 2.1, 2.2 and 2.3 checkpoints, 2026-09-06. **All three modules are open.** Drills D2 and D3 are
+unwritten.*
+
+**Read this first: 2.3 contains the only good news in this section.** Two facts that regressed in 2.2 -
+`B` vs `T` ([[W4]]) and the causal inclusive boundary ([[W6]]) - were deliberately re-tested in 2.3's
+checkpoint using generation wording rather than slice wording, and **both were answered correctly**, one of
+them with an unprompted distinction between the general Transformer case and the bigram case. Re-testing a
+regressed fact in a different costume one module later works. See `trajectory.md`.
 
 ### W1. `C` read as "vocabulary size" rather than "the last dimension"
 **Module:** 2.1 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified**
@@ -153,6 +159,59 @@ token must be able to use its own identity - "what follows `q`" requires knowing
 **Trigger:** Re-ask R3.
 
 *Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), which now names the attention form of the same rule. Full treatment is [3.1](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), not yet taught.*
+
+---
+
+### W7. "Computed" conflated with "used" in the generation loop
+**Module:** 2.3 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified**
+
+**The confusion:** Asked how many position-predictions are computed versus discarded at step 100 with
+`block_size = 8`, the answer was "8 used, 92 discarded" - assuming the whole 100-token sequence is forwarded.
+Re-asked at step 400 with `block_size = 256`, the answer was "only 1, at the last position" - the *used*
+count. **The two answers miss in opposite directions**, so the quantity itself is not held; only a vague sense
+that something is wasted.
+
+**What helped:** *Unknown, not re-verified.* The re-teach abandoned the count and gave the shape instead:
+the middle number of `logits.shape` **is** the number computed. Shapes have been the reliable form for this
+learner throughout Section 1.
+
+**Trigger:** Checkpoint Q2 -> re-ask R1, wrong both times in opposite directions.
+
+**Contributing cause was mine.** The teaching text claimed "at step 100 the model recomputes 99 predictions it
+will discard," which is false whenever `block_size < 100` - and the crop that makes it false was in the code
+block three lines above. Core did not quantify the waste at all, which is what let an improvised number in.
+See `trajectory.md`.
+
+*Core: [2.3.2](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), "Computed, used, discarded", added in response to this.*
+
+---
+
+### W8. A hard constraint read as a performance concern
+**Module:** 2.3 · **Logged:** 2026-09-06 · **Status:** open · **NOT verified** · **second in its family**
+
+**The confusion:** Asked what happens if the crop is removed, the answer was that attention cost "would become
+extremely expensive since the cost grows with the squared length." It does not get expensive - it **raises an
+error**, because `position_embedding_table` has exactly 256 rows and a sequence of 257 asks for row 256.
+Execution never reaches the expensive part.
+
+**What helped:** *Partly verified.* Re-ask R2 named the right object but called it "the positional encoding
+layer" and omitted the row count. The name matters: these positions are **learned** `nn.Embedding` rows, not
+the fixed sinusoidal encoding of the original paper - a sinusoidal scheme computes a value for any position
+and would not have a last row to fall off, so it would not error.
+
+**Trigger:** Checkpoint Q7 -> re-ask R2.
+
+**The family.** This is the second instance of misreading *what kind of claim* a sentence is making:
+
+| Module | The claim | Read as |
+|---|---|---|
+| 1.2 | "long sequences are affordable here" - a tolerated cost | a benefit ([[W1]] Section 1) |
+| 2.3 | "the crop is a hard constraint, not an optimization" | a performance issue |
+
+Both times the surrounding mechanism was understood. What failed was classifying the statement. Candidate for
+promotion to `trajectory.md` on a third occurrence.
+
+*Core: [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), now carrying the row count and the learned-vs-sinusoidal distinction.*
 
 ---
 

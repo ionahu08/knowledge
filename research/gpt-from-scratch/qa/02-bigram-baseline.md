@@ -139,3 +139,63 @@ The right reading is always a pair - where it started and where it got to:
 So the build is a roughly fifteen-fold reduction in uncertainty, not a comparison against 4.
 
 *Core: [2.2.4](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*
+
+
+---
+
+### Q15. At step 100 with `block_size = 8`, how many of the model's computed position-predictions get used, and how many get discarded?
+**Module:** 2.3 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+**1 used, 7 discarded** - out of 8 computed, not 100.
+
+The crop runs *before* the forward pass, so the number computed is bounded by `block_size` and does not grow
+with the output:
+
+```
+computed  = T of idx_cond = min(len(idx), block_size)
+used      = 1                                          always
+discarded = computed - 1
+```
+
+The shape settles it, and the middle number is the count computed:
+
+```
+idx                      (1, 400)
+idx_cond = idx[:, -256:] (1, 256)
+logits   = self(idx_cond)(1, 256, 65)     <- 256 computed
+logits[:, -1, :]         (1, 65)          <- 1 used
+```
+
+So at step 400 with `block_size = 256`: **256 computed, 1 used, 255 discarded.**
+
+Two separate facts live here. The waste **per step is bounded** at `block_size - 1`, which is the second thing
+the crop buys. And it is still 255 of every 256 at the final settings, on every token - which is what
+key-value caching removes.
+
+*Core: [2.3.2](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md)*
+
+---
+
+### Q16. Someone removes the crop line entirely and generates 500 tokens with the final Transformer. What happens, and at roughly which step?
+**Module:** 2.3 · **Asked:** 2026-09-06 · *(checkpoint)*
+
+It **raises an error**, at roughly step 256. It does not get slow.
+
+```python
+position_embedding_table = nn.Embedding(block_size, n_embd)
+                         = nn.Embedding(256, 384)      # 256 rows, indices 0..255
+```
+
+A sequence of length 257 needs an embedding for position 256, and there is no row 256. The failure hits the
+first forward pass where the sequence exceeds `block_size` - from a 1-token prompt, after 256 tokens have been
+generated.
+
+**Removing an optimization makes things slow; removing this makes them stop.** Quadratic attention cost is a
+real thing, but it is not what happens here - execution never reaches the expensive part.
+
+**Why it errors at all: the positions are *learned*.** `position_embedding_table` is an `nn.Embedding` whose
+rows are parameters. That differs from the fixed sinusoidal *positional encoding* of the original paper,
+which computes a value for any position and has no last row to fall off. Learned-absolute is this build's
+choice; RoPE and the alternatives are out of scope by design.
+
+*Core: [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md)*
