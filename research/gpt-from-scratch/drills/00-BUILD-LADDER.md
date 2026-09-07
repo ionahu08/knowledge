@@ -68,8 +68,9 @@ leaves the model in eval mode for the rest of training, silently.
 
 ### D6 — `Head` ★
 **Produce:** the complete single head, `__init__` and `forward`.
-**Traps:** `transpose(-2, -1)`, never `.T` — `.T` moves the batch dimension and silently computes something
-else · scale by `k.shape[-1]**-0.5`, read off the tensor · `self.tril[:T, :T]`, or every generation step
+**Traps:** `transpose(-2, -1)`, never `.T` — `.T` reverses *every* axis, putting `hs` where the batch should
+be; the shapes then fail to broadcast and the call raises (it can only compute silently in the degenerate case
+`B = T = hs`, which this build never uses) · scale by `k.shape[-1]**-0.5`, read off the tensor · `self.tril[:T, :T]`, or every generation step
 before the context fills will fail · `register_buffer` for `tril`, or it stays on the CPU when the model
 moves · aggregate `v`, not `x` · `bias=False` on all three projections · output is `(B, T, head_size)`,
 **not** `(B, T, C)`.

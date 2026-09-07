@@ -10,12 +10,12 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Thirteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Fourteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1, 4.2 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4 | unwritten drill, unverified re-teaching, or both |
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
@@ -80,7 +80,18 @@ which kind of concept.*
   restating "the boundary is inclusive" would not have. **Verified** - both re-asks correct, one unprompted.
   This is the same shape as the two entries above: *run their version and show where it breaks*, rather than
   assert the correct version. Three for three so far.
-- **Pointing at the learner's own contradicting answer, in the same round.** The strongest single move so far.
+- **Pointing at the learner's own contradicting answer, in the same round. Three for three, and the strongest
+  move in this file.**
+
+  | Module | Right under | Wrong under | Resolved by |
+  |---|---|---|---|
+  | 1.2 | "why is 1.1M vs 300B misleading" (Q5) | "where did the information go" (Q2) | quoting Q5 back |
+  | 3.1 | "what does the split detect" (R3) | "give both losses" (R1) | naming the contradiction |
+  | 4.3 | "which vectors are dotted" (Q4) | "compute `wei[1][2]`", "which index attends" (Q2, Q5) | applying Q4 to both |
+
+  In every case a fresh explanation had already failed or would have been wasted. **Look for the contradiction
+  before writing another explanation.** And the follow-up that sticks is a *verbal habit* rather than a
+  restatement - "row `i` supplies `q`, column `j` supplies `k`", said before evaluating anything.
   In 3.1 two explanations of "the unmasked model's validation loss stays low" both failed. What worked was
   naming a contradiction inside the learner's own answers: R3 had said the split *cannot detect* an unmasked
   model, which requires both losses to look **good**, since a high validation loss is the only alarm the split

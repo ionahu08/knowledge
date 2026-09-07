@@ -12,8 +12,8 @@ Core for this section: [`../core/section-4-self-attention/`](../core/section-4-s
 
 ## Observed weaknesses
 
-*From the 4.1 and 4.2 checkpoints, 2026-09-07. **Neither module carries a drill and every item was
-resolved**, so both can close. Status calls are the user's.*
+*From the 4.1 to 4.3 checkpoints, 2026-09-07. **None of the three carries a drill and every item was
+resolved**, so all three can close. Status calls are the user's.*
 
 ### W1. The attended-to position supplies two of the three roles, not one
 **Module:** 4.1 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
@@ -97,6 +97,36 @@ index?* `Linear` does not. `q @ k^T` does.
 reaches (3.2.2), and now this. See `trajectory.md`.
 
 *Core: [4.2.2](../core/section-4-self-attention/4.2-query-key-value.md), "The demonstration, not the assertion", added in response to this.*
+
+---
+
+### W4. The row/column convention, available under one phrasing and not another
+**Module:** 4.3 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
+
+**The confusion:** Two misses in one checkpoint, both contradicting an answer given correctly two questions
+earlier in the same checkpoint.
+
+| | Asked | Answered | Correct |
+|---|---|---|---|
+| Q2 | compute `wei[1][2]` | used `k_0`, got 0 | `q_1 · k_2` = 1 |
+| Q5 | which index does the attending | "i and j" | `i` |
+| **Q4** | which vectors are dotted in `wei[0][2]` and `wei[2][0]` | **`q[0]·k[2]` and `q[2]·k[0]` - correct** | |
+
+Q4 *is* the rule. Q2 and Q5 both break it.
+
+**What helped:** Not an explanation. Quoting Q4 back and applying it to Q2 and Q5 in two lines. **Verified:**
+re-asks R1 and R2 both correct.
+
+**Trigger:** Checkpoint Q2 and Q5 against Q4.
+
+**Third instance of the same shape** - a fact held under one phrasing and not another, resolved by pointing at
+the learner's own contradicting answer rather than re-teaching (1.2 Q2-vs-Q5, 3.1 R1-vs-R3, 4.3 Q2/Q5-vs-Q4).
+See `trajectory.md`.
+
+**The habit that fixes it**, now in core: **say "row `i` supplies `q`, column `j` supplies `k`" before
+evaluating any entry.** Both errors disappear if that sentence runs first.
+
+*Core: [4.3.2](../core/section-4-self-attention/4.3-affinities.md)*
 
 ---
 

@@ -224,3 +224,59 @@ proj                 (B, T, 384)
 one matmul. Multi-head is free relative to single-head of the same total width.
 
 *Core: [4.2.1](../core/section-4-self-attention/4.2-query-key-value.md)*
+
+
+---
+
+### Q41. Using `q = [[1,0],[0,1],[1,1]]` and `k = [[1,0],[1,1],[0,1]]`, compute `wei[1][2]`, and say which index does the attending.
+**Module:** 4.3 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+```
+wei[1][2] = q_1 · k_2 = [0,1] · [0,1] = 0*0 + 1*1 = 1
+```
+
+The full matrix:
+
+```
+wei = [[1, 1, 0],
+       [0, 1, 1],
+       [1, 2, 1]]
+```
+
+**Row `i` supplies `q`, column `j` supplies `k`.** So `i` is the position doing the attending; `j` is the one
+being attended to, and it later supplies `v` as well ([[Q35]]).
+
+**Say that sentence before evaluating any entry.** Two errors in one checkpoint - reaching for `k_0` instead of
+`k_2`, and answering "i and j" to which index attends - both vanish if the convention is stated first. The
+rule had been given correctly two questions earlier in the same checkpoint, so it is retrieval rather than
+understanding.
+
+**The matrix is not symmetric**, which is why the order matters:
+
+```
+wei[0][2] = 0     q_0 · k_2
+wei[2][0] = 1     q_2 · k_0
+```
+
+Same pair of positions, different projections, different numbers.
+
+*Core: [4.3.2](../core/section-4-self-attention/4.3-affinities.md)*
+
+---
+
+### Q42. You write `wei = q @ k.T` instead of `k.transpose(-2,-1)`. What shape does `.T` produce from `(4,8,16)`, and what happens?
+**Module:** 4.3 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+`(16, 8, 4)`. **`.T` on a 3-D tensor reverses *every* axis** - it does not mean "transpose the matrix".
+
+| expression | shape | then `q @ ...` |
+|---|---|---|
+| `k.transpose(-2,-1)` | `(4, 16, 8)` | `(4,8,16) @ (4,16,8)` -> `(4,8,8)` **correct** |
+| `k.T` | `(16, 8, 4)` | batch `4` vs `16` - does not broadcast |
+| `k.transpose(0,1)` | `(8, 4, 16)` | inner `16` vs `4` - mismatch |
+
+**It raises; it does not compute silently.** Both wrong forms produce dimensions that do not line up. Silent
+computation needs `B = T = hs`, which no configuration here uses (`4,8,16` in the lecture, `64,256,64`
+finally). Core and drill D6 both said "silently computes something else" and have been corrected.
+
+*Core: [4.3.1](../core/section-4-self-attention/4.3-affinities.md)*
