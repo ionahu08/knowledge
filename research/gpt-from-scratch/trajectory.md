@@ -10,12 +10,12 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Eleven modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Twelve modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4 | unwritten drill, unverified re-teaching, or both |
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
@@ -120,7 +120,18 @@ which kind of concept.*
   same breath as the character model's perplexity of **4.4**, which invited precisely the comparison that was
   then made - concluding the finished model is worse than random. **Never place a second model's numbers
   beside the anchor being taught.** Introduce the contrast only after the anchor has been tested.
-- **Asking for a value has now failed five times; stop asking.** "Give the number", "to two decimal places" -
+- **I am not reading this file before writing checkpoints, and it shows.** Two findings recorded here were
+  broken by me within a few modules of writing them down:
+
+  | Recorded finding | Broken in |
+  |---|---|
+  | "never ask a question whose answer is a sentence in the material just delivered" (after 2.4) | 4.1 Q3, whose answer was my own sentence verbatim |
+  | "asking for a value has failed five times; ask for a comparison instead" (after 2.2) | 3.3 Q1, 4.1 Q1, 4.1 R1 - now seven occurrences |
+
+  The expressions have been correct every time, so the value habit is a **reporting preference and not a
+  gap** - stop counting it as an error and stop asking. **Re-read this file's "what did not land" section
+  before writing any checkpoint.** A lesson recorded and not applied is worth nothing.
+- **Asking for a value has now failed seven times; it is a reporting habit, not a gap. Stop asking.** "Give the number", "to two decimal places" -
   the answer comes back as the expression each time. The expressions have been correct, so this is a reporting
   habit rather than an inability to compute. **Ask for a comparison instead** ("larger or smaller than the
   65-character case"), which was answered correctly and tests the same understanding.
@@ -186,8 +197,9 @@ treat a first-attempt failure there as a real weakness rather than a slip.
 | 2.4 | claim-type ([[W8]]) | "is this a crash, a slowdown, or something else" | **classification** correct, mechanism under it wrong |
 
 | 3.4 | the v3-to-v4 seam ([[W6]], a core defect) | "name the three things that change" | all three correct |
+| 4.1 | the two zeros ([[W8]]) | "scores are all zero - what weights, and what does a zero score mean" | substance correct |
 
-Five plants, five correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
+Six plants, six correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
 core** one module earlier, in two files, and the corrected version survived a differently-worded question
 immediately after. **Plant one re-test of a regressed fact in every
 subsequent checkpoint, worded from the new module's material.** It costs one or two questions of eight.
