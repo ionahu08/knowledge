@@ -216,6 +216,12 @@ checkpoint that can be passed by scrolling up has failed at its only job.
 Every question of those four kinds in 2.4 was answered in the learner's own words. Every question that could
 be quoted, was.
 
+**The rule then produced the first clean checkpoint in the repo.** 3.3 was written with seven of eight
+questions in those four forms and came back **8 of 8** - against 1/6, 4/6, 5/7 and 5/7 in earlier modules.
+Some of that is 3.3 being mechanical arithmetic rather than a distinction, so do not over-credit the question
+design alone. But the earlier checkpoints were not failing on their content either; they were failing on
+questions that could be answered without computing anything.
+
 ### Still candidates
 
 - **A gap filled with an invented mechanism** (`weakness/` W5). Twice - "augments the data" in 1.2, "extra
@@ -229,6 +235,21 @@ be quoted, was.
   in 2.1 only because the table is square; it was reported as the meaning of `C`. First occurrence. **Watch
   it in Section 4**, where `head_size` and `n_embd` coincide in the single-head worked example and separate
   once there are six heads - the same trap with different letters.
+
+### Three audit paths, and they find different things
+
+Not a learner pattern - a property of the loop. Each has now found defects the others structurally cannot:
+
+| Path | Finds | Cannot find |
+|---|---|---|
+| **checkpoint questions** | what the learner has not grasped | anything wrong with the text |
+| **learner questions** | unclear, missing or self-contradicting *prose* | errors the learner has no reason to doubt |
+| **grading against the source, not against core** | places where core is confidently wrong | nothing about the learner |
+
+The third path is new and it produced the sharpest finding so far. In 3.3 the checkpoint was answered 8 of 8,
+and the *correct* answer to Q7 was wrong about the code - because core said so, in two files, contradicting a
+third. **Grade against the reference implementation, not against core.** A correct answer is not evidence core
+is right.
 
 ### What the learner's own questions do
 

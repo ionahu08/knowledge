@@ -12,9 +12,9 @@ Core for this section: [`../core/section-3-weighted-aggregation/`](../core/secti
 
 ## Observed weaknesses
 
-*From the 3.1 and 3.2 checkpoints, 2026-09-07. **3.1 carries no drill and every item was resolved**, so it is
-the first module since 1.3 that can close. **3.2 is open** on an index-bound slip. Status calls are the
-user's.*
+*From the 3.1, 3.2 and 3.3 checkpoints, 2026-09-07. **3.1 and 3.3 carry no drill.** 3.1 had every item
+resolved; **3.3 was answered 8 of 8**, the first clean checkpoint in the repo - so both can close. **3.2 is
+open** on an index-bound slip. Status calls are the user's.*
 
 ### W1. The unmasked model read as overfitting
 **Module:** 3.1 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED on the third pass**
@@ -130,6 +130,39 @@ sinusoidal encoding computes a value for any position and would not.
 **Trigger:** 2.3 re-ask R2, and again in the 3.2 checkpoint Q6.
 
 *Core: [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md)*
+
+---
+
+### W6. Core contradicted itself on the Section 3-to-4 seam
+**Module:** 3.3, 3.4 · **Logged:** 2026-09-07 · **Status:** closed - both files fixed · **not a learner weakness**
+
+**What happened:** The 3.3 checkpoint was answered **8 of 8**. Q7 asked which matrix Section 4 changes, and
+the answer - "Section 4 will upgrade A while leaving B unchanged" - was **correct against what core said** and
+wrong about the code.
+
+| File | Claim |
+|---|---|
+| 3.3.6 | "The `@ x` never changes." |
+| 3.4.4 | "Version 4 is version 3 with one substitution. Nothing else in the pipeline moves." |
+| **4.4.2** | "**Two** substitutions into v3" |
+| **4.4.3** | "The head aggregates `wei @ v`, **never** `wei @ x`" ... "output is `(B, T, head_size)`, **not** `(B, T, C)`" |
+
+Three things change at the seam, not one: the scores become data-dependent, the operand becomes `v`, and the
+width narrows from `C` to `head_size`.
+
+**`CLAUDE.md` predicted this exact failure.** Its highest-risk list names the Section 3-to-4 seam second, on
+the grounds that *"if it is stated loosely anywhere, everything downstream inherits the looseness."* It was
+stated loosely in two places and the looseness was inherited within one checkpoint.
+
+**How it was found:** by grading a **correct** answer against the reference code rather than against core.
+Neither the citation script nor a checkpoint could have caught it - the script checks that questions have
+homes, and a checkpoint tests the learner. This is a third distinct audit path, alongside learner questions
+([[W2]]): **grade against the source, not against core.**
+
+**Fixed:** 3.3.6 rewritten as a four-row table of what varies; 3.4.4 given the operand and width rows; both
+carry dated correction notes. A scan confirmed no other file repeats the claim.
+
+*Core: [3.3.6](../core/section-3-weighted-aggregation/3.3-v2-matrix-multiply.md), [3.4.4](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*
 
 ---
 

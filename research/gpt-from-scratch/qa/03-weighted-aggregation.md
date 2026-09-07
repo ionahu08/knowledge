@@ -227,3 +227,43 @@ That makes it a **free correctness check**: a place where a masking bug produces
 rather than merely worse numbers.
 
 *Core: [3.2.2](../core/section-3-weighted-aggregation/3.2-v1-for-loop-average.md)*
+
+
+---
+
+### Q29. In `A @ B`, which matrix holds the content and which holds the weights? Which one does Section 4 change?
+**Module:** 3.3 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+`A` holds the weights, `B` holds the content. **Section 4 changes both** - and that correction is the point of
+this entry.
+
+What never changes is the **form**:
+
+```
+(B,T,T) @ (B,T,d) -> (B,T,d)      a causal weighted sum over the past
+```
+
+What varies, and not all at the same moment:
+
+| | `wei` is | operand | width `d` |
+|---|---|---|---|
+| v1 (3.2) | uniform, via a loop | `x` | `C` |
+| v2 (3.3) | normalized `tril` | `x` | `C` |
+| v3 (3.4) | softmax of masked zeros | `x` | `C` |
+| **v4 (4.4)** | **softmax of `q @ k^T`** | **`v`** | **`head_size`** |
+
+**Inside Section 3, only the spelling of `wei` changes.** v1, v2 and v3 are the same *operation* - identical
+inputs, identical outputs, identical operand.
+
+**At the seam into Section 4, three things change at once.** Scores become data-dependent, the payload becomes
+`v` rather than `x`, and the output narrows to `head_size`. v4 is the same *form* with substitutions made into
+it, which is a weaker claim than "the same operation" and the two must not be collapsed.
+
+Why the operand changes: aggregating `x` would force one vector to be both *how a position is found* and
+*what it contributes*. Splitting into `k` and `v` lets a position be findable by one criterion while offering
+something unrelated ([4.4.3](../core/section-4-self-attention/4.4-the-complete-head.md)).
+
+**This question was answered correctly against what core said, and core was wrong.** See
+`weakness/03` W6.
+
+*Core: [3.3.6](../core/section-3-weighted-aggregation/3.3-v2-matrix-multiply.md), [3.4.4](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*

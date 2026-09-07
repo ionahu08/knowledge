@@ -439,7 +439,8 @@ all re-asks correct, but **open** - drill D1 was deferred, and a ✎ module does
 Modules 2.1 to 2.4 taught 2026-09-06, all checkpointed, all **open**. Section 2 is therefore taught end to
 end with nothing closed. Module 3.1 taught 2026-09-07, checkpointed, every item resolved, **and it carries no
 drill** - the first module since 1.3 that can close. Module 3.2 taught 2026-09-07, checkpointed, **open** on
-an index-bound slip.
+an index-bound slip. Module 3.3 taught 2026-09-07, **answered 8 of 8** - the first clean checkpoint in the
+repo - and it carries no drill, so it can close.
 
 **Only 1.3 has closed.** Seven modules are through checkpoints and **zero drills are done**; the rest are open
 for the same reason, that the session moved on before the re-asks or the drill. Reading fluency is all that
@@ -456,7 +457,12 @@ has been measured in this repo so far.
    modules before it is drawn, a self-contradicting phrase, and an enumeration that omitted an element. **A
    checkpoint cannot find these, because it tests the learner and not the text.** Learner questions are the
    only instrument in this loop that audits core's prose.
-3. **Never improvise a consequence that core does not state.** Twice a plausible claim was supplied from
+3. **Grade answers against the reference implementation, not against core.** In 3.3 a checkpoint was answered
+   8 of 8, and the *correct* answer to one question was wrong about the code - because 3.3.6 and 3.4.4 both
+   said "nothing else changes" at the Section 3-to-4 seam while 4.4 said two things change plus the output
+   width. **This repo's own highest-risk list predicted exactly that failure**, and neither the citation
+   script nor a checkpoint can catch it. A correct answer is not evidence core is right.
+4. **Never improvise a consequence that core does not state.** Twice a plausible claim was supplied from
    general intuition and was wrong for *this* code - once about how many predictions the crop discards, once
    about what `zero_grad` prevents under AdamW rather than SGD. Derive it against core's constraints, or
    write it into core first.
@@ -484,11 +490,11 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 28 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q28 modules 3.1-3.2).
+- **`qa/`: 7 files, 29 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q29 modules 3.1-3.3).
   **Seven are learner-originated and every one exposed a real gap** - see obligation 2 below; the rest came
   from checkpoints and are marked as such.
-- **`weakness/`: 7 files, 22 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W5). **W6 completes the pattern worth reading**:
+- **`weakness/`: 7 files, 23 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W6). **W6 completes the pattern worth reading**:
   correct conclusion reached from a wrong mechanism, now three times across three consecutive modules, and
   promoted to `trajectory.md` § Recurring shapes. W5 (a gap filled with an invented mechanism) is at two and
   still a candidate.
