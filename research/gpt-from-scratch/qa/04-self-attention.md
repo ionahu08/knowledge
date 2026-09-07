@@ -280,3 +280,54 @@ computation needs `B = T = hs`, which no configuration here uses (`4,8,16` in th
 finally). Core and drill D6 both said "silently computes something else" and have been corrected.
 
 *Core: [4.3.1](../core/section-4-self-attention/4.3-affinities.md)*
+
+
+---
+
+### Q43. Name the two substitutions that turn v3 into v4.
+**Module:** 4.4 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+1. **The scores.** `wei = torch.zeros((T,T))` becomes `wei = q @ k.transpose(-2,-1) * hs**-0.5`.
+2. **The payload.** `wei @ x` becomes `wei @ v`.
+
+The masking and softmax lines are unchanged, character for character.
+
+**Reconciling with [3.3.6](../core/section-3-weighted-aggregation/3.3-v2-matrix-multiply.md)**, which tabulates
+*three* differences at this seam:
+
+```
+two substitutions    ->   three differences        ->   one form, unchanged
+scores, payload           scores, payload, width        a causal weighted sum
+```
+
+The width change is a **consequence of the second substitution**, not an independent third one - substituting
+`v` for `x` carries the width with it, because `v` is `head_size` wide and `x` is `C` wide.
+
+*Core: [4.4.2](../core/section-4-self-attention/4.4-the-complete-head.md)*
+
+---
+
+### Q44. The head could have computed `wei @ x` instead of `wei @ v`. What would be lost?
+**Module:** 4.4 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+Two things, and the first is fatal rather than merely worse.
+
+**Multi-head becomes impossible:**
+
+```
+out = wei @ v    ->   (B, T, 64)     six concatenated = 384 = n_embd   [ok]
+out = wei @ x    ->   (B, T, 384)    six concatenated = 2,304          [broken]
+```
+
+A head returns a **narrow** vector, and that narrowness is exactly what lets 5.1 stack six of them back into
+`n_embd`.
+
+**The payload stops being learnable.** `v = W_v x` lets the head *choose what to broadcast*. Aggregating `x`
+forces it to broadcast its whole raw representation, whatever the previous layer left there - no projection,
+no selection, no learning.
+
+**Which vector does the retrieving:** `k`, not `x`. `x` is the private source all three are projected from;
+`k` is what advertises. Aggregating `x` would not move retrieval onto `x` - retrieval stays with `k`, and it is
+the *payload* that becomes fixed.
+
+*Core: [4.4.3](../core/section-4-self-attention/4.4-the-complete-head.md)*

@@ -23,7 +23,9 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > **Sections 2 and 3 are now taught end to end.** Module 4.1 taught and checkpointed (2026-09-07), every item
 > resolved, no drill - **it can close.** Module 4.2 taught and checkpointed (2026-09-07), every item resolved
 > after three passes on the 4.2/4.3 boundary, no drill - **it can close too.** Module 4.3 taught and
-> checkpointed (2026-09-07), 6 of 8 with both misses resolved, no drill - **it can close.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> checkpointed (2026-09-07), 6 of 8 with both misses resolved, no drill - **it can close.** Module 4.4 taught
+> and checkpointed (2026-09-07), **6 of 6 on everything gradeable and still open** - drill D6 is unwritten.
+> **Fifteen modules taught, zero drills written.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -158,7 +160,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | [4.1 Why Uniform Fails](section-4-self-attention/4.1-why-uniform-fails.md) | **B** | the defect · **learned is not data dependent** · the specification · the vowel/consonant example · **who supplies `q` vs `k` and `v`** · **scores vs weights** |
 | [4.2 Query, Key, Value](section-4-self-attention/4.2-query-key-value.md) | **A** | three projections · **`nn.Linear` maps the last dim only** · **no communication yet** · **`n_embd` vs `head_size`** · **heads project, they do not slice** · `x` private, `v` public |
 | [4.3 Affinities](section-4-self-attention/4.3-affinities.md) | **A** | `q @ k.transpose(-2,-1)` · **why not `.T`** · `(B,T,T)` · **row supplies `q`, column supplies `k`** · asymmetry · **the quadratic cost** |
-| [4.4 The Complete Head](section-4-self-attention/4.4-the-complete-head.md) | **A** ✎ | the full module · why `v` not `x` · `register_buffer` · **the shape walk** |
+| [4.4 The Complete Head](section-4-self-attention/4.4-the-complete-head.md) | **A** ✎ | the full module · why `v` not `x`, **and what aggregating `x` would cost** · **two substitutions, three differences** · `register_buffer` · **why `[:T,:T]`** · **the shape walk** |
 | [4.5 Scaled Attention](section-4-self-attention/4.5-scaled-attention.md) | **A** | **the variance argument** · softmax saturation · what the claim does not assert |
 | [4.6 Attention as Communication](section-4-self-attention/4.6-attention-as-communication.md) | **B** | directed graphs · **no notion of space** · no cross-batch communication |
 | [4.7 Encoder/Decoder, Self/Cross](section-4-self-attention/4.7-encoder-decoder-cross-attention.md) | **B** | **two independent axes** · why the paper has both |

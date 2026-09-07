@@ -444,7 +444,8 @@ repo - and it carries no drill, so it can close. Module 3.4 taught 2026-09-07,
 checkpointed, **open** - drill D5 unwritten, two items unverified. **Sections 2 and 3 are taught end to
 end.** Module 4.1 taught 2026-09-07, checkpointed, every item resolved, no drill - **it can close.** Module 4.2 taught 2026-09-07, checkpointed,
 every item resolved, no drill - **it can close too.** Module 4.3 taught
-2026-09-07, checkpointed, both misses resolved, no drill - **it can close.**
+2026-09-07, checkpointed, both misses resolved, no drill - **it can close.** Module 4.4 taught
+2026-09-07, answered **6 of 6 on everything gradeable and still open** - drill D6 is unwritten.
 
 **Only 1.3 has closed.** Seven modules are through checkpoints and **zero drills are done**; the rest are open
 for the same reason, that the session moved on before the re-asks or the drill. Reading fluency is all that
@@ -471,6 +472,11 @@ has been measured in this repo so far.
    about what `zero_grad` prevents under AdamW rather than SGD. Derive it against core's constraints, or
    write it into core first.
 
+**Fifteen modules taught and zero drills written**, every one offered and deferred. Modules 1.4, 2.1-2.4, 3.4
+and 4.4 are open *solely* for that reason - 4.4 was answered 6 of 6 and still cannot close. See
+[`drills/00-BUILD-LADDER.md`](drills/00-BUILD-LADDER.md) § Log of attempts. This material is judged on whether
+a Transformer block can be produced from a blank file, and that has never been tested.
+
 **Read Section 2 `weakness/` W4 before teaching Section 3.** `B` vs `T` - the first of the four named
 level-confusions - was answered *correctly* in the 1.4 checkpoint and *incorrectly* in the 2.2 checkpoint one
 module later. The causal inclusive boundary did the same thing: re-taught and verified in Section 1, wrong
@@ -494,8 +500,8 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 42 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q42 modules 4.1-4.3).
+- **`qa/`: 7 files, 44 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q44 modules 4.1-4.4).
   **Seven are learner-originated and every one exposed a real gap** - see obligation 2 below; the rest came
   from checkpoints and are marked as such.
 - **`weakness/`: 7 files, 29 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W8, Section 4 W1-W4). **Section 3's

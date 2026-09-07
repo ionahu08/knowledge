@@ -10,13 +10,17 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Fourteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Fifteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
 | **can close** | 3.1, 3.3, 4.1, 4.2, 4.3 | every item resolved, no drill; awaiting the user's call |
-| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4 | unwritten drill, unverified re-teaching, or both |
+| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4 | unwritten drill, unverified re-teaching, or both |
+
+**4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
+predicted trap - and still cannot close, because **D6 is unwritten**. Fifteen modules taught, zero drills
+written, and D6 is the one `CLAUDE.md` names as the drill to write cold.
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
 measured.
@@ -290,6 +294,25 @@ questions that could be answered without computing anything.
   in 2.1 only because the table is square; it was reported as the meaning of `C`. First occurrence. **Watch
   it in Section 4**, where `head_size` and `n_embd` coincide in the single-head worked example and separate
   once there are six heads - the same trap with different letters.
+
+### The pre-written predictions have almost no hit rate
+
+`weakness/` files each carry traps written on 2026-09-02, before any teaching. Twelve have now been tested:
+
+| Section | Materialized |
+|---|---|
+| 1 | 0 of 3 - though `B` vs `T` did regress later, in Section 2 |
+| 2 | 0 of 3 |
+| 3 | 1 of 3 - the two zeros |
+| 4 | 0 of 3 so far |
+
+**One in twelve.** Meanwhile every real weakness logged was something no prediction named. The two that came
+closest were aimed one level to the side of the actual gap: Section 2 predicted confusion about `view(B*T,C)`
+and got confusion about whether `B` and `T` mix *inside the model*; Section 4 predicted confusion about the
+`n_embd`/`head_size` *sizes* and got a question about the *mechanism* connecting them.
+
+**Do not use them to steer teaching.** They are cheap to check off and worth resolving honestly, but the three
+audit paths below have found everything that mattered.
 
 ### Three audit paths, and they find different things
 
