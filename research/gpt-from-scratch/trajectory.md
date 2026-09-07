@@ -10,20 +10,25 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Three modules taught: 1.2 (2026-09-05), 1.3 and 1.4 (2026-09-06).** 1.1 was delivered as Tier C framing and
-not checkpointed. **1.4 is taught but open** - drill D1 was deferred, and a drill module does not close on
-discussion.
+**Eleven modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
-**The two modules give evidence of different quality, and it matters which is which.**
+| | Modules | State |
+|---|---|---|
+| **closed** | 1.3 | every item resolved, no drill |
+| **can close** | 3.1, 3.3 | every item resolved, no drill; awaiting the user's call |
+| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4 | unwritten drill, unverified re-teaching, or both |
 
-- **1.2** ran two checkpoint rounds and was stopped before the third, so its re-teaching was never re-tested.
-  Nothing below about explanation form comes from 1.2.
-- **1.3** ran a full round, a re-ask round that came back correct, and one follow-up left unanswered at close.
-- **1.4** ran a full round and a re-ask round that came back fully correct, but its drill is unwritten, so
-  nothing here says whether the code can be produced. Reading fluency and writing fluency are separate, and
-  only the first has been tested so far in this repo.
+**Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
+measured.
 
-The entries about what worked come from 1.3 and 1.4.
+**Evidence quality differs by module and it matters which is which.** 1.2 was stopped before its third
+checkpoint round, so nothing below about explanation form comes from it. 1.3, 1.4, 3.1 and 3.3 each ran a full
+round plus re-asks that came back correct; those are the entries to trust.
+
+> **Process note, 2026-09-07.** This block was stale from the 1.4 session until now - it read "Three modules
+> taught" while eleven had been. Every update in between used a plain string replace with no assertion, so
+> each silently did nothing once the anchor text drifted. **Assert on every edit to this file**, and re-read
+> the block rather than trusting that a write landed.
 
 ---
 
@@ -119,6 +124,11 @@ which kind of concept.*
   the answer comes back as the expression each time. The expressions have been correct, so this is a reporting
   habit rather than an inability to compute. **Ask for a comparison instead** ("larger or smaller than the
   65-character case"), which was answered correctly and tests the same understanding.
+- **A chained pair of questions only chains if the second is sensitive to the first's error.** In 3.4 I asked
+  for a row of `wei` and then for its softmax, expecting the second to catch a mistake in the first. It could
+  not: **softmax is shift-invariant**, so the wrong row `[1,1,-inf]` and the right row `[0,0,-inf]` both give
+  `[1/2,1/2,0]`. The error passed straight through. Before chaining questions, check that the second step is
+  not invariant to the thing the first tests.
 - **A question whose answer is a sentence in the material just delivered is not a test.** Checkpoint Q6 on
   1.4 came back as the teaching text verbatim, trailing note included. **Second occurrence in 2.2**, where the
   perplexity teach-back returned the closing line of the teaching block. Correct, and worth nothing as
@@ -175,7 +185,11 @@ treat a first-attempt failure there as a real weakness rather than a slip.
 | 2.4 | computed vs used ([[W7]]) | "how many forward passes does one `estimate_loss` call run" | correct |
 | 2.4 | claim-type ([[W8]]) | "is this a crash, a slowdown, or something else" | **classification** correct, mechanism under it wrong |
 
-Four plants, four correct at the level being tested. **Plant one re-test of a regressed fact in every
+| 3.4 | the v3-to-v4 seam ([[W6]], a core defect) | "name the three things that change" | all three correct |
+
+Five plants, five correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
+core** one module earlier, in two files, and the corrected version survived a differently-worded question
+immediately after. **Plant one re-test of a regressed fact in every
 subsequent checkpoint, worded from the new module's material.** It costs one or two questions of eight.
 
 Note the 2.4 result carefully: the *classification* landed and the *mechanism* did not, which is the same

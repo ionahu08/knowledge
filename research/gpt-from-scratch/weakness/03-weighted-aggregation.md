@@ -12,7 +12,7 @@ Core for this section: [`../core/section-3-weighted-aggregation/`](../core/secti
 
 ## Observed weaknesses
 
-*From the 3.1, 3.2 and 3.3 checkpoints, 2026-09-07. **3.1 and 3.3 carry no drill.** 3.1 had every item
+*From the 3.1 to 3.4 checkpoints, 2026-09-07. **Section 3 is taught end to end.** **3.1 and 3.3 carry no drill.** 3.1 had every item
 resolved; **3.3 was answered 8 of 8**, the first clean checkpoint in the repo - so both can close. **3.2 is
 open** on an index-bound slip. Status calls are the user's.*
 
@@ -166,6 +166,49 @@ carry dated correction notes. A scan confirmed no other file repeats the claim.
 
 ---
 
+### W7. `wei` conflated with `tril`
+**Module:** 3.4 · **Logged:** 2026-09-07 · **Status:** open · **NOT verified**
+
+**The confusion:** Asked to write row 1 of `wei` after `masked_fill`, the answer was `[1, 1, -inf]`. It is
+`[0, 0, -inf]`. The `1`s belong to `tril`, the 0/1 **stencil**; `wei` holds the **scores**, which start at zero.
+
+**What makes this hard to catch:** softmax is **shift-invariant**, so the wrong matrix softmaxes to the right
+answer. `[0,0,-inf]` and `[1,1,-inf]` both give `[1/2, 1/2, 0]`. The next question in the same checkpoint asked
+for exactly that softmax and was answered correctly - **it could not have revealed the error.**
+
+That is a question-design lesson as much as a learner one: a chained pair of questions only chains if the
+second is sensitive to the first's error. See `trajectory.md`.
+
+**What helped:** *Unknown, re-asks skipped.* The correction tabulated the two matrices by role and stated
+shift-invariance as a property in its own right.
+
+**Trigger:** Checkpoint Q1, invisible in Q2.
+
+*Core: [3.4.1](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md) now distinguishes the two matrices; [3.4.2](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md) states shift-invariance.*
+
+---
+
+### W8. The two zeros - stage named instead of meaning
+**Module:** 3.4 · **Logged:** 2026-09-07 · **Status:** open · **NOT verified** · **predicted trap, materialized**
+
+**The confusion:** Asked what each kind of zero means, the answer was "the first zeros represent the raw
+logits, while the 2nd zeros represent the probability." That is *where* each sits, not what it means.
+
+They mean opposite things: a zero **score** is maximal **indifference** and becomes a *uniform* weight; a zero
+**weight** is total **exclusion** and contributes nothing. Both written `0`, on opposite sides of one function.
+It is also precisely why masking with `0` fails - a zero score is not absence.
+
+**This was predicted before any teaching** (see below) and is the only one of Section 3's three predictions to
+materialize.
+
+**What helped:** *Unknown, re-ask skipped.*
+
+**Trigger:** Checkpoint Q5.
+
+*Core: [3.4.3](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -173,9 +216,20 @@ likely to be misread, recorded so Step 1 knows where to slow down. **They are no
 learner.** After the section is taught, confirm the ones that materialized as real entries above and **delete
 the rest** — a stale prediction sitting next to real observations is worse than no prediction.
 
-- **The big one:** reading v1/v2/v3 as three mechanisms rather than one operation written three ways (3.4.5) · **untested**, 3.4 not taught
-- Why `-inf` and not `0` in the mask - `0` would leave the weight *uniform*, not absent (3.4.3) · **untested**, 3.4 not taught
-- The two different zeros: a zero *score* means uniform weight; a zero *after softmax* means excluded (3.4.3) · **untested**, 3.4 not taught
+- **The big one:** reading v1/v2/v3 as three mechanisms rather than one operation written three ways (3.4.5) ·
+  **did not materialize.** Checkpoint Q6 named all three changes at the v3-to-v4 seam correctly, one module
+  after core's own contradiction on that seam was fixed ([[W6]]). Nothing in any answer read the versions as
+  separate mechanisms.
+- Why `-inf` and not `0` in the mask - `0` would leave the weight *uniform*, not absent (3.4.3) ·
+  **did not materialize.** Checkpoint Q4 gave `[1/3,1/3,1/3]` and named the position that should have been
+  excluded.
+- The two different zeros: a zero *score* means uniform weight; a zero *after softmax* means excluded (3.4.3) ·
+  **MATERIALIZED** - see [[W8]]. The only one of the three that did.
+
+**Section 3's predictions scored 1 of 3.** The two that missed were both about *the spine* - the equivalence of
+the versions - which turned out to be solid. What actually broke were smaller mechanical things the
+predictions did not name: reading a stage instead of a meaning ([[W8]]), conflating `wei` with `tril`
+([[W7]]), and index bounds ([[W4]]).
 
 **Not predicted, and observed:** [[W1]] - the unmasked model read as overfitting. Section 3's predictions all
 concern 3.4's three-spellings problem; the actual 3.1 error was about *what kind of failure* an unmasked model

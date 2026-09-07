@@ -267,3 +267,108 @@ something unrelated ([4.4.3](../core/section-4-self-attention/4.4-the-complete-h
 `weakness/03` W6.
 
 *Core: [3.3.6](../core/section-3-weighted-aggregation/3.3-v2-matrix-multiply.md), [3.4.4](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*
+
+
+---
+
+### Q30. `T = 3`. After `masked_fill(tril == 0, -inf)`, write row 1 of `wei`.
+**Module:** 3.4 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+```
+[0, 0, -inf]
+```
+
+**Not `[1, 1, -inf]`.** The `1`s belong to `tril`, not to `wei` - two different matrices:
+
+| | contents | role |
+|---|---|---|
+| `tril` | `0`s and `1`s | the **stencil**: which entries to mask |
+| `wei` | scores, all `0`, becoming `-inf` where masked | the **values** being masked and softmaxed |
+
+**Softmax is shift-invariant**, which is why this error can hide. Adding a constant to every finite entry
+multiplies numerator and denominator by the same factor:
+
+```
+[0, 0, -inf]  ->  [1/2, 1/2, 0]
+[1, 1, -inf]  ->  [1/2, 1/2, 0]        identical
+```
+
+Only the *differences* between scores matter, never the constant they share. That is also what makes the
+standard stability trick - subtracting the row maximum before exponentiating - mathematically free.
+
+*Core: [3.4.1](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md), [3.4.2](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*
+
+---
+
+### Q31. Someone masks with `-1e9` instead of `-inf`. Does it work?
+**Module:** 3.4 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+Yes, and to the last bit - not approximately. `exp` **underflows to exactly zero**:
+
+| | `exp` underflows below about |
+|---|---|
+| float32 (PyTorch's default) | **-104** |
+| float64 | -745 |
+
+`-1e9` is far past that, so the weights are identical to `-inf`. Only *modest* negatives leave a residue:
+masking with `-20` gives `[0.4999999995, 0.4999999995, 1e-9]`.
+
+**Production code often prefers the finite value**, for an edge case this build never reaches. If an entire
+row is masked - padding masks do this, causal masks do not:
+
+```
+all -inf   ->  row max is -inf, and -inf - (-inf) = nan
+all -1e9   ->  row max is -1e9, subtracting gives [0,0,0] -> uniform, no nan
+```
+
+A causal mask always leaves the diagonal unmasked, so every row here has a finite entry. The lecture uses
+`-inf` and is right to.
+
+*Core: [3.4.3](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*
+
+---
+
+### Q32. `wei = torch.zeros((T,T))` is a matrix of zeros, and softmax's output also contains zeros. What does each kind of zero mean?
+**Module:** 3.4 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+Naming the stage - "logits" versus "probabilities" - is *where* they sit. The question is what they **mean**,
+and they mean opposite things:
+
+| Zero | Means |
+|---|---|
+| a zero **score**, before softmax | "no opinion" - maximal **indifference**, becomes a **uniform** weight |
+| a zero **weight**, after softmax | "excluded" - contributes **nothing** |
+
+Maximal indifference on one side of the function, total exclusion on the other. Both are written `0`, and they
+are as far apart as two values in this block can be. That is exactly why masking with `0` fails
+([[Q31]] neighbourhood): a `0` score is not absence, it is indifference.
+
+*Core: [3.4.3](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*
+
+---
+
+### Q33. You write `F.softmax(wei, dim=0)`. The code runs. What is wrong?
+**Module:** 3.4 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+Rows stop summing to 1, so the result is not a weighted average at all. On the `3x3`:
+
+```
+[0.3333,  0,     0  ]      row sum 0.33
+[0.3333,  0.5,   0  ]      row sum 0.83
+[0.3333,  0.5,   1.0]      row sum 1.83
+```
+
+No error is raised.
+
+**And `dim=1` is not the fix, even though it works here.** `dim=-1` is the last axis - the *source* positions,
+normalized for each fixed destination. The negative index is deliberate:
+
+| `wei` rank | `dim=-1` | `dim=1` |
+|---|---|---|
+| `(T,T)`, here | axis 1 - correct | axis 1 - correct |
+| `(B,T,T)`, in the real `Head` | axis 2 - correct | axis 1, the **destinations** - wrong |
+
+`dim=1` passes in Section 3 and breaks silently the moment a batch dimension appears. `dim=-1` is correct at
+any rank, which is why the code is written that way.
+
+*Core: [3.4.3](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md)*

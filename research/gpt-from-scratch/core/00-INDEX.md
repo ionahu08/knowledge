@@ -18,7 +18,9 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > carries no drill - the first module since 1.3 that can close.** Module 3.2 taught and checkpointed
 > (2026-09-07), **open** on an index-bound slip. **Module 3.3 taught and checkpointed (2026-09-07), answered
 > 8 of 8 - the first clean checkpoint in the repo - and it carries no drill, so it can close.** That
-> checkpoint also exposed a contradiction between 3.3.6, 3.4.4 and 4.4 on the Section 3-to-4 seam, now fixed. Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> checkpoint also exposed a contradiction between 3.3.6, 3.4.4 and 4.4 on the Section 3-to-4 seam, now fixed.
+> Module 3.4 taught and checkpointed (2026-09-07), **open** - drill D5 unwritten and two items unverified.
+> **Sections 2 and 3 are now taught end to end.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -143,7 +145,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | [3.1 The Causal Constraint](section-3-weighted-aggregation/3.1-the-causal-constraint.md) | **A** | information flows backwards only · why the future would leak · **the unmasked model is not overfitting, and the split misses it** · **what lower-triangular looks like** · decoder vs encoder, **and the test for a new task** |
 | [3.2 v1 — For-Loop Average](section-3-weighted-aggregation/3.2-v1-for-loop-average.md) | **B** | `xbow` · **the worked 3x2 example 3.3 reproduces** · **row 0 as a free check** · **which outputs a change reaches** · what averaging throws away, **and the three separate repairs** |
 | [3.3 v2 — Matrix Multiply](section-3-weighted-aggregation/3.3-v2-matrix-multiply.md) | **A** | **the mathematical trick** · `tril` · row-normalize · batched matmul · **what varies at the 3-to-4 seam, and what does not** |
-| [3.4 v3 — Softmax Formulation](section-3-weighted-aggregation/3.4-v3-softmax-formulation.md) | **A** ✎ | `-inf` masking · why softmax · **the slot where scores will go** |
+| [3.4 v3 — Softmax Formulation](section-3-weighted-aggregation/3.4-v3-softmax-formulation.md) | **A** ✎ | `-inf` masking · **`tril` vs `wei`** · **softmax is shift-invariant** · **`-1e9` vs `-inf`** · **why `dim=-1` not `dim=1`** · why softmax · **the slot where scores will go** |
 
 ## [Section 4 — Self-Attention](section-4-self-attention/) · 8 modules · **the crux**
 *Making the weights data dependent. Everything else in the build is scaffolding around this.*
