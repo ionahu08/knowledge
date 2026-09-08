@@ -6,26 +6,27 @@ Numbering is **`section.module.part`** — `4.5.2` is Section 4, module `4.5-sca
 Read in order. Every section depends on the one before it; the lecture builds strictly bottom-up.
 
 > **Status, 2026-09-08.** Core was written from the lecture on 2026-09-02. **Sections 1 to 4 are now taught
-> end to end: 19 modules, 1 closed, 0 drills written.** Sections 5-7 are untaught and unverified.
+> end to end and Section 5 has begun: 20 modules checkpointed, 1 closed, 0 drills written.** 5.2-7.5 are untaught.
 >
 > | | Modules |
 > |---|---|
 > | **closed** | 1.3 |
 > | **can close** - all items resolved, no drill | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 |
-> | **open** - unwritten drill, unverified re-teaching, or both | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8 |
+> | **open** - unwritten drill, unverified re-teaching, or both | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1 |
 >
-> **Every drill offered has been deferred** - D1 through D6 and D10. Modules 1.4, 2.1-2.4, 3.4, 4.4 and 4.8
-> are open solely or partly for that reason; 4.4 was answered 6 of 6 and still cannot close. See
+> **Every drill offered has been deferred** - D1 through D7 and D10. Modules 1.4, 2.1-2.4, 3.4, 4.4 and 4.8
+> are open solely or partly for that reason; 4.4 and 5.1 were each answered 6 of 6 and still cannot close. See
 > [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md) § Log of attempts.
 >
 > **Defects found in core so far, by teaching it:** two GPT-2 token counts (1.2, 7.5); a contradiction on the
 > Section 3-to-4 seam across 3.3.6, 3.4.4 and 4.4; `.T` described as failing silently when it raises (4.3,
 > D6); an edge count contradicting its own table and an overclaimed equivariance (4.6); "bought nothing" where
-> the indirection costs rank (4.8). All fixed, each carrying a dated correction note.
+> the indirection costs rank (4.8); and multi-head called "essentially the same parameter count" when `proj`
+> adds a third (5.1). All fixed, each carrying a dated correction note.
 >
 > Keep this block as a table. It was previously an append-only paragraph and went stale four times.
 >
-> **Six defect classes in twenty modules is the base rate. Assume the remaining 14 carry the same.** Sections
+> **Seven defect classes in twenty modules is the base rate. Assume the remaining 14 carry the same.** Sections
 > 5, 6 and 7 have never been questioned, and 6.3 is flagged alongside 4.5 as the most arithmetic-dense module
 > in the repo.
 

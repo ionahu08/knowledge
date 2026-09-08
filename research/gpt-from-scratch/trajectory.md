@@ -10,17 +10,18 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Nineteen modules taught, and only one closed. Sections 1 to 4 are complete.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Twenty modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 has begun.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
 | **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 | every item resolved, no drill; awaiting the user's call |
-| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8 | unwritten drill, unverified re-teaching, or both |
+| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Nineteen modules taught, zero drills
-written, and D6 is the one `CLAUDE.md` names as the drill to write cold.
+predicted trap - and still cannot close, because **D6 is unwritten**. Twenty modules checkpointed, zero drills
+written, and D6 is the one `CLAUDE.md` names as the drill to write cold. **5.1 then did the same thing** - 6 of
+6, D7 unwritten, open.
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
 measured.
@@ -324,15 +325,26 @@ and got confusion about whether `B` and `T` mix *inside the model*; Section 4 pr
 **Do not use them to steer teaching.** They are cheap to check off and worth resolving honestly, but the three
 audit paths below have found everything that mattered.
 
-### The learner has started connecting modules unprompted
+### The learner connects modules unprompted, and sometimes beats core
 
 Second signal of the same kind as the framing contribution below, and worth watching. In the 4.8 checkpoint,
 asked what breaks if `device=device` is omitted from `torch.arange(T)`, the answer connected it to **4.4.4's
 `tril` and `register_buffer`** - "the failure mode is identical" - a link that was not taught in 4.8 and is
 correct: same root cause, a tensor left on the CPU while the model moved.
 
-**Cross-module links now come from the learner as often as from me.** Checkpoint questions that name one
-module invite this; questions that quote a definition do not.
+**Third occurrence, 5.1.** Asked what breaks when `nn.ModuleList` is replaced by a plain list, the answer
+named `register_buffer` as the same family - correct, both are PyTorch's *this belongs to me* registration -
+and gave **three** consequences where core and I had given one. That table is now core's.
+
+| Module | Link made | Taught here? |
+|---|---|---|
+| 4.8 | missing `device=device` is 4.4.4's `tril` failure | no |
+| 5.1 | `nn.ModuleList` is `register_buffer`'s family | no |
+| 5.1 | a plain list loses `.parameters()`, `.to()` **and** `state_dict` | no - core said only the first |
+
+**Cross-module links now come from the learner as often as from me, and twice the answer has been more
+complete than core.** Checkpoint questions that name one module invite this; questions that quote a definition
+do not.
 
 ### The learner has started improving the material
 

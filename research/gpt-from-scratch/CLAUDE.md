@@ -449,7 +449,7 @@ every item resolved, no drill - **it can close too.** Module 4.3 taught
 2026-09-07, checkpointed, one vocabulary slip resolved, no drill - **it can close.** Module 4.6 taught
 2026-09-07, two core defects found in it before teaching and fixed, no drill - **it can close.** Module 4.7
 taught 2026-09-07, two misses resolved, no drill - **it can close.** Module 4.8 taught 2026-09-08,
-**open** - drill D10 unwritten, two items unverified. **Sections 1 to 4 are taught end to end.**
+**open** - drill D10 unwritten, two items unverified. **Sections 1 to 4 are taught end to end.** Module 5.1 taught 2026-09-08, answered **6 of 6 and still open** - drill D7 unwritten.
 
 **Only 1.3 has closed.** Seven modules are through checkpoints and **zero drills are done**; the rest are open
 for the same reason, that the session moved on before the re-asks or the drill. Reading fluency is all that
@@ -476,8 +476,8 @@ has been measured in this repo so far.
    about what `zero_grad` prevents under AdamW rather than SGD. Derive it against core's constraints, or
    write it into core first.
 
-**Nineteen modules taught and zero drills written**, every one offered and deferred. Modules 1.4, 2.1-2.4, 3.4, 4.4
-and 4.8 are open solely or partly for that reason - 4.4 was answered 6 of 6 and still cannot close. See
+**Twenty modules checkpointed and zero drills written**, every one offered and deferred. Modules 1.4, 2.1-2.4, 3.4, 4.4,
+4.8 and 5.1 are open solely or partly for that reason - 4.4 was answered 6 of 6 and still cannot close. See
 [`drills/00-BUILD-LADDER.md`](drills/00-BUILD-LADDER.md) § Log of attempts. This material is judged on whether
 a Transformer block can be produced from a blank file, and that has never been tested.
 
@@ -504,8 +504,8 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 53 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q53 modules 4.1-4.8).
+- **`qa/`: 7 files, 55 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q53 modules 4.1-4.8, Q54-Q55 module 5.1).
   **Seven are learner-originated and every one exposed a real gap** - see obligation 2 below; the rest came
   from checkpoints and are marked as such.
 - **`weakness/`: 7 files, 35 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W8, Section 4 W1-W10). **Section 3's
