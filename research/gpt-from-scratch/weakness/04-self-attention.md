@@ -12,7 +12,11 @@ Core for this section: [`../core/section-4-self-attention/`](../core/section-4-s
 
 ## Observed weaknesses
 
-*From the 4.1 to 4.5 checkpoints, 2026-09-07. 4.1-4.3 carry no drill and every item resolved, so all three
+*From the 4.1 to 4.8 checkpoints, 2026-09-07/08. **Section 4 is taught end to end.** 4.1-4.3 and 4.5-4.7 carry
+no drill and every item resolved, so all six can close. **4.4 and 4.8 cannot** - drills D6 and D10 are
+unwritten.*
+
+*Earlier note:* 4.1-4.3 carry no drill and every item resolved, so all three
 can close. **4.4 was answered 6 of 6 on everything gradeable and still cannot close** - drill D6 is unwritten.
 **4.5 was answered cleanly apart from one vocabulary slip and carries no drill, so it can close.** Status calls
 are the user's.*
@@ -219,6 +223,55 @@ nothing to mask, so it cannot be in the masked column. **Verified:** both re-ask
 Retrieval, not coverage.
 
 *Core: [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), which now labels the axes explicitly and adds the sanity check.*
+
+---
+
+### W9. Table shape read as lookup output shape
+**Module:** 4.8 · **Logged:** 2026-09-08 · **Status:** open · **NOT verified**
+
+**The confusion:** Asked for the shape of `tok_emb` with `idx` of `(4,8)` and `n_embd = 32`, the answer was
+`(32, 65)` - neither the table `(65,32)` nor the output `(4,8,32)`. Re-asked, the answer was `(2, 8, 32)`; `B`
+is 4 and it was stated in the question.
+
+**`pos_emb` was correct in the same question**, and the reason is instructive: it is indexed with `arange(T)`,
+every row in order, so its **output happens to match its table's shape**. `tok_emb` is indexed with a `(B,T)`
+grid of arbitrary token ids, so the output keeps those axes and appends the channel one. Getting one right and
+one wrong is consistent with reading the table rather than the lookup.
+
+**Also in the same checkpoint:** the position table was described as "indexed by the block_size". `block_size`
+is *how many rows*, not what selects one - it is indexed by **position**, which is drill D10's second trap.
+Re-ask R2 answered "the position id", correct.
+
+**What helped:** *Partly verified.* A four-line block putting each table next to its own lookup output.
+
+**Trigger:** Checkpoint Q1 and Q2, re-ask R1 still wrong.
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), "Two tables, indexed differently", added in response to this.*
+
+---
+
+### W10. "Contextualized embedding" for the residual stream
+**Module:** 4.8 · **Logged:** 2026-09-08 · **Status:** open · **NOT verified**
+
+**The confusion:** Asked what is wrong with calling `x` "the embedding" after three blocks, the answer gave
+the *addition of position* as the reason, then on re-ask described `x` as a "contextualized embedding for
+token at each position."
+
+That describes the content fairly and keeps the wrong noun. The addition is where the **name** changes; the
+**blocks** are why it matters - `x = x + block(x)` three times over means `x` is a running accumulator, and
+token-plus-position was only its initial value.
+
+**Why be strict about a standard phrase:** [5.4](../core/section-5-transformer-block/5.4-residual-connections.md)'s
+residual is literally `x = x + sublayer(x)`. That line reads as nonsense if `x` is an embedding and correctly
+if `x` is a stream. This is the **third of the four named level-confusions**, and Section 5 is where it bites.
+
+**What helped:** *Unknown - not re-verified.*
+
+**Trigger:** Checkpoint Q5, re-ask R3.
+
+**Watch it in 5.4**, which is the module the distinction exists for.
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), "The addition is where the name changes", added in response to this.*
 
 ---
 

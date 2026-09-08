@@ -146,8 +146,9 @@ skill from writing any single piece.
 | 2026-09-06 | D2, D3, D4 | Offered at the 2.2, 2.3 and 2.4 checkpoints, **deferred** each time. |
 | 2026-09-07 | D5 | Offered at the 3.4 checkpoint, **deferred**. |
 | 2026-09-07 | **D6 ★** | Offered at the 4.4 checkpoint, **deferred**. This is the drill `CLAUDE.md` names as the one to write cold. |
+| 2026-09-08 | D10 | Offered at the 4.8 checkpoint, **deferred**. |
 
-> **Standing count, 2026-09-07: fifteen modules taught, zero drills written.** Every drill offered so far has
+> **Standing count, 2026-09-08: nineteen modules taught, zero drills written.** Sections 1 to 4 are complete. Every drill offered so far has
 > been deferred. Reading fluency is the only thing this repo has measured, and the material is judged on
-> whether a Transformer block can be produced from a blank file. Modules 1.4, 2.1-2.4, 3.4 and 4.4 are all
-> **open solely because of this**.
+> whether a Transformer block can be produced from a blank file. Modules 1.4, 2.1-2.4, 3.4, 4.4 and 4.8 are all
+> **open solely or partly because of this**. 4.4 was answered 6 of 6 and still cannot close.

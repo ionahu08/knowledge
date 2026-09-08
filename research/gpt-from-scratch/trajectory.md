@@ -10,16 +10,16 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Eighteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Nineteen modules taught, and only one closed. Sections 1 to 4 are complete.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
 | **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 | every item resolved, no drill; awaiting the user's call |
-| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4 | unwritten drill, unverified re-teaching, or both |
+| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Eighteen modules taught, zero drills
+predicted trap - and still cannot close, because **D6 is unwritten**. Nineteen modules taught, zero drills
 written, and D6 is the one `CLAUDE.md` names as the drill to write cold.
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
@@ -323,6 +323,16 @@ and got confusion about whether `B` and `T` mix *inside the model*; Section 4 pr
 
 **Do not use them to steer teaching.** They are cheap to check off and worth resolving honestly, but the three
 audit paths below have found everything that mattered.
+
+### The learner has started connecting modules unprompted
+
+Second signal of the same kind as the framing contribution below, and worth watching. In the 4.8 checkpoint,
+asked what breaks if `device=device` is omitted from `torch.arange(T)`, the answer connected it to **4.4.4's
+`tril` and `register_buffer`** - "the failure mode is identical" - a link that was not taught in 4.8 and is
+correct: same root cause, a tensor left on the CPU while the model moved.
+
+**Cross-module links now come from the learner as often as from me.** Checkpoint questions that name one
+module invite this; questions that quote a definition do not.
 
 ### The learner has started improving the material
 

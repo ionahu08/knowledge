@@ -503,3 +503,91 @@ the role sense, which is why the word misleads. When someone says "encoder", ask
 Extends [[Q24]], which raised this from CLIP in 3.1.
 
 *Core: [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
+
+
+---
+
+### Q51. With the gap empty, the factored model has the same parameter count as the bigram. Which can express more, and why?
+**Module:** 4.8 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**The bigram.** Same parameters, strictly less capacity in the factored version.
+
+```
+bigram        65 x 65                       =  4,225
+
+factored      65 x 32       token embedding =  2,080
+              32 x 65 + 65  lm_head         =  2,145
+                                               -----
+                                               4,225
+```
+
+Exactly equal - a coincidence of these numbers, since `65 x 65 = 65(2n+1)` gives `n = 32`.
+
+| | rank |
+|---|---|
+| a `65 x 65` table | up to **65** |
+| `(65 x 32)(32 x 65)` | at most **32** |
+
+Composing two linear maps through a 32-wide bottleneck can only produce a rank-32 approximation of what the
+bigram expressed. **Core said the extra layer "bought nothing"; it actually costs**, and it is worth doing only
+because the gap is about to be filled.
+
+*Core: [4.8.1](../core/section-4-self-attention/4.8-first-attention-model.md)*
+
+---
+
+### Q52. `idx` is `(4,8)`, `n_embd = 32`. Give the shape of `tok_emb`. And what indexes the position table?
+**Module:** 4.8 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+`tok_emb` is **`(4, 8, 32)`**. The position table is indexed by **position id**, not by `block_size` and not
+by token.
+
+**Table shape is not output shape:**
+
+```
+token_embedding_table    a (65, 32) TABLE
+tok_emb = table(idx)     idx is (4,8)       ->  OUTPUT (4, 8, 32)
+
+position_embedding_table an (8, 32) TABLE
+pos_emb = table(arange(8))  arange is (8,)  ->  OUTPUT (8, 32)
+```
+
+**`pos_emb`'s output matches its table's shape** because it is indexed with `arange(T)` - every row, in order,
+the identity. `tok_emb`'s does not: `idx` holds arbitrary token ids in a `(B,T)` grid, so the lookup keeps
+those axes and appends the channel one.
+
+| Table | Rows | Indexed by |
+|---|---|---|
+| `token_embedding_table` | `vocab_size` = 65 | **token id**, 0-64 |
+| `position_embedding_table` | `block_size` = 8 | **position**, 0-7 |
+
+`block_size` is *how many rows*, not what selects one. "Indexed by position, not by token" is drill D10's
+second trap.
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
+
+---
+
+### Q53. After `x = tok_emb + pos_emb` and three blocks, someone calls `x` "the embedding". What is wrong with that?
+**Module:** 4.8 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+Adding `pos_emb` is where the **name** changes. It is not why the distinction matters.
+
+```
+x = tok_emb + pos_emb        the initial VALUE
+x = x + block1(x)            REWRITTEN
+x = x + block2(x)            rewritten
+x = x + block3(x)            and again
+```
+
+Three blocks in, `x` is **a running accumulator that three sublayers have written into.** Token identity plus
+position was only where it started.
+
+"Contextualized embedding" describes the *content* fairly and keeps the wrong noun. The reason to be strict:
+[5.4](../core/section-5-transformer-block/5.4-residual-connections.md)'s residual is literally
+`x = x + sublayer(x)`. That reads as nonsense if `x` is an embedding and reads correctly if `x` is a stream
+being added to.
+
+Third of the four named level-confusions.
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*

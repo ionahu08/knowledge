@@ -28,7 +28,9 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > **Fifteen modules taught, zero drills written.** Module 4.5 taught and checkpointed (2026-09-07), one
 > vocabulary slip resolved, no drill - **it can close.** Module 4.6 taught and checkpointed (2026-09-07),
 > **two core defects found in it before teaching** and both fixed, no drill - **it can close.** Module 4.7
-> taught and checkpointed (2026-09-07), two misses resolved, no drill - **it can close.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> taught and checkpointed (2026-09-07), two misses resolved, no drill - **it can close.** Module 4.8 taught and
+> checkpointed (2026-09-08), **open** - drill D10 unwritten and two items unverified. **Sections 1 to 4 are
+> now taught end to end; nineteen modules, zero drills written.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
 >
 > **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
 > [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
@@ -167,7 +169,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | [4.5 Scaled Attention](section-4-self-attention/4.5-scaled-attention.md) | **A** | **the variance argument** · **why `head_size`, not `T` or `C`** · softmax saturation, **shift- vs scale-invariance** · **two kinds of one-hot** · what the claim does not assert |
 | [4.6 Attention as Communication](section-4-self-attention/4.6-attention-as-communication.md) | **B** | directed graphs · **`t-1` edges plus a self-loop** · **no notion of space, and what is actually equivariant** · **vs convolution: reach per layer** · no cross-batch communication |
 | [4.7 Encoder/Decoder, Self/Cross](section-4-self-attention/4.7-encoder-decoder-cross-attention.md) | **B** | **two independent axes** · **the line that decides it** · **three senses of "encoder"** · why the paper has both |
-| [4.8 First Attention Model](section-4-self-attention/4.8-first-attention-model.md) | **A** ✎ | the indirection · position embeddings · **the residual stream begins** · 2.5 -> 2.4 |
+| [4.8 First Attention Model](section-4-self-attention/4.8-first-attention-model.md) | **A** ✎ | the indirection, **and why it costs rank** · position embeddings · **table shape vs lookup output** · **the residual stream begins** · 2.5 -> 2.4 |
 
 ## [Section 5 — The Transformer Block](section-5-transformer-block/) · 6 modules
 *Communication, computation, and the two ideas that make depth trainable.*
