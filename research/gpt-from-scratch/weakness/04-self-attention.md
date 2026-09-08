@@ -251,7 +251,7 @@ Re-ask R2 answered "the position id", correct.
 ---
 
 ### W10. "Contextualized embedding" for the residual stream
-**Module:** 4.8 · **Logged:** 2026-09-08 · **Status:** open · **NOT verified**
+**Module:** 4.8 · **Logged:** 2026-09-08 · **Status:** CLOSED 2026-09-08 - re-tested and passed at 5.4
 
 **The confusion:** Asked what is wrong with calling `x` "the embedding" after three blocks, the answer gave
 the *addition of position* as the reason, then on re-ask described `x` as a "contextualized embedding for
@@ -269,7 +269,10 @@ if `x` is a stream. This is the **third of the four named level-confusions**, an
 
 **Trigger:** Checkpoint Q5, re-ask R3.
 
-**Watch it in 5.4**, which is the module the distinction exists for.
+**Re-tested at 5.4 and passed.** Checkpoint Q3 there asked it in a new costume - *point at the line of code
+that makes the name wrong* - and the answer named `x = x + self.sa(x)` with the reason: a lookup result does
+not get rewritten by context; a thing rewritten layer after layer is a stream. Eighth planted re-test, eighth
+pass.
 
 *Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), "The addition is where the name changes", added in response to this.*
 

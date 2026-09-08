@@ -10,16 +10,16 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Twenty-two modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Twenty-three modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3, 5.4 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-two modules checkpointed, zero
+predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-three modules checkpointed, zero
 drills written, and D6 is the one `CLAUDE.md` names as the drill to write cold. **5.1 then did the same thing** - 6 of
 6, D7 unwritten, open.
 
@@ -157,6 +157,16 @@ which kind of concept.*
   |---|---|
   | "never ask a question whose answer is a sentence in the material just delivered" (after 2.4) | 4.1 Q3, whose answer was my own sentence verbatim |
   | "asking for a value has failed five times; ask for a comparison instead" (after 2.2) | 3.3 Q1, 4.1 Q1, 4.1 R1 - now seven occurrences |
+  | "never improvise a claim core does not state" (after 2.4) | 2.3, 2.4, and **5.3** - three occurrences |
+
+  **The third instance is the one that should change the rule.** Teaching 5.3 I wrote "residuals alone move
+  2.24 -> 2.08" into core. It contradicted 5.4.4 *and* 6.2.1, both of which say the rung bundles three
+  changes. The rule as written - *derive it against core's constraints* - has now failed three times, because
+  it relies on me remembering to.
+
+  **Replace it with something mechanical: before writing any number into core, `grep` for it elsewhere in
+  core first.** `grep -rn "2.08" core/` would have caught this in one second. The same check would have
+  caught the GPT-2 token counts and the Section 3-to-4 seam contradiction.
 
   The expressions have been correct every time, so the value habit is a **reporting preference and not a
   gap** - stop counting it as an error and stop asking.
@@ -183,6 +193,11 @@ which kind of concept.*
   |---|---|---|
   | 5.2 | *"so if someone asks me why I still need FNN..."* | the **sayable** version - compress, layer it by how hard the push is |
   | 5.3 | *"could you give me the mathmatic explaination"* | the **rigorous** version - write the chain rule out |
+
+  Three contributed framings now, all from teach-back or form questions: two-kinds-of-one-hot (4.5), the
+  three consequences of a plain list (5.1), and "learning the change on top of `x` is easier than learning
+  everything from scratch" (5.4) - which is the ResNet paper's own motivating argument and the origin of the
+  word *residual*. **Core lacked all three.**
 
   Both requests came *after* a correct answer on the mechanism, so neither was a gap. **Read a request about
   form as a signal the content has landed**, and give the form asked for rather than re-explaining. Both
@@ -266,8 +281,10 @@ treat a first-attempt failure there as a real weakness rather than a slip.
 | 3.4 | the v3-to-v4 seam ([[W6]], a core defect) | "name the three things that change" | all three correct |
 | 4.1 | the two zeros ([[W8]]) | "scores are all zero - what weights, and what does a zero score mean" | substance correct |
 | 4.2 | index bounds / shapes | "give the shape of `k`", "give the last dimension of `q`" | correct |
+| 5.2 | per-position projections ([[W3]] Sec 4) | "change `x[b,1]`; does `ffwd(x)[b,3]` move?" | correct |
+| 5.4 | residual stream vs embedding ([[W10]] Sec 4) | "point at the line that makes the name wrong" | correct |
 
-Seven plants, seven correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
+Nine plants, nine correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
 core** one module earlier, in two files, and the corrected version survived a differently-worded question
 immediately after. **Plant one re-test of a regressed fact in every
 subsequent checkpoint, worded from the new module's material.** It costs one or two questions of eight.

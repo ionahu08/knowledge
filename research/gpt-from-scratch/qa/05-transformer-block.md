@@ -245,3 +245,74 @@ Caveats: norms are not literally multiplicative - this is the standard sketch, n
 does separate work on the same problem.
 
 *Core: [5.3.4](../core/section-5-transformer-block/5.3-the-block-and-depth.md), [5.4.3](../core/section-5-transformer-block/5.4-residual-connections.md)*
+
+
+---
+
+### Q61. `2.24 -> 2.08` is the largest architectural step. Name the three changes that share the credit.
+**Module:** 5.4 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+1. **Residual connections**
+2. **The two projections** - `proj` in `MultiHeadAttention`, and the last `Linear` in `FeedFoward`
+3. **The 4x feedforward widening**
+
+**LayerNorm is not among them.** It is the next rung, `2.08 -> 2.06`, worth 0.02.
+
+The question is narrower than "what has been added to the model so far". **A ladder of single numbers makes
+every rung look like one change**, and rung 5 is the one where it is not. The full ladder with deltas is
+[6.2.1](../core/section-6-scaling-up/6.2-the-result.md), whose row 5 reads "blocks, residuals, 4x
+feedforward" - three items.
+
+What *is* attributable to residuals alone is stronger than a delta: without them this configuration **did not
+train at all**.
+
+**Core got this wrong too**, in 5.3.4, which read "residuals alone move 2.24 -> 2.08". Written 2026-09-08 and
+corrected the same day - see `weakness/` W4.
+
+*Core: [5.4.4](../core/section-5-transformer-block/5.4-residual-connections.md)*
+
+---
+
+### Q62. `proj` in 5.1 and the last `nn.Linear` in 5.2 have the same role. What do they project into?
+**Module:** 5.4 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+**The residual stream** - not the vocabulary. The widths settle it:
+
+| | | outputs | into |
+|---|---|---|---|
+| inside every block | `proj` | `Linear(384, 384)` | the residual stream |
+| inside every block | `FeedFoward`'s last `Linear` | `Linear(1536, 384)` | the residual stream |
+| **outside the blocks, once** | `lm_head` | `Linear(384, 65)` | the **vocabulary** |
+
+**Nothing inside a block ever touches `vocab_size`.** The stream is 384 wide for all six layers, and both
+in-block projections output 384 because that is the width they have to rejoin. Only `lm_head` emits
+`vocab_size` numbers.
+
+**And `lm_head` produces logits, not a probability distribution** - raw scores, possibly negative, not summing
+to 1 ([2.1.3](../core/section-2-bigram-baseline/2.1-embedding-table-as-logits.md), and 4.1's
+scores-versus-weights distinction). Softmax happens in `generate`, or inside `cross_entropy`.
+
+*Core: [5.4.2](../core/section-5-transformer-block/5.4-residual-connections.md)*
+
+---
+
+### Q63. A fresh deep residual network is close to what function, and why does that help?
+**Module:** 5.4 · **Asked:** 2026-09-08 · *(checkpoint)* · **learner's second framing adopted into core**
+
+**The identity function.** Sublayers are initialized to contribute very little, so `x + tiny` is about `x`. The
+identity is trivially optimizable, and the blocks come online during training.
+
+> Depth is added gradually by the optimizer, instead of being imposed at initialization.
+
+**And this is where the name comes from** - the learner's framing, which core lacked entirely:
+
+> "learning the change on the top of the input `x` is easier than learning everything from scratch"
+
+A sublayer no longer learns a whole mapping; it learns a **correction to what is already there**. That
+correction is the *residual*, and it is the motivating argument of the 2015 paper.
+
+A third consequence follows: **the worst case is a sublayer that learns nothing**, in which case the block
+passes `x` through unchanged. Stacking more layers cannot make the network worse than a shallower one - which
+is not true without residuals.
+
+*Core: [5.4.3](../core/section-5-transformer-block/5.4-residual-connections.md)*

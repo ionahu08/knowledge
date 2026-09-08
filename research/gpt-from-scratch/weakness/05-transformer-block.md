@@ -98,6 +98,49 @@ need checking**, and the file has been corrected.
 
 ---
 
+### W4. A ladder rung read as one change - and core made the same error
+**Module:** 5.4 · **Logged:** 2026-09-08 · **Status:** open · **VERIFIED**
+
+**The confusion:** Asked to name the three changes sharing credit for `2.24 -> 2.08`, the answer listed the
+build's history - attention, then the feedforward, then "residual connection + LayerNorm". The rung bundles
+**residuals, the two projections, and the 4x widening**, and LayerNorm is the *next* rung.
+
+**I made the same mistake, in core, an hour earlier.** While teaching 5.3 I wrote "residuals alone move
+2.24 -> 2.08", which contradicted both 5.4.4 ("arrive together") and 6.2.1, whose row 5 reads "blocks,
+residuals, 4x feedforward". Caught by re-reading 5.4 before teaching it, and fixed the same day.
+
+**So this is a property of the material, not the reader.** A ladder of single numbers makes every rung look
+like one change, and rung 5 is the one where it is not.
+
+**What helped:** Listing the three items and naming LayerNorm as the *next* rung explicitly. **Verified:**
+re-ask R1 correct.
+
+**Trigger:** Checkpoint Q4, and my own core edit the same day.
+
+*Core: [5.4.4](../core/section-5-transformer-block/5.4-residual-connections.md); [5.3.4](../core/section-5-transformer-block/5.3-the-block-and-depth.md) corrected.*
+
+---
+
+### W5. In-block projections confused with `lm_head`
+**Module:** 5.4 · **Logged:** 2026-09-08 · **Status:** open · **VERIFIED**
+
+**The confusion:** Asked what `proj` and the feedforward's last `Linear` project into, the answer was "a
+probability distribution across all vocabulary". Two errors in one sentence:
+
+- **Wrong layer.** Both output `n_embd` = 384, back into the residual stream. Only `lm_head`, once and outside
+  the blocks, emits `vocab_size`. Nothing inside a block touches 65.
+- **Wrong object.** `lm_head` produces **logits**, not probabilities - 4.1's scores-versus-weights distinction
+  recurring, and the same trap as masking with `0` instead of `-inf`.
+
+**What helped:** A three-row table of widths with a destination column. Widths have been the reliable form for
+this learner throughout. **Verified:** re-asks R2 and R3 both correct.
+
+**Trigger:** Checkpoint Q6.
+
+*Core: [5.4.2](../core/section-5-transformer-block/5.4-residual-connections.md), the width table, added in response to this.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -112,7 +155,11 @@ the rest** — a stale prediction sitting next to real observations is worse tha
   **did not materialize** - checkpoint Q2 answered "exactly the same" and Q3 named the added projection
   unprompted. **Core itself held the looser version**, saying the layer costs "essentially the same"; the
   learner's answer was the more precise one.
-- `x` as the residual stream rather than 'the embedding' after layer 1 (4.8.2, 5.4.2)
+- `x` as the residual stream rather than 'the embedding' after layer 1 (4.8.2, 5.4.2) ·
+  **did not materialize here, and this was the flagged re-test.** Section 4 [[W10]] logged the confusion at
+  4.8 ("contextualized embedding") *unverified*, and flagged 5.4 as the module to re-test it in. Checkpoint Q3
+  asked it in the new costume - point at the line of code that makes the name wrong - and the answer named
+  `x = x + self.sa(x)` with the reason. **Section 4 W10 can be closed.**
 - Residuals and LayerNorm as optimization fixes, not expressiveness gains (5.3.4) ·
   **half materialized.** Checkpoint Q5 gave the optimization half correctly and unprompted; Q4 skipped the
   expressiveness half entirely and asked for the mathematics instead. Re-ask R2 answered "they represent the

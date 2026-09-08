@@ -6,12 +6,12 @@ Numbering is **`section.module.part`** — `4.5.2` is Section 4, module `4.5-sca
 Read in order. Every section depends on the one before it; the lecture builds strictly bottom-up.
 
 > **Status, 2026-09-08.** Core was written from the lecture on 2026-09-02. **Sections 1 to 4 are now taught
-> end to end and Section 5 is under way: 22 modules checkpointed, 1 closed, 0 drills written.** 5.4-7.5 are untaught.
+> end to end and Section 5 is under way: 23 modules checkpointed, 1 closed, 0 drills written.** 5.5-7.5 are untaught.
 >
 > | | Modules |
 > |---|---|
 > | **closed** | 1.3 |
-> | **can close** - all items resolved, no drill | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3 |
+> | **can close** - all items resolved, no drill | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3, 5.4 |
 > | **open** - unwritten drill, unverified re-teaching, or both | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2 |
 >
 > **Every drill offered has been deferred** - D1 through D8 and D10. Modules 1.4, 2.1-2.4, 3.4, 4.4 and 4.8
@@ -22,11 +22,11 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > Section 3-to-4 seam across 3.3.6, 3.4.4 and 4.4; `.T` described as failing silently when it raises (4.3,
 > D6); an edge count contradicting its own table and an overclaimed equivariance (4.6); "bought nothing" where
 > the indirection costs rank (4.8); and multi-head called "essentially the same parameter count" when `proj`
-> adds a third (5.1); and undefined metaphors - "payload" and "routing", 13 uses across four modules, all replaced (2026-09-08, on learner feedback); `Block.forward` missing entirely from 5.3 though D9 asks for it; and depth described as extending reach, which is the convolution intuition and false under a dense causal mask (5.3). All fixed, each carrying a dated correction note.
+> adds a third (5.1); and undefined metaphors - "payload" and "routing", 13 uses across four modules, all replaced (2026-09-08, on learner feedback); `Block.forward` missing entirely from 5.3 though D9 asks for it; and depth described as extending reach, which is the convolution intuition and false under a dense causal mask (5.3); and a loss-ladder rung mis-attributed to one change when it bundles three (5.3.4, written and corrected the same day). All fixed, each carrying a dated correction note.
 >
 > Keep this block as a table. It was previously an append-only paragraph and went stale four times.
 >
-> **Ten defect classes in twenty-two modules is the base rate. Assume the remaining 12 carry the same.** Sections
+> **Eleven defect classes in twenty-three modules is the base rate. Assume the remaining 11 carry the same.** Sections
 > 5, 6 and 7 have never been questioned, and 6.3 is flagged alongside 4.5 as the most arithmetic-dense module
 > in the repo.
 
@@ -172,7 +172,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | [5.1 Multi-Head Attention](section-5-transformer-block/5.1-multi-head-attention.md) | **A** ✎ | parallel heads · `n_embd // n_head` · why narrow channels · **2.4 -> 2.28** |
 | [5.2 Feedforward](section-5-transformer-block/5.2-feedforward.md) | **A** ✎ | **communication vs computation** · per position, **`T` never appears** · the 4x · **two thirds of the block** · **2.28 -> 2.24** |
 | [5.3 The Block and Depth](section-5-transformer-block/5.3-the-block-and-depth.md) | **B** | the repeatable unit, **with its `forward`** · **depth buys composition, not reach** · **stacking fails** · the two fixes, **and why neither adds expressiveness** |
-| [5.4 Residual Connections](section-5-transformer-block/5.4-residual-connections.md) | **A** | **the residual stream** · the gradient superhighway · **-> 2.08** |
+| [5.4 Residual Connections](section-5-transformer-block/5.4-residual-connections.md) | **A** | **the residual stream** · **what the projections project into** · the gradient superhighway, **with the arithmetic** · **where the name comes from** · **-> 2.08, credit shared three ways** |
 | [5.5 LayerNorm and Pre-Norm](section-5-transformer-block/5.5-layernorm-and-prenorm.md) | **A** ✎ | vs BatchNorm · what it normalizes · **the pre-norm deviation** · **-> 2.06** |
 | [5.6 Dropout](section-5-transformer-block/5.6-dropout.md) | **B** | the three placements · why added now · the mode dependency |
 
