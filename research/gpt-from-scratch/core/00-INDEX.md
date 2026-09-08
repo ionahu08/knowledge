@@ -5,37 +5,29 @@ Numbering is **`section.module.part`** — `4.5.2` is Section 4, module `4.5-sca
 
 Read in order. Every section depends on the one before it; the lecture builds strictly bottom-up.
 
-> **Status: written from the lecture on 2026-09-02.** Module 1.2 has been through one checkpoint
-> (2026-09-05) and is **not yet complete** - the third round was stopped by request. Module 1.3 was taught,
-> checkpointed and **closed** (2026-09-06), with one closing follow-up left unanswered. Module 1.4 was taught
-> and checkpointed (2026-09-06) but is **open**: drill D1 is unwritten, and a ✎ module does not close on
-> discussion. Module 2.1 taught and checkpointed (2026-09-06), also **open** - re-asks skipped and the first
-> half of D2 deferred. Module 2.2 taught and checkpointed (2026-09-06), **open** - three wrong re-asks whose
-> re-teaching is unverified, and drill D2 unwritten. Module 2.3 taught and checkpointed (2026-09-06),
-> **open** - 5 of 7 correct and both planted re-tests passed, but one item is unresolved and drill D3 is
-> unwritten. Module 2.4 taught and checkpointed (2026-09-06), **open** - drill D4 unwritten and the re-asks
-> answered rather than tested. **Module 3.1 taught and checkpointed (2026-09-07), all items resolved, and it
-> carries no drill - the first module since 1.3 that can close.** Module 3.2 taught and checkpointed
-> (2026-09-07), **open** on an index-bound slip. **Module 3.3 taught and checkpointed (2026-09-07), answered
-> 8 of 8 - the first clean checkpoint in the repo - and it carries no drill, so it can close.** That
-> checkpoint also exposed a contradiction between 3.3.6, 3.4.4 and 4.4 on the Section 3-to-4 seam, now fixed.
-> Module 3.4 taught and checkpointed (2026-09-07), **open** - drill D5 unwritten and two items unverified.
-> **Sections 2 and 3 are now taught end to end.** Module 4.1 taught and checkpointed (2026-09-07), every item
-> resolved, no drill - **it can close.** Module 4.2 taught and checkpointed (2026-09-07), every item resolved
-> after three passes on the 4.2/4.3 boundary, no drill - **it can close too.** Module 4.3 taught and
-> checkpointed (2026-09-07), 6 of 8 with both misses resolved, no drill - **it can close.** Module 4.4 taught
-> and checkpointed (2026-09-07), **6 of 6 on everything gradeable and still open** - drill D6 is unwritten.
-> **Fifteen modules taught, zero drills written.** Module 4.5 taught and checkpointed (2026-09-07), one
-> vocabulary slip resolved, no drill - **it can close.** Module 4.6 taught and checkpointed (2026-09-07),
-> **two core defects found in it before teaching** and both fixed, no drill - **it can close.** Module 4.7
-> taught and checkpointed (2026-09-07), two misses resolved, no drill - **it can close.** Module 4.8 taught and
-> checkpointed (2026-09-08), **open** - drill D10 unwritten and two items unverified. **Sections 1 to 4 are
-> now taught end to end; nineteen modules, zero drills written.** Every other module is untaught and unverified. See `CLAUDE.md` § Current State.
+> **Status, 2026-09-08.** Core was written from the lecture on 2026-09-02. **Sections 1 to 4 are now taught
+> end to end: 19 modules, 1 closed, 0 drills written.** Sections 5-7 are untaught and unverified.
 >
-> **The first checkpoint found two numeric defects in core**, both in the GPT-2 token counts of
-> [1.2](section-1-text-to-tensors/1.2-tokenization.md) and [7.5](section-7-beyond-the-build/7.5-the-scale-gap.md),
-> and both now fixed and verified with `tiktoken`. That is the loop working, and it is evidence the
-> remaining 33 modules should be assumed to carry defects of the same kind.
+> | | Modules |
+> |---|---|
+> | **closed** | 1.3 |
+> | **can close** - all items resolved, no drill | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 |
+> | **open** - unwritten drill, unverified re-teaching, or both | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8 |
+>
+> **Every drill offered has been deferred** - D1 through D6 and D10. Modules 1.4, 2.1-2.4, 3.4, 4.4 and 4.8
+> are open solely or partly for that reason; 4.4 was answered 6 of 6 and still cannot close. See
+> [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md) § Log of attempts.
+>
+> **Defects found in core so far, by teaching it:** two GPT-2 token counts (1.2, 7.5); a contradiction on the
+> Section 3-to-4 seam across 3.3.6, 3.4.4 and 4.4; `.T` described as failing silently when it raises (4.3,
+> D6); an edge count contradicting its own table and an overclaimed equivariance (4.6); "bought nothing" where
+> the indirection costs rank (4.8). All fixed, each carrying a dated correction note.
+>
+> Keep this block as a table. It was previously an append-only paragraph and went stale four times.
+>
+> **Six defect classes in twenty modules is the base rate. Assume the remaining 14 carry the same.** Sections
+> 5, 6 and 7 have never been questioned, and 6.3 is flagged alongside 4.5 as the most arithmetic-dense module
+> in the repo.
 
 ---
 
