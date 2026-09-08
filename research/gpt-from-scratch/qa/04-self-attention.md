@@ -331,3 +331,55 @@ no selection, no learning.
 the *payload* that becomes fixed.
 
 *Core: [4.4.3](../core/section-4-self-attention/4.4-the-complete-head.md)*
+
+
+---
+
+### Q45. `head_size` goes from 16 to 64 with `T` fixed. What happens to the variance of a single score, and by what factor? And why does the scale depend on `head_size` rather than `T` or `C`?
+**Module:** 4.5 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**Variance x4** - it goes 16 to 64, because `Var(q·k) = head_size`.
+
+The answer to "why `head_size`" is: **count the terms in the sum being controlled.**
+
+```
+q · k  =  sum over c = 1 .. head_size        <- head_size terms. THIS is the sum.
+```
+
+| Change | Effect on one score's variance |
+|---|---|
+| `head_size` 16 -> 64 | each dot product gains 48 terms - **x4** |
+| `T` 8 -> 256 | more dot products, each with **exactly the same** variance |
+| `C` 32 -> 384 | none - the projection narrows to `head_size` first |
+
+`T` changes *how many* dot products get computed, not how many terms sit inside one. `C` is already gone by
+the time `q` and `k` exist.
+
+**Watch the vocabulary.** "Embedding size" is `n_embd` = `C` = 384. The variance scales with `head_size` = 64.
+Both words appeared in one checkpoint pointing at different things ([[W5]]).
+
+*Core: [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md)*
+
+---
+
+### Q46. Someone says "the scaling keeps attention diffuse, so the model never learns to focus." What is the error?
+**Module:** 4.5 · **Asked:** 2026-09-07 · *(checkpoint)* · **learner's framing, adopted into core**
+
+Diffuse attention is **not the goal**. Sharpness is the point - a trained head resolving the word *it* should
+be close to one-hot, staring at the noun it refers to.
+
+The distinction that resolves it is between **two kinds of one-hot**:
+
+| | what it is | scaling's stance |
+|---|---|---|
+| **one-hot at initialization** | random noise frozen in place | **opposes it** |
+| **one-hot after training** | learned knowledge | **enables it** |
+
+Scaling does not prevent sharpening. It removes a systematic saturation bias that grows with head width, so
+that *when* to sharpen and *toward whom* are taught by the data rather than fixed by the random seed.
+
+**This framing came from the learner, not from core.** Core said scaling "keeps attention diffuse at
+initialization" and "lets the sharpening be learned", which invites precisely the misreading the question was
+probing. The two-kinds-of-one-hot version makes the target explicit and has been written into 4.5.4.
+
+*Core: [4.5.4](../core/section-4-self-attention/4.5-scaled-attention.md)*

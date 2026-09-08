@@ -12,9 +12,10 @@ Core for this section: [`../core/section-4-self-attention/`](../core/section-4-s
 
 ## Observed weaknesses
 
-*From the 4.1 to 4.4 checkpoints, 2026-09-07. 4.1-4.3 carry no drill and every item resolved, so all three
+*From the 4.1 to 4.5 checkpoints, 2026-09-07. 4.1-4.3 carry no drill and every item resolved, so all three
 can close. **4.4 was answered 6 of 6 on everything gradeable and still cannot close** - drill D6 is unwritten.
-Status calls are the user's.*
+**4.5 was answered cleanly apart from one vocabulary slip and carries no drill, so it can close.** Status calls
+are the user's.*
 
 ### W1. The attended-to position supplies two of the three roles, not one
 **Module:** 4.1 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
@@ -131,6 +132,27 @@ evaluating any entry.** Both errors disappear if that sentence runs first.
 
 ---
 
+### W5. "Embedding size" said where `head_size` was meant
+**Module:** 4.5 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
+
+**The confusion:** Q1 said the score variance "scales linearly with the **embedding size**." Q2, one question
+later, said "only the **head size** decides that." Q2 is right - embedding size is `n_embd` = `C` = 384, while
+the variance scales with `head_size` = 64.
+
+**Fourth instance of the same shape** - a fact right under one phrasing and wrong under another in the same
+checkpoint (1.2, 3.1, 4.3, now 4.5). Resolved the same way: point at the learner's own answer, do not explain.
+**Verified:** re-asks R1 and R2 both correct.
+
+**The habit that fixes it**, now in core: **before naming which quantity drives the variance, say what is
+being summed over.** `q · k` sums over `head_size` terms; `C` is gone by then and `T` counts dot products
+rather than terms inside one.
+
+**Trigger:** Checkpoint Q1 against Q2.
+
+*Core: [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md), "Why `head_size`, and not `T` or `C`", added in response to this.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -148,11 +170,12 @@ the rest** — a stale prediction sitting next to real observations is worse tha
   **did not materialize.** Checkpoint Q3 named both the width consequence and the two-roles argument. What
   core was missing was sharper: that aggregating `x` makes **multi-head impossible** (six heads x 384 = 2,304,
   not 384), and that the payload stops being *learnable*. Added.
-- The scaling factor depending on `head_size` rather than `T` or `C`, and why (4.5.2)
+- The scaling factor depending on `head_size` rather than `T` or `C`, and why (4.5.2) ·
+  **MATERIALIZED** - see [[W5]]. The first Section 4 prediction to land, and the second across the whole repo.
 - Treating encoder/decoder and self/cross as one axis rather than two (4.7.3)
 - Reproducing the shape walk unaided: `(B,T,C)` -> `(B,T,hs)` -> `(B,T,T)` -> `(B,T,hs)` (4.4.6) ·
   **did not materialize.** Checkpoint Q1 gave `k`, `wei` and `out` all correct at the final settings.
 
-**Section 4's predictions are 0 for 3 so far**, and the pattern across the repo is worse - see
+**Section 4's predictions are 1 for 4**, and the pattern across the repo is worse - see
 `trajectory.md`. The real errors in this section were things no prediction named: the attended-to position
 supplying two roles ([[W1]]), the 4.2/4.3 boundary ([[W3]]), and the row/column convention ([[W4]]).

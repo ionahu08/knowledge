@@ -10,12 +10,12 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Fifteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Sixteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
@@ -92,6 +92,8 @@ which kind of concept.*
   | 1.2 | "why is 1.1M vs 300B misleading" (Q5) | "where did the information go" (Q2) | quoting Q5 back |
   | 3.1 | "what does the split detect" (R3) | "give both losses" (R1) | naming the contradiction |
   | 4.3 | "which vectors are dotted" (Q4) | "compute `wei[1][2]`", "which index attends" (Q2, Q5) | applying Q4 to both |
+
+  | 4.5 | "only the head size decides that" (Q2) | "scales with the embedding size" (Q1) | quoting Q2 back |
 
   In every case a fresh explanation had already failed or would have been wasted. **Look for the contradiction
   before writing another explanation.** And the follow-up that sticks is a *verbal habit* rather than a
@@ -304,15 +306,32 @@ questions that could be answered without computing anything.
 | 1 | 0 of 3 - though `B` vs `T` did regress later, in Section 2 |
 | 2 | 0 of 3 |
 | 3 | 1 of 3 - the two zeros |
-| 4 | 0 of 3 so far |
+| 4 | 1 of 4 - `head_size` vs `C` in the scale factor |
 
-**One in twelve.** Meanwhile every real weakness logged was something no prediction named. The two that came
+**Two in thirteen.** Meanwhile every real weakness logged was something no prediction named. The two that came
 closest were aimed one level to the side of the actual gap: Section 2 predicted confusion about `view(B*T,C)`
 and got confusion about whether `B` and `T` mix *inside the model*; Section 4 predicted confusion about the
 `n_embd`/`head_size` *sizes* and got a question about the *mechanism* connecting them.
 
 **Do not use them to steer teaching.** They are cheap to check off and worth resolving honestly, but the three
 audit paths below have found everything that mattered.
+
+### The learner has started improving the material
+
+New as of 4.5, and worth watching rather than assuming. Checkpoint Q7 asked what is wrong with "scaling keeps
+attention diffuse, so the model never learns to focus." The answer given was **better than core's**:
+
+> There are **two kinds of one-hot**. At initialization it is random noise frozen in place; after training it
+> is learned knowledge. Scaling opposes the first and enables the second.
+
+Core had said scaling "keeps attention diffuse at initialization" and "lets the sharpening be learned" -
+which invites exactly the misreading the question was probing. The learner's version makes the target
+explicit, and it has been written into 4.5.4 and cited to them.
+
+**What this changes about teaching.** Up to Section 3 the useful signal was errors. From here, an answer that
+*differs* from core is worth reading as a possible improvement before it is read as a mistake. The teach-back
+questions are the ones that produce these, so keep at least one per checkpoint even though they are the
+easiest to answer by quoting.
 
 ### Three audit paths, and they find different things
 
