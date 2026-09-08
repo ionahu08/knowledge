@@ -10,12 +10,12 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Sixteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Seventeen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
@@ -258,6 +258,11 @@ consistent with the costume finding above.
 
 **Practical form:** whenever an answer names a range, check both ends. The lower end has been right every
 time; the upper end is where it goes.
+
+**Fourth occurrence, 2026-09-07, and it is in `core` rather than in an answer.** 4.6.2 read "node `t` has `t`
+incoming edges plus a self-loop" - `t+1` sources - while the table one line above it said node 8 reads from
+1-7 and itself, which is 8. **So this is a property of the material, not only of the reader.** Edge counts and
+ranges in this repo need checking at both ends wherever they appear, including in prose I wrote.
 
 ### Answers returned as verbatim quotes of the teaching text - **PROMOTED**
 

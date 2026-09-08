@@ -383,3 +383,68 @@ initialization" and "lets the sharpening be learned", which invites precisely th
 probing. The two-kinds-of-one-hot version makes the target explicit and has been written into 4.5.4.
 
 *Core: [4.5.4](../core/section-4-self-attention/4.5-scaled-attention.md)*
+
+
+---
+
+### Q47. `batch_size = 4`, `block_size = 8`. Describe the graph in terms of components.
+**Module:** 4.6 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**Four disconnected components of eight nodes each.**
+
+```
+32 nodes total
+
+component 0    nodes 0-7    from batch row 0
+component 1    nodes 0-7    from batch row 1
+component 2    nodes 0-7    from batch row 2
+component 3    nodes 0-7    from batch row 3
+
+edges between components:  none, ever
+```
+
+`wei` is `(4, 8, 8)` - **four** matrices, each **8x8**, one per component. Not one graph of 32 nodes, and
+nothing anywhere is `4 x 4`.
+
+**`B` is how many separate graphs are processed at once; `T` is how many nodes each contains.** This is the
+sixth costume the `B`-versus-`T` fact has appeared in: a table (1.4.5), an index argument (1.4.5), generation
+independence (2.3), the loss flattening (2.2.2), a direct question (2.2), and now graph components.
+
+**Edge count within a component:** node `t` reads from `t-1` others plus itself - `t` sources. Node 8 reads
+from 1-7 and itself, which is 8, not 9. *Core said "`t` incoming edges plus a self-loop" and contradicted its
+own table; corrected.*
+
+*Core: [4.6.2](../core/section-4-self-attention/4.6-attention-as-communication.md), [4.6.4](../core/section-4-self-attention/4.6-attention-as-communication.md)*
+
+---
+
+### Q48. A convolution filter and an attention head both mix information from several inputs. What does convolution have structurally that attention does not?
+**Module:** 4.6 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**Locality** - a built-in notion of space. Not channels; attention has those too (`head_size`, `n_embd`).
+
+```
+convolution     a filter has fixed spatial extent and slides. "The pixel next to
+                this one" is STRUCTURAL - the operation is defined in terms of it.
+
+attention       inputs are a SET. Any node may connect to any node, and nothing in
+                the operation says which nodes are near each other.
+```
+
+The sharpest consequence is **reach per layer**:
+
+| | to combine two inputs 100 apart |
+|---|---|
+| convolution, 3x3 filter | many stacked layers - the receptive field grows slowly |
+| attention | **one step**, if the mask permits the edge |
+
+Convolution gets locality free and pays for distance. Attention gets distance free and must be **told** about
+locality - which is exactly what position embeddings are for.
+
+**A precision note on equivariance.** The attention *operation* is permutation-equivariant; the **causal mask
+breaks that**, because it refers to indices rather than content. At `T = 2`, `x = [a,b]` gives
+`[f(a), g(a,b)]` and `x = [b,a]` gives `[f(b), g(b,a)]` - equivariance would require `[g(a,b), f(a)]`. Core
+claimed the unqualified version and has been corrected. The consequence survives either way: the operation has
+no spatial sense, so position must be supplied.
+
+*Core: [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md)*

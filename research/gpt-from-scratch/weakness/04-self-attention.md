@@ -153,6 +153,46 @@ rather than terms inside one.
 
 ---
 
+### W6. Two core defects in 4.6, found before teaching it
+**Module:** 4.6 · **Logged:** 2026-09-07 · **Status:** closed - both fixed · **not a learner weakness**
+
+| Defect | What it said | Correct |
+|---|---|---|
+| 4.6.2 | "Node `t` has `t` incoming edges plus a self-loop" - `t+1` sources | `t-1` incoming plus a self-loop, `t` sources. Node 8 reads from 1-7 and itself, **which the table one line above already said** |
+| 4.6.3 | "permuting the input positions permutes the output identically" | true of **unmasked** attention; the causal mask refers to indices, not content, and breaks equivariance |
+
+**The first one matters beyond this module.** Index bounds are a shape promoted in `trajectory.md` after three
+occurrences in the learner's answers. This is the fourth occurrence and it is **in core** - so the pattern is a
+property of the *material*, not only of the reader. Ranges and edge counts in this repo need checking at both
+ends wherever they appear.
+
+**How they were found:** grading core against itself before teaching - the second defect contradicted a table
+one line above it. Third instance of the audit path from Section 3 [[W6]].
+
+*Core: [4.6.2](../core/section-4-self-attention/4.6-attention-as-communication.md), [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md), both carrying dated correction notes.*
+
+---
+
+### W7. Locality answered as "channels"
+**Module:** 4.6 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
+
+**The confusion:** Asked what convolution has structurally that attention lacks, the answer was "multiple
+channels?" - hedged, and wrong. Attention has channels too (`head_size`, `n_embd`). The answer is **locality**.
+
+**What helped:** Naming the reach-per-layer consequence rather than restating the definition - convolution
+needs many stacked layers to combine inputs 100 apart, attention does it in one step if the mask permits.
+**Verified:** re-ask R2 answered "locality".
+
+**Trigger:** Checkpoint Q6.
+
+**Also in this checkpoint, third occurrence:** "positional encoding" used again for what is a learned
+`nn.Embedding` (Section 3 [[W5]]). The consequence is concrete - a learned table has a last row, which is why
+exceeding `block_size` raises rather than degrading.
+
+*Core: [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md), "The contrast with convolution", added in response to this.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
