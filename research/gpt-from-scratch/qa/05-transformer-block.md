@@ -74,3 +74,60 @@ and heads that silently never learn.
 `register_buffer` both came from the learner and have been written in.
 
 *Core: [5.1.1](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
+
+
+---
+
+### Q56. Attention already contains a softmax, which is nonlinear. What nonlinearity does the feedforward add that attention does not have?
+**Module:** 5.2 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+Attention *is* nonlinear. The question is **where** the nonlinearity sits:
+
+```
+softmax(q k^T / sqrt(d))    nonlinear    decides HOW MUCH of each position to take
+        @ v                 linear       the weighted sum itself
+        (nothing)                        nothing changes the numbers that were taken
+```
+
+**Softmax decides how much of each position to take. It never changes the numbers being taken.** `ReLU`
+changes them. That is the whole difference.
+
+One correction to a natural way of saying this: softmax is **not** blind to content. Its input is `q·k`, and
+`q` and `k` are learned projections of `x`, so the scores are entirely content-derived. What softmax does not
+do is transform what was gathered.
+
+*Core: [5.2.1](../core/section-5-transformer-block/5.2-feedforward.md)*
+
+---
+
+### Q57. In one block, what share of the parameters does the feedforward hold?
+**Module:** 5.2 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+**Two thirds.**
+
+```
+Linear(384, 1536)     591,360
+Linear(1536, 384)     590,208
+                    ---------
+feedforward         1,181,568      66.6%
+
+attention (5.1)       590,208      33.3%
+2 LayerNorms            1,536
+                    ---------
+block total         1,773,312
+```
+
+As a formula, ignoring biases: `2 x (n_embd x 4 n_embd) = 8 n_embd^2 = 8 x 384^2 = 1,179,648`; biases bring it
+to 1,181,568.
+
+**`T` does not appear.** The feedforward's `Linear` layers see only the last dimension, which is `n_embd`:
+
+| | | |
+|---|---|---|
+| `T` | sequence length | 256 - how many positions |
+| `n_embd` | the width | 384 - how wide each position's vector is |
+
+**Two thirds of this Transformer is feedforward, not attention** - the famous part of the architecture is the
+smaller part of it.
+
+*Core: [5.2.4](../core/section-5-transformer-block/5.2-feedforward.md)*

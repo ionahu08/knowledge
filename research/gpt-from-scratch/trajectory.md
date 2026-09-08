@@ -10,17 +10,17 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Twenty modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 has begun.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Twenty-one modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
 | **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 | every item resolved, no drill; awaiting the user's call |
-| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1 | unwritten drill, unverified re-teaching, or both |
+| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Twenty modules checkpointed, zero drills
-written, and D6 is the one `CLAUDE.md` names as the drill to write cold. **5.1 then did the same thing** - 6 of
+predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-one modules checkpointed, zero
+drills written, and D6 is the one `CLAUDE.md` names as the drill to write cold. **5.1 then did the same thing** - 6 of
 6, D7 unwritten, open.
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
@@ -176,6 +176,17 @@ which kind of concept.*
   not: **softmax is shift-invariant**, so the wrong row `[1,1,-inf]` and the right row `[0,0,-inf]` both give
   `[1/2,1/2,0]`. The error passed straight through. Before chaining questions, check that the second step is
   not invariant to the thing the first tests.
+- **Metaphors I did not define, called out by the learner at 5.2.** *"don't use words like 'routing'
+  'payload' ... too abstract for me to understand"* - and they were right. Neither word was ever defined, and
+  core carried them **13 times** across 3.1, 3.3, 4.1 and 4.4. All replaced with plain phrasing.
+
+  **The test before using one: does a plain phrase of the same length exist?** If it does, the metaphor is
+  decoration. "Payload" replaces "what gets aggregated" - same length, less clear. "Routing" replaces "the
+  weighted sum" - same length, less clear. Compare the repo's own Plain Language rule: a technical term earns
+  its place by replacing a *sentence*.
+
+  This is the first time the learner has corrected my **language** rather than my content. Worth inviting -
+  the same instinct that produced the two-kinds-of-one-hot framing.
 - **A question whose answer is a sentence in the material just delivered is not a test.** Checkpoint Q6 on
   1.4 came back as the teaching text verbatim, trailing note included. **Second occurrence in 2.2**, where the
   perplexity teach-back returned the closing line of the teaching block. Correct, and worth nothing as

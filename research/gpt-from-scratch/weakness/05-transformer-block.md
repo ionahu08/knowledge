@@ -15,7 +15,9 @@ Core for this section: [`../core/section-5-transformer-block/`](../core/section-
 *From the 5.1 checkpoint, 2026-09-08. **6 of 6 correct on everything gradeable - the second clean checkpoint
 in the repo, after 3.3.** 5.1 still cannot close: drill D7 is unwritten.*
 
-*No re-teaching was needed, so there are no weakness entries yet. Two things worth recording anyway:*
+*5.2 added the first two weakness entries for this section.*
+
+*From 5.1, no re-teaching was needed. Two things worth recording anyway:*
 
 - **The learner's Q4 answer was more complete than core's**, giving three consequences of using a plain
   Python list (not in `.parameters()`, not moved by `.to()`, not in `state_dict`) where core gave one, and
@@ -28,6 +30,55 @@ in the repo, after 3.3.** 5.1 still cannot close: drill D7 is unwritten.*
 
 ---
 
+### W1. `T` used where `n_embd` was meant
+**Module:** 5.2 · **Logged:** 2026-09-08 · **Status:** open · **VERIFIED**
+
+**The confusion:** Asked for the feedforward's share of a block's parameters, the answer was `(T * 4T) * 2`.
+The **structure** is right - two matrices, `n x 4n` and `4n x n` - and the symbol is wrong. `T` is sequence
+length (256); the width is `n_embd` (384). **`T` does not appear in the feedforward at all**, since
+`nn.Linear` sees only the last dimension.
+
+**Same family as Section 2 [[W1]] and Section 4 [[W5]]** - `C`, `head_size`, `n_embd` and now `T` being used
+for one another. This is the widths-versus-counts confusion, and it is the most persistent thing in the repo.
+
+**What helped:** A two-row table putting `T` and `n_embd` side by side with both their meaning and their value.
+**Verified:** re-ask R3 answered `n_embd`.
+
+**Also in this checkpoint, and self-corrected:** Q1 gave the second `Linear` as `(384*4, 4)`; Q2 one question
+later gave its output as `(B,N,384)`. Sixth checkpoint containing its own correction.
+
+*Core: [5.2.3](../core/section-5-transformer-block/5.2-feedforward.md), which now states that `T` never appears here.*
+
+---
+
+### W2. Abstract vocabulary in teaching - learner feedback
+**Module:** 5.2 · **Logged:** 2026-09-08 · **Status:** closed - core cleaned · **about my language, not the learner's understanding**
+
+**What was said:** *"don't use words like 'routing' 'payload' in sentence 'It is that the nonlinearity sits in
+the routing and never touches the payload.' too abstract for me to understand"*
+
+Correct, and it violates the repo's own Plain Language rule - a technical term earns its place by replacing a
+sentence; a metaphor only carries tone and should be cut. Neither word was ever defined.
+
+**The same sentence, without them:**
+
+```
+softmax   decides HOW MUCH of each position to take
+          it never changes the numbers being taken
+ReLU      changes the numbers
+```
+
+**Core carried the same words 13 times** - "payload" in 3.3, 4.1 and 4.4, "routing" in 3.1 - all undefined.
+All replaced with concrete phrasing: *what gets aggregated*, *what actually flows*, *what the head
+contributes*, *the weighted sum*. `qa/` was left alone, being append-only.
+
+**The general rule for this repo**, now in `trajectory.md`: before using a metaphor, check whether a plain
+phrase of the same length exists. If it does, the metaphor is decoration.
+
+*Core: 3.1, 3.3, 4.1, 4.4 - all cleaned 2026-09-08.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -35,7 +86,9 @@ likely to be misread, recorded so Step 1 knows where to slow down. **They are no
 learner.** After the section is taught, confirm the ones that materialized as real entries above and **delete
 the rest** — a stale prediction sitting next to real observations is worse than no prediction.
 
-- Communication vs computation — which sublayer moves information *between* positions (5.2.3)
+- Communication vs computation - which sublayer moves information *between* positions (5.2.3) ·
+  **did not materialize.** Checkpoint Q3 and Q4 were both correct, and Q3 was a planted re-test of 4.2's
+  per-position fact - which had taken three passes there and came back clean here in feedforward costume.
 - That multi-head is a re-partition of the same parameters, not extra capacity (5.1.2, 6.3.2) ·
   **did not materialize** - checkpoint Q2 answered "exactly the same" and Q3 named the added projection
   unprompted. **Core itself held the looser version**, saying the layer costs "essentially the same"; the
