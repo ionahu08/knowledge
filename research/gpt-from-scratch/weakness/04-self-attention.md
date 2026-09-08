@@ -193,6 +193,35 @@ exceeding `block_size` raises rather than degrading.
 
 ---
 
+### W8. `q` versus `k,v` in cross-attention, and a 2x2 cell misread
+**Module:** 4.7 · **Logged:** 2026-09-07 · **Status:** open · **VERIFIED**
+
+**Two misses, one of them contradicting an answer given one question earlier.**
+
+| | Asked | Answered | Correct |
+|---|---|---|---|
+| Q2 | what changes for cross-attention | "**q from itself** while k, v from external" - correct | |
+| Q3 | which of `q,k,v` comes from the positions doing the reading | "k and v from the encoder" | **`q`** |
+| Q5 | place both decoder attention layers in the 2x2 | decoder self-attn top-right (correct); unmasked cross-attn **bottom-right** | bottom-**left** |
+
+Q2 *is* the answer to Q3. **Fifth instance** of a fact right under one phrasing and wrong under another in the
+same checkpoint (1.2, 3.1, 4.3, 4.5, now 4.7).
+
+The Q5 miss is different in kind - the two axes were kept separate correctly throughout, and the error was
+reading the grid. Columns are the mask, rows are the source of `k,v`; unmasked cross-attention is external
+*and* unmasked, so bottom-left.
+
+**What helped:** For Q3, quoting Q2 back. For Q5, a sanity check against the task rather than the grid - the
+decoder's cross-attention reads the encoder's output and the whole source sentence is available, so there is
+nothing to mask, so it cannot be in the masked column. **Verified:** both re-asks correct.
+
+**Not a core gap for Q3** - 4.7.2 already says "The query always comes from the positions doing the reading."
+Retrieval, not coverage.
+
+*Core: [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), which now labels the axes explicitly and adds the sanity check.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -212,10 +241,15 @@ the rest** — a stale prediction sitting next to real observations is worse tha
   not 384), and that the payload stops being *learnable*. Added.
 - The scaling factor depending on `head_size` rather than `T` or `C`, and why (4.5.2) ·
   **MATERIALIZED** - see [[W5]]. The first Section 4 prediction to land, and the second across the whole repo.
-- Treating encoder/decoder and self/cross as one axis rather than two (4.7.3)
+- Treating encoder/decoder and self/cross as one axis rather than two (4.7.3) ·
+  **did not materialize.** The axes were kept separate throughout - Q2 named the code change for one, Q4 and
+  Q6 placed cases correctly, and the error in Q5 was reading the *grid*, not conflating the axes.
+
+**Section 4's predictions finish 1 of 5**, and Section 4 is the section this repo calls the crux. The one that
+landed was the `head_size` scale factor ([[W5]]).
 - Reproducing the shape walk unaided: `(B,T,C)` -> `(B,T,hs)` -> `(B,T,T)` -> `(B,T,hs)` (4.4.6) ·
   **did not materialize.** Checkpoint Q1 gave `k`, `wei` and `out` all correct at the final settings.
 
-**Section 4's predictions are 1 for 4**, and the pattern across the repo is worse - see
+**Section 4's predictions finished 1 of 5**, and the pattern across the repo is worse - see
 `trajectory.md`. The real errors in this section were things no prediction named: the attended-to position
 supplying two roles ([[W1]]), the 4.2/4.3 boundary ([[W3]]), and the row/column convention ([[W4]]).

@@ -10,16 +10,16 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Seventeen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Eighteen modules taught, and only one closed.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Fifteen modules taught, zero drills
+predicted trap - and still cannot close, because **D6 is unwritten**. Eighteen modules taught, zero drills
 written, and D6 is the one `CLAUDE.md` names as the drill to write cold.
 
 **Zero drills written.** D1 through D5 are all outstanding. Reading fluency is the only thing this repo has
@@ -84,16 +84,17 @@ which kind of concept.*
   restating "the boundary is inclusive" would not have. **Verified** - both re-asks correct, one unprompted.
   This is the same shape as the two entries above: *run their version and show where it breaks*, rather than
   assert the correct version. Three for three so far.
-- **Pointing at the learner's own contradicting answer, in the same round. Three for three, and the strongest
-  move in this file.**
+- **Pointing at the learner's own contradicting answer, in the same round. Five for five, and the strongest
+  move in this file. Look for the contradiction BEFORE writing any explanation** - it has appeared in five
+  of the last eight checkpoints.
 
   | Module | Right under | Wrong under | Resolved by |
   |---|---|---|---|
   | 1.2 | "why is 1.1M vs 300B misleading" (Q5) | "where did the information go" (Q2) | quoting Q5 back |
   | 3.1 | "what does the split detect" (R3) | "give both losses" (R1) | naming the contradiction |
   | 4.3 | "which vectors are dotted" (Q4) | "compute `wei[1][2]`", "which index attends" (Q2, Q5) | applying Q4 to both |
-
   | 4.5 | "only the head size decides that" (Q2) | "scales with the embedding size" (Q1) | quoting Q2 back |
+  | 4.7 | "q from itself, k v from external" (Q2) | "which comes from the reader" (Q3) | quoting Q2 back |
 
   In every case a fresh explanation had already failed or would have been wasted. **Look for the contradiction
   before writing another explanation.** And the follow-up that sticks is a *verbal habit* rather than a
@@ -229,7 +230,6 @@ treat a first-attempt failure there as a real weakness rather than a slip.
 | 2.3 | causal boundary ([[W6]]) | "which positions does the final prediction depend on" | correct, with an unprompted general-vs-bigram split |
 | 2.4 | computed vs used ([[W7]]) | "how many forward passes does one `estimate_loss` call run" | correct |
 | 2.4 | claim-type ([[W8]]) | "is this a crash, a slowdown, or something else" | **classification** correct, mechanism under it wrong |
-
 | 3.4 | the v3-to-v4 seam ([[W6]], a core defect) | "name the three things that change" | all three correct |
 | 4.1 | the two zeros ([[W8]]) | "scores are all zero - what weights, and what does a zero score mean" | substance correct |
 | 4.2 | index bounds / shapes | "give the shape of `k`", "give the last dimension of `q`" | correct |
@@ -266,9 +266,12 @@ ranges in this repo need checking at both ends wherever they appear, including i
 
 ### Answers returned as verbatim quotes of the teaching text - **PROMOTED**
 
-Five occurrences across three modules, rising in frequency: 1.4 (`torch.stack`), 2.2 (perplexity teach-back),
-and **three of seven answers in 2.4**, including fragments addressed to the reader rather than parts of an
-answer.
+**Ten occurrences across eight modules**, and it has not slowed: 1.4 (`torch.stack`), 2.2 (perplexity
+teach-back), **three of seven answers in 2.4**, a numerical variant in 3.2, then 4.1, 4.4, 4.5 and 4.7 - one
+in each. Several included fragments addressed to the reader rather than parts of any answer.
+
+**Every one of these is a question I wrote badly**, after recording the rule against them. The count is a
+measure of my compliance, not the learner's.
 
 Such answers are correct and carry no information. **This is a defect in the questions, not the learner.** A
 checkpoint that can be passed by scrolling up has failed at its only job.
@@ -311,9 +314,9 @@ questions that could be answered without computing anything.
 | 1 | 0 of 3 - though `B` vs `T` did regress later, in Section 2 |
 | 2 | 0 of 3 |
 | 3 | 1 of 3 - the two zeros |
-| 4 | 1 of 4 - `head_size` vs `C` in the scale factor |
+| 4 | **1 of 5, final** - `head_size` vs `C` in the scale factor |
 
-**Two in thirteen.** Meanwhile every real weakness logged was something no prediction named. The two that came
+**Two in fourteen**, and Section 4 - the section this repo calls the crux - finished 1 of 5. Meanwhile every real weakness logged was something no prediction named. The two that came
 closest were aimed one level to the side of the actual gap: Section 2 predicted confusion about `view(B*T,C)`
 and got confusion about whether `B` and `T` mix *inside the model*; Section 4 predicted confusion about the
 `n_embd`/`head_size` *sizes* and got a question about the *mechanism* connecting them.

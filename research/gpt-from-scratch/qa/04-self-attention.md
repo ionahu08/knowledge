@@ -448,3 +448,58 @@ claimed the unqualified version and has been corrected. The consequence survives
 no spatial sense, so position must be supplied.
 
 *Core: [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md)*
+
+
+---
+
+### Q49. A translation model's decoder block contains two attention layers. Place each one in the 2x2, and say which of `q`, `k`, `v` comes from the positions doing the reading.
+**Module:** 4.7 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**`q` comes from the positions doing the reading**, always, in both self- and cross-attention. Only the source
+of `k` and `v` moves.
+
+```
+cross-attention
+
+q      from x            the positions asking      <- doing the reading
+k, v   from context      the positions being read
+```
+
+The two layers:
+
+```
+                    Unmasked                        Masked (causal)
+                    -------------------------       -------------------------
+k,v from x          encoder self-attention          decoder self-attention
+                    (BERT)                          <- layer 1 of the block
+
+k,v external        encoder-decoder                 rare
+                    CROSS-ATTENTION
+                    <- layer 2 of the block
+```
+
+**Columns are the mask; rows are the source of `k` and `v`.** Unmasked cross-attention is external *and*
+unmasked, so it is **bottom-left**, not bottom-right. Check it against the task: the decoder's cross-attention
+reads the encoder's output and the whole source sentence is available, so there is nothing to mask.
+
+*Core: [4.7.2](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
+
+---
+
+### Q50. CLIP's text tower is called an encoder and uses masked self-attention. Which sense of "encoder" applies?
+**Module:** 4.7 · **Asked:** 2026-09-07 · *(checkpoint)*
+
+**Role, not architecture.** Three different things are called an encoder:
+
+| Sense | Means | CLIP's text tower |
+|---|---|---|
+| **architecture** | no causal mask; every position sees every other | **no** - it is masked |
+| **role** | produces an embedding rather than generating text | **yes** |
+| **component** | the half of an encoder-decoder pair that reads the source | no - there is no pair |
+
+**A model can be an encoder in role while being a decoder in architecture.** Neither of 4.7's two axes covers
+the role sense, which is why the word misleads. When someone says "encoder", ask which of the three they mean.
+
+Extends [[Q24]], which raised this from CLIP in 3.1.
+
+*Core: [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
