@@ -141,6 +141,30 @@ this learner throughout. **Verified:** re-asks R2 and R3 both correct.
 
 ---
 
+### W6. Core miscounted the LayerNorms
+**Module:** 5.5 · **Logged:** 2026-09-08 · **Status:** closed - fixed · **core defect, not a learner one**
+
+**The defect:** 5.5.5 read *"Three per block-stack, plus one at the end"*, which counts `ln_f` twice. The
+correct count is `2 per block x 6 blocks + ln_f = 13`, and 9,984 parameters. **Checkpoint Q6 was answered
+correctly** - the learner had it right and core did not.
+
+**How it was found:** counting the prose against the code before teaching. The parameter figures in the same
+module were already right and agree with 6.3; only the sentence was wrong. Fourth instance of a core defect
+that a checkpoint could not surface, because a checkpoint tests the learner.
+
+**Also in this checkpoint, and not worth its own entry:** Q5 asked what post-norm does to the gradient path
+and got the right *observation* - "it will transform for both residual stream and the sublayer" - without the
+consequence, that no route from the loss to layer 1 passes through zero Jacobians any more. Resolved on one
+re-ask. Core stated only that pre-norm "stays clean" and never showed the two Jacobian products side by side;
+it does now.
+
+And Q2 wrote `LayerNorm(x)` for both sublayers where the code has **two distinct instances**, `self.ln1` and
+`self.ln2`, 768 parameters each. D9's second trap; core listed both without saying they are distinct.
+
+*Core: [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [5.5.5](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), both corrected with a dated note.*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is

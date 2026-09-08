@@ -316,3 +316,68 @@ passes `x` through unchanged. Stacking more layers cannot make the network worse
 is not true without residuals.
 
 *Core: [5.4.3](../core/section-5-transformer-block/5.4-residual-connections.md)*
+
+
+---
+
+### Q64. Why does LayerNorm contain trainable parameters? How are `gamma` and `beta` calculated?
+**Module:** 5.5 · **Asked:** 2026-09-08 · *(learner question)*
+
+**They are not calculated. They are learned** - `loss.backward()` produces `dL/dgamma` and `dL/dbeta`, and the
+optimizer updates them like any other weight.
+
+```
+y = gamma * (x - mean) / sqrt(var + eps) + beta
+```
+
+**They exist because normalization is a constraint.** Forcing every vector to zero mean and unit variance may
+not be what the network wants - a channel may be more useful with a large scale, or centred away from zero.
+Without `gamma` and `beta` the layer would impose that and the network could not object.
+
+> With `gamma = std` and `beta = mean`, the layer **exactly undoes its own normalization.** LayerNorm can learn
+> to be the identity if normalizing hurts.
+
+Same design move as residuals: give the network a cheap way to opt out, and let training decide.
+
+**Shapes:**
+
+```
+nn.LayerNorm(384)     gamma (384,)     one per CHANNEL
+                      beta  (384,)     one per CHANNEL      768 parameters
+```
+
+**One per channel - not per position, not per batch row.** All `B x T` positions share them. The *statistics*
+are per-position; the *parameters* are shared.
+
+**Initialization:** `gamma = 1`, `beta = 0`, so at step 0 the layer is **pure normalization**. That is exactly
+why [5.5.3](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md) says unit-variance *at
+initialization* - training moves them and the guarantee stops holding.
+
+*Core: [5.5.1](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [5.5.3](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md)*
+
+---
+
+### Q65. Post-norm is `LayerNorm(x + Sublayer(x))`. What does that do to the gradient path from 5.4?
+**Module:** 5.5 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+It puts a LayerNorm **on the residual path itself**, and the consequence is that the identity route is gone.
+
+Against [5.4.3](../core/section-5-transformer-block/5.4-residual-connections.md)'s expansion:
+
+```
+pre-norm     x_next = x + f(LN(x))
+             dx_next/dx = I + J_f . J_LN
+             expanding the product still leaves a pure I path, scale 1
+
+post-norm    x_next = LN(x + f(x))
+             dx_next/dx = J_LN . (I + J_f)
+             every term now carries a J_LN
+```
+
+**No route from the loss back to layer 1 passes through zero Jacobians any more** - every route goes through
+`N` LayerNorm Jacobians, one per layer.
+
+That is the reason for the deviation. Pre-norm keeps the residual pathway carrying an unnormalized sum from
+input to output, with normalization applied only to what each sublayer *reads*.
+
+*Core: [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md)*

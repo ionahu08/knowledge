@@ -149,8 +149,9 @@ skill from writing any single piece.
 | 2026-09-08 | D10 | Offered at the 4.8 checkpoint, **deferred**. |
 | 2026-09-08 | D7 | Offered at the 5.1 checkpoint, **deferred**. 6 of 6 correct and the module still cannot close. |
 | 2026-09-08 | D8 | Offered at the 5.2 checkpoint, **deferred**. |
+| 2026-09-08 | D9 | Offered at the 5.5 checkpoint, **deferred**. |
 
-> **Standing count, 2026-09-08: twenty-one modules checkpointed, zero drills written.** Sections 1 to 4 are complete. Every drill offered so far has
+> **Standing count, 2026-09-08: twenty-four modules checkpointed, zero drills written.** Sections 1 to 4 are complete. Every drill offered so far has
 > been deferred. Reading fluency is the only thing this repo has measured, and the material is judged on
 > whether a Transformer block can be produced from a blank file. Modules 1.4, 2.1-2.4, 3.4, 4.4, 4.8 and 5.1
 > are all **open solely or partly because of this**. 4.4 and 5.1 were each answered 6 of 6 and still cannot

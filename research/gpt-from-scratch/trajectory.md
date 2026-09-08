@@ -10,16 +10,16 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Twenty-three modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Twenty-four modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
 | **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3, 5.4 | every item resolved, no drill; awaiting the user's call |
-| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2 | unwritten drill, unverified re-teaching, or both |
+| **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2, 5.5 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-three modules checkpointed, zero
+predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-four modules checkpointed, zero
 drills written, and D6 is the one `CLAUDE.md` names as the drill to write cold. **5.1 then did the same thing** - 6 of
 6, D7 unwritten, open.
 
@@ -168,6 +168,10 @@ which kind of concept.*
   core first.** `grep -rn "2.08" core/` would have caught this in one second. The same check would have
   caught the GPT-2 token counts and the Section 3-to-4 seam contradiction.
 
+  **It worked on its first outing.** Before teaching 5.5 I ran `grep -rn "2.06" core/`, got seven files, and
+  confirmed they agreed. The defect that module *did* have - a miscount of the LayerNorms - was prose rather
+  than a number, and needed a different check: **count the things the prose claims against the code.**
+
   The expressions have been correct every time, so the value habit is a **reporting preference and not a
   gap** - stop counting it as an error and stop asking.
 
@@ -283,8 +287,9 @@ treat a first-attempt failure there as a real weakness rather than a slip.
 | 4.2 | index bounds / shapes | "give the shape of `k`", "give the last dimension of `q`" | correct |
 | 5.2 | per-position projections ([[W3]] Sec 4) | "change `x[b,1]`; does `ffwd(x)[b,3]` move?" | correct |
 | 5.4 | residual stream vs embedding ([[W10]] Sec 4) | "point at the line that makes the name wrong" | correct |
+| 5.5 | `B` vs `T` at LayerNorm | "does batch row 0 affect row 3's LayerNorm output?" | correct |
 
-Nine plants, nine correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
+Ten plants, ten correct at the level being tested. The 3.4 result is the strongest: that fact was **wrong in
 core** one module earlier, in two files, and the corrected version survived a differently-worded question
 immediately after. **Plant one re-test of a regressed fact in every
 subsequent checkpoint, worded from the new module's material.** It costs one or two questions of eight.
@@ -433,7 +438,7 @@ is right.
 
 ### What the learner's own questions do
 
-**Seven unprompted questions so far, and every one found a real gap.** They are the highest-yield instrument
+**Nine unprompted questions so far, and every one found a real gap.** They are the highest-yield instrument
 in this loop by a wide margin, and 3.1 made it decisive.
 
 | Module | Question | What it exposed |
@@ -445,6 +450,8 @@ in this loop by a wide margin, and 3.1 made it decisive.
 | 3.1 | lower triangle - the top-left half? | core never drew it, and the guess was wrong. Exposed two more defects while fixing it |
 | 3.1 | encoder or decoder for a recommendation sequence model? | core gave no decision rule for a new task |
 | 3.1 | is CLIP's encoder an encoder or a decoder? | core never said the word names two different things |
+| 5.3 | can you give the mathematical explanation? | core had the gradient story qualitatively, never the `I + J` expansion |
+| 5.5 | why does LayerNorm have trainable parameters, and how are they calculated? | core mentioned `gamma`/`beta` and never said they are **learned**, why they exist, their shapes, or their initialization |
 
 **The decisive finding, from 3.1.** One question ("what do you mean by lower triangle?") uncovered **three
 defects in a single module**: a term used two modules before it is drawn, a self-contradicting phrase
