@@ -10,16 +10,16 @@ Updated in Step 5 of the learning loop, after each module.
 
 ## Status
 
-**Twenty-one modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
+**Twenty-two modules checkpointed, and only one closed. Sections 1 to 4 are complete; Section 5 is under way.** 1.1 was delivered as Tier C framing and not checkpointed.
 
 | | Modules | State |
 |---|---|---|
 | **closed** | 1.3 | every item resolved, no drill |
-| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7 | every item resolved, no drill; awaiting the user's call |
+| **can close** | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3 | every item resolved, no drill; awaiting the user's call |
 | **open** | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2 | unwritten drill, unverified re-teaching, or both |
 
 **4.4 is the sharpest case.** It was answered 6 of 6 on everything gradeable - including the shape walk, a
-predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-one modules checkpointed, zero
+predicted trap - and still cannot close, because **D6 is unwritten**. Twenty-two modules checkpointed, zero
 drills written, and D6 is the one `CLAUDE.md` names as the drill to write cold. **5.1 then did the same thing** - 6 of
 6, D7 unwritten, open.
 
@@ -176,6 +176,17 @@ which kind of concept.*
   not: **softmax is shift-invariant**, so the wrong row `[1,1,-inf]` and the right row `[0,0,-inf]` both give
   `[1/2,1/2,0]`. The error passed straight through. Before chaining questions, check that the second step is
   not invariant to the thing the first tests.
+- **The learner now asks for a specific *form* of explanation, not for the content.** Two instances, one
+  module apart, and they want opposite things:
+
+  | Module | Asked for | Right response |
+  |---|---|---|
+  | 5.2 | *"so if someone asks me why I still need FNN..."* | the **sayable** version - compress, layer it by how hard the push is |
+  | 5.3 | *"could you give me the mathmatic explaination"* | the **rigorous** version - write the chain rule out |
+
+  Both requests came *after* a correct answer on the mechanism, so neither was a gap. **Read a request about
+  form as a signal the content has landed**, and give the form asked for rather than re-explaining. Both
+  produced improvements to core - the convex-hull argument and the `I + J` expansion.
 - **Articulation requests are a distinct mode, and 5.2 produced the first explicit one.** After answering the
   mechanism correctly, the learner asked *"so if someone asks me why I still need FNN if I already have
   softmax which is non-linear"* - how to **say** it, not how it works.
@@ -278,8 +289,12 @@ Two anchors cover all three: **the last index is `T-1`, never `T`**, and **the c
 current position**. Both were individually re-taught and verified, and the third occurrence still happened -
 consistent with the costume finding above.
 
-**Practical form:** whenever an answer names a range, check both ends. The lower end has been right every
-time; the upper end is where it goes.
+**Practical form:** whenever an answer names a range, **check both ends.**
+
+*Corrected 2026-09-08.* This line previously said "the lower end has been right every time; the upper end is
+where it goes." A fifth occurrence at 5.3 landed on the **lower** end - "positions between 1 and 7" where the
+causal window is 0 to 7. The generalisation was drawn from four samples and did not hold at five. Neither end
+is safe.
 
 **Fourth occurrence, 2026-09-07, and it is in `core` rather than in an answer.** 4.6.2 read "node `t` has `t`
 incoming edges plus a self-loop" - `t+1` sources - while the table one line above it said node 8 reads from

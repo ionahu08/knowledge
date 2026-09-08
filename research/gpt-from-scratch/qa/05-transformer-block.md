@@ -169,3 +169,79 @@ generalises - whenever a layer is claimed expressive because it contains a nonli
 nonlinearity is a function of.
 
 *Core: [5.2.1](../core/section-5-transformer-block/5.2-feedforward.md)*
+
+
+---
+
+### Q59. `T = 8`. At layer 1, position 7 reads which positions? At layer 2, which? What does depth buy?
+**Module:** 5.3 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+**Both layers: positions 0 through 7** - the full causal window, both ends inclusive.
+
+```
+  layer 1:   0 1 2 3 4 5 6 7        <- all of them, already
+  layer 2:   0 1 2 3 4 5 6 7        <- the same set
+```
+
+**Reach is complete after one layer**, which is [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md)'s
+contrast with convolution:
+
+```
+3x3 conv:    layer 1 radius 1,  layer 2 radius 2,  layer 3 radius 3 ...
+attention:   layer 1 radius EVERYTHING
+```
+
+So depth buys **composition, not reach.** At layer 2, position 7 reads the same positions *as layer 1 left
+them* - each already a mixture of its own past, already through a `ReLU`.
+
+> Depth does not let a position see further. It lets a position see things that have already been processed.
+
+**Core said depth lets information "move more than one hop"** - the convolution intuition, wrong under a dense
+causal mask. Corrected.
+
+*Core: [5.3.2](../core/section-5-transformer-block/5.3-the-block-and-depth.md)*
+
+---
+
+### Q60. A 3-block network with residuals and one without: which can represent more functions, and why does the other perform worse? Can you give the mathematical explanation?
+**Module:** 5.3 · **Asked:** 2026-09-08 · *(checkpoint + learner question)*
+
+**Neither. They express essentially the same functions.** A plain block computes `f(x)`; a residual block
+computes `x + f(x)`. The MLP inside a block is a universal approximator, so a plain block can approximate
+`x + f(x)`. There is no function the residual version reaches that the plain one cannot.
+
+**The whole difference is trainability, not capability.** Residuals cannot be explained by saying they make
+the model more powerful.
+
+**The arithmetic.** Plain stack, `x_{l+1} = f_l(x_l)`, chain rule gives a **product** of Jacobians:
+
+```
+dL/dx_0  =  dL/dx_N . J_N . J_{N-1} ... J_1        J_l = df_l/dx_l
+```
+
+Products of many numbers go to 0 or infinity; they almost never stay near 1. At norm 0.8 per layer:
+
+| depth | scale |
+|---|---|
+| 3 | 0.512 |
+| 6 | 0.262 |
+| 12 | 0.069 |
+| 24 | 0.005 |
+
+At norm 1.2 instead, `1.2^24 = 79.5` - exploding rather than vanishing.
+
+**Residual stack**, `x_{l+1} = x_l + f_l(x_l)`, so `dx_{l+1}/dx_l = I + J_l`. Expand:
+
+```
+(I + J_N)(I + J_{N-1})...(I + J_1)  =  I  +  sum of single J's  +  sum of pairs  +  ...
+                                       ^
+                                       scale exactly 1, at any depth
+```
+
+**There is always a route from the loss to layer 1 through no Jacobian at all.** The gradient can decay along
+the `J` terms and still arrive intact along the identity term. That is 5.4's "gradient superhighway".
+
+Caveats: norms are not literally multiplicative - this is the standard sketch, not a bound - and LayerNorm
+does separate work on the same problem.
+
+*Core: [5.3.4](../core/section-5-transformer-block/5.3-the-block-and-depth.md), [5.4.3](../core/section-5-transformer-block/5.4-residual-connections.md)*

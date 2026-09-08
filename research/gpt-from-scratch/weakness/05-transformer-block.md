@@ -79,6 +79,25 @@ phrase of the same length exists. If it does, the metaphor is decoration.
 
 ---
 
+### W3. Index bound at the **lower** end - the first time
+**Module:** 5.3 · **Logged:** 2026-09-08 · **Status:** open · **VERIFIED**
+
+**The confusion:** Asked which positions position 7 reads at `T = 8`, the answer was "positions between 1 and
+7". It is **0 to 7** - position 0 is in everyone's past.
+
+**This invalidates a recorded claim.** `trajectory.md` said index-bound slips always land on the *upper* end,
+and that "the lower end has been right every time". Five occurrences in, that is no longer true. **Both ends
+need checking**, and the file has been corrected.
+
+**What helped:** Naming the range with both endpoints explicitly in the re-ask. **Verified:** R1 answered
+"0 to 7".
+
+**Trigger:** Checkpoint Q2.
+
+*Core: [5.3.2](../core/section-5-transformer-block/5.3-the-block-and-depth.md)*
+
+---
+
 ## Predicted traps — **not observations**
 
 Derived from the material on 2026-09-02, before any teaching. These are guesses about where this section is
@@ -94,4 +113,8 @@ the rest** — a stale prediction sitting next to real observations is worse tha
   unprompted. **Core itself held the looser version**, saying the layer costs "essentially the same"; the
   learner's answer was the more precise one.
 - `x` as the residual stream rather than 'the embedding' after layer 1 (4.8.2, 5.4.2)
-- Residuals and LayerNorm as optimization fixes, not expressiveness gains (5.3.4)
+- Residuals and LayerNorm as optimization fixes, not expressiveness gains (5.3.4) ·
+  **half materialized.** Checkpoint Q5 gave the optimization half correctly and unprompted; Q4 skipped the
+  expressiveness half entirely and asked for the mathematics instead. Re-ask R2 answered "they represent the
+  same". Core also lacked the *reason* - that a plain block can approximate `x + f(x)` because the MLP is a
+  universal approximator - which has been added.
