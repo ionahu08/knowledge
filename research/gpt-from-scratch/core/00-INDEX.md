@@ -6,13 +6,13 @@ Numbering is **`section.module.part`** — `4.5.2` is Section 4, module `4.5-sca
 Read in order. Every section depends on the one before it; the lecture builds strictly bottom-up.
 
 > **Status, 2026-09-08.** Core was written from the lecture on 2026-09-02. **Sections 1 to 4 are now taught
-> end to end and Section 5 is under way: 24 modules checkpointed, 1 closed, 0 drills written.** 5.6-7.5 are untaught.
+> **Sections 1 to 5 are taught end to end: 25 modules checkpointed, 1 closed, 0 drills written.** 6.1-7.5 are untaught.
 >
 > | | Modules |
 > |---|---|
 > | **closed** | 1.3 |
 > | **can close** - all items resolved, no drill | 3.1, 3.3, 4.1, 4.2, 4.3, 4.5, 4.6, 4.7, 5.3, 5.4 |
-> | **open** - unwritten drill, unverified re-teaching, or both | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2, 5.5 |
+> | **open** - unwritten drill, unverified re-teaching, or both | 1.2, 1.4, 2.1, 2.2, 2.3, 2.4, 3.2, 3.4, 4.4, 4.8, 5.1, 5.2, 5.5, 5.6 |
 >
 > **Every drill offered has been deferred** - D1 through D10. Modules 1.4, 2.1-2.4, 3.4, 4.4 and 4.8
 > are open solely or partly for that reason; 4.4 and 5.1 were each answered 6 of 6 and still cannot close. See
@@ -22,11 +22,11 @@ Read in order. Every section depends on the one before it; the lecture builds st
 > Section 3-to-4 seam across 3.3.6, 3.4.4 and 4.4; `.T` described as failing silently when it raises (4.3,
 > D6); an edge count contradicting its own table and an overclaimed equivariance (4.6); "bought nothing" where
 > the indirection costs rank (4.8); and multi-head called "essentially the same parameter count" when `proj`
-> adds a third (5.1); and undefined metaphors - "payload" and "routing", 13 uses across four modules, all replaced (2026-09-08, on learner feedback); `Block.forward` missing entirely from 5.3 though D9 asks for it; and depth described as extending reach, which is the convolution intuition and false under a dense causal mask (5.3); and a loss-ladder rung mis-attributed to one change when it bundles three (5.3.4, written and corrected the same day); and a LayerNorm miscount that double-counted `ln_f` (5.5.5). All fixed, each carrying a dated correction note.
+> adds a third (5.1); and undefined metaphors - "payload" and "routing", 13 uses across four modules, all replaced (2026-09-08, on learner feedback); `Block.forward` missing entirely from 5.3 though D9 asks for it; and depth described as extending reach, which is the convolution intuition and false under a dense causal mask (5.3); and a loss-ladder rung mis-attributed to one change when it bundles three (5.3.4, written and corrected the same day); and a LayerNorm miscount that double-counted `ln_f` (5.5.5); and a size ratio understated by 2.5x, 100x where it is 255x (5.6.3). All fixed, each carrying a dated correction note.
 >
 > Keep this block as a table. It was previously an append-only paragraph and went stale four times.
 >
-> **Twelve defect classes in twenty-four modules is the base rate. Assume the remaining 10 carry the same.** Sections
+> **Fourteen defect classes in twenty-five modules is the base rate. Assume the remaining 9 carry the same** - and 6.3 is flagged alongside 4.5 as the most arithmetic-dense module left. Sections
 > 5, 6 and 7 have never been questioned, and 6.3 is flagged alongside 4.5 as the most arithmetic-dense module
 > in the repo.
 
@@ -174,7 +174,7 @@ Not gaps in this repo — boundary, per `../CLAUDE.md` § Repo-Specific Rules 4 
 | [5.3 The Block and Depth](section-5-transformer-block/5.3-the-block-and-depth.md) | **B** | the repeatable unit, **with its `forward`** · **depth buys composition, not reach** · **stacking fails** · the two fixes, **and why neither adds expressiveness** |
 | [5.4 Residual Connections](section-5-transformer-block/5.4-residual-connections.md) | **A** | **the residual stream** · **what the projections project into** · the gradient superhighway, **with the arithmetic** · **where the name comes from** · **-> 2.08, credit shared three ways** |
 | [5.5 LayerNorm and Pre-Norm](section-5-transformer-block/5.5-layernorm-and-prenorm.md) | **A** ✎ | vs BatchNorm · **why `gamma` and `beta` exist** · what it normalizes · **the pre-norm deviation, and what each placement does to the gradient** · **13 modules, 9,984 params** · **-> 2.06** |
-| [5.6 Dropout](section-5-transformer-block/5.6-dropout.md) | **B** | the three placements · why added now · the mode dependency |
+| [5.6 Dropout](section-5-transformer-block/5.6-dropout.md) | **B** | **activations, not weights** · **inverted dropout and why it scales up** · the three placements · **normalize in, drop out** · **255x, not 100x** · the mode dependency |
 
 ## [Section 6 — Scaling Up](section-6-scaling-up/) · 3 modules
 *Same architecture, more of it.*

@@ -12,6 +12,8 @@ Core for this section: [`../core/section-5-transformer-block/`](../core/section-
 
 ## Observed weaknesses
 
+*Section 5 is taught end to end (5.1-5.6, 2026-09-08). **5.3 and 5.4 can close; 5.1, 5.2, 5.5 and 5.6 are open** - D7, D8 and D9 unwritten, and 5.6 has two unverified items.*
+
 *From the 5.1 checkpoint, 2026-09-08. **6 of 6 correct on everything gradeable - the second clean checkpoint
 in the repo, after 3.3.** 5.1 still cannot close: drill D7 is unwritten.*
 
@@ -162,6 +164,60 @@ And Q2 wrote `LayerNorm(x)` for both sublayers where the code has **two distinct
 `self.ln2`, 768 parameters each. D9's second trap; core listed both without saying they are distinct.
 
 *Core: [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [5.5.5](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), both corrected with a dated note.*
+
+---
+
+### W7. Dropout's scaling direction, wrong twice
+**Module:** 5.6 · **Logged:** 2026-09-08 · **Status:** open · **NOT verified**
+
+**The confusion:** Q1 said the survivors are scaled "to avoid the values inflating high"; re-ask R1 computed
+`4.0 x 0.8 = 3.2`. The correct operation is `4.0 / 0.8 = 5.0` - **the scaling goes up.**
+
+**The diagnosis is precise, and useful:** `0.8` is the **2014 test-time factor**. Original dropout scaled at
+*test* time by `(1-p)`; inverted dropout moved the scaling to *train* time and flipped it to a division. So
+the answer had the right number applied in the wrong operation and the wrong mode.
+
+**What helped:** *Not verified - R1 was still wrong.* The argument given was the sanity check: dropout already
+removes magnitude by zeroing 20%; shrinking the survivors as well would lose it twice over, so it must
+increase. Plus the expectation arithmetic - `0.8 x 1.25 x 7.50 = 7.50` matches eval, while `0.8 x 7.50 = 6.00`
+does not.
+
+**Trigger:** Checkpoint Q1, re-ask R1.
+
+**Also unresolved in the same checkpoint:** Q5 said the loss reported without `model.eval()` is too *low*. It
+is too **high** - a fifth of the activations are destroyed while measuring, so the model predicts worse. R2
+came back correct.
+
+**And R3** put LayerNorm "before/within" the sublayer and dropout "after (outside)". The boundary is right and
+the module wall is inverted: `ln1`/`ln2` are called in `Block.forward`, *outside* the sublayer; dropout is the
+sublayer's own last line, *inside*. That distinction is what D9 versus D7/D8 tests.
+
+*Core: [5.6.1](../core/section-5-transformer-block/5.6-dropout.md), [5.6.2](../core/section-5-transformer-block/5.6-dropout.md), [5.6.4](../core/section-5-transformer-block/5.6-dropout.md).*
+
+---
+
+### W8. Core said 100x where the ratio is 255x
+**Module:** 5.6 · **Logged:** 2026-09-08 · **Status:** closed - fixed · **core defect**
+
+**The defect:** 5.6.3 said the enlarged model is "roughly 100x larger". Computed with the formula that
+reproduces 6.3's exact `10,788,929`:
+
+```
+small   n_embd 32,  3 blocks     42,369
+final   n_embd 384, 6 blocks 10,788,929      255x
+```
+
+The rule of thumb `n_layer x 12 x n_embd^2` gives 288x, same order. The understatement was by a factor of two
+and a half, and it **weakened** the argument the paragraph was making.
+
+**Why the grep rule missed it.** `grep -rn "2.06" core/` had already worked that morning, but this is a
+**derived claim, not a repeated constant** - "100x" appears nowhere else, so there is nothing to compare it
+against. **The check that catches this class: recompute any ratio the prose asserts.** Added as an obligation.
+
+**Also:** 5.6.4 said dropout is "the **first** component" that is mode-dependent, implying others follow. It
+is the **only** one, per 2.4.4's registration table. Corrected.
+
+*Core: [5.6.3](../core/section-5-transformer-block/5.6-dropout.md), [5.6.4](../core/section-5-transformer-block/5.6-dropout.md), both with dated notes.*
 
 ---
 

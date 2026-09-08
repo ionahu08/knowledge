@@ -381,3 +381,134 @@ That is the reason for the deviation. Pre-norm keeps the residual pathway carryi
 input to output, with normalization applied only to what each sublayer *reads*.
 
 *Core: [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md)*
+
+
+---
+
+### Q66. What does "zeroes a random subset of activations" mean? Does it zero out weights in the weight matrix?
+**Module:** 5.6 · **Asked:** 2026-09-08 · *(learner question)*
+
+**Not weights. Activations.**
+
+| | what it is | changes per input? |
+|---|---|---|
+| **weight** | a learned parameter, e.g. an entry of `W_v` | **no** - same for every input |
+| **activation** | a number flowing through, e.g. an entry of `x` or `wei` | **yes** - recomputed every pass |
+
+One activation vector of 8 numbers at `p = 0.2`:
+
+```
+original       [2.0, -1.0,  3.0,  0.5, -2.0,  1.5,  4.0, -0.5]
+train pass 1   [2.5,  0.0,  3.75, 0.0, -2.5,  1.88, 0.0, -0.62]     dropped 1, 3, 6
+train pass 2   [0.0, -1.25, 0.0,  0.0, -2.5,  1.88, 0.0, -0.62]     dropped 0, 2, 3, 6
+eval           [2.0, -1.0,  3.0,  0.5, -2.0,  1.5,  4.0, -0.5]
+```
+
+**The weights are identical across all three passes.** Only which activations survive changes, and it is
+redrawn every time.
+
+*Core: [5.6.1](../core/section-5-transformer-block/5.6-dropout.md)*
+
+---
+
+### Q67. "Scaled by 1/(1-0.2)" - scaled what, and why is it called inverted?
+**Module:** 5.6 · **Asked:** 2026-09-08 · *(learner question)*
+
+**The survivors, and scaled UP:**
+
+```
+x -> x / (1-p) = x / 0.8 = 1.25 x        so 2.0 becomes 2.5, and 4.0 becomes 5.0
+```
+
+**Why:** to keep the expected total matching eval mode.
+
+```
+eval sum                              7.50
+train WITHOUT scaling    0.8 x 7.50 = 6.00     only 80% of what eval sees
+train WITH scaling  0.8 x 1.25 x 7.50 = 7.50   matches
+```
+
+**It must increase.** Dropout already removes magnitude by zeroing 20%; shrinking the survivors as well would
+lose it twice over.
+
+**"Inverted" names where the scaling happens:**
+
+| | train | test |
+|---|---|---|
+| original dropout (2014) | drop only | multiply by `(1-p)` |
+| **inverted dropout** (used everywhere now) | drop **and divide by `(1-p)`** | **nothing** |
+
+The scaling moved from test time to train time and flipped from multiply to divide, so inference is a plain
+no-op. **`x 0.8` is the 2014 test-time factor** - right number, wrong operation, wrong mode.
+
+*Core: [5.6.1](../core/section-5-transformer-block/5.6-dropout.md)*
+
+---
+
+### Q68. Where do LayerNorm and Dropout go in the block, and how do I remember it?
+**Module:** 5.6 · **Asked:** 2026-09-08 · *(learner question)* · **FLAGGED FOR REVIEW at the learner's request**
+
+One pattern covers every case. Both sit at the boundary between the residual stream and a sublayer, at
+opposite ends:
+
+```
+        the residual stream: never normalized, never dropped
+             |
+   x --------+---------------------------------------------+------>
+             |                                             |
+             +--> LayerNorm --> sublayer --> Dropout -------+
+                     ^                          ^
+                  ENTRANCE                     EXIT
+```
+
+**Two mnemonics, and the second is the one to keep:**
+
+```
+1.  normalize on the way IN, drop on the way OUT
+2.  the trunk is never touched - everything happens on the branch
+```
+
+Mnemonic 2 explains mnemonic 1. It is *why* pre-norm exists (it keeps the gradient path clean,
+[5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md)) and why dropout is a sublayer's
+last line rather than sitting on the stream.
+
+**They are on opposite sides of the module wall**, which is what the drills test:
+
+```python
+class Block:                               # D9 - you type the LayerNorms
+    def forward(self, x):
+        x = x + self.sa(self.ln1(x))       # ln1 called HERE -> OUTSIDE the sublayer
+
+class MultiHeadAttention:                  # D7 - you type the dropout
+    def forward(self, x):
+        out = torch.cat([h(x) for h in self.heads], dim=-1)
+        out = self.dropout(self.proj(out)) # last line HERE -> INSIDE the sublayer
+```
+
+**Full inventory per block:** 2 LayerNorms (`ln1`, `ln2`), 1 dropout after `proj`, 1 dropout in `FeedFoward`,
+1 dropout per head inside `Head`. Plus `ln_f` once at the very end, before `lm_head`.
+
+**The exception:** the dropout inside `Head`, after softmax. The only one not at a stream boundary, and the
+only one dropping something other than a sublayer's output - it drops entries of `wei`, severing
+position-to-position **edges** so some tokens cannot talk to others on that pass. Regularization applied to
+[4.6](../core/section-4-self-attention/4.6-attention-as-communication.md)'s graph.
+
+*Core: [5.6.2](../core/section-5-transformer-block/5.6-dropout.md)*
+
+---
+
+### Q69. You evaluate without calling `model.eval()`. Is the reported loss too high or too low?
+**Module:** 5.6 · **Asked:** 2026-09-08 · *(checkpoint)*
+
+**Too high.**
+
+Dropout stays **on**, so a fifth of the activations are randomly destroyed while you measure. A model missing
+a fifth of its activations predicts worse, and worse predictions mean higher loss.
+
+The operative fact is that **information is being deleted**, not that values are scaled - the `1.25` on the
+survivors keeps the expected magnitude right either way.
+
+`estimate_loss` calls `model.eval()` at the top and `model.train()` at the bottom, which is why every number
+in this repo is comparable ([2.4.4](../core/section-2-bigram-baseline/2.4-training-loop-and-script.md)).
+
+*Core: [5.6.4](../core/section-5-transformer-block/5.6-dropout.md)*
