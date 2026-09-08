@@ -176,6 +176,16 @@ which kind of concept.*
   not: **softmax is shift-invariant**, so the wrong row `[1,1,-inf]` and the right row `[0,0,-inf]` both give
   `[1/2,1/2,0]`. The error passed straight through. Before chaining questions, check that the second step is
   not invariant to the thing the first tests.
+- **Articulation requests are a distinct mode, and 5.2 produced the first explicit one.** After answering the
+  mechanism correctly, the learner asked *"so if someone asks me why I still need FNN if I already have
+  softmax which is non-linear"* - how to **say** it, not how it works.
+
+  The right response is rehearsal, not re-teaching: a 15-second version, a one-push version, and a strongest
+  version, plus two numbers to have ready. Producing the strongest version (attention cannot leave the convex
+  hull of its values) turned out to improve **core**, which had no such argument.
+
+  **Watch for the shape:** "how do I answer if someone asks" means the content has landed. Do not re-explain
+  the mechanism - compress it, layer it by how hard the push is, and name the trap in the question.
 - **Metaphors I did not define, called out by the learner at 5.2.** *"don't use words like 'routing'
   'payload' ... too abstract for me to understand"* - and they were right. Neither word was ever defined, and
   core carried them **13 times** across 3.1, 3.3, 4.1 and 4.4. All replaced with plain phrasing.

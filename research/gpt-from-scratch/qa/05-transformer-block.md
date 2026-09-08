@@ -131,3 +131,41 @@ to 1,181,568.
 smaller part of it.
 
 *Core: [5.2.4](../core/section-5-transformer-block/5.2-feedforward.md)*
+
+
+---
+
+### Q58. If someone asks me why I still need the feedforward when softmax is already nonlinear - how do I answer?
+**Module:** 5.2 · **Asked:** 2026-09-08 · *(learner question, articulation)*
+
+**The 15-second answer:**
+
+> Softmax is nonlinear in the **weights**, not in the **values**. It decides how much of each position to
+> take; it never changes the numbers that get taken. The feedforward's `ReLU` is the only thing in the block
+> that transforms the content.
+
+**If pushed, the consequence:** given the weights, every position's output is a plain weighted sum of value
+vectors. Stack ten attention layers with no MLP and the value path is still matrices multiplied together -
+data-dependent coefficients, no new features. *The model can decide where to look; it cannot decide what to do
+with what it found.*
+
+**If pushed harder - the strongest form.** Softmax weights are non-negative and sum to 1, so `wei @ v` is a
+**convex combination** of the value vectors, and the output is trapped inside their convex hull:
+
+```
+values      [3, 1]    [-2, 4]    [0.5, -1]
+weights     0.598     0.133      0.269        sum exactly 1
+output      [1.661, 0.863]                    inside the hull, necessarily
+```
+
+**Attention can only interpolate between vectors it already has. `ReLU` can leave the hull.**
+
+**Numbers to have ready:** 2.28 -> 2.24 is what the feedforward bought; 1,181,568 of 1,773,312 is **66.6% of a
+block**. The second is the better card - two thirds of a Transformer block is feedforward, not attention.
+
+**The trap in the question:** it assumes *a* nonlinearity anywhere makes a layer expressive. **What matters is
+which quantity the nonlinearity is applied to.** Softmax is applied to the scores, `ReLU` to the values. That
+generalises - whenever a layer is claimed expressive because it contains a nonlinearity, ask what the
+nonlinearity is a function of.
+
+*Core: [5.2.1](../core/section-5-transformer-block/5.2-feedforward.md)*
