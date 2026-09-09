@@ -219,7 +219,69 @@ specifically - see the next question. Do not treat this answer as covering that 
 
 ### 1.2 `[+2]` The causal mask already makes position 3 and position 7 behave differently. So why do you still need position embeddings?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, three rounds
+
+### Answer
+
+**Concede the premise first - it is true.** The mask does differentiate positions:
+
+```
+position 0   window = 1 token
+position 3   window = 4 tokens
+position 7   window = 8 tokens
+```
+
+But that is a difference in **how many** tokens are visible, not in **where** they sit. The two-word split:
+
+```
+the causal mask        says WHICH positions may be read
+position embeddings    say WHERE those positions are
+```
+
+**Within a window, order is invisible.** Take a token late in the sequence - position 5, whose window holds the
+five before it. Feed it `a b c d e` or `e d c b a` and the output is identical:
+
+```
+past in order    a b c d e   ->  [0.9969076962, 0.1649273469]
+past reversed    e d c b a   ->  [0.9969076962, 0.1649273469]
+past shuffled    c a e b d   ->  [0.9969076962, 0.1649273469]
+```
+
+Identical to ten decimal places. **The reason is one line:** attention aggregates by a weighted **sum**, and a
+sum does not care about the order of its terms. Permuting the past permutes both the weights and the values
+together, so they cancel.
+
+> **The mask bounds the window. It does not order the contents.**
+
+### Why this question separates people
+
+The standard answer to "why positional encoding" is *"attention treats the input as a bag of words"* - correct
+for an unmasked encoder, and **incomplete for the decoder you actually built.** An interviewer asking this is
+checking whether you have thought about your own architecture or are reciting the encoder story.
+
+### Side note, for a different question
+
+"Why does the mask exist?" has a sharper answer than *"to mimic inference."* Examples are **packed**: with
+`y[t] = x[t+1]`, position 6 holds the answer to position 5's question. Without the mask the model reaches near-
+zero loss by copying the token to its right, and learns a function that does not exist at generation time.
+"Matches inference" is the consequence; the leak is the mechanism.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Found the right distinction immediately - *"for previous tokens it can attend, it
+doesn't know the positions of those tokens"* - which most candidates never reach. Missing: the compressed
+which/where form, and a concrete case, since the obvious follow-up is "prove it".
+
+**Round 2 - Sharpen.** Mechanism complete, but the example was attached to **position 0**, whose window is a
+single token - there is nothing there to permute. An interviewer catches that instantly, and it undercuts an
+otherwise correct answer because the whole point being made is about which positions see what.
+
+**Round 3 - Solid.** Anchor moved to position 5. Concession, claim and proof all present.
+
+**Watch:** the position-0 slip is the **fifth index-bound error** in this material and the **third at the
+lower end**. Before using a position as an example, ask what its window size is.
+
+*Core: [3.1.3](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
 
 ### 1.3 `[Y] [EDIT]` What positional encoding techniques do you know? Pros and cons?
 
