@@ -554,7 +554,70 @@ rather than derived under pressure.
 
 > *NOT in this build. `gpt.py` has no such multiply; answer comes from the paper.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, one round
+
+### Answer
+
+**Magnitude matching between the token embedding and the sinusoidal positional encoding.**
+
+Token embeddings are initialized with small variance - std around `1/sqrt(d_model)`. Sinusoidal PE is sin and
+cos, so its values sit in `[-1,1]` with std around 0.7. Added directly, **PE would dominate**. Multiplying the
+embedding by `sqrt(d_model)` lifts it to std ~1, so neither overwhelms the other.
+
+Measured at `d = 512` over 200 positions:
+
+```
+sinusoidal PE                     std 0.63
+embedding at 1/sqrt(d)            std 0.044      PE dominates by ~16x
+embedding x sqrt(512) = 22.6      std 1.00       comparable
+```
+
+The init assumption is not a guess: the original `tensor2tensor` implementation initializes embeddings at
+`hidden_size ** -0.5`.
+
+**The matching argument dissolves with learned PE or RoPE** - a learned table adapts its own scale, and RoPE
+adds nothing to the input at all. Some current models still scale embeddings for other reasons.
+
+### The connection to weight tying
+
+The paper puts both in **one sentence**:
+
+> *"we share the same weight matrix between the two embedding layers and the pre-softmax linear
+> transformation. In the embedding layers, we multiply those weights by `sqrt(d_model)`."*
+
+One reading - **an interpretation, not established fact** - is that the scaling exists *because* the matrix is
+shared. It is initialized at a scale suited to its role as a **linear projection** (`1/sqrt(d)` being the
+standard fan-in init), and that scale is too small for its other role as an **embedding lookup**. The multiply
+reconciles the two jobs.
+
+Worth having ready, because an interviewer asking this often asks tying next.
+
+### Assume you are being probed on the two `sqrt`s
+
+```
+sqrt(d_model)    MULTIPLY UP    once, at the input        magnitude matching
+sqrt(d_k)        DIVIDE DOWN    every layer, inside q.k   softmax saturation
+```
+
+**Different direction, different place, different purpose.** Plenty of candidates conflate them. One sentence
+naming the contrast closes that door before it opens.
+
+### Feedback record
+
+**Round 1 - Solid**, and the strongest first answer so far - on the question with the least support in the
+material. The magnitude argument was correct, quantified, and the `1/sqrt(d_model)` init assumption matches the
+original implementation rather than being invented.
+
+**Two additions, neither an error.** The weight-tying connection was hinted at and not taken - the paper covers
+both in one sentence, and the shared-matrix reading is the deeper account. And the `sqrt(d_k)` contrast was not
+addressed, though it is very likely what the question is probing.
+
+**One hedge softened.** *"Modern models with learned PE or RoPE don't need this scaling"* is mostly right and
+slightly too clean - the *matching* argument dissolves, but some models still scale embeddings for other
+reasons. Gemma is the example that may apply; **unverifiable from this repo, so do not assert it under
+pressure.**
+
+*Core: none - this is `[!]`. Related: [4.5](../core/section-4-self-attention/4.5-scaled-attention.md) for the other `sqrt`, and Q1.5 for tying.*
 
 ### 1.7 `[Y] [!]` WordPiece vs BPE, and why it matters in production
 
