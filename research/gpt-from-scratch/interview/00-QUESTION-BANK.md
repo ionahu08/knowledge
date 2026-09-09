@@ -253,6 +253,41 @@ together, so they cancel.
 
 > **The mask bounds the window. It does not order the contents.**
 
+**And the fix works because the position vector belongs to the slot, not the token.** Permute the tokens and
+each one gets paired with a different position vector, so the inputs are genuinely different vectors rather
+than the same ones reordered. The sum still ignores order; the terms are no longer the same terms.
+
+### The spoken version
+
+> "The mask does differentiate - position 3 sees four tokens, position 7 sees eight. But that is *how many*,
+> not *where*. The mask says which positions may be read; position embeddings say where they are.
+>
+> Take a token late in the sequence - position 5, whose window holds the five before it. Feed it `a b c d e` or
+> `e d c b a` and its output is identical, because attention aggregates by a weighted sum, and a sum does not
+> care about the order of its terms. The weights and the values get permuted together, so they cancel.
+>
+> Position embeddings break that because the position vector belongs to the slot, not the token. Permute the
+> tokens and each one gets paired with a different position vector - so the inputs are genuinely different
+> vectors, not the same ones reordered. The sum still ignores order; the terms are no longer the same terms."
+
+Three beats: **how many, not where** -> **permute and nothing moves** -> **the vector belongs to the slot.**
+
+### If pushed further: the arithmetic behind the third beat
+
+```
+WITHOUT pos_emb
+  tokens a b     inputs  [1.0, 0.0]  and  [0.0, 1.0]
+  tokens b a     inputs  [0.0, 1.0]  and  [1.0, 0.0]      the SAME two vectors
+  outputs        [0.598688, 0.401312] both times
+
+WITH pos_emb            a = [1,0], b = [0,1], p0 = [0.5,0], p1 = [0,0.5]
+  tokens a b     x_0 = a + p0 = [1.5, 0.0]     x_1 = b + p1 = [0.0, 1.5]
+  tokens b a     x_0 = b + p0 = [0.5, 1.0]     x_1 = a + p1 = [1.0, 0.5]
+  outputs        [0.968484, 0.531516]   vs    [0.774917, 0.725083]
+```
+
+Four different vectors, not two vectors in two orders.
+
 ### Why this question separates people
 
 The standard answer to "why positional encoding" is *"attention treats the input as a bag of words"* - correct
@@ -277,6 +312,11 @@ single token - there is nothing there to permute. An interviewer catches that in
 otherwise correct answer because the whole point being made is about which positions see what.
 
 **Round 3 - Solid.** Anchor moved to position 5. Concession, claim and proof all present.
+
+**After settling, the learner asked the sharpest follow-up available: "why does adding the position encoding
+make the weighted sum different?"** A genuine gap - core 4.8.2 said position embeddings are *added, not
+concatenated* and never showed why adding defeats an operation that ignores order. Worked, verified, and
+written into core as [[Q70]]. The third beat of the spoken version above is the result.
 
 **Watch:** the position-0 slip is the **fifth index-bound error** in this material and the **third at the
 lower end**. Before using a position as an example, ask what its window size is.

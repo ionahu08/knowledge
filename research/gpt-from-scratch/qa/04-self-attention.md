@@ -591,3 +591,44 @@ being added to.
 Third of the four named level-confusions.
 
 *Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
+
+
+---
+
+### Q70. Why does adding the position encoding make the weighted sum different?
+**Module:** 4.8 · **Asked:** 2026-09-09 · *(learner question, raised while settling interview Q1.2)*
+
+Attention aggregates by a weighted **sum**, and a sum ignores the order of its terms. So how does adding a
+vector change anything?
+
+**The position vector belongs to the slot, not to the token.** It does not move when the tokens move.
+
+With `a = [1,0]`, `b = [0,1]`, `p0 = [0.5,0]`, `p1 = [0,0.5]`:
+
+```
+WITHOUT pos_emb
+  tokens a b     inputs  [1.0, 0.0]  and  [0.0, 1.0]
+  tokens b a     inputs  [0.0, 1.0]  and  [1.0, 0.0]      the SAME two vectors
+  outputs        [0.598688, 0.401312] both times
+```
+
+The weights permute as well - `[0.599, 0.401]` becomes `[0.401, 0.599]` - so each vector meets the weight it
+had before, and everything cancels.
+
+```
+WITH pos_emb
+  tokens a b     x_0 = a + p0 = [1.5, 0.0]     x_1 = b + p1 = [0.0, 1.5]
+  tokens b a     x_0 = b + p0 = [0.5, 1.0]     x_1 = a + p1 = [1.0, 0.5]
+  outputs        [0.968484, 0.531516]   vs    [0.774917, 0.725083]
+```
+
+**Four different vectors, not two vectors in two orders.**
+
+**The precondition that broke:** the permutation argument needed permuting the input to be a *relabelling* -
+the same set of vectors in a different order. A slot-dependent addition makes it change the values. A sum still
+ignores order; the terms are no longer the same terms.
+
+**This was a real gap.** 4.8.2 said position embeddings are *added, not concatenated* and never showed why
+adding is sufficient against an operation that ignores order.
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*

@@ -601,8 +601,8 @@ throwaway venv was used. Any future numeric claim about BPE needs the same treat
   `ng-video-lecture/gpt.py`, and every number recomputed rather than copied. At the time of writing, a
   constants script verified that the parameter arithmetic and the loss ladder agreed across all files; that
   script has since been removed, so **cross-file numeric consistency is now a manual check** (Step 4).
-- **`qa/`: 7 files, 69 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
-  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q53 modules 4.1-4.8, Q54-Q69 modules 5.1-5.6). **Q68 is flagged for review** at the learner's request - where LayerNorm and Dropout sit.
+- **`qa/`: 7 files, 70 entries** (Q1-Q4 module 1.2, Q5-Q7 module 1.3, Q8-Q9 module 1.4, Q10-Q11 module 2.1,
+  Q12-Q14 module 2.2, Q15-Q16 module 2.3, Q17-Q20 module 2.4, Q21-Q33 modules 3.1-3.4, Q34-Q53 modules 4.1-4.8, Q54-Q69 modules 5.1-5.6, Q70 module 4.8). **Q68 is flagged for review** at the learner's request - where LayerNorm and Dropout sit.
   **Seven are learner-originated and every one exposed a real gap** - see obligation 2 below; the rest came
   from checkpoints and are marked as such.
 - **`weakness/`: 7 files, 43 entries** (Section 1 W1-W7, Section 2 W1-W10, Section 3 W1-W8, Section 4 W1-W10, Section 5 W1-W8). **Section 4 W10 is the first entry closed** - re-tested at 5.4 and passed. **Section 3's
