@@ -425,7 +425,60 @@ cap is architectural (the table size) rather than empirical (the longest sequenc
 
 ### 1.4 `[Y]` What does token embedding do?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds
+
+### Answer
+
+It maps token IDs to vectors. A lookup table of shape `vocab_size x embedding_size` - given a token ID you
+find the corresponding row and retrieve it to represent that token. The weights start random and are **learned
+during training** alongside everything else.
+
+**The shapes, kept apart:**
+
+```
+token_embedding_table    nn.Embedding(65, 384)     a (65, 384) TABLE
+tok_emb = table(idx)     idx is (B, T)             OUTPUT is (B, T, C)
+```
+
+The lookup **keeps the input's axes and appends a channel axis**. `(B,T)` integers in, `(B,T,C)` floats out.
+
+### It is a lookup, not a matrix multiply
+
+Worth naming, because most candidates say matmul:
+
+> Multiplying a one-hot vector by the table gives the same answer - `[0,0,1,0] @ W = W[2]` - but the lookup
+> skips 65 multiplications to select one row. **Same result, different operation.**
+
+That line does two jobs: it shows you know why people call it a matmul, and why it is not one.
+
+### Precision: `T`, not `block_size`
+
+```
+(batch_size, block_size, embedding_size)     right during TRAINING only
+(B, T, C)                                    right always
+```
+
+`block_size` is the **ceiling**; `T` is the **actual** sequence length. During generation the context starts at
+1 and grows, which is why [4.4.5](../core/section-4-self-attention/4.4-the-complete-head.md) needs
+`tril[:T,:T]`. At generation step 3 the output is `(1, 3, 384)`, not `(1, 256, 384)`.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Three things landed, including the one most candidates miss: *"find the corresponding
+row and retrieve it"* is a **lookup**, not a multiply. Missing: the **output** shape. The answer gave the shape
+of the table and never said what comes out - and "what comes out when you feed it a batch" is the likeliest
+follow-up, because it is how an interviewer checks the tensors have been handled rather than read about.
+
+Notable: this is the exact thing that went wrong in the 4.8 checkpoint, where `tok_emb` was given as `(32, 65)`
+- neither the table nor the output.
+
+**Round 2 - Solid.** Output shape added.
+
+**Note, not worth a third round:** the output was given as `(batch_size, block_size, embedding_size)`, which is
+right during training and wrong during generation. `block_size` is the ceiling, `T` is the actual. Same
+ceiling-versus-actual family as the `tril[:T,:T]` slice.
+
+*Core: [2.1.2](../core/section-2-bigram-baseline/2.1-embedding-table-as-logits.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
 
 ### 1.5 `[+2]` Weight tying - what is `lm_head.weight = tok_emb.weight`, and why do it?
 
