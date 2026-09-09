@@ -17,10 +17,14 @@ split, and the standing obligations transfer unchanged; what differs is recorded
 | `weakness/` | Concepts that needed re-teaching | What is thin. **Read before teaching** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
 
-Plus a **practice** layer, which is not a knowledge layer: [`drills/`](drills/) holds the build ladder —
-the twelve units of code that must be writable from a blank file. It holds **prompts and traps, never
-solutions**; the reference implementations already live in `core/`, and duplicating them would create a
-second copy to keep in sync.
+Plus two layers that are **not** knowledge layers:
+
+- **Practice** - [`drills/`](drills/) holds the build ladder, the twelve units of code that must be writable
+  from a blank file. It holds **prompts and traps, never solutions**; the reference implementations already
+  live in `core/`, and duplicating them would create a second copy to keep in sync.
+- **Rehearsal** - [`interview/00-QUESTION-BANK.md`](interview/00-QUESTION-BANK.md), added 2026-09-08 for a
+  dated September 2026 interview. Derived from `core/`, scoped to Sections 1-5, worked one question at a time.
+  Rules in § *The Interview Question Bank* below.
 
 The **source** is the lecture itself, hosted externally:
 [Let's build GPT](https://www.youtube.com/watch?v=kCc8FmEb1nY). There is no local copy — core cites it by
@@ -366,6 +370,90 @@ Three cases, in priority order:
 2. **No hypothesis, but the question rhymes with existing `qa/`** -> infer their likely framing from those
    entries and answer against it.
 3. **Genuinely new, no anchor** -> a from-scratch lecture is correct. On-policy needs a policy to follow.
+
+---
+
+## The Interview Question Bank
+
+[`interview/00-QUESTION-BANK.md`](interview/00-QUESTION-BANK.md) is a **sixth artifact**, added 2026-09-08 and
+separate from the four layers and the drills. It exists for one dated purpose: a September 2026 MLE interview
+where Transformer architecture questions are expected.
+
+**It is derived from `core/`, not a replacement for it.** Every answer must be traceable to a core part or
+marked `[!]` as ungrounded. If an answer and core disagree, **core is fixed first**, then the answer follows -
+never the reverse.
+
+### Scope
+
+| | |
+|---|---|
+| **In** | Sections 1-5: the Transformer as this repo builds it |
+| **Out** | Sections 6 and 7 - scaling, pre-training, fine-tuning. Deliberate, at the learner's direction |
+| **Out** | Anything resting on the bigram toy model. Assume the interview is about the Transformer proper |
+
+**Nine questions are marked `[!]`** - RoPE, WordPiece, additive attention, the RNN/LSTM contrast, deployment,
+and others. Their answers come from the paper or from general knowledge, **not** from anything the learner has
+checkpointed. That is a different kind of confidence and the marker must survive into the written answer.
+
+### The working loop
+
+Question by question, group by group, in order:
+
+```
+  [1] The learner answers ONE question
+        |
+  [2] Claude rates it and gives feedback
+        |
+  [3] The learner re-answers until it is correct
+        |
+  [4] Claude writes the settled answer + the feedback into the body
+        |
+        +--> next question
+```
+
+**Do not write an answer before the learner has attempted it.** The file is a record of what they can produce,
+not a reference someone else wrote. Pre-filling defeats it.
+
+### Rating
+
+Four grades, and use them plainly:
+
+| Grade | Means |
+|---|---|
+| **Solid** | would land in an interview as-is |
+| **Sharpen** | correct, but an interviewer would push and it would not hold |
+| **Partial** | a load-bearing piece is missing |
+| **Wrong** | re-teach, then re-ask |
+
+Anything below **Solid** goes round the loop again. Grade honestly - a near-miss recorded as a pass is the one
+failure mode this whole repo exists to prevent.
+
+### File structure - two halves, different rules
+
+**Above the `# Questions and answers` line: STABLE.** Title, scope, legend, table of contents. The learner uses
+the TOC to scan what is in the file at a glance. **Do not add answers, notes or status text to it.**
+
+**Below that line: grows.** Each entry carries its index, its legend markers, the question, any `[EDIT]` note,
+then the settled answer and the feedback.
+
+### When a question is dropped
+
+The learner may drop questions while working through them. When that happens:
+
+1. Remove it from **both** halves - the TOC and the body.
+2. **Re-index the whole group**, so numbering stays contiguous.
+3. Update the group's count in its TOC heading and the totals line.
+
+**Because indices shift, never cross-reference a question by its number.** Refer to it by its text, or by the
+`core/` part that grounds it.
+
+### What goes into an answer
+
+- **Clean and logically ordered.** The claim, then the mechanism, then the number or shape that proves it.
+- **Numbers must compute**, and Standing Obligation 3 applies - `grep` before writing any number into it.
+- **Feedback is part of the record**, not a scratchpad. What was wrong, what fixed it, and what to watch.
+- When an answer exposes a gap in `core/`, **fix core and cite it** - the question bank is a second audit path
+  on the material, the same way learner questions are.
 
 ---
 
