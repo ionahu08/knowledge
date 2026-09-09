@@ -623,7 +623,80 @@ pressure.**
 
 > *`WordPiece` appears nowhere in core or qa.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds · **Tier B** · *final beat supplied, not produced*
+
+> **Triage, agreed 2026-09-09.** The **taxonomy half is low-frequency** - a name-recognition question most
+> Transformer interviews never reach. Do not study it further than the paragraph below. The **production half
+> is medium-high frequency**, but it rarely arrives with these words on it; it arrives as *"why does the same
+> prompt cost different amounts"* or *"what would you check before deploying"*.
+
+### Answer
+
+They are both tokenizers that split text into **subwords** - units smaller than a word and larger than a
+character. The reason to use subword rather than word-level is that **word-level cannot handle new or rare
+words**; subword splits an unseen piece into known pieces.
+
+BPE and WordPiece differ in **how they merge**:
+
+```
+BPE          merges the most FREQUENT pair in the training data
+WordPiece    merges the pair that most increases the LIKELIHOOD score
+             freq(AB) / (freq(A) x freq(B))
+```
+
+**SentencePiece is a wrapper around either**, handling whitespace directly - not a peer algorithm. Listing all
+three as parallel schemes is a category error.
+
+For production, the consequence people miss:
+
+> **The tokenizer is not part of the model, but it must ship with it.**
+>
+> The integers are **arbitrary labels**. Rebuild the tokenizer from different text and they get reassigned -
+> row 39 of the embedding table holds everything the model learned about one token, and now a *different*
+> token maps to 39. **No crash, no error, garbage output.** A checkpoint with only weights in it is not a
+> usable model.
+
+### Two more production facts - but they belong to other questions
+
+Cross-referenced rather than repeated, so they are not learned twice:
+
+- **The measurement.** Tiny Shakespeare is 1,115,394 characters, **338,025** GPT-2 tokens and **301,829**
+  cl100k tokens - the same text 12% apart between two OpenAI tokenizers. *(See the codebook-vs-sequence-length
+  question in this group.)*
+- **The cost is quadratic.** Attention is `O(T^2)`, so 3.30x longer sequences cost about **11x** in attention,
+  not 3.3x. Most people say "longer costs more" and stop at linear. *(See the time-complexity question in
+  Group 2.)*
+
+### Attribution, over-learn these
+
+```
+tiktoken        OpenAI       NOT TikTok
+Hugging Face    its own company, NOT Google
+SentencePiece   Google
+```
+
+`tiktoken` sounding like TikTok is a real trap, and saying it aloud in an interview is memorable in the wrong
+way.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Two wrong attributions (`tiktoken` credited to TikTok, Hugging Face to Google). The
+taxonomy half said the schemes *"differ in how they split and merge"*, which restates the question rather than
+answering it. The production half gave only the generic cost/latency point.
+
+**Round 2 - Sharpen.** Taxonomy fixed, with the merge criteria and the formula. **The learner added the OOV
+motivation** - word-level cannot handle unseen words, subword splits them into known pieces - which is the
+actual reason subword tokenization exists and which Claude had omitted.
+
+Noted at the time: *the low-value half was improved and the high-value half left generic.* Two of the three
+production specifics belong to other questions in this bank; the third - the shipping hazard - has no other
+home and is the one that sounds like deployment experience rather than reading.
+
+**Final beat supplied.** At the learner's request, the shipping hazard was written in rather than re-answered.
+**It has not been produced unaided** - unlike every other settled answer in this file. Re-test it before
+relying on it.
+
+*Core: [1.2.5](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md). WordPiece itself is `[!]`.*
 
 ### 1.8 `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
 
