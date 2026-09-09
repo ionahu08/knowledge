@@ -712,9 +712,22 @@ are the same quantity measured from opposite ends.
 3.30 characters per token. Attention is quadratic, so:
 
 ```
-3.30^2 = 10.9          about 11x more attention work
+3.30^2 = 10.9          about 11x more work IN THE SCORE MATRIX
 T falls 256 -> 78      attention matrix 65,536 -> 6,084 entries
 ```
+
+**Which cost, precisely** - "attention is quadratic" is true of one term, not the block:
+
+```
+score matrix                                 T^2      x 10.8
+q,k,v, output projection, feedforward        T        x  3.3
+TOTAL FLOPs                                  mixed    x  3.5
+```
+
+At `T = 256` the score matrix is only **10%** of the FLOPs. **Memory is the unmixed case** - `wei` is
+`(B,T,T)`, no linear term: 0.30 GB at `T=256`, 4.83 GB at 1024, 77.31 GB at 4096 in bf16. Sixteen times the
+length, 256 times the memory - and **memory breaks first**. Wall-clock is a third thing, usually bounded by
+memory bandwidth, which is why FlashAttention changes time without changing FLOPs.
 
 **Going big costs parameters.** The two layers with `vocab_size` in their shape:
 
@@ -754,6 +767,9 @@ personally with `tiktoken`.
 consecutive supplied answer.** Noted at the time: the bank exists to record what can be produced unaided, and
 supplied answers that look identical to produced ones quietly destroy that distinction. Both are flagged.
 **Re-test this one.**
+
+**Follow-up the learner raised:** *"what cost - computation, GPU, or time?"* A real imprecision, in core as
+well as in the answer. Corrected above and in 1.2.3. See also question 6.2, on where the crossover actually is.
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
