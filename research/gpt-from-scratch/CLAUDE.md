@@ -437,7 +437,7 @@ failure mode this whole repo exists to prevent.
 | File | Holds | Rule |
 |---|---|---|
 | [`interview/00-TOC.md`](interview/00-TOC.md) | title, scope, legend, table of contents, file list | **STABLE** |
-| `interview/01-input-and-position.md` | Group 1, 11 questions | grows |
+| `interview/01-input-and-position.md` | Group 1, 10 questions | grows |
 | `interview/02-attention.md` | Group 2, 21 questions | grows |
 | `interview/03-the-block.md` | Group 3, 14 questions | grows |
 | `interview/04-architecture-families.md` | Group 4, 11 questions | grows |

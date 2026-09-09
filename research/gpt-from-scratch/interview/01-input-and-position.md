@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - next: [Group 2 - Attention](02-attention.md)
 
-*11 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*10 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -616,109 +616,17 @@ supplied answers that look identical to produced ones quietly destroy that disti
 **Re-test this one.**
 
 **Follow-up the learner raised:** *"what cost - computation, GPU, or time?"* A real imprecision, in core as
-well as in the answer. Corrected above and in 1.2.3. See also question 6.2, on where the crossover actually is.
+well as in the answer. Corrected above and in 1.2.3. See also the FLOPs-crossover question in Group 6, on where the crossover actually is.
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
-## 1.9 `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default?
-
-**Status:** **settled** - 2026-09-09, one round - **answer supplied, not produced**
-
-### Answer
-
-**It is a shape, not a setting.** That one line is the whole answer; everything below is the proof.
-
-`block_size` is the maximum context length - but that is the definition, and it is equally true of every
-hyperparameter. What makes this one *hard* is that the number is baked into the shape of two tensors allocated
-at construction:
-
-```python
-self.position_embedding_table = nn.Embedding(block_size, n_embd)              # 256 rows
-self.register_buffer('tril', torch.tril(torch.ones(block_size, block_size)))  # 256 x 256
-```
-
-Exceeding it is not a worse forward pass. It is a **missing row**.
-
-### The crash, and where it fires
-
-At `T = 257`, the model's `forward` reaches this before a single block runs:
-
-```python
-pos_emb = self.position_embedding_table(torch.arange(T, device=device))
-```
-
-`arange(257)` includes index 256. The table has rows 0 to 255. **IndexError.**
-
-### The line that proves it
-
-`generate` contains one slice that exists for no other reason:
-
-```python
-idx_cond = idx[:, -block_size:]        # crop to the last block_size tokens
-```
-
-Delete it, ask for 500 tokens, and it crashes at token 257. **Someone had to write a line of code to stop the
-ceiling being reached** - that is what a hard ceiling looks like in a codebase.
-
-### Hard versus default - the distinction being tested
-
-```
-soft cap    sinusoidal PE is a FORMULA    evaluable at any position; returns a value
-                                          the model has never learned to use
-hard cap    learned PE is a TABLE         row 256 does not exist. No value at all.
-```
-
-You cannot feed a longer sequence and accept degraded output, because there is no degraded output to fall back
-on. Same fact as the hard-vs-soft distinction three questions earlier, approached from the other side.
-
-### The ceiling is one-directional
-
-Any `T` **below** it is fine, and the code carries explicit machinery for exactly that - `arange(T)`,
-`tril[:T,:T]`, and generation starting from a single token. `block_size` is the ceiling; `T` is the actual.
-Nothing at all handles `T` above it.
-
-### What raising it costs
-
-```
-block_size 256 -> 512     256 x 384 = 98,304 new rows      0.9% of a 10,788,929-parameter model
-```
-
-A checkpoint trained at 256 **cannot** be run at 512 - not because it would be slow, but because those rows
-have never seen a gradient. And note how small 0.9% is: **context costs activation memory, not parameters**
-(the memory table in the codebook question - 0.30 GB at `T=256`, 77.31 GB at 4096).
-
-### The consequence people miss
-
-At generation step 500 with `block_size = 256`, tokens 0 to 243 are **gone**. Not down-weighted, not
-attenuated - outside the crop and never passed to the model. Whatever was established in them is not
-forgotten by the model so much as never shown to it.
-
-### Feedback record
-
-**Round 1 - Partial.** *"The max context length the model can handle"* is correct, and it is the definition -
-the half the question already supplies. The test it fails: the same sentence is true of `batch_size` and
-`n_embd`, and neither of those crashes when exceeded. Nothing in the answer touched *hard*.
-
-**Supplied, not produced - the third in a row**, after this group's WordPiece final beat and the codebook
-question. All three are flagged. The bank records what can be produced unaided, and three consecutive supplied
-answers in one group is the point at which that record stops meaning anything. **Re-test all three.**
-
-**The sharpest thing here is not the miss, it is where the answer already was.** The hard-vs-soft distinction
-had been derived three questions earlier, in the learner's own words, as *learned PE hard-stops with
-IndexError, sinusoidal degrades softly*. It did not surface when the same fact arrived wearing `block_size`
-instead of positional encoding. Per `CLAUDE.md`: a fact that only surfaces under its original phrasing is not
-yet usable. **This is retrieval, not understanding** - so re-teaching the mechanism would have been the wrong
-fix, and connecting the two phrasings was the right one.
-
-*Core: [1.4.1](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), [6.3.5](../core/section-6-scaling-up/6.3-parameter-accounting.md)*
-
-## 1.10 `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
+## 1.9 `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
 
 > *Reviewer: fold into the causal-mask question.*
 
 **Status:** unanswered
 
-## 1.11 `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
+## 1.10 `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
 
 > *Reviewer: cut - lecture scaffolding, low interview probability.*
 

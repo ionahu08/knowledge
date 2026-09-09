@@ -37,7 +37,7 @@ dropped and the group re-indexed.
 
 *Stable. Indices renumber only when a question is dropped.*
 
-### [Group 1 - Input representation & position](01-input-and-position.md) (11)
+### [Group 1 - Input representation & position](01-input-and-position.md) (10)
 
 - **1.1** `[Y]` Why positional encoding? What happens without it?
 - **1.2** `[+2]` The causal mask already makes position 3 and position 7 behave differently. So why do you still need position embeddings?
@@ -47,9 +47,8 @@ dropped and the group re-indexed.
 - **1.6** `[Y] [!]` Why multiply the input embedding by `sqrt(d_model)` after the lookup?
 - **1.7** `[Y] [!]` WordPiece vs BPE, and why it matters in production
 - **1.8** `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
-- **1.9** `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default?
-- **1.10** `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
-- **1.11** `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
+- **1.9** `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
+- **1.10** `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
 
 ### [Group 2 - Attention](02-attention.md) (21)
 
@@ -149,7 +148,7 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**79 questions in 7 groups, plus 5 drills.**
+**78 questions in 7 groups, plus 5 drills.**
 
 Marked `[CUT?]`: kept but flagged. Marked `[!]`: answer will not be grounded in checkpointed material.
 
@@ -162,7 +161,7 @@ One file per group. The index prefix is the group number.
 | File | Holds | |
 |---|---|---|
 | [`00-TOC.md`](00-TOC.md) | this file - scope, legend, contents | stable |
-| [`01-input-and-position.md`](01-input-and-position.md) | Group 1 - input representation & position | 11 |
+| [`01-input-and-position.md`](01-input-and-position.md) | Group 1 - input representation & position | 10 |
 | [`02-attention.md`](02-attention.md) | Group 2 - attention | 21 |
 | [`03-the-block.md`](03-the-block.md) | Group 3 - the block | 14 |
 | [`04-architecture-families.md`](04-architecture-families.md) | Group 4 - architecture families | 11 |
@@ -174,3 +173,17 @@ One file per group. The index prefix is the group number.
 **Split from a single 1,190-line file on 2026-09-09.** Nothing was added, removed or reworded in the split; the
 only changes were heading levels (each question was promoted from `###` to `##` so that its own `### Answer`
 and `### Feedback record` sit beneath it) and a navigation line at the top of each file.
+
+---
+
+## Dropped
+
+Kept so a dropped question is not re-proposed later, and so the reviewer's cuts are not re-litigated.
+
+| Question | Dropped | Why |
+|---|---|---|
+| `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default? | 2026-09-09, after settling | Near-zero as phrased - `block_size` is the lecture's variable name, not industry vocabulary. Its one distinctive beat, *why the limit is a wall and not a slope*, belongs to the positional-encoding question, which is asked far more often. Its settled answer is in git at `ef838c2` if it is ever wanted back. |
+
+**A drop is not a mistake being erased.** This one earned its place diagnostically - it is what caught the
+hard-vs-soft distinction failing to transfer out of the positional-encoding question. That finding is recorded
+in that question's feedback, which is where it stays useful.
