@@ -1,165 +1,12 @@
-# Interview Question Bank - Transformer, Sections 1-5
+# Group 1 - Input representation & position
 
-**Scope:** the Transformer as built in Sections 1-5 of this repo. Sections 6 and 7 (scaling up, pre-training,
-fine-tuning) are deliberately excluded. Questions built on the bigram toy model are excluded too - assume the
-interview is about the Transformer proper.
+**[Contents](00-TOC.md)** - next: [Group 2 - Attention](02-attention.md)
 
-**Built:** 2026-09-08, from 39 questions the learner drafted, expanded by Claude, then critiqued by an
-independent reviewing agent. Every marker below records where a question came from and what happened to it.
-
-**How this file is used:** see `../CLAUDE.md` Section *The Interview Question Bank*. In short - the learner
-answers one question at a time, Claude rates and gives feedback, the learner re-answers until correct, and the
-settled answer plus the feedback is written into the body below. **The table of contents stays stable.**
+*11 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
-## Legend
-
-| | |
-|---|---|
-| `[Y]` | the learner's own question, from the original 39 |
-| `[+1]` | added by Claude, first pass |
-| `[+2]` | added by the independent reviewing agent |
-| `[CUT?]` | **the reviewer recommended deleting this. Kept at the learner's instruction.** |
-| `[EDIT]` | reframed or sharpened; the change is noted under the question |
-| `[!]` | **no grounding in Sections 1-5** - the answer comes from the paper or from general knowledge, not from material the learner has checkpointed |
-| `[REVIEW]` | the learner flagged this for repeat review |
-
-**Status markers**, added as the loop runs: `unanswered` / `in progress` / **`settled`**.
-
----
-
-## Table of Contents
-
-*Stable. Indices renumber only when a question is dropped.*
-
-### Group 1 - Input representation & position (11)
-
-- **1.1** `[Y]` Why positional encoding? What happens without it?
-- **1.2** `[+2]` The causal mask already makes position 3 and position 7 behave differently. So why do you still need position embeddings?
-- **1.3** `[Y] [EDIT]` What positional encoding techniques do you know? Pros and cons?
-- **1.4** `[Y]` What does token embedding do?
-- **1.5** `[+2]` Weight tying - what is `lm_head.weight = tok_emb.weight`, and why do it?
-- **1.6** `[Y] [!]` Why multiply the input embedding by `sqrt(d_model)` after the lookup?
-- **1.7** `[Y] [!]` WordPiece vs BPE, and why it matters in production
-- **1.8** `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
-- **1.9** `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default?
-- **1.10** `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
-- **1.11** `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
-
-### Group 2 - Attention (21)
-
-- **2.1** `[Y]` Explain the core attention mechanism
-- **2.2** `[Y] [EDIT]` Q/K/V dimension walk-through
-- **2.3** `[Y] [EDIT]` Must `d_k = d_v`?
-- **2.4** `[+2]` What forces `head_size = d_model / n_head`? What if you kept `head_size = d_model` and ran 6 heads?
-- **2.5** `[Y]` Why do Q, K, V use different weight matrices? What if they used the same one?
-- **2.6** `[Y] [!]` Why dot-product instead of additive attention?
-- **2.7** `[Y] [EDIT]` Why divide by `sqrt(d_k)`?
-- **2.8** `[Y]` What does softmax do in attention?
-- **2.9** `[Y]` The three types of attention: self, masked, cross
-- **2.10** `[Y]` Why multi-head, and how are the heads combined?
-- **2.11** `[Y] [EDIT]` What is the parameter count of MHA in terms of `d_model`?
-- **2.12** `[Y]` What is the time complexity of attention? Does multi-head increase compute?
-- **2.13** `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
-- **2.14** `[+1] [EDIT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
-- **2.15** `[+1] [CUT?]` How many parameters does the attention matrix itself hold?
-- **2.16** `[+1] [CUT?]` Is the attention matrix symmetric? What does that say about the relation?
-- **2.17** `[+1]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
-- **2.18** `[+1]` Do heads slice the embedding into chunks, or project it?
-- **2.19** `[+1] [EDIT]` Walk the shapes through one attention head, start to finish
-- **2.20** `[+1] [CUT?]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
-- **2.21** `[+1] [EDIT]` Do batch elements ever exchange information? Name every place they could
-
-### Group 3 - The block (14)
-
-- **3.1** `[Y]` What does the FFN do? What activation does it use? Pros and cons
-- **3.2** `[Y]` Why residual connections?
-- **3.3** `[Y]` What is BatchNorm? What are its pros and cons?
-- **3.4** `[Y] [EDIT]` Why LayerNorm not BatchNorm? Concrete difference? How has LayerNorm evolved?
-- **3.5** `[Y]` What does "context-aware representation" mean?
-- **3.6** `[+1] [EDIT]` Softmax is already nonlinear - so why is the FFN needed at all?
-- **3.7** `[+1]` What fraction of a block's parameters are FFN versus attention?
-- **3.8** `[+1]` Are residuals and LayerNorm expressiveness gains or optimization fixes?
-- **3.9** `[+1] [EDIT]` What does depth buy? At layer 1 and at layer 6, position 255 reads how many positions?
-- **3.10** `[+1]` Why does LayerNorm have learned `gamma` and `beta`? What are their shapes?
-- **3.11** `[+1] [EDIT]` Pre-norm vs post-norm - what does each do to the gradient path?
-- **3.12** `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
-- **3.13** `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
-- **3.14** `[+1]` Which sublayer moves information between positions, and which does not?
-
-### Group 4 - Architecture families (11)
-
-- **4.1** `[Y] [EDIT]` What is the purpose of the causal mask? How is it implemented?
-- **4.2** `[Y]` How does cross-attention work?
-- **4.3** `[+2]` Cross-attention shapes: with source length `S` and target length `T`, what is the score matrix, and is it square?
-- **4.4** `[+1] [EDIT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
-- **4.5** `[+2]` How would you know your causal mask was broken?
-- **4.6** `[+1]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
-- **4.7** `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
-- **4.8** `[Y]` How is decoder-only derived from the original Transformer?
-- **4.9** `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
-- **4.10** `[Y] [!]` Where can a Transformer be parallelized?
-- **4.11** `[+2] [!]` The RNN/LSTM contrast - how they differ mechanically
-
-### Group 5 - Training, loss & generation (12)
-
-- **5.1** `[Y]` What do the final linear + softmax do?
-- **5.2** `[Y]` What loss is used? Why cross-entropy with softmax?
-- **5.3** `[+1]` Logits vs probabilities - what is the difference, and where does it bite?
-- **5.4** `[+1] [EDIT]` What loss should an untrained model print, and why is that the best debugging check you have?
-- **5.5** `[+1]` What does perplexity mean, and why is a perplexity number meaningless on its own?
-- **5.6** `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
-- **5.7** `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
-- **5.8** `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
-- **5.9** `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
-- **5.10** `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
-- **5.11** `[Y] [EDIT]` What sampling strategies do you use in production?
-- **5.12** `[+2]` Padding masks - why mask padding rather than zero it, and what does softmax return when an entire row is `-inf`?
-
-### Group 6 - Cost, systems & what changed (5)
-
-- **6.1** `[+2]` You double `block_size` from 256 to 512. How many more parameters?
-- **6.2** `[+2]` At what sequence length does the attention matrix start dominating the feedforward in FLOPs?
-- **6.3** `[Y]` What are the main trade-offs of the Transformer?
-- **6.4** `[Y] [!] [EDIT]` How does the original Transformer compare to modern LLMs, and how have the internals evolved since 2017?
-- **6.5** `[Y] [!]` When you deploy LLMs in production, how do you reduce model size, latency, or inference cost?
-
-### Group 7 - Code traps, attached to the drills (5)
-
-- **7.1** `[+1] [CUT?]` Why `k.transpose(-2,-1)` and not `k.T`?
-- **7.2** `[+1] [CUT?]` Why `softmax(dim=-1)` and not `dim=1`?
-- **7.3** `[+1] [EDIT]` Why is `tril` a buffer rather than a parameter?
-- **7.4** `[+1]` Why mask with `-inf` rather than `0`?
-- **7.5** `[+1] [CUT?]` What is the difference between a parameter and an activation, and which does dropout zero?
-
-### Drills - not questions (5)
-
-The reviewer's strongest single finding: a question bank with **no coding tasks**, in a repo whose own standing
-obligation says code is the competency being tested, and where twelve drills stand unwritten.
-
-- **D6** - `Head` - *NON-NEGOTIABLE. `CLAUDE.md` names this the one drill to write cold.*
-- **D8** - `FeedFoward` - *Four lines. Smallest drill on the ladder after D5.*
-- **D9** - `Block`, pre-norm form - *The code form of the LayerNorm/Dropout placement question.*
-- **D7** - `MultiHeadAttention`
-- **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
-
----
-**79 questions in 7 groups, plus 5 drills.**
-
-Marked `[CUT?]`: kept but flagged. Marked `[!]`: answer will not be grounded in checkpointed material.
-
----
-
-# Questions and answers
-
-*Everything below this line grows as the loop runs. Above this line does not.*
-
----
-
-## Group 1 - Input representation & position
-
-### 1.1 `[Y]` Why positional encoding? What happens without it?
+## 1.1 `[Y]` Why positional encoding? What happens without it?
 
 **Status:** **settled** - 2026-09-09, three rounds
 
@@ -217,7 +64,7 @@ specifically - see the next question. Do not treat this answer as covering that 
 
 *Core: [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
 
-### 1.2 `[+2]` The causal mask already makes position 3 and position 7 behave differently. So why do you still need position embeddings?
+## 1.2 `[+2]` The causal mask already makes position 3 and position 7 behave differently. So why do you still need position embeddings?
 
 **Status:** **settled** - 2026-09-09, three rounds
 
@@ -323,7 +170,7 @@ lower end**. Before using a position as an example, ask what its window size is.
 
 *Core: [3.1.3](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
 
-### 1.3 `[Y] [EDIT]` What positional encoding techniques do you know? Pros and cons?
+## 1.3 `[Y] [EDIT]` What positional encoding techniques do you know? Pros and cons?
 
 > *EDIT: now explicitly covers RoPE.*
 
@@ -423,7 +270,7 @@ cap is architectural (the table size) rather than empirical (the longest sequenc
 
 *Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md). Sinusoidal, RoPE and ALiBi are `[!]` - not grounded in this repo.*
 
-### 1.4 `[Y]` What does token embedding do?
+## 1.4 `[Y]` What does token embedding do?
 
 **Status:** **settled** - 2026-09-09, two rounds
 
@@ -480,7 +327,7 @@ ceiling-versus-actual family as the `tril[:T,:T]` slice.
 
 *Core: [2.1.2](../core/section-2-bigram-baseline/2.1-embedding-table-as-logits.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
 
-### 1.5 `[+2]` Weight tying - what is `lm_head.weight = tok_emb.weight`, and why do it?
+## 1.5 `[+2]` Weight tying - what is `lm_head.weight = tok_emb.weight`, and why do it?
 
 **Status:** **settled** - 2026-09-09, two rounds
 
@@ -550,7 +397,7 @@ rather than derived under pressure.
 
 *Core: [4.8.1](../core/section-4-self-attention/4.8-first-attention-model.md), [6.3.2](../core/section-6-scaling-up/6.3-parameter-accounting.md). Weight tying itself is `[!]` - not implemented in this build.*
 
-### 1.6 `[Y] [!]` Why multiply the input embedding by `sqrt(d_model)` after the lookup?
+## 1.6 `[Y] [!]` Why multiply the input embedding by `sqrt(d_model)` after the lookup?
 
 > *NOT in this build. `gpt.py` has no such multiply; answer comes from the paper.*
 
@@ -619,7 +466,7 @@ pressure.**
 
 *Core: none - this is `[!]`. Related: [4.5](../core/section-4-self-attention/4.5-scaled-attention.md) for the other `sqrt`, and Q1.5 for tying.*
 
-### 1.7 `[Y] [!]` WordPiece vs BPE, and why it matters in production
+## 1.7 `[Y] [!]` WordPiece vs BPE, and why it matters in production
 
 > *`WordPiece` appears nowhere in core or qa.*
 
@@ -698,7 +545,7 @@ relying on it.
 
 *Core: [1.2.5](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md). WordPiece itself is `[!]`.*
 
-### 1.8 `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
+## 1.8 `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
 
 **Status:** **settled** - 2026-09-09, one round · **answer supplied, not produced**
 
@@ -773,418 +620,18 @@ well as in the answer. Corrected above and in 1.2.3. See also question 6.2, on w
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
-### 1.9 `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default?
+## 1.9 `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default?
 
 **Status:** unanswered
 
-### 1.10 `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
+## 1.10 `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
 
 > *Reviewer: fold into the causal-mask question.*
 
 **Status:** unanswered
 
-### 1.11 `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
+## 1.11 `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
 
 > *Reviewer: cut - lecture scaffolding, low interview probability.*
 
 **Status:** unanswered
-
-
----
-
-## Group 2 - Attention
-
-### 2.1 `[Y]` Explain the core attention mechanism
-
-**Status:** unanswered
-
-### 2.2 `[Y] [EDIT]` Q/K/V dimension walk-through
-
-> *EDIT: absorbs the full shape walk and the position-3/position-1 probe.*
-
-**Status:** unanswered
-
-### 2.3 `[Y] [EDIT]` Must `d_k = d_v`?
-
-> *EDIT: layered answer - `d_q = d_k` forced by the dot product; `d_v` free; `d_v = d/h` conventional.*
-
-**Status:** unanswered
-
-### 2.4 `[+2]` What forces `head_size = d_model / n_head`? What if you kept `head_size = d_model` and ran 6 heads?
-
-**Status:** unanswered
-
-### 2.5 `[Y]` Why do Q, K, V use different weight matrices? What if they used the same one?
-
-**Status:** unanswered
-
-### 2.6 `[Y] [!]` Why dot-product instead of additive attention?
-
-> *No material in core or qa.*
-
-**Status:** unanswered
-
-### 2.7 `[Y] [EDIT]` Why divide by `sqrt(d_k)`?
-
-> *EDIT: plus the follow-up - does it still matter after training?*
-
-**Status:** unanswered
-
-### 2.8 `[Y]` What does softmax do in attention?
-
-**Status:** unanswered
-
-### 2.9 `[Y]` The three types of attention: self, masked, cross
-
-**Status:** unanswered
-
-### 2.10 `[Y]` Why multi-head, and how are the heads combined?
-
-**Status:** unanswered
-
-### 2.11 `[Y] [EDIT]` What is the parameter count of MHA in terms of `d_model`?
-
-> *EDIT: pinned to `4d^2 + d = 590,208` so it cannot contradict the `W_O` question.*
-
-**Status:** unanswered
-
-### 2.12 `[Y]` What is the time complexity of attention? Does multi-head increase compute?
-
-**Status:** unanswered
-
-### 2.13 `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
-
-**Status:** unanswered
-
-### 2.14 `[+1] [EDIT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
-
-> *EDIT: absorbs the parameter-count-of-`wei` question.*
-
-**Status:** unanswered
-
-### 2.15 `[+1] [CUT?]` How many parameters does the attention matrix itself hold?
-
-> *Reviewer: the answer is one word. Fold into the previous question.*
-
-**Status:** unanswered
-
-### 2.16 `[+1] [CUT?]` Is the attention matrix symmetric? What does that say about the relation?
-
-> *Reviewer: sub-part of the dimension walk, not a peer question.*
-
-**Status:** unanswered
-
-### 2.17 `[+1]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
-
-**Status:** unanswered
-
-### 2.18 `[+1]` Do heads slice the embedding into chunks, or project it?
-
-**Status:** unanswered
-
-### 2.19 `[+1] [EDIT]` Walk the shapes through one attention head, start to finish
-
-> *EDIT: moved here from the old shapes/debugging group.*
-
-**Status:** unanswered
-
-### 2.20 `[+1] [CUT?]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
-
-> *Reviewer: this is a teaching probe, verbatim from `qa/04`. Not an interview question.*
-
-**Status:** unanswered
-
-### 2.21 `[+1] [EDIT]` Do batch elements ever exchange information? Name every place they could
-
-> *EDIT: moved here from the old shapes/debugging group.*
-
-**Status:** unanswered
-
-
----
-
-## Group 3 - The block
-
-### 3.1 `[Y]` What does the FFN do? What activation does it use? Pros and cons
-
-**Status:** unanswered
-
-### 3.2 `[Y]` Why residual connections?
-
-**Status:** unanswered
-
-### 3.3 `[Y]` What is BatchNorm? What are its pros and cons?
-
-**Status:** unanswered
-
-### 3.4 `[Y] [EDIT]` Why LayerNorm not BatchNorm? Concrete difference? How has LayerNorm evolved?
-
-> *EDIT: "evolution" now explicitly means RMSNorm.*
-
-**Status:** unanswered
-
-### 3.5 `[Y]` What does "context-aware representation" mean?
-
-**Status:** unanswered
-
-### 3.6 `[+1] [EDIT]` Softmax is already nonlinear - so why is the FFN needed at all?
-
-> *EDIT: target answer named - the convex-hull argument.*
-
-**Status:** unanswered
-
-### 3.7 `[+1]` What fraction of a block's parameters are FFN versus attention?
-
-**Status:** unanswered
-
-### 3.8 `[+1]` Are residuals and LayerNorm expressiveness gains or optimization fixes?
-
-**Status:** unanswered
-
-### 3.9 `[+1] [EDIT]` What does depth buy? At layer 1 and at layer 6, position 255 reads how many positions?
-
-> *EDIT: reframed from a prose question into a shape question.*
-
-**Status:** unanswered
-
-### 3.10 `[+1]` Why does LayerNorm have learned `gamma` and `beta`? What are their shapes?
-
-**Status:** unanswered
-
-### 3.11 `[+1] [EDIT]` Pre-norm vs post-norm - what does each do to the gradient path?
-
-> *EDIT: target answer is the arithmetic, not the conclusion.*
-
-**Status:** unanswered
-
-### 3.12 `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
-
-> *Flagged by the learner for repeat review. Reviewer wanted this demoted to drill D9; kept as a question, and it is also D9.*
-
-**Status:** unanswered
-
-### 3.13 `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
-
-**Status:** unanswered
-
-### 3.14 `[+1]` Which sublayer moves information between positions, and which does not?
-
-**Status:** unanswered
-
-
----
-
-## Group 4 - Architecture families
-
-### 4.1 `[Y] [EDIT]` What is the purpose of the causal mask? How is it implemented?
-
-> *EDIT: absorbs the packing motivation - why `T+1` tokens give `T` examples, and why that forces the mask.*
-
-**Status:** unanswered
-
-### 4.2 `[Y]` How does cross-attention work?
-
-**Status:** unanswered
-
-### 4.3 `[+2]` Cross-attention shapes: with source length `S` and target length `T`, what is the score matrix, and is it square?
-
-**Status:** unanswered
-
-### 4.4 `[+1] [EDIT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
-
-**Status:** unanswered
-
-### 4.5 `[+2]` How would you know your causal mask was broken?
-
-> *Symptom-first version of the previous question.*
-
-**Status:** unanswered
-
-### 4.6 `[+1]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
-
-**Status:** unanswered
-
-### 4.7 `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
-
-> *EDIT: reframed from a terminology essay into two concrete cases.*
-
-**Status:** unanswered
-
-### 4.8 `[Y]` How is decoder-only derived from the original Transformer?
-
-**Status:** unanswered
-
-### 4.9 `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
-
-> *Zero coverage of RNN/LSTM anywhere in core or qa.*
-
-**Status:** unanswered
-
-### 4.10 `[Y] [!]` Where can a Transformer be parallelized?
-
-> *Meaningless without the RNN contrast, which has no material.*
-
-**Status:** unanswered
-
-### 4.11 `[+2] [!]` The RNN/LSTM contrast - how they differ mechanically
-
-> *The material the previous two questions both need and neither has.*
-
-**Status:** unanswered
-
-
----
-
-## Group 5 - Training, loss & generation
-
-### 5.1 `[Y]` What do the final linear + softmax do?
-
-**Status:** unanswered
-
-### 5.2 `[Y]` What loss is used? Why cross-entropy with softmax?
-
-**Status:** unanswered
-
-### 5.3 `[+1]` Logits vs probabilities - what is the difference, and where does it bite?
-
-**Status:** unanswered
-
-### 5.4 `[+1] [EDIT]` What loss should an untrained model print, and why is that the best debugging check you have?
-
-> *EDIT: anchored on `ln(V)` as a derivation, not on 4.1744 as a fact. At V = 50,257 it is 10.83.*
-
-**Status:** unanswered
-
-### 5.5 `[+1]` What does perplexity mean, and why is a perplexity number meaningless on its own?
-
-**Status:** unanswered
-
-### 5.6 `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
-
-**Status:** unanswered
-
-### 5.7 `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
-
-**Status:** unanswered
-
-### 5.8 `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
-
-> *EDIT: the learner's questions 29 and 31 merged.*
-
-**Status:** unanswered
-
-### 5.9 `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
-
-> *EDIT: framed as a vocabulary bridge - the mechanism is already known; only the name is new.*
-
-**Status:** unanswered
-
-### 5.10 `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
-
-> *EDIT: MOVED IN SCOPE. Derivable from "256 computed, 1 used, 255 discarded".*
-
-**Status:** unanswered
-
-### 5.11 `[Y] [EDIT]` What sampling strategies do you use in production?
-
-> *EDIT: MOVED IN SCOPE. Temperature is one line in `generate`; top-k two; top-p three.*
-
-**Status:** unanswered
-
-### 5.12 `[+2]` Padding masks - why mask padding rather than zero it, and what does softmax return when an entire row is `-inf`?
-
-**Status:** unanswered
-
-
----
-
-## Group 6 - Cost, systems & what changed
-
-### 6.1 `[+2]` You double `block_size` from 256 to 512. How many more parameters?
-
-**Status:** unanswered
-
-### 6.2 `[+2]` At what sequence length does the attention matrix start dominating the feedforward in FLOPs?
-
-**Status:** unanswered
-
-### 6.3 `[Y]` What are the main trade-offs of the Transformer?
-
-**Status:** unanswered
-
-### 6.4 `[Y] [!] [EDIT]` How does the original Transformer compare to modern LLMs, and how have the internals evolved since 2017?
-
-> *EDIT: the learner's questions 35 and 36 merged - they produce the same answer.*
-
-**Status:** unanswered
-
-### 6.5 `[Y] [!]` When you deploy LLMs in production, how do you reduce model size, latency, or inference cost?
-
-**Status:** unanswered
-
-
----
-
-## Group 7 - Code traps, attached to the drills
-
-### 7.1 `[+1] [CUT?]` Why `k.transpose(-2,-1)` and not `k.T`?
-
-> *Reviewer: API trivia. Kept because core carries a dated correction - `.T` RAISES, it does not silently miscompute - and it is D6's first trap.*
-
-**Status:** unanswered
-
-### 7.2 `[+1] [CUT?]` Why `softmax(dim=-1)` and not `dim=1`?
-
-> *Reviewer: API trivia, 30 seconds while writing D6.*
-
-**Status:** unanswered
-
-### 7.3 `[+1] [EDIT]` Why is `tril` a buffer rather than a parameter?
-
-> *EDIT: sits next to the drills, where it is a real PyTorch question.*
-
-**Status:** unanswered
-
-### 7.4 `[+1]` Why mask with `-inf` rather than `0`?
-
-**Status:** unanswered
-
-### 7.5 `[+1] [CUT?]` What is the difference between a parameter and an activation, and which does dropout zero?
-
-> *Reviewer: duplicates the inverted-dropout question.*
-
-**Status:** unanswered
-
-
----
-
-## Drills
-
-### D6 - `Head`
-
-> *NON-NEGOTIABLE. `CLAUDE.md` names this the one drill to write cold.*
-
-**Status:** not written. Contract and traps: [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md)
-
-### D8 - `FeedFoward`
-
-> *Four lines. Smallest drill on the ladder after D5.*
-
-**Status:** not written. Contract and traps: [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md)
-
-### D9 - `Block`, pre-norm form
-
-> *The code form of the LayerNorm/Dropout placement question.*
-
-**Status:** not written. Contract and traps: [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md)
-
-### D7 - `MultiHeadAttention`
-
-**Status:** not written. Contract and traps: [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md)
-
-### D10 - model wiring
-
-> *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
-
-**Status:** not written. Contract and traps: [`../drills/00-BUILD-LADDER.md`](../drills/00-BUILD-LADDER.md)
-

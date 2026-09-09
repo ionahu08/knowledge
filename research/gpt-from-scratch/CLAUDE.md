@@ -22,9 +22,9 @@ Plus two layers that are **not** knowledge layers:
 - **Practice** - [`drills/`](drills/) holds the build ladder, the twelve units of code that must be writable
   from a blank file. It holds **prompts and traps, never solutions**; the reference implementations already
   live in `core/`, and duplicating them would create a second copy to keep in sync.
-- **Rehearsal** - [`interview/00-QUESTION-BANK.md`](interview/00-QUESTION-BANK.md), added 2026-09-08 for a
-  dated September 2026 interview. Derived from `core/`, scoped to Sections 1-5, worked one question at a time.
-  Rules in § *The Interview Question Bank* below.
+- **Rehearsal** - [`interview/`](interview/), added 2026-09-08 for a dated September 2026 interview. Derived
+  from `core/`, scoped to Sections 1-5, worked one question at a time. One file per group, indexed by
+  [`interview/00-TOC.md`](interview/00-TOC.md). Rules in § *The Interview Question Bank* below.
 
 The **source** is the lecture itself, hosted externally:
 [Let's build GPT](https://www.youtube.com/watch?v=kCc8FmEb1nY). There is no local copy — core cites it by
@@ -375,9 +375,13 @@ Three cases, in priority order:
 
 ## The Interview Question Bank
 
-[`interview/00-QUESTION-BANK.md`](interview/00-QUESTION-BANK.md) is a **sixth artifact**, added 2026-09-08 and
-separate from the four layers and the drills. It exists for one dated purpose: a September 2026 MLE interview
-where Transformer architecture questions are expected.
+[`interview/`](interview/) is a **sixth artifact**, added 2026-09-08 and separate from the four layers and the
+drills. It exists for one dated purpose: a September 2026 MLE interview where Transformer architecture
+questions are expected.
+
+It was a single file until 2026-09-09 and is now **one file per group**, split at 1,190 lines because a file
+that grows by a settled answer per question was going to become unreadable long before the bank was worked
+through. Nothing changed but the packaging.
 
 **It is derived from `core/`, not a replacement for it.** Every answer must be traceable to a core part or
 marked `[!]` as ungrounded. If an answer and core disagree, **core is fixed first**, then the answer follows -
@@ -428,21 +432,37 @@ Four grades, and use them plainly:
 Anything below **Solid** goes round the loop again. Grade honestly - a near-miss recorded as a pass is the one
 failure mode this whole repo exists to prevent.
 
-### File structure - two halves, different rules
+### File structure - one index, one file per group
 
-**Above the `# Questions and answers` line: STABLE.** Title, scope, legend, table of contents. The learner uses
-the TOC to scan what is in the file at a glance. **Do not add answers, notes or status text to it.**
+| File | Holds | Rule |
+|---|---|---|
+| [`interview/00-TOC.md`](interview/00-TOC.md) | title, scope, legend, table of contents, file list | **STABLE** |
+| `interview/01-input-and-position.md` | Group 1, 11 questions | grows |
+| `interview/02-attention.md` | Group 2, 21 questions | grows |
+| `interview/03-the-block.md` | Group 3, 14 questions | grows |
+| `interview/04-architecture-families.md` | Group 4, 11 questions | grows |
+| `interview/05-training-loss-and-generation.md` | Group 5, 12 questions | grows |
+| `interview/06-cost-and-systems.md` | Group 6, 5 questions | grows |
+| `interview/07-code-traps.md` | Group 7, 5 questions | grows |
+| `interview/08-drills.md` | the 5 drills - not questions | grows |
 
-**Below that line: grows.** Each entry carries its index, its legend markers, the question, any `[EDIT]` note,
-then the settled answer and the feedback.
+**`00-TOC.md` is stable.** The learner uses it to scan what is in the bank at a glance. **Do not add answers,
+notes or status text to it** - it changes only when a question is dropped (below).
+
+**The group files grow.** Each entry carries its index, its legend markers, the question at `##`, any `[EDIT]`
+note, then the settled answer and the feedback at `###` beneath it.
+
+**A settled answer is written into its group file only.** Do not mirror it into `00-TOC.md`, and do not create
+a new file for a question - the group file is where it belongs however long the answer runs.
 
 ### When a question is dropped
 
 The learner may drop questions while working through them. When that happens:
 
-1. Remove it from **both** halves - the TOC and the body.
-2. **Re-index the whole group**, so numbering stays contiguous.
-3. Update the group's count in its TOC heading and the totals line.
+1. Remove it from **both files** - the entry in the group file, and its bullet in `00-TOC.md`.
+2. **Re-index the whole group** in the group file, so numbering stays contiguous.
+3. Update the group's count in three places in `00-TOC.md`: its TOC heading, its row in the *Files* table, and
+   the totals line. Update the count in the group file's own header line too.
 
 **Because indices shift, never cross-reference a question by its number.** Refer to it by its text, or by the
 `core/` part that grounds it.
