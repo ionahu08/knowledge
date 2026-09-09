@@ -700,7 +700,62 @@ relying on it.
 
 ### 1.8 `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, one round · **answer supplied, not produced**
+
+### Answer
+
+**It is a conservation law rather than a trade-off**, because you are moving the same information between two
+axes, not removing it. Nobody has found a tokenizer that is both small *and* produces short sequences - those
+are the same quantity measured from opposite ends.
+
+**Going small costs sequence length.** Tiny Shakespeare is 1,115,394 characters but **338,025** GPT-2 tokens -
+3.30 characters per token. Attention is quadratic, so:
+
+```
+3.30^2 = 10.9          about 11x more attention work
+T falls 256 -> 78      attention matrix 65,536 -> 6,084 entries
+```
+
+**Going big costs parameters.** The two layers with `vocab_size` in their shape:
+
+```
+                                   vocab 65      vocab 50,257
+token embedding  vocab x n_embd      24,960      19,298,688
+lm_head          n_embd x vocab      25,025      19,348,945
+                                     ------      ----------
+pair total                           49,985      38,647,633
+```
+
+On a 10,788,929-parameter model, that swap alone takes you to roughly **49.4M** - at which point most of the
+model is vocabulary tables.
+
+```
+small codebook  ->  long sequences   ->  quadratic ATTENTION cost
+big codebook    ->  short sequences  ->  huge EMBEDDING TABLES
+```
+
+**The same law shows up twice - once in tokens, once in parameters.** That is the thing to notice.
+
+**One cost has no compensating side:** a character-level model must spend capacity **learning to spell**. A
+subword model gets spelling free, because `"the"` arrives as one indivisible token rather than three
+characters whose order must be learned.
+
+### Feedback record
+
+**Round 1 - Partial.** The answer gave one direction only - smaller codebook, longer sequences, quadratic
+attention - which is correct and implies *"so use a bigger vocabulary and everything gets cheaper"*. That is
+precisely what the question tests.
+
+Missing: the opposite direction (vocabulary tables), which is what makes it a **law** rather than a trade-off;
+the framing itself, which was flagged in advance; and the numbers, though the learner had measured them
+personally with `tiktoken`.
+
+**Supplied, not produced.** The learner asked for the answer directly rather than re-answering. **Second
+consecutive supplied answer.** Noted at the time: the bank exists to record what can be produced unaided, and
+supplied answers that look identical to produced ones quietly destroy that distinction. Both are flagged.
+**Re-test this one.**
+
+*Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
 ### 1.9 `[+1]` What is `block_size`, and why is it a hard ceiling rather than a default?
 
