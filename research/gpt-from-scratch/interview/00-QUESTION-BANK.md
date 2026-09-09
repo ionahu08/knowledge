@@ -161,7 +161,61 @@ Marked `[CUT?]`: kept but flagged. Marked `[!]`: answer will not be grounded in 
 
 ### 1.1 `[Y]` Why positional encoding? What happens without it?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, three rounds
+
+### Answer
+
+Attention cannot capture word order on its own, because of what its weights depend on.
+
+```
+wei[i,j] = q_i . k_j
+```
+
+`q_i` is built from `x[i]` and `k_j` from `x[j]` - **both from token content alone.** No term in that
+expression references `i` or `j` as numbers, so the operation has no way to know that one position is three
+away from another. It only knows what those positions contain.
+
+**The consequence, concretely:** in "cat chase dog" and "dog chase cat", `q_dog . k_cat` is **exactly the same
+score** - which is wrong, because the two sentences mean different things.
+
+**The fix:** add a position vector to the token embedding before anything else runs.
+
+```python
+x = tok_emb + pos_emb
+```
+
+**Added, not concatenated.** Position becomes part of the content that `q` and `k` are computed from - the only
+way to reach an operation whose weights depend on content alone.
+
+### If pushed: "why doesn't a CNN have this problem?"
+
+Keep this in reserve rather than saying it up front:
+
+```
+convolution   weights depend on OFFSET     adjacency is structural to the operation
+attention     weights depend on CONTENT    no positional term exists at all
+```
+
+A 3x3 filter knows exactly which pixel is adjacent. That is why "it is a matrix multiplication" cannot explain
+attention's order-blindness - convolution is a matrix multiplication too.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Three gaps. The claim was asserted rather than shown (no mechanism). The answer said
+*"it essentially is matrix multiplication"*, which does not discriminate - a convolution is also a matrix
+multiplication and is not order-blind, so an interviewer gets a free follow-up. And it never said what
+positional encoding actually *does*.
+
+**Round 2 - Sharpen.** Mechanism and consequence both landed. The matmul sentence survived despite being
+flagged, and it is a liability rather than filler: it invites a push the answer cannot meet.
+
+**Round 3 - Solid.** Matmul sentence cut. The mechanism is stated positively, which does the discriminating
+work without needing the convolution contrast in the main answer.
+
+**Watch:** the "cat chase dog" example is the standard one and has a wrinkle in a **causal decoder**
+specifically - see the next question. Do not treat this answer as covering that case.
+
+*Core: [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md), [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)*
 
 ### 1.2 `[+2]` The causal mask already makes position 3 and position 7 behave differently. So why do you still need position embeddings?
 
