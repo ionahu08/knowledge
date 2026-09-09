@@ -327,7 +327,101 @@ lower end**. Before using a position as an example, ask what its window size is.
 
 > *EDIT: now explicitly covers RoPE.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds
+
+> **Grounding:** only **learned absolute** is in core ([4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md)).
+> Sinusoidal appears there once, as the thing this build is *not*. RoPE and ALiBi appear nowhere.
+> **State that boundary in the interview** - "I have implemented learned absolute, I know sinusoidal from the
+> paper, and I understand RoPE conceptually" is stronger than a fluent blur, which interviewers probe.
+
+### Answer
+
+**Lead with the axis.** Three main types, and they split on one thing: whether position is encoded
+**absolutely or relatively.** The first two are absolute, RoPE is relative, and that is the direction the field
+moved.
+
+**Sinusoidal** *(original Transformer)* - position vectors from fixed sine and cosine functions.
+*Pros:* no learned parameters; can **in theory** extrapolate to any length.
+*Cons:* empirically does not extrapolate well much past training length - the values are ones the model never
+saw.
+
+**Learned** *(BERT, GPT-2, this build)* - a trainable lookup table, one vector per position.
+*Pros:* simple; the model learns whatever suits the task.
+*Cons:* **cannot extrapolate at all** - a hard cap at the table size.
+
+**RoPE** *(LLaMA, most modern LLMs)* - rotates each token's **Q and K** by an angle that depends on its
+position; earlier tokens rotate less, later tokens more. The clever part: when attention computes `Q.K`, the
+result depends on the **angle difference** between two tokens, which is exactly their relative distance. So
+RoPE encodes relative position by rotating, without adding anything.
+*Pros:* best long-context behaviour of the three; dominant today.
+*Cons:* more complex, and not a drop-in input embedding.
+
+**Why the field shifted:** long context. As windows grew 2k -> 32k -> 128k+, sinusoidal and learned broke
+down. RoPE handles it best.
+
+### The distinction worth owning - hard ceiling vs soft degradation
+
+Both absolute schemes "fail to extrapolate", and **they fail differently**. This is a code-level fact, derived
+in [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md):
+
+```
+learned      nn.Embedding(256, 384)      row 256 does not exist       IndexError - HARD stop
+sinusoidal   PE(pos,2i) = sin(...)       a formula, evaluable anywhere - SOFT degradation
+```
+
+Evaluated at positions 5, 255, 256 and 10,000, the sinusoidal formula returns a value every time. There is no
+table to run off the end of. Learned crashes; sinusoidal returns something the model has never learned to use.
+
+### Why RoPE's property holds - the identity, verified
+
+```
+m=  2  n=  5   offset 3    q.k = -0.7037569571
+m=  7  n= 10   offset 3    q.k = -0.7037569571
+m=100  n=103   offset 3    q.k = -0.7037569571
+m=  2  n=  9   offset 7    q.k = -0.5742339125
+m= 50  n= 57   offset 7    q.k = -0.5742339125
+```
+
+Same offset, same score, at any absolute position. **The property lives entirely in `q.k`** - which is why
+RoPE touches `q` and `k` and never `v`. `v` never meets `q`, so rotating it would corrupt the value for
+nothing.
+
+### Reserve answers
+
+**"So RoPE handles 128k out of the box?"** No. Vanilla RoPE degrades too - hence **position interpolation,
+NTK scaling, YaRN**. Have the names.
+
+**"What else is out there?"** ALiBi - a linear distance penalty added directly to the attention **scores**, no
+embedding at all. Used by BLOOM and MPT around 2021-2022; **it did not become the default and RoPE won.** One
+sentence is the right amount of preparation for it.
+
+**Where each is injected**, if the conversation goes there: sinusoidal and learned are added to the input once;
+RoPE is applied to `q` and `k` inside every layer; ALiBi is added to the scores.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Two factual errors. (a) The same con was given for sinusoidal and learned, which erases
+the hard-vs-soft distinction the learner had already derived in 2.3. (b) **RoPE was described as rotating `k`
+and `v`** - it rotates `q` and `k`, and this contradicted the learner's own next sentence, since the
+relative-distance property lives in `q.k`. Also missing: the absolute/relative axis as an organizing line.
+
+**Learner pushback, and they were right on one of two.**
+
+- *"Does ALiBi really matter?"* - **Conceded.** RoPE won; ALiBi is a 2021-2022 footnote. For a time-boxed
+  prep, a fourth half-known scheme is worse than three owned ones. Demoted to a one-sentence reserve.
+- *"Isn't the axis already covered implicitly?"* - **Half conceded.** The content was there - "relative
+  distance instead of absolute" was in the original answer. I withdrew calling it "a Wikipedia answer", which
+  was unfair given the mechanism it contained. Held the line only on stating the axis *once, up front*: it
+  costs five seconds and turns three facts into one story.
+
+**Round 2 - Solid.** Both errors fixed, axis leading, and a closing that explains why the field moved rather
+than just listing what happened.
+
+**Polish, not worth a third round:** "best long-context extrapolation" slightly overstates vanilla RoPE;
+"slightly more complex to implement" is a weak con next to "not a drop-in input embedding"; and the learned
+cap is architectural (the table size) rather than empirical (the longest sequence seen).
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), [2.3.4](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md). Sinusoidal, RoPE and ALiBi are `[!]` - not grounded in this repo.*
 
 ### 1.4 `[Y]` What does token embedding do?
 
