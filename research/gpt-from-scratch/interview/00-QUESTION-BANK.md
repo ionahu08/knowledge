@@ -482,7 +482,73 @@ ceiling-versus-actual family as the `tril[:T,:T]` slice.
 
 ### 1.5 `[+2]` Weight tying - what is `lm_head.weight = tok_emb.weight`, and why do it?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds
+
+> **Grounding:** `gpt.py` does **not** tie. nanoGPT does, and so did GPT-2. Everything needed to reason about
+> it is in core, but the technique itself is not.
+
+### Answer
+
+The final linear projection and the initial embedding **share the same weight matrix**. They are essentially
+doing the same job - mapping between token IDs and token vectors - and they are **transposes of each other**,
+which is the shape fact that makes tying possible at all.
+
+```
+tok_emb    (vocab, d)        ID -> vector
+lm_head    (d, vocab)        vector -> scores over the vocabulary
+```
+
+Three reasons, and the first is the least interesting:
+
+**(1) Parameters and memory - though not computation.**
+
+```
+lm_head    still Linear(d, vocab)     same matmul, same FLOPs
+tok_emb    still a row lookup         same op
+```
+
+Nothing in the forward pass changes. Tying shares *storage*, not work. The memory saving is larger than the
+parameter count suggests - AdamW keeps two moment tensors per parameter, so roughly **3x** the raw number.
+
+**(2) Consistent representations.** Untied, the model learns **two independent** representations of every
+token: what it means when read, and what it looks like when predicted. Tying asserts those should be the same
+vector - an inductive bias, not a memory trick.
+
+**(3) It doubles the gradient signal for rare tokens.** Untied, a rare token's input row only updates when it
+appears as *input*, and its output row only when it appears as a *target*. Tied, **both paths update the same
+row.**
+
+> That is why tying often **improves perplexity** rather than merely shrinking the checkpoint.
+
+### The numbers - memorize these, do not derive them
+
+They answer a question the qualitative version cannot: *why does `gpt.py` not tie while GPT-2 does?*
+
+```
+this build       65 x 384      =     24,960     0.23% of the model
+GPT-2 small   50,257 x 768     = 38,597,376     31% of the model
+```
+
+**At a real vocabulary the embedding table is about a third of the model.** The same technique is a rounding
+error at vocab 65 and enormous at vocab 50,257 - which is the whole reason its adoption looks inconsistent
+across codebases.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Definition correct, and *"they are transposed to each other"* is the part people fumble.
+Three problems: it claimed tying **saves computation** (it does not - same matmuls, same lookup, only storage
+is shared); it said "lots of parameters" with no number; and it gave only the memory reason, missing the
+modelling half entirely.
+
+**Round 2 - Solid.** "Though not computation" added as a parenthetical, which pre-empts the correction rather
+than inviting it. Both modelling reasons present, and the closing line - *improves perplexity rather than
+merely shrinking the checkpoint* - is what separates a memory answer from a modelling one.
+
+**Not worth a third round:** the numbers were requested twice and answered "a lot" both times. The answer holds
+without them; they only cost something if the interviewer asks "how much?". Recorded above to be memorized
+rather than derived under pressure.
+
+*Core: [4.8.1](../core/section-4-self-attention/4.8-first-attention-model.md), [6.3.2](../core/section-6-scaling-up/6.3-parameter-accounting.md). Weight tying itself is `[!]` - not implemented in this build.*
 
 ### 1.6 `[Y] [!]` Why multiply the input embedding by `sqrt(d_model)` after the lookup?
 
