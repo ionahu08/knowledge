@@ -132,7 +132,50 @@ decoder-only models - which the learner already had from the three-types questio
 
 > *EDIT: reframed from a terminology essay into two concrete cases.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. "Encoder" does **three** different jobs, and the question is unanswerable until they are separated:
+
+```
+architecture   no causal mask; every position sees every other
+role           produces an embedding rather than generating text
+component      the half of an encoder-decoder pair that reads the source
+```
+
+   **->** the third is what "the encoder" means in the original paper - not a claim about masking or about
+   embeddings, just which half of the diagram.
+2. **BERT** - encoder by architecture (bidirectional, no mask) **and** by role (produces embeddings).
+   **->** clean, and boring for exactly that reason. It satisfies two senses at once, so it never forces the
+   distinction.
+3. **CLIP's text tower** - the case worth having:
+
+```
+by role           ENCODER    it produces an embedding for contrastive matching
+by architecture   DECODER    its self-attention is causally masked
+```
+
+   **->** an embedding-producer built on masked attention. The two senses come apart.
+4. So the senses are **independent**, which is the whole reason the question gets asked.
+   **->** when someone says "encoder", the useful reply is *"which of the three do you mean?"*
+
+### Feedback record
+
+**Round 1 - Pass.** Two of the three senses were right, and CLIP's split was there in substance.
+
+**One sense was not a third sense:** *"encoder-only model, e.g. BERT"* restates the architecture sense. The
+missing one is **component** - the half of an encoder-decoder pair that reads the source - which is the sense
+that makes "the encoder" in the original paper mean anything.
+
+Also *"itself is a decoder structure"* was ambiguous about whether "itself" meant CLIP or the tower.
+
+**Round 2 - Solid.** Complete, and the closing line - *"which of the three do you mean?"* - is the right thing
+to actually say in a room.
+
+*Core: [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [3.1.4](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
 
 ## 4.4 `[Y]` How is decoder-only derived from the original Transformer?
 
