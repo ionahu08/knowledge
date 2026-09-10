@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - prev: [Group 2 - Attention](02-attention.md) - next: [Group 4 - Architecture families](04-architecture-families.md)
 
-*8 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*7 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -39,6 +39,10 @@ out = self.dropout(self.proj(out))                                # same pattern
    `1,773,312`**.
    **->** so at decode time it dominates the weight loading per token, which is why single-stream decoding is
    memory-bandwidth bound rather than compute bound.
+
+**If it arrives as an objection** - *"softmax is already nonlinear, so why is the FFN needed at all?"* - the
+question that owned that form was cut 2026-09-10 as a duplicate of step 3. Answer it the same way, but
+**concede the premise first**: yes, softmax is nonlinear; the point is what it is a function of.
 
 **Reserve, if pushed:** *"isn't LayerNorm nonlinear too?"* Yes. LayerNorm **rescales** what is already there;
 `ReLU` **creates** new feature combinations. Being nonlinear is not the same as adding representational power -
@@ -270,19 +274,13 @@ values in a decoder.
 
 *Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), [5.3.2](../core/section-5-transformer-block/5.3-the-block-and-depth.md), [5.4](../core/section-5-transformer-block/5.4-residual-connections.md)*
 
-## 3.6 `[+1] [EDIT]` Softmax is already nonlinear - so why is the FFN needed at all?
-
-> *EDIT: target answer named - the convex-hull argument.*
-
-**Status:** unanswered
-
-## 3.7 `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
+## 3.6 `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
 
 > *Flagged by the learner for repeat review. Reviewer wanted this demoted to drill D9; kept as a question, and it is also D9.*
 
 **Status:** unanswered
 
-## 3.8 `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
+## 3.7 `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
 
 > **Absorbs a cut question from Group 7:** the difference between a parameter and an activation, and which of
 > the two dropout zeros. Cover it here.

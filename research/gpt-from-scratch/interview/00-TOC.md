@@ -70,16 +70,15 @@ dropped and the group re-indexed.
 - **2.11** `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
 - **2.12** `[+1]` Do heads slice the embedding into chunks, or project it?
 
-### [Group 3 - The block](03-the-block.md) (8)
+### [Group 3 - The block](03-the-block.md) (7)
 
 - **3.1** `[Y]` What does the FFN do? What activation does it use? Pros and cons
 - **3.2** `[Y]` Why residual connections?
 - **3.3** `[Y]` What is BatchNorm? What are its pros and cons?
 - **3.4** `[Y] [EDIT]` Why LayerNorm not BatchNorm? Concrete difference? How has LayerNorm evolved?
 - **3.5** `[Y]` What does "context-aware representation" mean?
-- **3.6** `[+1] [EDIT]` Softmax is already nonlinear - so why is the FFN needed at all?
-- **3.7** `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
-- **3.8** `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
+- **3.6** `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
+- **3.7** `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
 
 ### [Group 4 - Architecture families](04-architecture-families.md) (7)
 
@@ -115,7 +114,7 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**44 questions in 5 groups, plus 5 drills.**
+**43 questions in 5 groups, plus 5 drills.**
 
 Marked `[!]`: the answer will not be grounded in checkpointed material.
 
@@ -130,7 +129,7 @@ One file per group. The index prefix is the group number.
 | [`00-TOC.md`](00-TOC.md) | this file - scope, legend, contents | stable |
 | [`01-input-and-position.md`](01-input-and-position.md) | Group 1 - input representation & position | 8 |
 | [`02-attention.md`](02-attention.md) | Group 2 - attention | 12 |
-| [`03-the-block.md`](03-the-block.md) | Group 3 - the block | 8 |
+| [`03-the-block.md`](03-the-block.md) | Group 3 - the block | 7 |
 | [`04-architecture-families.md`](04-architecture-families.md) | Group 4 - architecture families | 7 |
 | [`05-training-loss-and-generation.md`](05-training-loss-and-generation.md) | Group 5 - training, loss & generation | 9 |
 | [`06-drills.md`](06-drills.md) | the five drills - not questions | 5 |
