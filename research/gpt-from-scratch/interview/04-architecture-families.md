@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - prev: [Group 3 - The block](03-the-block.md) - next: [Group 5 - Training, loss & generation](05-training-loss-and-generation.md)
 
-*7 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*6 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -82,6 +82,16 @@ Each arrow is a *because*. If one is not obvious, break that link down - do not 
    for each source token, `v` is the content - the same roles as in self-attention, only the source moved.
 2. `q` has target length `m`, `k`/`v` have source length `n`.
    **->** the score matrix is `[m, n]` and **not square**. That is the shape difference from self-attention.
+
+```
+q            (B, m, d_k)     from the decoder
+k, v         (B, n, d_k)     from the encoder output
+q @ k^T      (B, m, n)       rows = target positions, columns = source positions
+out          (B, m, d_v)     one vector per TARGET position - the output length follows q, not k
+```
+
+   **->** the output has `m` rows, not `n`. **The query decides how many outputs there are; the keys decide how
+   many things each output can read.** That is true of self-attention too, where `m = n` hides it.
 3. A decoder block has **three** sublayers, not two:
 
 ```
@@ -118,27 +128,23 @@ decoder-only models - which the learner already had from the three-types questio
 
 *Core: [4.7.2](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.4](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.5](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
 
-## 4.3 `[+2]` Cross-attention shapes: with source length `S` and target length `T`, what is the score matrix, and is it square?
-
-**Status:** unanswered
-
-## 4.4 `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
+## 4.3 `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
 
 > *EDIT: reframed from a terminology essay into two concrete cases.*
 
 **Status:** unanswered
 
-## 4.5 `[Y]` How is decoder-only derived from the original Transformer?
+## 4.4 `[Y]` How is decoder-only derived from the original Transformer?
 
 **Status:** unanswered
 
-## 4.6 `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
+## 4.5 `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
 
 > *Zero coverage of RNN/LSTM anywhere in core or qa.*
 
 **Status:** unanswered
 
-## 4.7 `[Y] [!]` Where can a Transformer be parallelized?
+## 4.6 `[Y] [!]` Where can a Transformer be parallelized?
 
 > *Meaningless without the RNN contrast, which has no material.*
 
