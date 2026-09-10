@@ -8,7 +8,78 @@
 
 ## 2.1 `[Y]` Explain the core attention mechanism
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds
+
+### Answer
+
+Attention lets each position gather information from other positions, and how much it takes from each one is
+decided by the content itself rather than fixed in advance. That last part is what makes it attention rather
+than an ordinary weighted average.
+
+Specifically, the input `(B, N, d_model)` is projected by three learned matrices into Q, K and V, each
+`(B, N, d_k)`. Intuitively, Q is what I am looking for, K is the label I carry so others can find me, and V is
+the actual content I hand over once I have been found.
+
+`Q @ K^T` gives a `(B, N, N)` matrix of raw scores, where row `i` is token `i`'s affinity against every
+position's key. We scale it by `1/sqrt(d_k)` to keep the score variance at 1 so softmax does not saturate,
+apply the causal mask by setting the future to `-inf`, then softmax each row. At that point the scores have
+become weights: non-negative, and summing to 1 across the row.
+
+Finally we multiply those weights by V, so each position's output is a weighted sum of the values it chose to
+read. The output is `(B, N, d_k)` - a contextualized representation for the token at each position.
+
+The thing worth stating explicitly is that this `(N, N)` weight matrix holds **zero parameters**. The
+parameters live only in the three projections; the matrix itself is computed fresh on every forward pass and
+thrown away. That is exactly the difference from a fixed weighted average, and it is why the mechanism is
+called attention.
+
+*(If it helps, close with: in practice this runs as `h` parallel heads with `d_k = d_model / h`, but the
+mechanism per head is the above.)*
+
+### Why it is ordered this way
+
+```
+what it DOES        one sentence, before any letters appear
+the projections     Q, K, V and what each means
+the scores          Q @ K^T -> scale -> mask -> softmax
+the aggregation     weights @ V, and the output shape
+the point           zero parameters. Data-dependent weights.
+```
+
+Most answers start at the formula and stop at the aggregation. The first line and the last line are what
+separate an explanation from a recitation.
+
+### Feedback record
+
+**Round 1 - Sharpen.** The mechanism was correct end to end. Two parts were better than most: the Q/K/V
+intuition was crisp, and the answer actually **landed** - *"the output is the contextualized representation for
+the token at each position"* - which most answers never reach.
+
+**One hard error.** The formula was written `softmax((Q @ K^T) / d_k) @ V`. It is `sqrt(d_k)`, and the
+distinction is not cosmetic - dividing by `d_k` over-corrects:
+
+```
+Var(q . k) = d_k
+
+divide by sqrt(d_k)    Var -> d_k / d_k    = 1        correct
+divide by d_k          Var -> d_k / d_k^2  = 1/d_k    scores 8x too small at d_k = 64
+```
+
+Too-small scores make softmax nearly **uniform**, so attention can never sharpen - the mirror image of the
+saturation the scaling exists to prevent. Noted because the answer's own first sentence said *scaled*
+dot-product attention and then wrote the wrong scale.
+
+**Three gaps.** The answer opened with the formula and said what attention accomplishes only in its last
+sentence - inverted. It described *unmasked* attention, with no `-inf` step, in a decoder build. And it never
+said what makes the operation different from any other weighted average: **`wei` holds zero parameters and is
+recomputed every pass.** Section 3 builds this same operation three times with fixed weights; Section 4 changes
+exactly one thing. Describing how the weights are computed without saying why computing them is the idea is
+the most common way this answer fails.
+
+**One terminology slip:** the post-softmax matrix was called the "attention score matrix." Scores are the raw
+affinities before softmax; after softmax they are weights.
+
+*Core: [4.1.1](../core/section-4-self-attention/4.1-why-uniform-fails.md), [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.3.2](../core/section-4-self-attention/4.3-affinities.md), [4.3.3](../core/section-4-self-attention/4.3-affinities.md), [4.4](../core/section-4-self-attention/4.4-the-complete-head.md), [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
 ## 2.2 `[Y] [EDIT]` Q/K/V dimension walk-through
 
