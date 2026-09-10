@@ -222,5 +222,58 @@ also the one-word version of *"no original text to compare."*
 > **`[!]` and unusually so: this repo has zero RNN/LSTM material**, and the reviewer-added question that was
 > meant to supply it was cut. The mechanics below came from teaching in chat, not from `core/`.
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. The RNN recurrence is `h_t = f(h_{t-1}, x_t)` - position `t` needs position `t-1` to exist first.
+   **->** everything below falls out of that one line.
+2. **Advantage 1, speed:** RNN steps cannot overlap, so `T` sequential steps no matter how many GPUs.
+   Attention computes all positions in one matmul.
+   **->** training is dramatically faster on GPUs.
+3. **Advantage 2, what the model can learn:** in an RNN, token 1 reaches token `n` through `O(n)` sequential
+   transformations, each multiplying the gradient again, so the early signal vanishes. LSTM gating improves
+   this; it does not solve it.
+   **->** in a Transformer any two tokens attend **directly**. `O(1)` path length.
+4. The trade-off is `O(n^2)` in sequence length - both compute (a dot product per pair) and memory (the `n x n`
+   score matrix, materialized per head unless you use FlashAttention).
+5. **Where it parallelizes** - name the "no", it is what the question is listening for:
+
+```
+across the batch        YES    sequences are fully independent
+across positions T      YES    attention is one matmul; the FFN is the same MLP per token
+across heads            YES    each head is independent, then concatenated
+across layers           NO     block2 needs block1's output. Depth is the one sequential axis.
+```
+
+6. **Does it hold at inference? No - and the comparison flips.**
+   **->** generation is autoregressive, so parallelism is a **training-only** advantage. And per token the RNN
+   is now **cheaper**: it carries a fixed-size hidden state, `O(1)` per new token. The Transformer is `O(T)` per
+   token **even with the KV cache** - the cache saves recomputing old `k`/`v`, but the new token still attends
+   over all `T` of them: `T` dot products, softmax over `T`, weighted sum of `T` values.
+7. That cost is not a flaw. **Attending to the whole history is the mechanism itself - it is the bill for
+   `O(1)` path length.**
+   **->** and the per-token gap is why recurrent-style architectures with a fixed-size state are being taken
+   seriously again: `O(1)` generation like an RNN, parallel training like a Transformer.
+
+### Feedback record
+
+**Round 1 - Pass on the advantages**, correctly split into speed and learnability, with the `O(n^2)` trade-off
+and an honest closing.
+
+Part 2 gave three "yes" answers and skipped the **"no"** - layers - which is the discriminating half, and
+omitted the batch axis. Part 3 was correct but stopped at *"autoregressive, token by token"*.
+
+**Round 2 - Solid**, and the strongest answer of the session. Two lines worth keeping verbatim: *"attending to
+the whole history is the mechanism itself, not an implementation flaw - it's the bill for `O(1)` path length"*,
+which reframes a cost as a consequence rather than a complaint; and *"`O(1)` generation like an RNN, parallel
+training like a Transformer"*, which states the actual research goal in one line.
+
+**One clause to hedge:** *"the `n x n` score matrix materialized per head"* is true of the naive implementation
+only - FlashAttention is precisely what avoids materializing it, a correction the learner had made themselves
+earlier the same day.
+
+*Core: none - this is `[!]`. The RNN mechanics were taught in chat, not drawn from `core/`. Related: [4.6.3](../core/section-4-self-attention/4.6-attention-as-communication.md) for path length, [4.3.5](../core/section-4-self-attention/4.3-affinities.md) for the quadratic cost.*
 
