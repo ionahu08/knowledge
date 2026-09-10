@@ -392,35 +392,19 @@ the Q/K projections you already need.
 
 ### Say it like this
 
-The dot product adds up `d_k` separate products, and when you add independent things their variances add too.
-So if `q` and `k` start with variance 1, one score has variance `d_k`, and the spread grows as `sqrt(d_k)`.
+A score is a sum of `d_k` products, so its variance is `d_k` and the spread grows as `sqrt(d_k)`. Big scores
+make softmax put nearly all its weight on one position, and the positions it ignored get almost no gradient.
+Dividing by `sqrt(d_k)` brings the variance back to 1.
 
-That matters because softmax reacts to the **size** of its inputs, not just their order - multiply every score
-by 8 and the output gets far peakier. So without scaling, wide heads produce big scores, and big scores make
-softmax put nearly all its weight on one position. Dividing by `sqrt(d_k)` brings the variance back to 1, so
-that stops happening no matter how wide the head is.
+The point is the start of training. Without it, attention locks onto whatever the random weights happened to
+favour and cannot learn its way out. Sharpness is fine once it is learned - this just stops it being decided
+by the seed.
 
-The damage is worst right at the start of training. Attention locks onto one position picked by the random
-starting weights rather than by the content, and the positions it ignored get almost no gradient, so the model
-cannot learn its way out. Sharpness itself is fine - a trained head working out what *"it"* refers to should
-put nearly all its weight on one word. Scaling blocks the sharpness that comes from the random seed and allows
-the sharpness that comes from learning.
+*Only if asked, does it still matter later:* yes. It is a fixed part of the forward pass and the weights were
+learned with it, so remove it and every score is 8 times bigger and the model breaks.
 
-Does it still matter after training? The variance argument only holds at the start, since `q` and `k` stop
-having variance 1 as soon as the weights move. But `sqrt(d_k)` is a fixed part of the forward pass, not a
-warmup trick - it never switches off. The model learned its weights with that division in place, so if you
-removed it afterwards every score would be 8 times bigger, every distribution would sharpen, and the model
-would break.
-
-You could argue the model does not need it, since it could just learn smaller `W_q` or `W_k` and get the same
-effect. The problem is that the damage happens before it can learn that. So the scaling is really there to let
-training get started, not to keep attention spread out forever.
-
-*If the history comes up: additive attention beat unscaled dot-product at large `d_k`, because `tanh` squashes
-its output into a fixed range and can never blow up. The `sqrt(d_k)` is what closed that gap. And if they ask
-why `d_k` rather than `T` or `C`: count what is inside the sum. `q . k` adds up `d_k` terms, so that is the sum
-being controlled. `T` changes how many of these sums you compute, not how long each one is. And `C` is gone
-before `q` and `k` exist, because the projection narrows it.*
+*Only if asked, why `d_k` and not `T` or `C`:* `q . k` sums `d_k` terms, so that is the sum being controlled.
+`T` changes how many sums you compute, not how long each is. `C` is gone before `q` and `k` exist.
 
 ### Why `sqrt(d_k)` and not `T` or `C`
 

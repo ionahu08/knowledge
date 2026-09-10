@@ -532,6 +532,11 @@ only sound technical:
 This is stricter than the repo's general Plain Language rule, which keeps technical terms freely. A spoken
 answer is stricter because a phrase that reads fine on a page can sound stilted in a room.
 
+**Keep it short - 100 to 150 words, sayable in under a minute.** *Set by the learner 2026-09-09.* An interview
+answer is two or three short paragraphs, not five. Everything that is real but secondary goes below the answer
+as a marked one-liner - `*Only if asked, ...:*` - so the main answer stays the length it would actually be
+spoken at, and the follow-ups are there when the interviewer digs.
+
 ### What goes into an answer
 
 - **Clean and logically ordered.** The claim, then the mechanism, then the number or shape that proves it.
