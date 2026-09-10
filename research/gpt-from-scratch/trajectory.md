@@ -304,6 +304,26 @@ subsequent checkpoint, worded from the new module's material.** It costs one or 
 Note the 2.4 result carefully: the *classification* landed and the *mechanism* did not, which is the same
 split as the promoted shape below. A passed plant confirms the layer it asked about and nothing beneath it.
 
+**Eleven-for-eleven proves less than it looks, and the interview question bank is what showed it.**
+
+Every plant above is worded from **core's own material** - the new module's vocabulary, chosen by the person
+who wrote the explanation. The question bank words questions from the **interview's** side instead, and the
+same class of fact failed twice inside one group on 2026-09-09:
+
+| Question | The fact needed | Where the learner had already written it |
+|---|---|---|
+| why `block_size` is a hard ceiling *(since dropped)* | learned position tables hard-stop; formulas degrade | three questions earlier, same group |
+| how many examples a `T+1` chunk holds | packing forces the mask - the answer sits one step right | two entries earlier, same group |
+
+Both facts were **settled, in writing, by the learner, in the same file**, and neither surfaced when the
+question arrived in outside vocabulary.
+
+**So the plants confirm retention against in-house phrasing. They do not confirm transfer.** Those are
+different claims, and only the second is what an interview measures. This does not weaken the plant practice -
+keep it - but it bounds what a passed plant licenses you to conclude, and it means **the question bank is the
+first instrument in this repo that tests transfer at all.** Expect its early groups to find facts that every
+checkpoint already passed.
+
 ### Index bounds, at both ends - **PROMOTED**
 
 Three occurrences across three sections, each at a different boundary, each in an otherwise-correct answer:

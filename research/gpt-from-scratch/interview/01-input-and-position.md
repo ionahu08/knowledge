@@ -718,4 +718,52 @@ its original phrasing is not yet usable, and the fix is connecting phrasings, no
 
 > *Reviewer: cut - lecture scaffolding, low interview probability.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds - **supplied, not produced**
+
+### Answer
+
+**Because inference starts at a context of one token.** Not "lengths vary" - name the regime:
+
+```python
+context = torch.zeros((1, 1), dtype=torch.long)     # (B, T) = (1, 1). One token IS the whole context.
+```
+
+Generation then runs at context 2, 3, 4, ... until the window fills. **A model trained only at full context
+would never have seen the regime it starts in**, and the first token it produced would be from a length it had
+no training signal for.
+
+### It costs nothing, and that is the part to say out loud
+
+The obvious push is *"so you train separately at each length? That sounds expensive."* No - **one forward pass
+trains all `T` lengths at once**, and the causal mask is why:
+
+```
+row 0 of the masked attention sees 1 position     a length-1 example
+row 1                         sees 2 positions    a length-2 example
+...
+row T-1                       sees T positions    a length-T example
+```
+
+These are the same `T` examples as the packing question, **read along a different axis**. That question counts
+them as *training signal*; this one counts them as *coverage of every context length*. One mechanism, two
+payoffs.
+
+### The trap, and core is explicit about it
+
+> It is **not** *"merely a free efficiency win from data that happened to be adjacent."*
+
+The prefixes are a **requirement** - the model must work at every length from 1 to `block_size`. Efficiency is
+what makes meeting that requirement free; it is not the reason for it. Saying "it is a nice side effect of
+batching" inverts cause and consequence, which is the same error as answering the packing question with
+"it matches inference."
+
+### Feedback record
+
+**Round 1 - Sharpen.** The reason was right and matches core 1.4.3 word for word: *"The reason is inference."*
+Two gaps. It said lengths *vary* rather than naming the regime - **generation starts at exactly one token** is
+far harder to argue with than "any length." And it had no answer to the obvious push about cost, despite the
+mechanism having been settled in the previous question one exchange earlier.
+
+**Supplied, not produced** at the learner's request to close the group. Fourth supplied answer in Group 1.
+
+*Core: [1.4.3](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [2.3.1](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*

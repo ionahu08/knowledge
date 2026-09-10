@@ -73,6 +73,26 @@ this was retrieval, not understanding, so re-teaching would have been the wrong 
 
 **Trigger:** Q2 wrong, Q5 correct, same underlying fact.
 
+**Recurred twice more, 2026-09-09, in the interview question bank** - a different instrument from the
+checkpoint that first logged this, which is what makes it a pattern rather than an incident.
+
+| Question | The fact | Where it was already written, in the learner's own words |
+|---|---|---|
+| `block_size`, why a hard ceiling *(since dropped)* | learned position tables hard-stop, formulas degrade softly | derived three questions earlier, as *"row 256 does not exist - IndexError - HARD stop"* |
+| a chunk of `T+1` tokens holds how many examples | the packing is what forces the mask, because the answer sits one step right | written two entries earlier, ending *"'Matches inference' is the consequence; the leak is the mechanism"* |
+
+Both times the fact had been **settled in writing, by the learner, within the same group**, and did not surface
+when it arrived in different clothing - once wearing `block_size` instead of positional encoding, once wearing
+packing instead of masking.
+
+**What helped:** the same move as the original entry - point at their own earlier answer rather than
+re-explain. Re-teaching the mechanism would have been wrong both times; the mechanism was never missing.
+
+**Why this one matters more than a content gap:** an interview asks in *its* words, not the learner's. A fact
+that is only reachable under the phrasing that taught it is not yet interview-usable, and no checkpoint that
+reuses teaching vocabulary can detect that. **The question bank is the first instrument in this repo that
+tests transfer**, because its questions are worded from the interview's side rather than the material's.
+
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
 ---
