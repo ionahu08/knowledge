@@ -502,7 +502,60 @@ separate stack reached by cross-attention.
 
 ## 2.9 `[Y]` Why multi-head, and how are the heads combined?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, three rounds - **Pass**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. A sentence needs several relations at once - the adjacent word for syntax, a distant noun for coreference.
+   **->** ask first whether one head can do both. It can: nothing stops it putting 0.5 on each.
+2. But then `out = 0.5·v_adjacent + 0.5·v_distant`, and that sum is **elementwise**.
+   **->** each dimension of the output is one number made from two. **Irreversible** - nothing downstream can
+   tell which part came from where.
+3. And each signal arrived at **half** strength, because the row's weights must total 1.
+   **->** six heads each have their own budget of 1.0, so a head that dedicates itself to one relation delivers
+   it at full strength.
+4. Deeper: `W_q` and `W_k` are what define "relevant" for a head. One head, **one** definition.
+   **->** a single `q` that scores both the adjacent word and the distant noun high also scores high on
+   *everything* satisfying either criterion. Selectivity collapses.
+5. Six heads each get their own `q`/`k` projections, their own budget, and their own slice of the output.
+   **->** `torch.cat` keeps the slices separable, and `proj` then decides how to mix them.
+
+**How they combine**, with shapes:
+
+```
+per head out       (B, T, head_size)          x6, independent weights
+torch.cat(dim=-1)  (B, T, n_head*head_size)   = (B, T, C) when head_size = C/n_head
+proj               (B, T, C)                  Linear(C, C) - mixes across heads
+```
+
+Without `proj` the heads stay isolated in their own slices and never combine.
+
+**Test:** do six narrow heads cost more than one wide one? *(Answered in the `head_size` question - the q/k/v
+cost is identical, but `proj` is new.)*
+
+### Feedback record
+
+**Rounds 1 and 2 - Partial, the same answer twice.** *"A single head forces all these patterns into one
+representation, so the model is less expressive"* is a conclusion with no mechanism under it - weakness 2.
+
+**The learner then pushed back correctly:** one head *can* put large weight on both positions. That is true, and
+it means the argument cannot be "impossible". Conceded, and the answer moved to what it costs instead.
+
+**Then the sharpest instance of weakness 1 recorded so far.** Working through three probes, the learner derived
+two of the three mechanisms themselves - *"each value in the new vector is a mix... it misses the position
+information once mixed"* and *each head having its own budget*. Asked the original question again minutes
+later, they returned the identical "less expressive" sentence, using none of it. **The facts were filed under
+"the probe about mixing", and the question said "why multi-head", so they did not come out.**
+
+**Round 3 - Pass**, on being handed the three pieces back with attribution and asked to place one. The same
+move that worked on `sqrt(d_k)`.
+
+**One repeat slip, twice:** per head the output is `(B, T, head_size)`. `(B, h, T, head_size)` is all six
+stacked - the fused layout, not one head's output.
+
+*Core: [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md), [5.1.3](../core/section-5-transformer-block/5.1-multi-head-attention.md), [5.1.4](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
 
 ## 2.10 `[Y]` What is the time complexity of attention? Does multi-head increase compute?
 
