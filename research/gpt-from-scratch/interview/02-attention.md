@@ -687,5 +687,46 @@ sounds like effort in a room.
 
 ## 2.12 `[+1]` Do heads slice the embedding into chunks, or project it?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Pass**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. The line settles it:
+
+```python
+self.key = nn.Linear(n_embd, head_size, bias=False)     # 384 -> 64
+```
+
+   **->** every head reads **all 384** dimensions and works in 64. It **projects**.
+2. Slicing would give head 0 dims 0-63 of `x` and nothing else - a subspace chosen by whoever wrote the code.
+   **->** projecting lets the head **learn** which 64-dim subspace to read.
+3. Slicing is a projection whose matrix is a fixed 0/1 pattern.
+   **->** so it is a strict **special case**. Strictly less expressive, never more. "Either way works" is wrong.
+4. This is the same constraint the `W_O` question rejects, on the other side: *without `W_O`, head 0 could only
+   ever write into dims 0-63.* Slicing is that, on the input.
+5. The fused implementation (nanoGPT) genuinely does slice: `Linear(C, 3C)`, split into `q`,`k`,`v`, reshape to
+   `(B, h, T, hs)`.
+   **->** but it slices the **projected** `q`,`k`,`v`, not `x`. The projection already read all 384, so every
+   head still depends on the whole input. The two implementations agree.
+
+**Test:** which is more expressive, and why is one a special case of the other?
+
+### Feedback record
+
+**Round 1 - Partial.** *"Either way should work"* treats slicing and projecting as an implementation
+preference. They are not equivalent - slicing confines each head to a fixed subspace, and it is a projection
+with a frozen 0/1 matrix, so it can never be better and is usually worse.
+
+Notable: the learner had **already rejected exactly this constraint** one question earlier, on the output side,
+in the `W_O` answer. Accepted on the input, rejected on the output, minutes apart. The same
+retrieval-under-one-phrasing pattern, now inside a single group.
+
+Also *"project from `(B,T,C)` to `(B,T,C/hs)` and repeat `hs` times"* - `hs` is **head_size**, not head count,
+so `C/hs` is `n_head` and the sentence is inverted. Head-width versus head-count, weakness 3.
+
+**Round 2 - Pass** on the wrinkle, first try: *"it slices the projected `q`, `k`, `v`, not `x` itself."*
+
+*Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
 
