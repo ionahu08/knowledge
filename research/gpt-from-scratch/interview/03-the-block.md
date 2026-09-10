@@ -278,7 +278,60 @@ values in a decoder.
 
 > *Flagged by the learner for repeat review. Reviewer wanted this demoted to drill D9; kept as a question, and it is also D9.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. Treat `x` as the **residual stream**. Each sublayer adds something on top without touching the stream
+   itself.
+   **->** both LayerNorm and Dropout live on the **branch**. The bare `x` in `x + ...` is never normalized and
+   never dropped. **LN cleans what goes into the branch; dropout thins what comes out of it.**
+
+```python
+def forward(self, x):
+    x = x + self.sa(self.ln1(x))
+    x = x + self.ffwd(self.ln2(x))
+    return x
+```
+
+2. LayerNorm sits at the **entrance** of each branch - `ln1` before attention, `ln2` before the feedforward.
+3. Dropout sits at the **exit** of each branch, the last step before the result rejoins the stream. Three
+   places in `gpt.py`:
+   **->** last line of `MultiHeadAttention` - `out = self.dropout(self.proj(out))`; last line of
+   `FeedFoward`'s `Sequential`; and **inside `Head`, right after softmax, on `wei`** - the one people forget,
+   and the only one that drops *edges of the graph* rather than activations.
+4. Why the placement is the point:
+
+```
+pre-norm     x = x + sa(ln(x))     gradient reaches x directly:  dy/dx = 1 + ...
+post-norm    x = ln(x + sa(x))     gradient must pass through LN every block
+```
+
+   **->** post-norm puts LayerNorm **on the highway**, so every block reweights the gradient and the `1` in
+   `dy/dx = 1 + df/dx` no longer survives. Concrete symptom: post-norm needs learning-rate warmup to train at
+   all; pre-norm largely removes that requirement.
+5. **Pre-norm forces a third LayerNorm to exist.** If the stream is never normalized inside a block, its
+   magnitude grows unchecked across twelve sublayer additions.
+   **->** hence `self.ln_f = nn.LayerNorm(n_embd)` before `lm_head`. The model has `6 x 2 + 1 = 13`, not 12.
+   Post-norm needs no `ln_f`, because it normalizes the stream at every block.
+
+### Feedback record
+
+**Round 1 - Partial.** The three dropout placements were right, including the after-softmax one that is most
+often missed. But the answer was a list where the question asked for `Block.forward`, and the inside-versus-
+outside distinction - the actual point - was untouched. *"After the attention sublayer"* is also not quite it:
+dropout is the last line **inside** the sublayer, before the residual add.
+
+**Round 2 - Solid**, and drill-quality on the code. The branch framing is better than the framing it was asked
+for: *"both LN and dropout live on the branch; LN cleans what goes into it, dropout thins what comes out"*
+explains the inside/outside split **and** why the stream stays clean, in one sentence.
+
+**One addition, derivable from the learner's own framing:** if the stream is never normalized, its magnitude
+grows through all six blocks - which is precisely why `ln_f` exists and why the LayerNorm count is 13.
+
+*Core: [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [5.5.5](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [5.6.2](../core/section-5-transformer-block/5.6-dropout.md), [5.4](../core/section-5-transformer-block/5.4-residual-connections.md)*
 
 ## 3.7 `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
 
