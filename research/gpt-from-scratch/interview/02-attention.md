@@ -477,7 +477,58 @@ consistent range because the weights sum to 1 - was unprompted, and most answers
 
 ## 2.9 `[Y]` The three types of attention: self, masked, cross
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, one round - **Pass**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. All three share one mechanism: project to `q`, `k`, `v`; score; softmax; aggregate.
+   **->** so "three types" is the wrong shape. They differ on **two independent axes**, not on a list.
+2. Axis 1 - where do `k` and `v` come from?
+   **->** same tensor as `q` is **self**; a separate source is **cross**. `q` always comes from the positions
+   doing the reading.
+3. Axis 2 - is `masked_fill(tril == 0, -inf)` present?
+   **->** present is a **decoder**, absent is an **encoder**. One line, and it is the entire difference.
+4. The axes do not constrain each other.
+   **->** four cells, not three:
+
+```
+                    unmasked                       masked
+k,v from x     encoder self-attn (BERT)       decoder self-attn (this build)
+k,v external   encoder-decoder cross-attn     rare, but well-defined
+```
+
+5. The paper needed cross-attention because it was a **translation** paper - source in one language, target in
+   another.
+   **->** the encoder reads the source unmasked; the decoder generates the target masked; cross-attention
+   connects them, with `q` from the target and `k`,`v` from the encoder's output.
+6. Modern LLMs are **decoder-only**, and cross-attention did not fade because external context stopped
+   mattering.
+   **->** it faded because the source can simply be **concatenated into the same sequence** and read by
+   ordinary self-attention. Different placement, not different capability.
+
+**Test:** name the single line of code that decides axis 1, and the single line that decides axis 2.
+
+### Feedback record
+
+**Round 1 - Pass**, and it did what the question was testing. *"They vary mainly on 2 things"* is the
+correction the framing invites - it is not a list of three, it is two independent axes, exactly as core 4.7
+frames it. Most candidates accept "three types" as given.
+
+**One gap:** having named two axes, the answer listed only three items. Two binary axes make **four** cells,
+and the missing one - masked cross-attention - is rare but well-defined. Saying "two axes" and then listing
+three invites *"so what is the fourth?"*
+
+**One error:** *"the most modern LLM is either encoder-only or decoder-only"*. They are **decoder-only**.
+Encoder-only is the BERT family, which does not generate text at all - so it cannot sit under the answer's own
+justification, *"since it's a text generator"*. The two halves of that sentence contradict each other.
+
+**One sharpening:** the reason cross-attention faded is not *"no external context"*. Modern models handle
+external context constantly. It faded because the source goes **into the same sequence** rather than into a
+separate stack reached by cross-attention.
+
+*Core: [4.7.1](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.2](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.4](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.5](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
 
 ## 2.10 `[Y]` Why multi-head, and how are the heads combined?
 
