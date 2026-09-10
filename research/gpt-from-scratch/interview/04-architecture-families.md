@@ -179,7 +179,40 @@ to actually say in a room.
 
 ## 4.4 `[Y]` How is decoder-only derived from the original Transformer?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. The original Transformer was built for **translation** - conditional generation: given a French source,
+   produce English.
+   **->** GPT's task is **unconditional** generation. "Imitate this text file." There is no external source.
+2. **Derive the deletions in causal order; do not list them.**
+   **->** no source means no cross-attention keys and values, so cross-attention goes. The encoder's **only
+   consumer** was cross-attention, so nothing reads its output any more and it goes too. **One deletion causes
+   the other** - the encoder is not removed by a separate decision.
+3. The decoder block goes from **3 sublayers to 2**: causal self-attention, then feedforward. The one removed
+   is cross-attention, the middle one.
+4. What else changes? **Nothing.** Masking, the feedforward, residuals, LayerNorm placement, position
+   embeddings - all untouched. Pure subtraction, and what is left is the GPT shape.
+
+**One precision, if pushed with *"so GPT-2 is just the original decoder minus cross-attention?"*:** at the block
+level yes, but the actual lineage also moved **post-norm -> pre-norm** and **sinusoidal -> learned** position
+embeddings. Those are not part of the subtraction. Clean story versus history.
+
+### Feedback record
+
+**Round 1 - Pass.** Both deletions correct, the sublayer count correct, and the reason for each stated.
+
+**One sharpening:** the two deletions were listed as independent. They are not - the encoder's only consumer
+was cross-attention, so removing cross-attention is what makes the encoder dead weight. Saying it in that order
+shows you know what the encoder was **for**, rather than only that it is absent. *"Unconditional generation"* is
+also the one-word version of *"no original text to compare."*
+
+**Round 2 - Solid.** *"One deletion causes the other"* is the sentence to keep.
+
+*Core: [4.7.4](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.5](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
 
 ## 4.5 `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
 
