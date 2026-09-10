@@ -728,5 +728,22 @@ so `C/hs` is `n_head` and the sentence is inverted. Head-width versus head-count
 
 **Round 2 - Pass** on the wrinkle, first try: *"it slices the projected `q`, `k`, `v`, not `x` itself."*
 
+**Round 3, a full re-answer at the learner's request - Pass, and the wrinkle half is Solid.** *"Slice before
+projection = restricted vision; slice after = distribution"* is a good compression, and *"mathematically
+identical to per-head Linears"* is exactly right - core 5.1 says the two are **exactly** equal, not
+approximately, which is the identity that lets the batched implementation fuse them.
+
+**One upgrade left on part 1.** *"Slicing lets each head read only partial dims and miss lots of information"*
+invites a real objection: **the head works in 64 dimensions either way.** What is actually lost is not
+information but **choice of subspace**:
+
+```
+slicing      the 64-dim subspace is FIXED, axis-aligned, chosen by whoever wrote the code
+projecting   the 64-dim subspace is LEARNED, any linear combination of the 384
+```
+
+Slicing is a projection with a frozen 0/1 matrix - a strict special case, never better. That claim cannot be
+pushed back on; "misses information" can.
+
 *Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
 
