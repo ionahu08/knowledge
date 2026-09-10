@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - prev: [Group 4 - Architecture families](04-architecture-families.md) - next: [Drills](06-drills.md)
 
-*9 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*8 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -134,37 +134,33 @@ reference table exactly.
 
 *Core: [2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md), [2.2.3](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*
 
-## 5.3 `[+1]` Logits vs probabilities - what is the difference, and where does it bite?
+## 5.3 `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
 
 **Status:** unanswered
 
-## 5.4 `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
+## 5.4 `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
 
 **Status:** unanswered
 
-## 5.5 `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
-
-**Status:** unanswered
-
-## 5.6 `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
+## 5.5 `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
 
 > *EDIT: the learner's questions 29 and 31 merged.*
 
 **Status:** unanswered
 
-## 5.7 `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
+## 5.6 `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
 
 > *EDIT: framed as a vocabulary bridge - the mechanism is already known; only the name is new.*
 
 **Status:** unanswered
 
-## 5.8 `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
+## 5.7 `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
 
 > *EDIT: MOVED IN SCOPE. Derivable from "256 computed, 1 used, 255 discarded".*
 
 **Status:** unanswered
 
-## 5.9 `[Y] [EDIT]` What sampling strategies do you use in production?
+## 5.8 `[Y] [EDIT]` What sampling strategies do you use in production?
 
 > *EDIT: MOVED IN SCOPE. Temperature is one line in `generate`; top-k two; top-p three.*
 

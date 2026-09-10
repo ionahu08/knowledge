@@ -457,7 +457,7 @@ interview. Do not enumerate every minor point, and do not restate what the learn
 | `interview/02-attention.md` | Group 2, 12 questions | grows |
 | `interview/03-the-block.md` | Group 3, 7 questions | grows |
 | `interview/04-architecture-families.md` | Group 4, 5 questions | grows |
-| `interview/05-training-loss-and-generation.md` | Group 5, 9 questions | grows |
+| `interview/05-training-loss-and-generation.md` | Group 5, 8 questions | grows |
 | `interview/06-drills.md` | the 5 drills - not questions | grows |
 
 **`00-TOC.md` is stable.** The learner uses it to scan what is in the bank at a glance. **Do not add answers,

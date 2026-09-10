@@ -88,17 +88,16 @@ dropped and the group re-indexed.
 - **4.4** `[Y]` How is decoder-only derived from the original Transformer?
 - **4.5** `[Y] [!] [EDIT]` What advantages does the Transformer have over LSTM/RNN, and where exactly can it be parallelized?
 
-### [Group 5 - Training, loss & generation](05-training-loss-and-generation.md) (9)
+### [Group 5 - Training, loss & generation](05-training-loss-and-generation.md) (8)
 
 - **5.1** `[Y]` What do the final linear + softmax do?
 - **5.2** `[Y]` What loss is used? Why cross-entropy with softmax?
-- **5.3** `[+1]` Logits vs probabilities - what is the difference, and where does it bite?
-- **5.4** `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
-- **5.5** `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
-- **5.6** `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
-- **5.7** `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
-- **5.8** `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
-- **5.9** `[Y] [EDIT]` What sampling strategies do you use in production?
+- **5.3** `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
+- **5.4** `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
+- **5.5** `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
+- **5.6** `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
+- **5.7** `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
+- **5.8** `[Y] [EDIT]` What sampling strategies do you use in production?
 
 ### [Drills - not questions](06-drills.md) (5)
 
@@ -112,7 +111,7 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**41 questions in 5 groups, plus 5 drills.**
+**40 questions in 5 groups, plus 5 drills.**
 
 Marked `[!]`: the answer will not be grounded in checkpointed material.
 
@@ -129,7 +128,7 @@ One file per group. The index prefix is the group number.
 | [`02-attention.md`](02-attention.md) | Group 2 - attention | 12 |
 | [`03-the-block.md`](03-the-block.md) | Group 3 - the block | 7 |
 | [`04-architecture-families.md`](04-architecture-families.md) | Group 4 - architecture families | 5 |
-| [`05-training-loss-and-generation.md`](05-training-loss-and-generation.md) | Group 5 - training, loss & generation | 9 |
+| [`05-training-loss-and-generation.md`](05-training-loss-and-generation.md) | Group 5 - training, loss & generation | 8 |
 | [`06-drills.md`](06-drills.md) | the five drills - not questions | 5 |
 
 **Split from a single 1,190-line file on 2026-09-09.** Nothing was added, removed or reworded in the split; the
