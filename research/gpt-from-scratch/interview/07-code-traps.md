@@ -6,13 +6,17 @@
 
 ---
 
-## 7.1 `[+1] [CUT?]` Why `k.transpose(-2,-1)` and not `k.T`?
+## 7.1 `[+1] [CUT]` Why `k.transpose(-2,-1)` and not `k.T`?
+
+> **CUT 2026-09-10, the learner's call.** API trivia, and 30 seconds while writing drill D6. Core carries the dated correction: `.T` **raises**, it does not silently miscompute. Kept for reference; **not for review.**
 
 > *Reviewer: API trivia. Kept because core carries a dated correction - `.T` RAISES, it does not silently miscompute - and it is D6's first trap.*
 
 **Status:** unanswered
 
-## 7.2 `[+1] [CUT?]` Why `softmax(dim=-1)` and not `dim=1`?
+## 7.2 `[+1] [CUT]` Why `softmax(dim=-1)` and not `dim=1`?
+
+> **CUT 2026-09-10, the learner's call.** Folded back into the softmax question in Group 2, where it is carried as an open probe. Kept for reference; **not for review.**
 
 > *Reviewer: API trivia, 30 seconds while writing D6.*
 
@@ -24,11 +28,15 @@
 
 **Status:** unanswered
 
-## 7.4 `[+1]` Why mask with `-inf` rather than `0`?
+## 7.4 `[+1] [CUT]` Why mask with `-inf` rather than `0`?
+
+> **CUT 2026-09-10, the learner's call.** Redundant - answered in the softmax question in Group 2: `exp(-inf) = 0` gives exactly no contribution, `exp(0) = 1` gives a positive weight. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
-## 7.5 `[+1] [CUT?]` What is the difference between a parameter and an activation, and which does dropout zero?
+## 7.5 `[+1] [CUT]` What is the difference between a parameter and an activation, and which does dropout zero?
+
+> **CUT 2026-09-10, the learner's call.** Redundant - duplicates the inverted-dropout question in Group 3, which owns the parameter-versus-activation distinction. Kept for reference; **not for review.**
 
 > *Reviewer: duplicates the inverted-dropout question.*
 

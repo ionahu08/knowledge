@@ -30,7 +30,9 @@
 
 **Status:** unanswered
 
-## 4.6 `[+1]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
+## 4.6 `[+1] [CUT]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
+
+> **CUT 2026-09-10, the learner's call.** Redundant - answered in the three-types-of-attention question in Group 2, including the four-cell grid. Kept for reference; **not for review.**
 
 **Status:** unanswered
 

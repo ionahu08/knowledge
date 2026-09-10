@@ -551,16 +551,22 @@ separate stack reached by cross-attention.
 ## 2.14 `[+1] [EDIT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
 
 > *EDIT: absorbs the parameter-count-of-`wei` question.*
+>
+> **Also absorbs the cut question below it:** how many parameters the attention matrix holds. Say the number.
 
 **Status:** unanswered
 
-## 2.15 `[+1] [CUT?]` How many parameters does the attention matrix itself hold?
+## 2.15 `[+1] [CUT]` How many parameters does the attention matrix itself hold?
+
+> **CUT 2026-09-10, the learner's call.** Redundant - the answer is one word (zero), and it belongs inside the data-dependence question above. Kept for reference; **not for review.**
 
 > *Reviewer: the answer is one word. Fold into the previous question.*
 
 **Status:** unanswered
 
-## 2.16 `[+1] [CUT?]` Is the attention matrix symmetric? What does that say about the relation?
+## 2.16 `[+1] [CUT]` Is the attention matrix symmetric? What does that say about the relation?
+
+> **CUT 2026-09-10, the learner's call.** Redundant - already answered inside the separate-Q/K/V-matrices question, where `W_q = W_k` was shown to make `wei` exactly symmetric. Kept for reference; **not for review.**
 
 > *Reviewer: sub-part of the dimension walk, not a peer question.*
 
@@ -574,13 +580,17 @@ separate stack reached by cross-attention.
 
 **Status:** unanswered
 
-## 2.19 `[+1] [EDIT]` Walk the shapes through one attention head, start to finish
+## 2.19 `[+1] [EDIT] [CUT]` Walk the shapes through one attention head, start to finish
+
+> **CUT 2026-09-10, the learner's call.** Redundant - the Q/K/V dimension walk-through above absorbed it, by its own `[EDIT]` note. Settled there. Kept for reference; **not for review.**
 
 > *EDIT: moved here from the old shapes/debugging group.*
 
 **Status:** unanswered
 
-## 2.20 `[+1] [CUT?]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
+## 2.20 `[+1] [CUT]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
+
+> **CUT 2026-09-10, the learner's call.** Redundant - the Q/K/V dimension walk-through above absorbed it, by its own `[EDIT]` note, and it is settled there with the `v[1]` perturbation test. Kept for reference; **not for review.**
 
 > *Reviewer: this is a teaching probe, verbatim from `qa/04`. Not an interview question.*
 

@@ -66,6 +66,9 @@
 
 ## 3.13 `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
 
+> **Absorbs a cut question from Group 7:** the difference between a parameter and an activation, and which of
+> the two dropout zeros. Cover it here.
+
 **Status:** unanswered
 
 ## 3.14 `[+1]` Which sublayer moves information between positions, and which does not?

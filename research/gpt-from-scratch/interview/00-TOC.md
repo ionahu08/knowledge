@@ -75,12 +75,12 @@ dropped and the group re-indexed.
 - **2.12** `[Y]` What is the time complexity of attention? Does multi-head increase compute?
 - **2.13** `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
 - **2.14** `[+1] [EDIT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
-- **2.15** `[+1] [CUT?]` How many parameters does the attention matrix itself hold?
-- **2.16** `[+1] [CUT?]` Is the attention matrix symmetric? What does that say about the relation?
+- **2.15** `[+1] [CUT]` How many parameters does the attention matrix itself hold?
+- **2.16** `[+1] [CUT]` Is the attention matrix symmetric? What does that say about the relation?
 - **2.17** `[+1]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
 - **2.18** `[+1]` Do heads slice the embedding into chunks, or project it?
-- **2.19** `[+1] [EDIT]` Walk the shapes through one attention head, start to finish
-- **2.20** `[+1] [CUT?]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
+- **2.19** `[+1] [EDIT] [CUT]` Walk the shapes through one attention head, start to finish
+- **2.20** `[+1] [CUT]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
 - **2.21** `[+1] [EDIT]` Do batch elements ever exchange information? Name every place they could
 
 ### [Group 3 - The block](03-the-block.md) (14)
@@ -107,7 +107,7 @@ dropped and the group re-indexed.
 - **4.3** `[+2]` Cross-attention shapes: with source length `S` and target length `T`, what is the score matrix, and is it square?
 - **4.4** `[+1] [EDIT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
 - **4.5** `[+2]` How would you know your causal mask was broken?
-- **4.6** `[+1]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
+- **4.6** `[+1] [CUT]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
 - **4.7** `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
 - **4.8** `[Y]` How is decoder-only derived from the original Transformer?
 - **4.9** `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
@@ -139,11 +139,11 @@ dropped and the group re-indexed.
 
 ### [Group 7 - Code traps, attached to the drills](07-code-traps.md) (5)
 
-- **7.1** `[+1] [CUT?]` Why `k.transpose(-2,-1)` and not `k.T`?
-- **7.2** `[+1] [CUT?]` Why `softmax(dim=-1)` and not `dim=1`?
+- **7.1** `[+1] [CUT]` Why `k.transpose(-2,-1)` and not `k.T`?
+- **7.2** `[+1] [CUT]` Why `softmax(dim=-1)` and not `dim=1`?
 - **7.3** `[+1] [EDIT]` Why is `tril` a buffer rather than a parameter?
-- **7.4** `[+1]` Why mask with `-inf` rather than `0`?
-- **7.5** `[+1] [CUT?]` What is the difference between a parameter and an activation, and which does dropout zero?
+- **7.4** `[+1] [CUT]` Why mask with `-inf` rather than `0`?
+- **7.5** `[+1] [CUT]` What is the difference between a parameter and an activation, and which does dropout zero?
 
 ### [Drills - not questions](08-drills.md) (5)
 
@@ -157,7 +157,9 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**78 questions in 7 groups, plus 5 drills. Three are marked `[CUT]`, so 75 are for review.**
+**78 questions in 7 groups, plus 5 drills. Twelve are marked `[CUT]`, so 66 are for review.**
+
+Group 7 is now entirely `[CUT]` except one question - its traps were all answered inside Groups 2 and 3.
 
 Marked `[CUT?]`: the reviewer proposed cutting it; still live. Marked `[CUT]`: **cut - present in the file,
 skipped on review.** Marked `[!]`: answer will not be grounded in checkpointed material.
