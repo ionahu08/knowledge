@@ -171,7 +171,53 @@ above.
 
 > *EDIT: layered answer - `d_q = d_k` forced by the dot product; `d_v` free; `d_v = d/h` conventional.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds - **final wording supplied**
+
+### Answer
+
+Q and K must share the same width, and that one is forced by arithmetic:
+`q @ k.transpose(-2,-1)` is `(B, T, d_q) @ (B, d_k, T)`, so the inner dimensions have to agree or the matmul
+raises. There is no design freedom there.
+
+V is different - `d_v` is free. `wei @ v` is `(B, T, T) @ (B, T, d_v)`, which runs for any `d_v` and returns
+`(B, T, d_v)`. So `d_v` sets **the head's output width**, and notice what it does not touch: the attention
+pattern. `wei` is computed entirely from Q and K, so changing `d_v` changes how wide the message is, never who
+is talking to whom.
+
+In practice we still set `d_v = d_k = d_model / n_head`, and that is a convention with a concrete reason.
+`torch.cat` over the heads produces `n_head * d_v`, and `d_v = d_model / n_head` makes that land exactly on
+`d_model` - `6 x 64 = 384` - so the block's output width matches its input and it composes with the residual
+stream. It is **not** a requirement: `MultiHeadAttention`'s projection is
+`nn.Linear(head_size * num_heads, n_embd)`, so any width still runs, you simply get a narrower bottleneck
+widened back. And in `gpt.py` you could not decouple them even if you wanted to, because `Block.__init__`
+computes `head_size = n_embd // n_head`.
+
+### The three layers, compressed
+
+```
+d_q = d_k            FORCED         the dot product. Mismatch RAISES.
+d_v                  FREE           sets the output width. Never affects wei.
+d_v = d_model / h    CONVENTIONAL   makes torch.cat land on d_model
+```
+
+**One width decides who talks to whom; the other decides how wide the message is.** That sentence is the
+answer; the rest is evidence for it.
+
+### Feedback record
+
+**Round 1 - Sharpen.** Both classifications correct, and the forcing operation was named - *"Q and K must
+share the same shape for dot product purpose"* is the load-bearing half and it was there immediately.
+
+Two gaps. **"Free" was stated without saying what `d_v` controls**, which is the entire content of calling it
+free - it sets the head's output width, and it never touches the attention pattern. And *"conventionally it's
+unnecessary to decouple them"* asserts the convention without its cause: `n_head * d_v` is what `torch.cat`
+produces, and landing on `d_model` is what keeps the block composing with the residual stream.
+
+Worth carrying: core is explicit that `n_head * head_size = n_embd` is **not enforced** - the projection
+absorbs any width. A candidate who says "they must match or it breaks" is wrong, and one who says "they match
+by convention, and here is what the convention buys" is not.
+
+*Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md), [4.3.1](../core/section-4-self-attention/4.3-affinities.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
 
 ## 2.4 `[+2]` What forces `head_size = d_model / n_head`? What if you kept `head_size = d_model` and ran 6 heads?
 
