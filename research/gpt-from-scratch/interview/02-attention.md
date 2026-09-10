@@ -358,7 +358,7 @@ the Q/K projections you already need.
 > is what closed that gap. Include it - it turns "we scale to control variance" into an argument for why the
 > term exists at all.
 
-**Status:** **settled** - 2026-09-09, one round - **Pass**, part 3 supplied
+**Status:** **settled** - 2026-09-09, two rounds - **Pass, produced unaided on the re-answer**
 
 ### The logic chain
 
@@ -399,10 +399,23 @@ C      the width before projection    384, upstream of q and k - already gone
 sequenced. *"One-hot attention too early"* is the sharp phrasing - the problem is not sharpness, it is
 sharpness chosen by the random seed, which is exactly core 4.5.4's two-kinds-of-one-hot distinction.
 
-**Part 3 supplied.** The answer trailed off at *"it doesn't matter for inference because..."*, and note the
-question had drifted: the `[EDIT]` asks whether it still matters **after training**, not at inference. Those
-have different answers, and the inference one is emphatic - the constant is part of the learned function and
-removing it multiplies every score by 8.
+**Part 3 supplied on the first attempt.** The answer trailed off at *"it doesn't matter for inference
+because..."*, and the question had drifted: the `[EDIT]` asks whether it still matters **after training**, not
+at inference.
+
+**Round 2 - Pass, and this time produced unaided.** The learner asked for the question to be reprinted and
+answered it cold, right after the standing instruction against supplied answers was logged. Part 2 came out
+derived rather than recalled: *"the parameters in the model are trained with scaling on, so without it the
+`q @ k` values will be larger than in training."*
+
+Two slips. *"The std is always 1 regardless of the **embedding size**"* - `d_k` is **head size**, not embedding
+size, 64 rather than 384. That is the `C`-versus-`head_size` collision, appearing in the same session it was
+named as a standing weakness; changing `C` alone changes nothing here, because the projection narrows before
+any dot product exists. And *"the weight in the attention matrix"* - before softmax those are **scores**.
+
+Left open as a probe rather than answered: the variance argument assumes `q` and `k` have variance 1, which
+expires once training moves the weights. So round 2's part 2 rests on a *different* fact - that the constant is
+a fixed part of the forward pass and the learned weights adapted to it. Worth deriving, not being told.
 
 *Core: [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.3](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.4](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.5](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
