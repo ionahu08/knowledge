@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - prev: [Group 1 - Input representation & position](01-input-and-position.md) - next: [Group 3 - The block](03-the-block.md)
 
-*21 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*12 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -319,37 +319,7 @@ Added above: why symmetry still hurts under a causal mask, since that is the nat
 
 *Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.3.2](../core/section-4-self-attention/4.3-affinities.md)*
 
-## 2.6 `[Y] [!] [CUT]` Why dot-product instead of additive attention?
-
-> *No material in core or qa.*
->
-> **CUT 2026-09-09, the learner's call.** `[!]`, 2014 material, and rarely asked standalone - it almost always
-> arrives as the setup to `sqrt(d_k)`. Kept for reference; **not for review.** The two sentences worth having
-> were moved to the `sqrt(d_k)` question below.
-
-**Status:** **settled** - 2026-09-09 - **taught, not produced**
-
-### For reference only
-
-Additive attention (Bahdanau, 2014) scores with a small network instead of a dot product:
-
-```
-additive        score(q,k) = v_a^T . tanh(W_q q + W_k k)     learned W_q, W_k, v_a
-dot-product     score(q,k) = q . k                           no parameters at all
-```
-
-It is *additive* because `q` and `k` are combined by addition inside the `tanh` rather than multiplied.
-
-Dot-product won for two reasons. **It is one matmul** - all `T x T` scores are `Q @ K^T`, a single call into
-optimized GPU kernels, whereas additive must form `tanh(W_q q_i + W_k k_j)` for every pair, a `(T, T, d)`
-intermediate before reduction. That is `d` times the memory of the score matrix - 64x here. The paper's
-wording: *"similar in theoretical complexity, [but] dot-product attention is much faster and more
-space-efficient in practice."* And **its scoring function has no parameters** - the only learned weights are
-the Q/K projections you already need.
-
-*Core: none - this is `[!]`.*
-
-## 2.7 `[Y] [EDIT]` Why divide by `sqrt(d_k)`?
+## 2.6 `[Y] [EDIT]` Why divide by `sqrt(d_k)`?
 
 > *EDIT: plus the follow-up - does it still matter after training?*
 >
@@ -436,7 +406,7 @@ conversation and reverted three messages later.
 
 *Core: [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.3](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.4](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.5](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
-## 2.8 `[Y]` What does softmax do in attention?
+## 2.7 `[Y]` What does softmax do in attention?
 
 **Status:** **settled** - 2026-09-10, one round - **Pass**, one probe left open
 
@@ -475,7 +445,7 @@ consistent range because the weights sum to 1 - was unprompted, and most answers
 
 *Core: [3.4.2](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md), [4.3.4](../core/section-4-self-attention/4.3-affinities.md), [4.4](../core/section-4-self-attention/4.4-the-complete-head.md), [4.5.3](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
-## 2.9 `[Y]` The three types of attention: self, masked, cross
+## 2.8 `[Y]` The three types of attention: self, masked, cross
 
 **Status:** **settled** - 2026-09-10, one round - **Pass**
 
@@ -530,82 +500,19 @@ separate stack reached by cross-attention.
 
 *Core: [4.7.1](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.2](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.4](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.5](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
 
-## 2.10 `[Y]` Why multi-head, and how are the heads combined?
+## 2.9 `[Y]` Why multi-head, and how are the heads combined?
 
 **Status:** unanswered
 
-## 2.11 `[Y] [EDIT] [CUT]` What is the parameter count of MHA in terms of `d_model`?
-
-> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
-
-> *EDIT: pinned to `4d^2 + d = 590,208` so it cannot contradict the `W_O` question.*
+## 2.10 `[Y]` What is the time complexity of attention? Does multi-head increase compute?
 
 **Status:** unanswered
 
-## 2.12 `[Y]` What is the time complexity of attention? Does multi-head increase compute?
+## 2.11 `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
 
 **Status:** unanswered
 
-## 2.13 `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
+## 2.12 `[+1]` Do heads slice the embedding into chunks, or project it?
 
 **Status:** unanswered
 
-## 2.14 `[+1] [EDIT] [CUT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
-
-> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
-
-> *EDIT: absorbs the parameter-count-of-`wei` question.*
->
-> **Also absorbs the cut question below it:** how many parameters the attention matrix holds. Say the number.
-
-**Status:** unanswered
-
-## 2.15 `[+1] [CUT]` How many parameters does the attention matrix itself hold?
-
-> **CUT 2026-09-10, the learner's call.** Redundant - the answer is one word (zero), and it belongs inside the data-dependence question above. Kept for reference; **not for review.**
-
-> *Reviewer: the answer is one word. Fold into the previous question.*
-
-**Status:** unanswered
-
-## 2.16 `[+1] [CUT]` Is the attention matrix symmetric? What does that say about the relation?
-
-> **CUT 2026-09-10, the learner's call.** Redundant - already answered inside the separate-Q/K/V-matrices question, where `W_q = W_k` was shown to make `wei` exactly symmetric. Kept for reference; **not for review.**
-
-> *Reviewer: sub-part of the dimension walk, not a peer question.*
-
-**Status:** unanswered
-
-## 2.17 `[+1] [CUT]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
-
-> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
-
-**Status:** unanswered
-
-## 2.18 `[+1]` Do heads slice the embedding into chunks, or project it?
-
-**Status:** unanswered
-
-## 2.19 `[+1] [EDIT] [CUT]` Walk the shapes through one attention head, start to finish
-
-> **CUT 2026-09-10, the learner's call.** Redundant - the Q/K/V dimension walk-through above absorbed it, by its own `[EDIT]` note. Settled there. Kept for reference; **not for review.**
-
-> *EDIT: moved here from the old shapes/debugging group.*
-
-**Status:** unanswered
-
-## 2.20 `[+1] [CUT]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
-
-> **CUT 2026-09-10, the learner's call.** Redundant - the Q/K/V dimension walk-through above absorbed it, by its own `[EDIT]` note, and it is settled there with the `v[1]` perturbation test. Kept for reference; **not for review.**
-
-> *Reviewer: this is a teaching probe, verbatim from `qa/04`. Not an interview question.*
-
-**Status:** unanswered
-
-## 2.21 `[+1] [EDIT] [CUT]` Do batch elements ever exchange information? Name every place they could
-
-> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
-
-> *EDIT: moved here from the old shapes/debugging group.*
-
-**Status:** unanswered

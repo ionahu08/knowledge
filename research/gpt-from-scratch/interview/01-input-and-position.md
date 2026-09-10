@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - next: [Group 2 - Attention](02-attention.md)
 
-*10 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*8 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -545,7 +545,7 @@ slightly too clean - the *matching* argument dissolves, but some models still sc
 reasons. Gemma is the example that may apply; **unverifiable from this repo, so do not assert it under
 pressure.**
 
-*Core: none - this is `[!]`. Related: [4.5](../core/section-4-self-attention/4.5-scaled-attention.md) for the other `sqrt`, and Q1.5 for tying.*
+*Core: none - this is `[!]`. Related: [4.5](../core/section-4-self-attention/4.5-scaled-attention.md) for the other `sqrt`, and the weight-tying question in this group.*
 
 ## 1.7 `[Y] [!]` WordPiece vs BPE, and why it matters in production
 
@@ -739,157 +739,3 @@ dominate; at `T = 256` the score matrix is 10.0% of the FLOPs.
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
-## 1.9 `[+1] [CUT]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
-
-> *Reviewer: fold into the causal-mask question.*
->
-> **CUT 2026-09-09, the learner's call.** Answered and kept for reference; **not for review**. Low interview
-> frequency, and its one durable beat - *the packing is what forces the mask* - is owned by the causal-mask
-> questions in Group 4, where it will be rehearsed instead.
-
-**Status:** **settled** - 2026-09-09, two rounds - **second half supplied, not produced**
-
-### Answer
-
-**`T` examples, not one.** The `+1` exists because targets are inputs shifted by one:
-
-```python
-x = data[i   : i+block_size  ]
-y = data[i+1 : i+block_size+1]     # the same window, moved one step right
-```
-
-With `block_size = 8` and the first nine characters, `"First Cit"` -> `[18, 47, 56, 57, 58, 1, 15, 47, 58]`:
-
-| Context | Target |
-|---|---|
-| `[18]` | 47 |
-| `[18, 47]` | 56 |
-| `[18, 47, 56]` | 57 |
-| ... | ... |
-| `[18, 47, 56, 57, 58, 1, 15, 47]` | 58 |
-
-**Nine characters, eight examples.** The index rule, stated in the form that does not slip:
-
-```
-context for y[t]  =  x[0 .. t]  =  x[:t+1]        INCLUSIVE of t
-last rung         =  position T sees [0:T]        which gives 1..T, so T examples
-```
-
-### Why it matters, reason 1 - the training signal is `T` times larger
-
-```
-one forward pass on (B, T) = (64, 256)     64 x 256 = 16,384 supervised examples
-the same pass without packing                              64
-```
-
-**The predictions exist either way.** A Transformer computes logits at every one of the `T` positions in
-parallel whether you use them or not. Packing is not extra work - it is refusing to throw away 255 of every
-256 predictions the model already made.
-
-### Why it matters, reason 2 - packing is what forces the causal mask
-
-This is the mechanism, and it is the half most answers miss.
-
-Because `y[t] = x[t+1]`, the answer to position `t`'s question is **physically sitting at position `t+1` in the
-same input tensor**:
-
-```
-x  =  [18, 47, 56, 57, 58, ...]
-y  =  [    47, 56, 57, 58, ...]
-            ^ y[0] is 47, and 47 is x[1] - one step to the right
-```
-
-Unmasked, position 0 attends to position 1 and reads the token it is being asked to predict. The model reaches
-near-zero loss by learning **"copy the token to your right"** - a function that does not exist at generation
-time, where there is nothing to the right.
-
-> **"It matches inference" is the consequence. The leak is the mechanism.**
-
-Say the leak first. Anyone can say the model should not see the future; saying *where the answer is sitting*
-shows you have looked at the tensors.
-
-**The follow-up this invites** - would validation loss catch it? - belongs to the causal-mask questions in
-Group 4. Cross-referenced rather than answered twice.
-
-### Feedback record
-
-**Round 1 - Partial.** The arithmetic half was right and, unusually, *shown* - the context ladder was built
-rung by rung rather than asserted, which is what the question asked for.
-
-Two problems. **The last rung broke the count:** the pattern was `position k sees [0:k]`, and the final line
-read `position T+1 sees [0:T]`, which both breaks the pattern and gives `T+1` examples - contradicting the
-answer's own opening claim of `T`. The free self-check is *does my last line agree with my count?* This is the
-index-bound family again.
-
-**And the "why" half gave one reason of two, in its weaker form.** Efficiency was absent entirely - the answer
-explained *that* `T+1` tokens hold `T` examples without ever saying why anyone would want that. And *"mimic
-inference where future tokens are not available"* is the consequence, not the mechanism.
-
-**Supplied, not produced - third in this group** after the WordPiece final beat and the codebook question. All
-three flagged; re-test all three.
-
-**The pattern worth acting on is not the miss.** The leak sentence was already in this learner's own file, in
-the side note under the causal-mask question two entries earlier, ending *"'Matches inference' is the
-consequence; the leak is the mechanism."* It did not surface when the same fact arrived phrased as packing
-rather than as masking. **Second consecutive question where the answer was already written down and did not
-transfer** - the dropped `block_size` question was the first. Per `CLAUDE.md`, a fact that surfaces only under
-its original phrasing is not yet usable, and the fix is connecting phrasings, not re-teaching mechanism.
-
-*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [1.4.3](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
-
-## 1.10 `[+1] [CUT]` Why is the model trained at every context length from 1 to `block_size`?
-
-> *Reviewer: cut - lecture scaffolding, low interview probability.*
->
-> **CUT 2026-09-09, the learner's call.** Answered and kept for reference; **not for review**. The reviewer was
-> right that this is lecture scaffolding. Its mechanism is the previous question's, read along a different axis.
-
-**Status:** **settled** - 2026-09-09, two rounds - **supplied, not produced**
-
-### Answer
-
-**Because inference starts at a context of one token.** Not "lengths vary" - name the regime:
-
-```python
-context = torch.zeros((1, 1), dtype=torch.long)     # (B, T) = (1, 1). One token IS the whole context.
-```
-
-Generation then runs at context 2, 3, 4, ... until the window fills. **A model trained only at full context
-would never have seen the regime it starts in**, and the first token it produced would be from a length it had
-no training signal for.
-
-### It costs nothing, and that is the part to say out loud
-
-The obvious push is *"so you train separately at each length? That sounds expensive."* No - **one forward pass
-trains all `T` lengths at once**, and the causal mask is why:
-
-```
-row 0 of the masked attention sees 1 position     a length-1 example
-row 1                         sees 2 positions    a length-2 example
-...
-row T-1                       sees T positions    a length-T example
-```
-
-These are the same `T` examples as the packing question, **read along a different axis**. That question counts
-them as *training signal*; this one counts them as *coverage of every context length*. One mechanism, two
-payoffs.
-
-### The trap, and core is explicit about it
-
-> It is **not** *"merely a free efficiency win from data that happened to be adjacent."*
-
-The prefixes are a **requirement** - the model must work at every length from 1 to `block_size`. Efficiency is
-what makes meeting that requirement free; it is not the reason for it. Saying "it is a nice side effect of
-batching" inverts cause and consequence, which is the same error as answering the packing question with
-"it matches inference."
-
-### Feedback record
-
-**Round 1 - Sharpen.** The reason was right and matches core 1.4.3 word for word: *"The reason is inference."*
-Two gaps. It said lengths *vary* rather than naming the regime - **generation starts at exactly one token** is
-far harder to argue with than "any length." And it had no answer to the obvious push about cost, despite the
-mechanism having been settled in the previous question one exchange earlier.
-
-**Supplied, not produced** at the learner's request to close the group. Fourth supplied answer in Group 1.
-
-*Core: [1.4.3](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [2.3.1](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*

@@ -453,14 +453,12 @@ interview. Do not enumerate every minor point, and do not restate what the learn
 | File | Holds | Rule |
 |---|---|---|
 | [`interview/00-TOC.md`](interview/00-TOC.md) | title, scope, legend, table of contents, file list | **STABLE** |
-| `interview/01-input-and-position.md` | Group 1, 10 questions | grows |
-| `interview/02-attention.md` | Group 2, 21 questions | grows |
-| `interview/03-the-block.md` | Group 3, 14 questions | grows |
-| `interview/04-architecture-families.md` | Group 4, 11 questions | grows |
-| `interview/05-training-loss-and-generation.md` | Group 5, 12 questions | grows |
-| `interview/06-cost-and-systems.md` | Group 6, 5 questions | grows |
-| `interview/07-code-traps.md` | Group 7, 5 questions | grows |
-| `interview/08-drills.md` | the 5 drills - not questions | grows |
+| `interview/01-input-and-position.md` | Group 1, 8 questions | grows |
+| `interview/02-attention.md` | Group 2, 12 questions | grows |
+| `interview/03-the-block.md` | Group 3, 8 questions | grows |
+| `interview/04-architecture-families.md` | Group 4, 7 questions | grows |
+| `interview/05-training-loss-and-generation.md` | Group 5, 9 questions | grows |
+| `interview/06-drills.md` | the 5 drills - not questions | grows |
 
 **`00-TOC.md` is stable.** The learner uses it to scan what is in the bank at a glance. **Do not add answers,
 notes or status text to it** - it changes only when a question is dropped (below).
@@ -471,36 +469,28 @@ note, then the settled answer and the feedback at `###` beneath it.
 **A settled answer is written into its group file only.** Do not mirror it into `00-TOC.md`, and do not create
 a new file for a question - the group file is where it belongs however long the answer runs.
 
-### When a question is cut - mark it, do not remove it
+### When a question is dropped - delete it and re-index
 
-*Policy set by the learner 2026-09-09, replacing the removal procedure below.*
+*Policy set 2026-09-10, replacing the mark-do-not-delete rule that briefly preceded it. The learner tried
+marking and found the file harder to scan, not easier: a cut question still costs a glance every time you pass
+it.*
 
-The learner drops questions while working through them. **The default is to mark, not delete:**
+1. Delete the entry from the group file and its bullet from `00-TOC.md`.
+2. **Re-index the whole group** so numbering is contiguous.
+3. Update the group's count in three places: its TOC heading, its row in the *Files* table, and the totals
+   line. Update the count in the group file's own header line too.
+4. If a group empties, delete its file, renumber the files after it, and fix every nav line.
 
-1. In the **group file**, change the marker in the heading to `[CUT]`, and add a blockquote line under it
-   giving the date, the reason, and where the surviving beat is rehearsed instead.
-2. In **`00-TOC.md`**, change the marker in that question's bullet to `[CUT]`.
-3. Update the *for review* count on the totals line.
-
-**Do not renumber, do not delete, do not touch any other count.** `[CUT]` replaces `[CUT?]` when the cut was
-the reviewer's proposal; it is added alongside the origin marker otherwise.
-
-**Why marking beats deleting.** The learner scans the TOC to decide what to spend time on, so a cut question
-must stay visible to be skipped deliberately rather than forgotten. Deleting also forces a re-index of the
-whole group, which is slow, and which breaks any cross-reference by number.
-
-**Removal is now the exception**, for a question that should never have been written. It still requires the
-full procedure:
-
-1. Remove it from **both files** - the entry in the group file, and its bullet in `00-TOC.md`.
-2. **Re-index the whole group** in the group file, so numbering stays contiguous.
-3. Update the group's count in three places in `00-TOC.md`: its TOC heading, its row in the *Files* table, and
-   the totals line. Update the count in the group file's own header line too.
-4. Add a row to the *Dropped* table in `00-TOC.md`, with the commit where the answer survives.
+**Before deleting, check what the question owned.** If it carries a fact worth keeping, move that fact into a
+surviving question *first* - that is how the FLOPs crossover reached the codebook question, the
+additive-attention contrast reached `sqrt(d_k)`, and parameter-versus-activation reached inverted dropout.
+Then check for cross-references: `grep -rn "question [0-9]\.[0-9]"` before and after.
 
 **Because indices shift, never cross-reference a question by its number.** Refer to it by its text, or by the
-`core/` part that grounds it. This holds under both procedures - marking does not shift indices, but removal
-still can.
+`core/` part that grounds it.
+
+**Nothing settled is truly lost** - git holds every deleted answer, and `00-TOC.md` § *What was removed*
+records the shape of each cull.
 
 ### Never write a script. Write the logic.
 

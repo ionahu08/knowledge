@@ -1,6 +1,6 @@
 # Drills
 
-**[Contents](00-TOC.md)** - prev: [Group 7 - Code traps, attached to the drills](07-code-traps.md)
+**[Contents](00-TOC.md)** - prev: [Group 5 - Training, loss & generation](05-training-loss-and-generation.md)
 
 *5 drills - not questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
