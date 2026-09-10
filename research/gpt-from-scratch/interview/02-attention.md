@@ -627,7 +627,63 @@ deploy. Not a knowledge gap - a retrieval one, again.
 
 ## 2.11 `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. At the moment of `torch.cat`, head 0 owns dims 0-63, head 1 owns 64-127, and so on.
+   **->** the heads sit side by side, never combined.
+2. Without `W_O`, head 0 could only ever write into dims 0-63 of the residual stream. Forever.
+   **->** `W_O` lets any head's output land in **any** direction of the `C`-dim space. That is the real
+   argument, sharper than "the heads stay isolated".
+3. Shape `(C, C)` - strictly `Linear(head_size * n_head, n_embd)`, which is `(C, C)` under the usual
+   convention.
+   **->** and it is only a convention: any `head_size` runs, you just get a narrower bottleneck widened back.
+4. `W_O` is **position-wise as an operation**, exactly like the FFN.
+   **->** so that cannot be what separates them. What separates them is where the **input** came from: `W_O`'s
+   input is what attention just gathered from other positions, so it is the last step of the communication
+   sublayer. The FFN's input is one position's own vector.
+
+```
+attention + W_O     communication     moves information BETWEEN positions
+FFN                 computation       transforms each position ALONE
+```
+
+5. The other two differences are mechanical:
+
+```
+nonlinearity   FFN has ReLU. W_O does not. (Dropout is in BOTH -
+               out = self.dropout(self.proj(out)) - and is not a nonlinearity anyway.)
+
+structure      W_O    C -> C           147,840 params
+               FFN    C -> 4C -> C   1,181,568 params   ~2/3 of the block's 1,773,312
+```
+
+**Test:** if `W_O` and the FFN are both position-wise `Linear` layers, why is one called communication?
+*(Step 4. Ask what the input is, not what the operation does.)*
+
+### Feedback record
+
+**Round 1 - Pass.** Purpose, shape and the structural difference all correct.
+
+One error: *"FFN adds nonlinearity by using ReLU and dropout, W_O doesn't"*. Dropout is in **both** -
+`self.dropout(self.proj(out))` - and dropout is not a nonlinearity. The difference is ReLU alone.
+
+Two things missing: the **4x expansion**, which is both the structural difference and where the parameter mass
+sits; and *"FFN is to learn"*, which is too vague to survive a follow-up - the split this whole repo is built
+on is communication versus computation.
+
+**Round 2 - Solid.** The strongest addition was unprompted and is the best sentence in the entry: **`W_O` is
+position-wise as an operation, but its input is what attention just gathered.** That pre-empts the exact
+objection a good interviewer raises - *"`W_O` is applied per position like the FFN, so why is one
+communication?"* - which most answers walk into.
+
+**One word to drop:** *"the heads' loot"*. Literary where a plain word exists, and the kind of phrase that
+sounds like effort in a room.
+
+*Core: [5.1.4](../core/section-5-transformer-block/5.1-multi-head-attention.md), [5.2](../core/section-5-transformer-block/5.2-feedforward.md), [6.3.2](../core/section-6-scaling-up/6.3-parameter-accounting.md), [6.3.4](../core/section-6-scaling-up/6.3-parameter-accounting.md)*
 
 ## 2.12 `[+1]` Do heads slice the embedding into chunks, or project it?
 
