@@ -555,6 +555,17 @@ move that worked on `sqrt(d_k)`.
 **One repeat slip, twice:** per head the output is `(B, T, head_size)`. `(B, h, T, head_size)` is all six
 stacked - the fused layout, not one head's output.
 
+**Round 4, unprompted.** The learner returned with a compressed version and asked whether it was good enough.
+It was, and for a specific reason: it led with *"each head has its own Q/K/V projections into a different
+representation subspace"* - the own-definition-of-relevance mechanism, which had been missing from both earlier
+attempts and is the deepest of the three. It also carried the free-split fact and the correct combination
+shapes.
+
+Two upgrades left on it. *"With one head, all these signals would interfere"* - **"interfere" is a soft word
+standing in for a mechanism**, and it invites *"interfere how?"*; the sharp version is the elementwise blend.
+And *"multi-head is essentially free"* is right about q/k/v and silent about `proj`, which is genuinely new:
+`+147,840` on `442,368`, about a third more.
+
 *Core: [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md), [5.1.3](../core/section-5-transformer-block/5.1-multi-head-attention.md), [5.1.4](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
 
 ## 2.10 `[Y]` What is the time complexity of attention? Does multi-head increase compute?
