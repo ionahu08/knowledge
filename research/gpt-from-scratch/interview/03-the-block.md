@@ -164,8 +164,60 @@ strongest thing in the answer.
 ## 3.4 `[Y] [EDIT]` Why LayerNorm not BatchNorm? Concrete difference? How has LayerNorm evolved?
 
 > *EDIT: "evolution" now explicitly means RMSNorm.*
+>
+> **Also carries the cut question on `gamma` and `beta`** - what they are, their shapes, and why they exist.
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. LayerNorm normalizes across all features **within each token**. It never looks at another token or another
+   batch row.
+   **->** everything else follows from that one sentence.
+2. **The concrete difference**, on `(B, T, C) = (64, 256, 384)`:
+
+```
+BatchNorm      384 mean/std pairs (one per feature)   each over 64 x 256 = 16,384 values
+LayerNorm   16,384 mean/std pairs (one per token)     each over          384 values
+```
+
+   **->** exact mirrors. The axis you pool over and the axis you keep separate swap places. Once you have seen
+   `384 / 16,384` trade sides, the two stop being confusable.
+3. The consequences, all from step 1:
+   **->** not batch-size sensitive; **no train/eval inconsistency**, because there are no running statistics
+   and both modes compute the same thing, so batch-1 autoregressive generation is fine; variable-length
+   sequences are fine; and one token's output never depends on another example in the batch, which keeps the
+   `B`-never-mixes invariant this build holds everywhere.
+4. `gamma` and `beta` are learned, each of shape `(C,)`:
+
+```
+gamma, beta    (384,) each   ->  768 params per LayerNorm   ->  1,536 per block (two of them)
+```
+
+   **->** forcing every token to mean 0 and std 1 is a constraint the model may not want. `gamma` scales and
+   `beta` shifts back out of it: the normalization stabilises the magnitude, the learned pair restores the
+   freedom it took away.
+5. **Evolution: Post-LN -> Pre-LN -> Pre-LN + RMSNorm.**
+   **->** the scaling turned out to be what matters and re-centering much less so. RMSNorm drops **two** things
+   - the mean subtraction and the bias `beta` - keeping only divide-by-RMS and the scale `gamma`. That is also
+   **cheaper**, not merely neutral: one statistic per token instead of two, and one fewer parameter vector, in
+   every layer.
+
+### Feedback record
+
+**Round 1 - Partial.** The advantages were right and well reasoned from a single premise. Three problems: the
+opening sentence said LayerNorm normalizes *"across all the features within each batch"*, contradicting the
+answer's own next line (*"within a token"*); the advantages were labelled *cons*; and the **concrete
+difference** - the middle third of the question - was absent after being asked for directly.
+
+**Round 2 - Solid.** The mirror table is the payoff and is worth carrying as-is.
+
+**One addition:** `gamma` and `beta` were named without shapes or purpose. The question that owned them was cut
+2026-09-10, so this entry is now their only home.
+
+*Core: [5.5](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [4.6.4](../core/section-4-self-attention/4.6-attention-as-communication.md), [6.3.2](../core/section-6-scaling-up/6.3-parameter-accounting.md)*
 
 ## 3.5 `[Y]` What does "context-aware representation" mean?
 
