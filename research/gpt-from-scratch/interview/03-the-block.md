@@ -71,7 +71,47 @@ Reserve above.
 
 ## 3.2 `[Y]` Why residual connections?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. The block computes `y = x + f(x)` instead of `y = f(x)`.
+   **->** differentiate: `dy/dx = 1 + df/dx`.
+2. That `1` is **additive, never multiplied away.**
+   **->** a sublayer can contribute little gradient; it can never **block** it. Stack any depth and the
+   identity path still carries gradient to the early layers.
+3. Each block now learns a **change** on top of its input rather than the whole mapping from scratch.
+   **->** an easier target.
+4. If a sublayer learns nothing, `f ~ 0` and the block passes `x` through unchanged.
+   **->** the identity is the worst case, so adding depth cannot make things worse in principle. And at
+   initialization `f(x)` is small, so **the network starts near the identity** - a trivially easy starting
+   point, with blocks coming online gradually.
+5. **Do residuals make the model more capable? No.**
+   **->** the MLP inside a plain block is a universal approximator, so it could learn `x + f(x)` by itself.
+   There is no function the residual version reaches that the plain one cannot. **Same theoretical ceiling,
+   completely different practical reachability.**
+
+**If they ask for evidence:** the lecture demonstrates the failure - stacking three blocks without residuals
+does not train. **No loss number is reported** for that configuration; it was bad enough that the lecture moves
+straight to the fix. The correct claim is *"it did not train well,"* not a number.
+
+**And the honesty note:** the loss ladder shows `2.24 -> 2.08`, the largest architectural step in the build -
+but that bundles **three** changes (residuals, the two projections, the 4x feedforward widening). What is
+attributable to residuals alone is that the configuration trains at all.
+
+### Feedback record
+
+**Round 1 - Partial.** All three functions correct - gradient flow, the easier learning target, and the
+identity as worst case. But *"gradient flows back without being weakened"* was asserted with no mechanism,
+after the mechanism had been asked for directly. And the capability question was untouched, which matters more
+than usual here: **the question that used to own it was cut**, so this entry is its only home.
+
+**Round 2 - Solid.** Both supplied, and both sharply. *"An additive term, never multiplied away"* and
+*"same theoretical ceiling, completely different practical reachability"* are interview-grade as written.
+
+*Core: [5.3.3](../core/section-5-transformer-block/5.3-the-block-and-depth.md), [5.3.4](../core/section-5-transformer-block/5.3-the-block-and-depth.md), [5.4](../core/section-5-transformer-block/5.4-residual-connections.md)*
 
 ## 3.3 `[Y]` What is BatchNorm? What are its pros and cons?
 
