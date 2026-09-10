@@ -570,7 +570,60 @@ And *"multi-head is essentially free"* is right about q/k/v and silent about `pr
 
 ## 2.10 `[Y]` What is the time complexity of attention? Does multi-head increase compute?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Pass**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. `Q @ K^T` produces an `n x n` score matrix, one entry per **pair** of positions.
+   **->** `n^2` entries.
+2. Each entry is a dot product over `d` terms.
+   **->** `n^2` entries x `d` operations = **`O(n^2 · d)`**. `wei @ v` is the same order again.
+3. Split `d` across `h` heads, so each head works at `d/h`.
+   **->** per head `O(n^2 · d/h)`, and `h` of them sum back to `O(n^2 · d)`. **The `h` cancels.**
+4. The projections are a different shape of cost: `nn.Linear` maps the last dimension, so it runs **once per
+   position**, not once per pair.
+   **->** `C^2` is the cost of projecting **one** vector; `T` vectors gives `O(T · C^2)`. Parameters do not
+   depend on `T`; compute does.
+5. So the layer holds two terms, and "attention is quadratic" names only the first:
+
+```
+scores + aggregation      O(T^2 · C)      one op per PAIR of positions
+q/k/v + proj + FFN        O(T · C^2)      one op per POSITION
+```
+
+6. They cross where `2T^2 C = 12 T C^2`, so at **`T = 6C = 2304`**.
+   **->** at `T = 256` the quadratic term is **10%** of the FLOPs. Quadratic scaling is real and *not yet
+   dominant* at this size - which is why the crossover, not the exponent, is the interesting number.
+
+**Two things not to say.** *"Multi-head is free"* - the `h` cancellation is exact for q/k/v, but multi-head
+**adds `W_O`**, worth `T·C^2` compute and `+147,840` parameters, about a third more for the layer. And
+*"FlashAttention attacks `n^2`"* - it computes the **same** `n^2 · d` operations and removes the materialised
+`n x n` matrix from HBM, so it is a memory-traffic win, not a complexity one. **Sliding window** is the one
+that genuinely cuts `n^2` to `n·w`.
+
+**Test:** why is the projection cost `T · C^2` rather than `C^2`? *(Step 4. Count how many times the matrix is
+used, not how big it is.)*
+
+### Feedback record
+
+**Round 1 - Pass.** The complexity and, more importantly, the **cancellation derivation** -
+`n^2 · (d/h) · h`, `h` cancels - which is the half people guess at.
+
+Two slips: *"a dot product between a `q` and a `v` vector"* (it is `q` and `k`; `v` is not in the score matrix),
+and *"`T^2` weights"* for scores, which is now the fifth occurrence.
+
+**Round 2 - the learner returned with a compressed version and asked if it was perfect.** It was not, and one
+error is the notable one: *"long-context optimization (FlashAttention, sliding window) attacks `n^2`"*
+**contradicts a fact they had already settled** in the codebook question - *"FlashAttention changes time
+without changing FLOPs."* Third recorded instance of a settled fact failing to surface under different wording.
+
+It also contradicted itself: *"the real bottleneck is `n^2`"* next to *"it is one term, not the layer."* The
+resolution is the crossover at `T = 6C`, a number the learner owns from the codebook question and did not
+deploy. Not a knowledge gap - a retrieval one, again.
+
+*Core: [4.3.5](../core/section-4-self-attention/4.3-affinities.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md), [6.3.6](../core/section-6-scaling-up/6.3-parameter-accounting.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
 ## 2.11 `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
 
