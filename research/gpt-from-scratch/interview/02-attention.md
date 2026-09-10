@@ -390,21 +390,28 @@ the Q/K projections you already need.
 
 **Status:** **settled** - 2026-09-09, one round - **Pass**, part 3 supplied
 
-### Say it like this
+### The logic chain
 
-The value in the attention score matrix is essentially a sum of `d_k` product terms, so the variance scales up
-with `d_k`. Large values go into the saturation area of softmax, which causes gradient vanishing - the
-attention looks like one-hot too early. Dividing by `sqrt(d_k)` scales the std back to 1.
+Each arrow is a *because*. If one of them is not obvious, that link is what to break down - do not memorize
+past it.
 
-*Too early* is the key word. One-hot after training is what we want; one-hot at initialization is just the
-random seed, and once it happens the ignored positions get almost no gradient, so the model cannot recover.
+1. A score is `q . k`, a sum over `d_k` products.
+   **->** variances of independent terms add, so the variance is `d_k`. Wider head, bigger spread.
+2. Softmax responds to the size of its inputs, not just their order.
+   **->** big scores make it put nearly all the weight on one position.
+3. At initialization, the biggest score is whichever one the random weights happened to favour.
+   **->** attention locks onto a position chosen by the seed, not by the content.
+4. The positions it ignored receive almost no gradient.
+   **->** the model cannot learn to attend differently. It is stuck there.
+5. So shrink the scores. Variance `d_k` means std `sqrt(d_k)`.
+   **->** divide by `sqrt(d_k)` and the std is back to 1. That is why `sqrt`, and not `d_k`.
 
-*Only if asked, does it still matter after training:* yes. `sqrt(d_k)` is a fixed part of the forward pass, not
-a warmup trick, and the weights were learned with it. Remove it and every score is 8 times bigger, so the model
-breaks.
+**Test yourself from the chain, not from memory:** `q` and `k` stop having variance 1 as soon as training moves
+the weights. So why is the term still needed? *(The answer is in step 3 - the damage it prevents happens
+before any learning has occurred. And separately: it is a fixed constant in the forward pass, so the trained
+weights are adapted to it.)*
 
-*Only if asked, why `d_k` and not `T` or `C`:* `q . k` sums `d_k` terms. `T` changes how many sums you compute,
-not how long each is. `C` is gone before `q` and `k` exist.
+**Second test:** why `d_k` and not `T` or `C`? *(Step 1. Count what is inside the sum.)*
 
 ### Why `sqrt(d_k)` and not `T` or `C`
 

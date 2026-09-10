@@ -502,46 +502,26 @@ full procedure:
 `core/` part that grounds it. This holds under both procedures - marking does not shift indices, but removal
 still can.
 
-### Every settled answer carries a spoken form
+### Never write a script. Write the logic.
 
-*Added 2026-09-09 for review.* Each settled entry gets a **`### Say it like this`** block: the answer as it
-would actually be said out loud - flowing prose, no tables, no code walls, no feedback. It is what the learner
-re-reads before the interview.
+*Set by the learner 2026-09-09, superseding the earlier "spoken form" rule.*
 
-It lives **inside the entry**, never in a separate revision sheet. A second copy would drift, and rehearsing a
-stale answer before an interview is worse than having no sheet at all. Questions marked `[CUT]` do not get one.
+**When the learner asks "how would I say this in an interview", decline.** A polished paragraph gets memorized,
+and a memorized paragraph is precisely the failure this repo has already documented in `weakness/` W3 and
+`trajectory.md`: a fact retrievable under one phrasing only. Under pressure, a script that meets a
+differently-worded question has nothing underneath it.
 
-**Where the settled answer is already prose, that section simply *is* the block** - retitle it, do not write a
-near-identical second copy underneath. Two sections only when the answer proper is tables, shapes or code that
-nobody would say aloud.
+**Give the chain of claims instead.** Each step, and the link that makes the next one follow. If a step is not
+obvious, **break that step down further** - never smooth it into a sentence. "I do not understand this" is a
+request to decompose, not a request to rephrase.
 
-**Write it in plain spoken English.** *Set by the learner 2026-09-09.* The test is whether it sounds right said
-out loud. Keep the terms that name the thing - softmax, variance, gradient, `d_k` - and replace the ones that
-only sound technical:
+Each settled entry carries a **`### The logic chain`** block: numbered steps, each with its `->` because.
+Close it with a question the learner should be able to answer *from the chain* rather than from memory.
+Questions marked `[CUT]` do not get one.
 
-| Do not write | Say |
-|---|---|
-| the non-selected positions | the positions it ignored |
-| softmax is not scale-invariant | softmax reacts to the size of its inputs, not just their order |
-| saturation regions where gradients vanish | softmax puts nearly all its weight on one position, and the rest get almost no gradient |
-| normalizes the variance | brings the variance back to 1 |
-| regardless of head dimension | no matter how wide the head is |
-| removing it post hoc | if you removed it afterwards |
-| a condition for trainability | it is there to let training get started |
+**Vocabulary:** use the learner's own words from their attempt. The bank records what they can produce.
 
-This is stricter than the repo's general Plain Language rule, which keeps technical terms freely. A spoken
-answer is stricter because a phrase that reads fine on a page can sound stilted in a room.
-
-**Build it from the learner's own words.** *Set by the learner 2026-09-09.* Start from what they actually said
-in their attempt, keep their phrasing and their vocabulary, and write only the gaps. If they said "saturation
-area" and "gradient vanishing", use those - the substitution table above bans terms **Claude** would introduce,
-not terms the learner already owns. The bank records what this learner can produce, so the spoken answer has to
-sound like them or it cannot be rehearsed.
-
-**Keep it short - 100 to 150 words, sayable in under a minute.** *Set by the learner 2026-09-09.* An interview
-answer is two or three short paragraphs, not five. Everything that is real but secondary goes below the answer
-as a marked one-liner - `*Only if asked, ...:*` - so the main answer stays the length it would actually be
-spoken at, and the follow-ups are there when the interviewer digs.
+If the learner insists on a script after being told this once, write it - but say which step is being skipped.
 
 ### What goes into an answer
 
