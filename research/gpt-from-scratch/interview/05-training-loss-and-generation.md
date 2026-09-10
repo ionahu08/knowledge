@@ -72,7 +72,67 @@ is worse than omitting it, because the vaguer version is what surfaces under pre
 
 ## 5.2 `[Y]` What loss is used? Why cross-entropy with softmax?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. **Cross-entropy.** For each position the target is the true next token, and the loss is
+   `-log(probability of the correct token)`, with `p = softmax(logits)`. Averaged over all positions and the
+   batch.
+   **->** higher confidence in the right token means lower loss.
+2. **Why cross-entropy and not MSE - the gradient.** With softmax, everything cancels:
+
+```
+dL/dz = softmax(z) - y = p - y          predicted minus actual
+```
+
+   **->** no softmax-derivative term survives, so nothing saturates at the output layer. The error signal **is**
+   the prediction error, in probability space, with nothing in between.
+3. With MSE the derivative does not cancel:
+
+```
+dL/dz = (softmax(z) - y) · softmax'(z)
+                             ^ ~ 0 when the model is confident
+```
+
+   **->** confident predictions kill the gradient. Worst case: **confidently wrong, and no gradient to fix
+   it.** Softmax and cross-entropy are the mathematically natural pairing, which is why every classifier uses
+   them, not just language models.
+4. **The principle underneath:** cross-entropy is negative log-likelihood, so minimizing it **is** maximum
+   likelihood estimation.
+   **->** not a convenient choice, the principled one.
+5. **The `ln(V)` debugging check.** An untrained model is uniform over `V` classes, so the initial loss should
+   be `ln(V)`:
+
+```
+V = 65       ln(65)     =  4.1744
+V = 50,257   ln(50257)  = 10.8249
+```
+
+   **->** print the loss before training. Near `ln(V)` means the logits are correctly random. Wildly off means
+   something is broken - usually a shape bug or a label misalignment - **before** a training run is wasted.
+
+**Saying `dL/dz` out loud:** *"the gradient of the loss with respect to the logits - everything cancels and we
+just get softmax of z minus y, predicted minus actual."*
+
+### Feedback record
+
+**Round 1 - Solid on the hard part.** The gradient derivation was correct and complete, including why MSE fails
+- the surviving `softmax'(z)` term saturating when the model is confident. Most candidates cannot produce that.
+
+Two additions. `p - y` was called *"clean"* without being interpreted: it is literally predicted minus actual,
+which is the sentence that shows the result was read rather than memorized. And the **principle** - that
+cross-entropy is negative log-likelihood, so this is maximum likelihood estimation.
+
+**The `ln(V)` check was orphaned.** The question that owned it was cut 2026-09-10; it belongs here, and it is
+the single most useful debugging check in the whole build.
+
+**Round 2 - Solid.** Complete. One digit: `ln(50257) = 10.8249`, so **10.82**. `ln(65) = 4.1744` matches core's
+reference table exactly.
+
+*Core: [2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md), [2.2.3](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*
 
 ## 5.3 `[+1]` Logits vs probabilities - what is the difference, and where does it bite?
 
