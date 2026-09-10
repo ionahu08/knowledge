@@ -46,16 +46,20 @@ attention     weights depend on CONTENT    no positional term exists at all
 A 3x3 filter knows exactly which pixel is adjacent. That is why "it is a matrix multiplication" cannot explain
 attention's order-blindness - convolution is a matrix multiplication too.
 
-### Say it like this
+### The logic chain
 
-Attention's weights depend only on content. `wei[i,j] = q_i . k_j`, where `q_i` is built from `x[i]` and `k_j`
-from `x[j]` - no term in that expression references `i` or `j` as numbers, so the operation has no way to know
-that one position is three away from another. Concretely, in "cat chase dog" and "dog chase cat",
-`q_dog . k_cat` is exactly the same score, which is wrong because the two sentences mean different things.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-The fix is to add a position vector to the token embedding before anything else runs: `x = tok_emb + pos_emb`.
-Added, not concatenated - position becomes part of the content that Q and K are computed from, which is the
-only way to reach an operation whose weights depend on content alone.
+1. Attention's weight is `wei[i,j] = q_i . k_j`, and `q_i` is built from `x[i]`, `k_j` from `x[j]`.
+   **->** both come from token content alone.
+2. No term in that expression mentions `i` or `j` as numbers.
+   **->** the operation has no way to know how far apart two positions are.
+3. So in "cat chase dog" and "dog chase cat", `q_dog . k_cat` is the same score.
+   **->** two sentences that mean different things are identical to attention.
+4. Content is all the operation can see, so put position *into* the content.
+   **->** `x = tok_emb + pos_emb`, before anything else runs.
+
+**Test:** why added and not concatenated - and why does adding change a weighted sum that ignores order?
 
 ### Feedback record
 
@@ -115,20 +119,21 @@ together, so they cancel.
 each one gets paired with a different position vector, so the inputs are genuinely different vectors rather
 than the same ones reordered. The sum still ignores order; the terms are no longer the same terms.
 
-### Say it like this
+### The logic chain
 
-> "The mask does differentiate - position 3 sees four tokens, position 7 sees eight. But that is *how many*,
-> not *where*. The mask says which positions may be read; position embeddings say where they are.
->
-> Take a token late in the sequence - position 5, whose window holds the five before it. Feed it `a b c d e` or
-> `e d c b a` and its output is identical, because attention aggregates by a weighted sum, and a sum does not
-> care about the order of its terms. The weights and the values get permuted together, so they cancel.
->
-> Position embeddings break that because the position vector belongs to the slot, not the token. Permute the
-> tokens and each one gets paired with a different position vector - so the inputs are genuinely different
-> vectors, not the same ones reordered. The sum still ignores order; the terms are no longer the same terms."
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Three beats: **how many, not where** -> **permute and nothing moves** -> **the vector belongs to the slot.**
+1. The mask decides which positions may be read: position 3 sees 4 tokens, position 7 sees 8.
+   **->** that is *how many*, not *where*.
+2. Attention aggregates by a weighted sum.
+   **->** a sum does not care about the order of its terms.
+3. Permute the past and the weights permute with the values.
+   **->** they cancel. Identical output. The mask bounds the window; it does not order the contents.
+4. A position vector belongs to the slot, not the token.
+   **->** permuting tokens pairs each with a *different* position vector, so the terms are no longer the same
+   terms.
+
+**Test:** why must the example use a position with a wide window rather than position 0?
 
 ### If pushed further: the arithmetic behind the third beat
 
@@ -256,21 +261,22 @@ sentence is the right amount of preparation for it.
 **Where each is injected**, if the conversation goes there: sinusoidal and learned are added to the input once;
 RoPE is applied to `q` and `k` inside every layer; ALiBi is added to the scores.
 
-### Say it like this
+### The logic chain
 
-There are three main types, and they split on one thing: whether position is encoded absolutely or relatively.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Sinusoidal, from the original paper, builds position vectors from fixed sine and cosine functions. No learned
-parameters, and in theory it extrapolates to any length, though in practice it degrades well before that.
-Learned - BERT, GPT-2, this build - is a trainable lookup table with one vector per position. Simple, but it
-cannot extrapolate at all. That difference is worth owning: learned fails **hard**, because row 256 does not
-exist and you get an IndexError, while sinusoidal fails **soft**, because it is a formula you can evaluate
-anywhere and it just returns something the model never learned to use.
+1. Position is encoded either absolutely (a vector per slot) or relatively (a function of distance).
+   **->** that single axis splits all three schemes.
+2. Sinusoidal is a formula; learned is a table.
+   **->** a formula evaluates at any index; a table has a last row.
+3. So learned fails **hard** - `IndexError` - and sinusoidal fails **soft**, returning a value the model never
+   trained on.
+4. RoPE rotates `q` and `k` by an angle set by position.
+   **->** `q . k` then depends on the angle *difference*, which is the distance. Relative, adding nothing.
+5. Context windows went 2k -> 128k.
+   **->** the absolute schemes broke down and RoPE won.
 
-RoPE - LLaMA and most modern LLMs - rotates each token's Q and K by an angle that depends on its position, so
-when attention computes `Q.K` the result depends on the angle difference between two tokens, which is exactly
-their relative distance. It has the best long-context behaviour and is dominant today. The field moved that way
-because context windows grew from 2k to 128k and the absolute schemes broke down.
+**Test:** why does RoPE touch `q` and `k` but never `v`?
 
 ### Feedback record
 
@@ -336,19 +342,20 @@ That line does two jobs: it shows you know why people call it a matmul, and why 
 1 and grows, which is why [4.4.5](../core/section-4-self-attention/4.4-the-complete-head.md) needs
 `tril[:T,:T]`. At generation step 3 the output is `(1, 3, 384)`, not `(1, 256, 384)`.
 
-### Say it like this
+### The logic chain
 
-It maps token IDs to vectors - a lookup table of shape `vocab_size x embedding_size`. Given a token ID you find
-the corresponding row and retrieve it. The weights start random and are learned during training alongside
-everything else.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Two shapes to keep apart: the table is `(65, 384)`, and the output is `(B, T, C)`. The lookup keeps the input's
-axes and appends a channel axis, so `(B,T)` integers go in and `(B,T,C)` floats come out.
+1. A token ID is an integer and the model needs a vector.
+   **->** a table of `vocab_size` rows, each `n_embd` wide.
+2. Indexing keeps the input's axes and appends a channel axis.
+   **->** `(B,T)` integers in, `(B,T,C)` floats out.
+3. One-hot `@` table gives the same answer as taking the row.
+   **->** same result, but the lookup skips 65 multiplications. It is not a matmul.
+4. `T` is whatever length was passed; `block_size` is the table's row count.
+   **->** during generation `T` starts at 1 and grows.
 
-It is a lookup, not a matrix multiply. Multiplying a one-hot vector by the table gives the same answer, but the
-lookup skips 65 multiplications to select one row - same result, different operation. And it is `T`, not
-`block_size`: `block_size` is the ceiling, `T` is the actual length, which during generation starts at 1 and
-grows.
+**Test:** what shape comes out at generation step 3?
 
 ### Feedback record
 
@@ -421,22 +428,22 @@ GPT-2 small   50,257 x 768     = 38,597,376     31% of the model
 error at vocab 65 and enormous at vocab 50,257 - which is the whole reason its adoption looks inconsistent
 across codebases.
 
-### Say it like this
+### The logic chain
 
-The final linear projection and the initial embedding share the same weight matrix. They are doing the same job
-- mapping between token IDs and token vectors - and they are transposes of each other, which is the shape fact
-that makes tying possible at all.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Three reasons. First, parameters and memory, though **not** computation: nothing in the forward pass changes,
-so tying shares storage rather than work, and the saving is roughly 3x the raw parameter count because AdamW
-keeps two moment tensors per parameter. Second, consistent representations: untied, the model learns two
-independent representations of every token - what it means when read, and what it looks like when predicted -
-and tying asserts those should be the same vector. That is an inductive bias, not a memory trick. Third, it
-doubles the gradient signal for rare tokens, because the input path and the target path now update the same
-row. Which is why tying often improves perplexity rather than merely shrinking the checkpoint.
+1. `tok_emb` maps ID -> vector; `lm_head` maps vector -> scores over IDs.
+   **->** they are transposes of each other, so one matrix can serve both.
+2. Sharing storage changes no operation.
+   **->** same matmul, same lookup. Parameters and memory drop; FLOPs do not.
+3. Untied, every token has two independent vectors - one for being read, one for being predicted.
+   **->** tying asserts they should be the same vector. That is a modelling claim, not a memory trick.
+4. Tied, the input path and the target path update the same row.
+   **->** rare tokens get gradient from both, which is why perplexity often improves.
+5. The table is 0.23% of the model at vocab 65 and 31% at vocab 50,257.
+   **->** which is why `gpt.py` does not tie and GPT-2 does.
 
-The numbers explain why adoption looks inconsistent across codebases: at vocab 65 the table is 24,960
-parameters, 0.23% of the model, but at GPT-2's vocab 50,257 it is 38,597,376 - about 31%.
+**Test:** does tying save computation?
 
 ### Feedback record
 
@@ -507,21 +514,21 @@ sqrt(d_k)        DIVIDE DOWN    every layer, inside q.k   softmax saturation
 **Different direction, different place, different purpose.** Plenty of candidates conflate them. One sentence
 naming the contrast closes that door before it opens.
 
-### Say it like this
+### The logic chain
 
-It is magnitude matching between the token embedding and the sinusoidal positional encoding. Token embeddings
-are initialized with small variance, std around `1/sqrt(d_model)`, while sinusoidal PE is sine and cosine so
-its values sit in `[-1,1]` with std around 0.7. Added directly, the PE would dominate. Multiplying the
-embedding by `sqrt(d_model)` lifts it to std about 1 so neither overwhelms the other - at `d = 512` that is
-0.044 against 0.63, and `0.044 x 22.6` lands at 1.00.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Worth knowing that the paper puts this and weight tying in one sentence, and one reading is that the scaling
-exists *because* the matrix is shared: it is initialized at a scale suited to being a linear projection, and
-that scale is too small for its other role as an embedding lookup.
+1. Token embeddings initialize at std about `1/sqrt(d_model)`; sinusoidal PE is sin and cos, std about 0.7.
+   **->** at `d = 512` that is 0.044 against 0.63.
+2. The two get added together.
+   **->** the PE would dominate by roughly 16x.
+3. Multiply the embedding by `sqrt(d_model)` and its std goes to about 1.
+   **->** comparable magnitudes, neither drowns the other.
+4. The paper states this and weight tying in one sentence.
+   **->** one reading: the shared matrix is initialized at a scale suited to being a projection, which is too
+   small for its other job as a lookup.
 
-And be ready for the two-`sqrt` probe: `sqrt(d_model)` multiplies **up**, once, at the input, for magnitude
-matching. `sqrt(d_k)` divides **down**, every layer, inside `q.k`, for softmax saturation. Different direction,
-different place, different purpose.
+**Test:** name both `sqrt`s - direction, how often, and what each is protecting.
 
 ### Feedback record
 
@@ -599,20 +606,22 @@ SentencePiece   Google
 `tiktoken` sounding like TikTok is a real trap, and saying it aloud in an interview is memorable in the wrong
 way.
 
-### Say it like this
+### The logic chain
 
-They are both subword tokenizers - units smaller than a word and larger than a character. The reason to use
-subword at all is that word-level cannot handle new or rare words, while subword splits an unseen piece into
-known pieces.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-They differ in how they merge. BPE merges the most **frequent** pair in the training data; WordPiece merges the
-pair that most increases a **likelihood** score, `freq(AB) / (freq(A) x freq(B))`. SentencePiece is a wrapper
-around either that handles whitespace directly, not a peer algorithm.
+1. Word-level tokenizers cannot handle a word they never saw.
+   **->** subword splits an unseen word into known pieces.
+2. Both build the vocabulary by merging pairs, and differ only in the merge rule.
+   **->** BPE takes the most **frequent** pair; WordPiece takes the pair maximizing
+   `freq(AB) / (freq(A) x freq(B))`.
+3. SentencePiece wraps either one and handles whitespace itself.
+   **->** not a peer algorithm; listing all three as siblings is a category error.
+4. Token IDs are arbitrary labels handed out when the vocabulary is built.
+   **->** rebuild the tokenizer and row 39 of the embedding table now means a different token. No crash, no
+   error, garbage output.
 
-For production, the thing people miss is that **the tokenizer is not part of the model, but it must ship with
-it.** The integers are arbitrary labels. Rebuild the tokenizer from different text and they get reassigned -
-row 39 of the embedding table holds everything the model learned about one token, and now a different token
-maps to 39. No crash, no error, garbage output. A checkpoint with only weights in it is not a usable model.
+**Test:** why is a checkpoint containing only weights not a usable model?
 
 ### Feedback record
 
@@ -689,24 +698,21 @@ big codebook    ->  short sequences  ->  huge EMBEDDING TABLES
 subword model gets spelling free, because `"the"` arrives as one indivisible token rather than three
 characters whose order must be learned.
 
-### Say it like this
+### The logic chain
 
-It is a conservation law rather than a trade-off, because you are moving the same information between two axes
-rather than removing it. Nobody has found a tokenizer that is both small and produces short sequences - those
-are the same quantity measured from opposite ends.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Going small costs sequence length. Tiny Shakespeare is 1,115,394 characters but 338,025 GPT-2 tokens, so 3.30
-characters per token. Be precise about which cost is quadratic: the score matrix scales with `T^2` and goes up
-about 10.8x, but the projections and feedforward scale with `T` and go up 3.3x, so total FLOPs go up about
-3.5x - at `T = 256` the score matrix is only 10% of the FLOPs. Memory is the unmixed case, since `wei` is
-`(B,T,T)` with no linear term: 0.30 GB at `T=256` becomes 77.31 GB at 4096. Sixteen times the length, 256 times
-the memory, and memory is what breaks first.
+1. The same text is either many small tokens or few large ones.
+   **->** codebook size and sequence length are one quantity read from two ends. Not a trade-off you can win.
+2. Small codebook means long sequences: 1,115,394 characters is 338,025 GPT-2 tokens, 3.30 per token.
+   **->** the score matrix scales `T^2` (x10.8), but projections and feedforward scale `T` (x3.3), so total
+   FLOPs go x3.5. At `T=256` the score matrix is only 10% of the FLOPs.
+3. Memory has no linear term, since `wei` is `(B,T,T)`.
+   **->** 0.30 GB at 256 becomes 77.31 GB at 4096. Memory is what breaks first.
+4. Big codebook means two layers carry `vocab_size` in their shape.
+   **->** 49,985 parameters at vocab 65 becomes 38,647,633 at 50,257.
 
-Going big costs parameters. The token embedding and `lm_head` both carry `vocab_size` in their shape, so
-swapping vocab 65 for 50,257 takes those two layers from 49,985 to 38,647,633 - a 10.8M model becomes about
-49.4M, at which point most of the model is vocabulary tables. The same law, once in tokens and once in
-parameters. And one cost has no compensating side: a character-level model must spend capacity learning to
-spell, which a subword model gets free.
+**Test:** which of the two directions has a cost with no compensating benefit?
 
 ### Feedback record
 

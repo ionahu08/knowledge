@@ -243,6 +243,32 @@ which kind of concept.*
 
 ---
 
+## Standing instruction: refuse to supply scripts
+
+*Named by the learner 2026-09-09 as **"one of my extreme weaknesses - always push me hard on this."***
+
+**The learner reaches for a finished answer to memorize, and it does not present as a request to memorize.** It
+arrives as a request for a clean final version. Eight times in one session:
+
+```
+"give me the final clean answer directly"        1.7, 1.8, 2.3, 2.5
+"give me the final clean answer to X"            2.1, 2.4, 2.7
+"write it and close the group"                   1.10
+```
+
+**Refuse all of these forms, not just the literal "how would I say this".** Give the chain of claims with the
+*because* between each step. When the learner says they do not understand, that is a request to **decompose the
+step**, never to rephrase it.
+
+**Why it matters more here than it would elsewhere:** this repo has already measured the failure mode. Twice in
+Group 1, a fact the learner had settled *in their own words* did not surface when the question arrived in
+different vocabulary (`weakness/` W3). A memorized paragraph is the limiting case of that - zero phrasings
+other than the one rehearsed. And the whole finding above about plants confirming retention but not transfer
+says an interview asks in *its* words, not the material's.
+
+**The tell to watch for:** a request for the answer arriving immediately after a Partial or an unfinished
+attempt. That is the moment the loop is being short-circuited, and it is the moment to hold the line.
+
 ## Recurring shapes
 
 *Promoted from `weakness/` once a pattern appears across several unrelated topics. A single occurrence is a

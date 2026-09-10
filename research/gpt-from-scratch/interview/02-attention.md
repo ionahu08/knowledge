@@ -10,31 +10,22 @@
 
 **Status:** **settled** - 2026-09-09, two rounds
 
-### Say it like this
+### The logic chain
 
-Attention lets each position gather information from other positions, and how much it takes from each one is
-decided by the content itself rather than fixed in advance. That last part is what makes it attention rather
-than an ordinary weighted average.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-Specifically, the input `(B, N, d_model)` is projected by three learned matrices into Q, K and V, each
-`(B, N, d_k)`. Intuitively, Q is what I am looking for, K is the label I carry so others can find me, and V is
-the actual content I hand over once I have been found.
+1. Each position needs information from other positions, and how much should depend on the content.
+   **->** project `x` three ways: `q` what I want, `k` what I offer, `v` what I hand over.
+2. `q_i . k_j` scores how well `i`'s want matches `j`'s offer.
+   **->** a `(T,T)` matrix of scores.
+3. Scale, mask the future, softmax each row.
+   **->** scores become weights: non-negative, summing to 1.
+4. `weights @ v`.
+   **->** each position's output is a weighted sum of the values it chose to read.
+5. That weight matrix holds **no parameters** and is rebuilt every forward pass.
+   **->** which is the whole difference from a fixed weighted average.
 
-`Q @ K^T` gives a `(B, N, N)` matrix of raw scores, where row `i` is token `i`'s affinity against every
-position's key. We scale it by `1/sqrt(d_k)` to keep the score variance at 1 so softmax does not saturate,
-apply the causal mask by setting the future to `-inf`, then softmax each row. At that point the scores have
-become weights: non-negative, and summing to 1 across the row.
-
-Finally we multiply those weights by V, so each position's output is a weighted sum of the values it chose to
-read. The output is `(B, N, d_k)` - a contextualized representation for the token at each position.
-
-The thing worth stating explicitly is that this `(N, N)` weight matrix holds **zero parameters**. The
-parameters live only in the three projections; the matrix itself is computed fresh on every forward pass and
-thrown away. That is exactly the difference from a fixed weighted average, and it is why the mechanism is
-called attention.
-
-*(If it helps, close with: in practice this runs as `h` parallel heads with `d_k = d_model / h`, but the
-mechanism per head is the above.)*
+**Test:** what would change if you made the `(T,T)` matrix a learned parameter instead?
 
 ### Why it is ordered this way
 
@@ -144,24 +135,20 @@ So at `q @ k^T` a scalar exists that depends on both positions, but position 3's
 That separation is why V is a distinct projection from K: **what decides *how much* is kept apart from what
 gets *moved*.**
 
-### Say it like this
+### The logic chain
 
-On the lecture's toy, `(B, T, C) = (4, 8, 32)` with `head_size = 16`: `x` is `(4,8,32)`, the three projections
-give q, k and v at `(4,8,16)`, `q @ k^T` gives `(4,8,8)`, scaling and masking and softmax all leave that shape
-alone, and `wei @ v` returns `(4,8,16)` - which is where `Head` stops.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-In the real model at `(64, 256, 384)` with 6 heads of 64: each head has q, k, v at `(64,256,64)`, scores at
-`(64,256,256)`, output at `(64,256,64)`. Then `torch.cat` gives `(64,256,384)` because `6 x 64 = 384`, and
-`proj` keeps it at `(64,256,384)`.
+1. Three `Linear(C, head_size)` applied to `x`.
+   **->** `(B,T,C)` becomes `(B,T,hs)`. The projections **narrow**; `C` and `hs` are unrelated.
+2. `q @ k^T` contracts `hs` away and leaves `T` twice.
+   **->** `(B,T,T)`.
+3. Scale, mask and softmax change no shape.
+4. `wei @ v` contracts the first `T`.
+   **->** `(B,T,hs)`. `Head` stops here - `proj` is not part of it.
+5. `n_head` heads concatenate to `(B,T,n_head*hs)`, which is `(B,T,C)` when `hs = C/n_head`, then `proj`.
 
-Two things to be careful about. The projections **narrow** - `C` and `head_size` are unrelated, and a head
-reads all 384 dimensions to work in 64. And `proj` belongs to `MultiHeadAttention`, not to `Head`.
-
-On where information crosses between positions: `nn.Linear` maps the last dimension only, so every position
-computes its own q, k, v from its own vector alone, and after that line position 3 knows nothing about position
-1. Then `q @ k^T` is where positions are **compared**, and `wei @ v` is where position 3's representation
-actually comes to **contain** position 1. The test that separates them is to perturb `v[1]`: `wei` does not
-move, `out[3]` does.
+**Test:** perturb `v[1]`. What moves and what does not - and which line does that identify?
 
 ### Feedback record
 
@@ -192,24 +179,20 @@ above.
 
 **Status:** **settled** - 2026-09-09, two rounds - **final wording supplied**
 
-### Say it like this
+### The logic chain
 
-Q and K must share the same width, and that one is forced by arithmetic:
-`q @ k.transpose(-2,-1)` is `(B, T, d_q) @ (B, d_k, T)`, so the inner dimensions have to agree or the matmul
-raises. There is no design freedom there.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-V is different - `d_v` is free. `wei @ v` is `(B, T, T) @ (B, T, d_v)`, which runs for any `d_v` and returns
-`(B, T, d_v)`. So `d_v` sets **the head's output width**, and notice what it does not touch: the attention
-pattern. `wei` is computed entirely from Q and K, so changing `d_v` changes how wide the message is, never who
-is talking to whom.
+1. `q @ k^T` needs the inner dimensions to agree.
+   **->** `d_q = d_k` is forced. Mismatch raises.
+2. `wei @ v` contracts `T`, not `d_v`.
+   **->** any `d_v` runs, and it sets the head's output width.
+3. `wei` is built from `q` and `k` alone.
+   **->** `d_v` never affects who attends to whom.
+4. `cat` over heads gives `n_head * d_v`, and `proj` maps that to `d_model`.
+   **->** `d_v = d_model/n_head` makes the `cat` land exactly on `d_model`. Convention, not requirement.
 
-In practice we still set `d_v = d_k = d_model / n_head`, and that is a convention with a concrete reason.
-`torch.cat` over the heads produces `n_head * d_v`, and `d_v = d_model / n_head` makes that land exactly on
-`d_model` - `6 x 64 = 384` - so the block's output width matches its input and it composes with the residual
-stream. It is **not** a requirement: `MultiHeadAttention`'s projection is
-`nn.Linear(head_size * num_heads, n_embd)`, so any width still runs, you simply get a narrower bottleneck
-widened back. And in `gpt.py` you could not decouple them even if you wanted to, because `Block.__init__`
-computes `head_size = n_embd // n_head`.
+**Test:** of the three widths, which one raises if you change it, and which one silently changes the output?
 
 ### The three layers, compressed
 
@@ -271,23 +254,22 @@ way - each `q . k` dot product runs over 384 terms instead of 64.
 six after, same size. You pay 6x to compute them and to carry `v`, but the attention matrices - the memory term
 that dominates at long context - are untouched.
 
-### Say it like this
+### The logic chain
 
-Nothing forces it. `proj` is `Linear(head_size * n_head, d_model)`, so it absorbs any width - the convention is
-a choice, not a constraint. What the choice buys is that the split is **exactly free**: one head at 384 costs
-`3 x 384 x 384 = 442,368` parameters, and six heads at 64 cost `6 x 3 x 384 x 64 = 442,368`. Identical. So we
-get six independent attention patterns - the model reading the same context from six perspectives - for the
-parameter cost of one wide head. The one thing multi-head does add is `proj`, which a single head at
-`head_size = n_embd` does not need: `+147,840`, about a third more for the layer.
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-If we kept `head_size = 384` and ran 6 heads, nothing breaks. `proj` simply receives `6 x 384 = 2304` instead
-of 384. What happens is the layer gets `n_head` times bigger - qkv from 442,368 to 2,654,208, `proj` from
-147,840 to 885,120, so the attention layer goes from 590,208 to 3,539,328, about 6x. Compute scales the same
-way, since each `q . k` now runs over 384 terms instead of 64.
+1. qkv cost per head is `3 x d_model x head_size`, and there are `n_head` heads.
+   **->** total is `3 x d_model x (n_head x head_size)`. Only the **product** matters.
+2. So `n_head` heads of `d_model/n_head` cost what one head of `d_model` costs - 442,368 either way.
+   **->** the split is exactly free. Six views for the price of one.
+3. `proj` is `Linear(head_size * n_head, d_model)`.
+   **->** any `head_size` runs. Nothing forces the convention.
+4. `head_size = d_model` with 6 heads makes that product 6x bigger.
+   **->** every term scales: 590,208 -> 3,539,328.
+5. `wei` is `(B,T,T)` whatever `head_size` is.
+   **->** six score matrices before, six after, same size.
 
-Worth adding: `wei` is `(B, T, T)` regardless of `head_size`, so the score matrices are unchanged - six before,
-six after, same size. We pay 6x to compute them and to carry `v`, but the attention matrices themselves, which
-are the memory term that dominates at long context, are untouched.
+**Test:** what does multi-head add that a single head of width `d_model` does not have?
 
 ### Feedback record
 
@@ -305,32 +287,20 @@ parameter formula given did not compute; the table above replaces it.
 
 **Status:** **settled** - 2026-09-09, one round - **Pass**
 
-### Say it like this
+### The logic chain
 
-Three separate projections let the **same token play three roles with three different representations**:
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
 
-```
-Q    what I am looking for
-K    what label I carry, so others can find me
-V    what content I hand over once I have been found
-```
+1. A token has to say three different things: what I want, what I offer, what I carry.
+   **->** three separate projections of the same `x`.
+2. If `W_q = W_k = W`, then `wei[i,j] = x_i (W W^T) x_j^T`.
+   **->** `W W^T` is symmetric, so `wei[i,j] = wei[j,i]` exactly.
+3. Language is not symmetric - "eat apple".
+   **->** a shared matrix cannot express a directed relation.
+4. If `W_k = W_v`, the label used for matching becomes the content delivered.
+   **->** the head can no longer be found on one basis and deliver something else.
 
-Sharing any pair collapses two roles into one.
-
-**If Q and K share a matrix, the score matrix becomes symmetric.** With `W_Q = W_K = W`:
-
-```
-wei[i,j] = (x_i W) . (x_j W) = x_i (W W^T) x_j^T
-
-W W^T is symmetric  ->  wei[i,j] = wei[j,i]  exactly
-```
-
-That is wrong about language. In *"eat apple"*, how *apple* depends on *eat* is not how *eat* depends on
-*apple*. Attention is a **directed** relation and a shared matrix cannot express one.
-
-**If K and V share a matrix**, the label used for matching becomes the content that gets moved. But *"I am a
-noun looking for a verb"* and *"here is what I actually mean"* are different things, and the head loses the
-ability to be found on one basis and deliver something else.
+**Test:** the mask hides the upper triangle anyway - so why does symmetry still cost you?
 
 ### If pushed: "but the mask hides the upper triangle anyway"
 
