@@ -532,6 +532,12 @@ only sound technical:
 This is stricter than the repo's general Plain Language rule, which keeps technical terms freely. A spoken
 answer is stricter because a phrase that reads fine on a page can sound stilted in a room.
 
+**Build it from the learner's own words.** *Set by the learner 2026-09-09.* Start from what they actually said
+in their attempt, keep their phrasing and their vocabulary, and write only the gaps. If they said "saturation
+area" and "gradient vanishing", use those - the substitution table above bans terms **Claude** would introduce,
+not terms the learner already owns. The bank records what this learner can produce, so the spoken answer has to
+sound like them or it cannot be rehearsed.
+
 **Keep it short - 100 to 150 words, sayable in under a minute.** *Set by the learner 2026-09-09.* An interview
 answer is two or three short paragraphs, not five. Everything that is real but secondary goes below the answer
 as a marked one-liner - `*Only if asked, ...:*` - so the main answer stays the length it would actually be

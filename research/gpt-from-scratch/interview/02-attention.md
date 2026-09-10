@@ -392,19 +392,19 @@ the Q/K projections you already need.
 
 ### Say it like this
 
-A score is a sum of `d_k` products, so its variance is `d_k` and the spread grows as `sqrt(d_k)`. Big scores
-make softmax put nearly all its weight on one position, and the positions it ignored get almost no gradient.
-Dividing by `sqrt(d_k)` brings the variance back to 1.
+The value in the attention score matrix is essentially a sum of `d_k` product terms, so the variance scales up
+with `d_k`. Large values go into the saturation area of softmax, which causes gradient vanishing - the
+attention looks like one-hot too early. Dividing by `sqrt(d_k)` scales the std back to 1.
 
-The point is the start of training. Without it, attention locks onto whatever the random weights happened to
-favour and cannot learn its way out. Sharpness is fine once it is learned - this just stops it being decided
-by the seed.
+*Too early* is the key word. One-hot after training is what we want; one-hot at initialization is just the
+random seed, and once it happens the ignored positions get almost no gradient, so the model cannot recover.
 
-*Only if asked, does it still matter later:* yes. It is a fixed part of the forward pass and the weights were
-learned with it, so remove it and every score is 8 times bigger and the model breaks.
+*Only if asked, does it still matter after training:* yes. `sqrt(d_k)` is a fixed part of the forward pass, not
+a warmup trick, and the weights were learned with it. Remove it and every score is 8 times bigger, so the model
+breaks.
 
-*Only if asked, why `d_k` and not `T` or `C`:* `q . k` sums `d_k` terms, so that is the sum being controlled.
-`T` changes how many sums you compute, not how long each is. `C` is gone before `q` and `k` exist.
+*Only if asked, why `d_k` and not `T` or `C`:* `q . k` sums `d_k` terms. `T` changes how many sums you compute,
+not how long each is. `C` is gone before `q` and `k` exist.
 
 ### Why `sqrt(d_k)` and not `T` or `C`
 
