@@ -80,14 +80,13 @@ dropped and the group re-indexed.
 - **3.6** `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
 - **3.7** `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
 
-### [Group 4 - Architecture families](04-architecture-families.md) (6)
+### [Group 4 - Architecture families](04-architecture-families.md) (5)
 
 - **4.1** `[Y] [EDIT]` What is the purpose of the causal mask? How is it implemented?
 - **4.2** `[Y]` How does cross-attention work?
 - **4.3** `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
 - **4.4** `[Y]` How is decoder-only derived from the original Transformer?
-- **4.5** `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
-- **4.6** `[Y] [!]` Where can a Transformer be parallelized?
+- **4.5** `[Y] [!] [EDIT]` What advantages does the Transformer have over LSTM/RNN, and where exactly can it be parallelized?
 
 ### [Group 5 - Training, loss & generation](05-training-loss-and-generation.md) (9)
 
@@ -113,7 +112,7 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**42 questions in 5 groups, plus 5 drills.**
+**41 questions in 5 groups, plus 5 drills.**
 
 Marked `[!]`: the answer will not be grounded in checkpointed material.
 
@@ -129,7 +128,7 @@ One file per group. The index prefix is the group number.
 | [`01-input-and-position.md`](01-input-and-position.md) | Group 1 - input representation & position | 8 |
 | [`02-attention.md`](02-attention.md) | Group 2 - attention | 12 |
 | [`03-the-block.md`](03-the-block.md) | Group 3 - the block | 7 |
-| [`04-architecture-families.md`](04-architecture-families.md) | Group 4 - architecture families | 6 |
+| [`04-architecture-families.md`](04-architecture-families.md) | Group 4 - architecture families | 5 |
 | [`05-training-loss-and-generation.md`](05-training-loss-and-generation.md) | Group 5 - training, loss & generation | 9 |
 | [`06-drills.md`](06-drills.md) | the five drills - not questions | 5 |
 

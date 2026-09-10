@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - prev: [Group 3 - The block](03-the-block.md) - next: [Group 5 - Training, loss & generation](05-training-loss-and-generation.md)
 
-*6 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*5 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -214,15 +214,13 @@ also the one-word version of *"no original text to compare."*
 
 *Core: [4.7.4](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.5](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
 
-## 4.5 `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
+## 4.5 `[Y] [!] [EDIT]` What advantages does the Transformer have over LSTM/RNN, and where exactly can it be parallelized?
 
-> *Zero coverage of RNN/LSTM anywhere in core or qa.*
-
-**Status:** unanswered
-
-## 4.6 `[Y] [!]` Where can a Transformer be parallelized?
-
-> *Meaningless without the RNN contrast, which has no material.*
+> *EDIT 2026-09-10: merged with the separate parallelization question, which was a sub-answer of this one -
+> parallelism **is** the headline advantage over an RNN, so answering them apart meant saying it twice.*
+>
+> **`[!]` and unusually so: this repo has zero RNN/LSTM material**, and the reviewer-added question that was
+> meant to supply it was cut. The mechanics below came from teaching in chat, not from `core/`.
 
 **Status:** unanswered
 

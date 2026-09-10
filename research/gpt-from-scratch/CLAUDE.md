@@ -456,7 +456,7 @@ interview. Do not enumerate every minor point, and do not restate what the learn
 | `interview/01-input-and-position.md` | Group 1, 8 questions | grows |
 | `interview/02-attention.md` | Group 2, 12 questions | grows |
 | `interview/03-the-block.md` | Group 3, 7 questions | grows |
-| `interview/04-architecture-families.md` | Group 4, 6 questions | grows |
+| `interview/04-architecture-families.md` | Group 4, 5 questions | grows |
 | `interview/05-training-loss-and-generation.md` | Group 5, 9 questions | grows |
 | `interview/06-drills.md` | the 5 drills - not questions | grows |
 
