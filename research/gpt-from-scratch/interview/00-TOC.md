@@ -63,7 +63,7 @@ dropped and the group re-indexed.
 - **2.3** `[Y] [EDIT]` Must `d_k = d_v`?
 - **2.4** `[+2]` What forces `head_size = d_model / n_head`? What if you kept `head_size = d_model` and ran 6 heads?
 - **2.5** `[Y]` Why do Q, K, V use different weight matrices? What if they used the same one?
-- **2.6** `[Y] [!]` Why dot-product instead of additive attention?
+- **2.6** `[Y] [!] [CUT]` Why dot-product instead of additive attention?
 - **2.7** `[Y] [EDIT]` Why divide by `sqrt(d_k)`?
 - **2.8** `[Y]` What does softmax do in attention?
 - **2.9** `[Y]` The three types of attention: self, masked, cross
@@ -154,7 +154,7 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**78 questions in 7 groups, plus 5 drills. Two are marked `[CUT]`, so 76 are for review.**
+**78 questions in 7 groups, plus 5 drills. Three are marked `[CUT]`, so 75 are for review.**
 
 Marked `[CUT?]`: the reviewer proposed cutting it; still live. Marked `[CUT]`: **cut - present in the file,
 skipped on review.** Marked `[!]`: answer will not be grounded in checkpointed material.
