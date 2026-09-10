@@ -455,17 +455,36 @@ note, then the settled answer and the feedback at `###` beneath it.
 **A settled answer is written into its group file only.** Do not mirror it into `00-TOC.md`, and do not create
 a new file for a question - the group file is where it belongs however long the answer runs.
 
-### When a question is dropped
+### When a question is cut - mark it, do not remove it
 
-The learner may drop questions while working through them. When that happens:
+*Policy set by the learner 2026-09-09, replacing the removal procedure below.*
+
+The learner drops questions while working through them. **The default is to mark, not delete:**
+
+1. In the **group file**, change the marker in the heading to `[CUT]`, and add a blockquote line under it
+   giving the date, the reason, and where the surviving beat is rehearsed instead.
+2. In **`00-TOC.md`**, change the marker in that question's bullet to `[CUT]`.
+3. Update the *for review* count on the totals line.
+
+**Do not renumber, do not delete, do not touch any other count.** `[CUT]` replaces `[CUT?]` when the cut was
+the reviewer's proposal; it is added alongside the origin marker otherwise.
+
+**Why marking beats deleting.** The learner scans the TOC to decide what to spend time on, so a cut question
+must stay visible to be skipped deliberately rather than forgotten. Deleting also forces a re-index of the
+whole group, which is slow, and which breaks any cross-reference by number.
+
+**Removal is now the exception**, for a question that should never have been written. It still requires the
+full procedure:
 
 1. Remove it from **both files** - the entry in the group file, and its bullet in `00-TOC.md`.
 2. **Re-index the whole group** in the group file, so numbering stays contiguous.
 3. Update the group's count in three places in `00-TOC.md`: its TOC heading, its row in the *Files* table, and
    the totals line. Update the count in the group file's own header line too.
+4. Add a row to the *Dropped* table in `00-TOC.md`, with the commit where the answer survives.
 
 **Because indices shift, never cross-reference a question by its number.** Refer to it by its text, or by the
-`core/` part that grounds it.
+`core/` part that grounds it. This holds under both procedures - marking does not shift indices, but removal
+still can.
 
 ### What goes into an answer
 

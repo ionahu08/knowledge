@@ -620,9 +620,13 @@ well as in the answer. Corrected above and in 1.2.3. See also the FLOPs-crossove
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 
-## 1.9 `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
+## 1.9 `[+1] [CUT]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
 
 > *Reviewer: fold into the causal-mask question.*
+>
+> **CUT 2026-09-09, the learner's call.** Answered and kept for reference; **not for review**. Low interview
+> frequency, and its one durable beat - *the packing is what forces the mask* - is owned by the causal-mask
+> questions in Group 4, where it will be rehearsed instead.
 
 **Status:** **settled** - 2026-09-09, two rounds - **second half supplied, not produced**
 
@@ -714,9 +718,12 @@ its original phrasing is not yet usable, and the fix is connecting phrasings, no
 
 *Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [1.4.3](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
 
-## 1.10 `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
+## 1.10 `[+1] [CUT]` Why is the model trained at every context length from 1 to `block_size`?
 
 > *Reviewer: cut - lecture scaffolding, low interview probability.*
+>
+> **CUT 2026-09-09, the learner's call.** Answered and kept for reference; **not for review**. The reviewer was
+> right that this is lecture scaffolding. Its mechanism is the previous question's, read along a different axis.
 
 **Status:** **settled** - 2026-09-09, two rounds - **supplied, not produced**
 

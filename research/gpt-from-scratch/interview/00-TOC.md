@@ -25,6 +25,7 @@ dropped and the group re-indexed.
 | `[+1]` | added by Claude, first pass |
 | `[+2]` | added by the independent reviewing agent |
 | `[CUT?]` | **the reviewer recommended deleting this. Kept at the learner's instruction.** |
+| `[CUT]` | **cut by the learner - skip it when rehearsing.** The entry and its answer stay in the file so nothing is lost and nothing is re-indexed; it is simply not for review. Replaces `[CUT?]` once the learner confirms the cut |
 | `[EDIT]` | reframed or sharpened; the change is noted under the question |
 | `[!]` | **no grounding in Sections 1-5** - the answer comes from the paper or from general knowledge, not from material the learner has checkpointed |
 | `[REVIEW]` | the learner flagged this for repeat review |
@@ -47,8 +48,8 @@ dropped and the group re-indexed.
 - **1.6** `[Y] [!]` Why multiply the input embedding by `sqrt(d_model)` after the lookup?
 - **1.7** `[Y] [!]` WordPiece vs BPE, and why it matters in production
 - **1.8** `[+1]` Codebook size vs sequence length - why is this a conservation law, and what does a bigger vocabulary cost?
-- **1.9** `[+1] [CUT?]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
-- **1.10** `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
+- **1.9** `[+1] [CUT]` A chunk of `T+1` tokens contains how many training examples? Why does that matter?
+- **1.10** `[+1] [CUT]` Why is the model trained at every context length from 1 to `block_size`?
 
 ### [Group 2 - Attention](02-attention.md) (21)
 
@@ -148,9 +149,10 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**78 questions in 7 groups, plus 5 drills.**
+**78 questions in 7 groups, plus 5 drills. Two are marked `[CUT]`, so 76 are for review.**
 
-Marked `[CUT?]`: kept but flagged. Marked `[!]`: answer will not be grounded in checkpointed material.
+Marked `[CUT?]`: the reviewer proposed cutting it; still live. Marked `[CUT]`: **cut - present in the file,
+skipped on review.** Marked `[!]`: answer will not be grounded in checkpointed material.
 
 ---
 
