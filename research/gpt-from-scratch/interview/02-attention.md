@@ -392,31 +392,33 @@ the Q/K projections you already need.
 
 ### Say it like this
 
-One score is a dot product over `d_k` terms, and variances of independent terms add, so `Var(q.k) = d_k` -
-the scale of the scores grows with head width. Softmax is not scale-invariant, so large inputs push it toward
-a one-hot vector. That is bad **at initialization**: every position ends up aggregating from essentially one
-other position chosen by the random seed, gradients into the non-selected positions go to nearly zero, and the
-model cannot learn to attend differently. Dividing by `sqrt(d_k)` scales the variance by `1/d_k` and returns
-it to 1, which keeps attention diffuse at the start so sharpening is learned rather than imposed by chance.
+The dot product is a sum of `d_k` product terms; assuming the components are i.i.d. with unit variance, the
+variance of the sum scales linearly with `d_k`, so the standard deviation scales as `sqrt(d_k)`. Softmax is not
+scale-invariant, so without scaling, large dot products push it into saturation regions where the output
+approaches one-hot and gradients to the non-selected positions vanish. Dividing by `sqrt(d_k)` normalizes the
+variance back to 1, keeping softmax in a healthy regime regardless of head dimension.
 
-The distinction worth making: sharpness is not the enemy. A trained head resolving *"it"* should be close to
-one-hot, staring at the noun. Scaling opposes one-hot **at initialization** - random noise frozen in place -
-and enables one-hot **after training** - learned knowledge.
+The failure this prevents is specific to initialization: attention collapses onto a single position chosen by
+the random seed rather than by content, and because the unselected positions receive almost no gradient, the
+model cannot learn its way out. Sharpness itself is not the problem; a trained head resolving a pronoun should
+be nearly one-hot. Scaling suppresses one-hot behaviour that reflects the initialization and permits one-hot
+behaviour that reflects learning.
 
-Does it still matter after training? Yes, but not for the reason the variance argument gives. That argument
-holds only while `q` and `k` are unit-Gaussian, which stops being true the moment training moves the weights.
-But `1/sqrt(d_k)` is a fixed constant in the forward pass, not a warmup schedule - it never turns off. The
-model trained with it, so every learned weight is adapted to a world where scores are divided by 8. Remove it
-at inference and every score is multiplied by 8, every softmax sharpens, and the model is destroyed.
+The variance argument is an initialization argument, since `q` and `k` are unit-Gaussian only while the
+projections remain at their initial scale. The scaling factor, however, is a fixed constant in the forward pass
+rather than a warmup schedule, so it applies throughout training and at inference alike. The learned weights
+are therefore adapted to it, and removing it post hoc multiplies every score by `sqrt(d_k)` - a factor of 8 at
+`d_k = 64` - sharpening every distribution and destroying the model.
 
-The deeper version: the model could in principle compensate by shrinking `W_q` or `W_k`, since a constant is
-mathematically redundant with a learnable projection. But at initialization the saturation has already killed
-the gradients that would teach it that. **Scaling is not about keeping attention diffuse forever; it is about
-making sure training can start at all.**
+In principle the constant is redundant, since a learnable projection could absorb it by shrinking `W_q` or
+`W_k`; in practice the saturation it prevents occurs before the gradients that would teach that compensation
+exist. The scaling is therefore best understood as a condition for trainability rather than a property
+maintained during training.
 
-And if the history comes up: additive attention beat *unscaled* dot-product at large `d_k`, because `tanh`
-bounds its output and never saturates the softmax. `1/sqrt(d_k)` is what closed that gap - so dot-product is
-not inherently better, it is a matmul whose one weakness got fixed.
+*Historically, additive attention outperformed unscaled dot-product attention at large `d_k` because `tanh`
+bounds its output and cannot saturate; the `sqrt(d_k)` factor is what closed that gap. The choice of `d_k`
+rather than `T` or `C` follows from what is being controlled: the sum runs over `d_k` terms, `T` determines how
+many such sums are computed rather than their length, and `C` is narrowed away before `q` and `k` exist.*
 
 ### Why `sqrt(d_k)` and not `T` or `C`
 
