@@ -85,7 +85,87 @@ affinities before softmax; after softmax they are weights.
 
 > *EDIT: absorbs the full shape walk and the position-3/position-1 probe.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, three rounds
+
+### Answer
+
+**The lecture's toy**, `(B, T, C) = (4, 8, 32)` with `head_size = 16`:
+
+```
+x                        (4, 8, 32)
+q, k, v                  (4, 8, 16)     three Linear(32, 16), applied per position
+q @ k.transpose(-2,-1)   (4, 8,  8)     hs contracted away, T appears twice
+scale, mask, softmax     (4, 8,  8)     shape unchanged by all three
+wei @ v                  (4, 8, 16)     the head's output - Head STOPS here
+```
+
+**The real model**, `(64, 256, 384)` with 6 heads of 64:
+
+```
+x                        (64, 256, 384)
+per head q, k, v         (64, 256,  64)     x6, independent weights, each reads all 384
+per head wei             (64, 256, 256)
+per head out             (64, 256,  64)
+torch.cat(dim=-1)        (64, 256, 384)     6 x 64 = 384
+proj                     (64, 256, 384)
+```
+
+Two things people get wrong here. **The projections narrow**: `C` and `head_size` are unrelated, and a head
+reads all 384 dimensions to work in 64. And **`proj` is not part of `Head`** - it lives in
+`MultiHeadAttention`. The lecture's first attention model has no projection at all, because it uses
+`Head(n_embd)` where `head_size = 32 = n_embd` and the widths already line up.
+
+**On implementation:** the four-axis form `(64, 6, 256, 64)` is the fused version (nanoGPT). `gpt.py` uses an
+`nn.ModuleList` of six separate `Head` modules, so that tensor never exists - `torch.cat` glues six
+`(64, 256, 64)` outputs instead. Same math, different layout, and worth naming which one you mean.
+
+### Where information crosses between positions
+
+`nn.Linear` maps the last dimension only, so all `B x T` positions compute their `q`, `k`, `v` **from their own
+vector alone**. After that line, position 3 knows nothing about position 1.
+
+Two lines change it, and they are not the same line:
+
+```
+wei = q @ k^T     positions are COMPARED      produces weights
+out = wei @ v     positions are AGGREGATED    produces the representation
+```
+
+**The test that separates them - perturb `v[1]`:**
+
+```
+wei depends on q and k only    v[1] changes -> wei does NOT move
+out = wei @ v                  v[1] changes -> out[3] DOES move
+```
+
+So at `q @ k^T` a scalar exists that depends on both positions, but position 3's vector is untouched. At
+`wei @ v`, `out[3] = sum_j wei[3,j] * v[j]` **literally contains** `v[1]`.
+
+That separation is why V is a distinct projection from K: **what decides *how much* is kept apart from what
+gets *moved*.**
+
+### Feedback record
+
+**Round 1 - Partial.** The pipeline order was right and three of four shapes were not. `Q, K, V` were given as
+`(B, T, C)` - the `C`-versus-`head_size` collision that core 4.2.3 calls *"the second level-confusion of the
+material"* and that `CLAUDE.md` names in advance. The multi-head shape was given as `(B, h, d_k)`, three axes,
+**with `T` dropped** - in a shape question that is the error, not a typo. `T` and `N` were used for the same
+axis in one line. No concrete numbers, despite the question asking for a walk.
+
+Recorded in fairness: `(B, T, C)` for `q`, `k`, `v` **is** a real intermediate in the fused implementation,
+where `c_attn` produces them at full width and reshapes immediately. The claim that survives both
+formulations: **the dot product never happens at width `C`.**
+
+**Round 2 - Solid on the shapes.** All nine correct, including the four-axis form. Two notes rather than
+errors: the toy walk added a projection that `Head` does not have, and the real-model walk described the fused
+implementation rather than this build's `ModuleList`.
+
+**Round 3 - Sharpen, on the probe.** *"Not yet"* was right. *"It won't know until the attention matrix is
+computed"* names the line where positions are **compared**, not the line where position 3's representation
+comes to **contain** position 1 - a distinction flagged in the question and worth the `v[1]` perturbation test
+above.
+
+*Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.2.3](../core/section-4-self-attention/4.2-query-key-value.md), [4.3.1](../core/section-4-self-attention/4.3-affinities.md), [4.4.1](../core/section-4-self-attention/4.4-the-complete-head.md), [4.8.3](../core/section-4-self-attention/4.8-first-attention-model.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md)*
 
 ## 2.3 `[Y] [EDIT]` Must `d_k = d_v`?
 
