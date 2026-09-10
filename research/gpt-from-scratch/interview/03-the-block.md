@@ -115,7 +115,51 @@ than usual here: **the question that used to own it was cut**, so this entry is 
 
 ## 3.3 `[Y]` What is BatchNorm? What are its pros and cons?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. BatchNorm normalizes **per feature, across a batch.** On `(B, T, C)`, each of the `C` features takes its
+   mean and std from all batch elements and all positions - **per channel, pooling over `B` and `T`.**
+   **->** naming the axes here sets up the LayerNorm contrast for free.
+2. Pros:
+   **->** features are held at comparable magnitude, so a large-scale feature cannot dominate training;
+   training is stabler, allowing a larger learning rate and faster convergence; and because the statistics
+   differ batch to batch, it injects noise and acts as a **mild regularizer**.
+3. Cons, in the order they matter:
+   **->** *train/eval mismatch* - training uses the current batch's statistics, inference uses a stored running
+   average. Mechanically batch-1 inference is fine, because it reads the running averages rather than the
+   current batch; what is awkward is that the two regimes compute different functions.
+   **->** *batch-size sensitivity* - small **training** batches give noisy statistics.
+   **->** *variable-length sequences* - padded positions pollute the statistics.
+4. **The deepest one:** it makes one example's output depend on the **other examples in the same batch.**
+   **->** the same input gives a different answer depending on who it was batched with. And it breaks a rule
+   this architecture keeps everywhere - **batch elements never affect each other.** BatchNorm would be the only
+   layer that crosses that line.
+
+**Reserve, `[!]` - outside this repo:** *"why does BatchNorm work?"* The original paper attributed it to
+reducing **internal covariate shift**. Later work challenged that and argued the real effect is **smoothing the
+loss landscape**. Say the mechanism is debated; the empirical benefit is not.
+
+### Feedback record
+
+**Round 1 - Pass.** Good coverage, and the third pro - that batch-to-batch variation in the statistics acts as
+a mild regularizer - is one most answers miss.
+
+**One con was wrong:** *"cannot handle autoregressive generation when inference has only one sequence."* At
+inference BatchNorm reads the **stored running averages**, so batch-1 works fine mechanically. That con was two
+correct ones - train/eval mismatch and small-training-batch noise - conflated into a third that is not true.
+
+**And the deepest con was missing:** cross-example coupling. It matters more here than elsewhere because it is
+the `B`-versus-`T` line this whole build holds, and core flags LayerNorm as *"the place where a reader most
+expects otherwise - it does not."*
+
+**Round 2 - Solid.** Both fixed, the axes named, and the closing paragraph on cross-example coupling is the
+strongest thing in the answer.
+
+*Core: [4.6.4](../core/section-4-self-attention/4.6-attention-as-communication.md), [5.5](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md), [1.4.5](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md)*
 
 ## 3.4 `[Y] [EDIT]` Why LayerNorm not BatchNorm? Concrete difference? How has LayerNorm evolved?
 
