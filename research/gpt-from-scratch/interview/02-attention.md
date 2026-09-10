@@ -221,7 +221,48 @@ by convention, and here is what the convention buys" is not.
 
 ## 2.4 `[+2]` What forces `head_size = d_model / n_head`? What if you kept `head_size = d_model` and ran 6 heads?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, one round - **Pass**
+
+### Answer
+
+**Nothing forces it.** It is a convention, and what it buys is that the split is *exactly* free:
+
+```
+ONE head at head_size 384    3 x 384 x 384       = 442,368
+SIX heads at head_size 64    6 x 3 x 384 x 64    = 442,368      identical
+```
+
+So you get six independent attention patterns - the model looking at the same context from six perspectives -
+for the parameter cost of one wide head. One caveat: multi-head **adds `proj`**, which a single head at
+`head_size = n_embd` does not have. That is `+147,840` on `442,368`, about a third more.
+
+**Keeping `head_size = d_model` breaks nothing.** `proj` is `Linear(head_size * n_head, d_model)`, so it
+absorbs any width. What happens is the layer gets `n_head` times bigger:
+
+```
+                    qkv          proj        MHA total
+hs = 64           442,368     147,840        590,208      ( = 4d^2 + d )
+hs = 384        2,654,208     885,120      3,539,328      ~6x
+```
+
+`W_O` is **already** `(384, 384)`; what grows is its *input* side, to `6 x 384 = 2304`. Compute scales the same
+way - each `q . k` dot product runs over 384 terms instead of 64.
+
+**One thing that does not change:** `wei` is `(B, T, T)` whatever `head_size` is. Six score matrices before,
+six after, same size. You pay 6x to compute them and to carry `v`, but the attention matrices - the memory term
+that dominates at long context - are untouched.
+
+### Feedback record
+
+**Round 1 - Pass.** Both judgement calls right: *nothing breaks* (the trap) and *the parameter count blows up*.
+The opening frame - same context from different perspectives without more parameters - is core 5.1's exact
+point.
+
+Two shape corrections: the q/k/v weight is `(d_model, head_size)` = `384 x 64`, not `(d_model, n_head)`; and
+`W_O` goes from `(384, 384)` to `(2304, 384)`, not from `(d_head, d_head)` to `(d_model, d_model)`. The
+parameter formula given did not compute; the table above replaces it.
+
+*Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [5.1](../core/section-5-transformer-block/5.1-multi-head-attention.md), [6.3](../core/section-6-scaling-up/6.3-parameter-accounting.md)*
 
 ## 2.5 `[Y]` Why do Q, K, V use different weight matrices? What if they used the same one?
 

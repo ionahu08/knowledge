@@ -420,17 +420,33 @@ not a reference someone else wrote. Pre-filling defeats it.
 
 ### Rating
 
-Four grades, and use them plainly:
+*Calibration set by the learner 2026-09-09. The interview is close and the bank is 70+ questions. **Grade for
+interview-readiness, not for completeness.** The old bar - anything below Solid goes round again - was costing
+rounds on detail that would never decide an interview.*
 
-| Grade | Means |
-|---|---|
-| **Solid** | would land in an interview as-is |
-| **Sharpen** | correct, but an interviewer would push and it would not hold |
-| **Partial** | a load-bearing piece is missing |
-| **Wrong** | re-teach, then re-ask |
+**The pass bar: right overall, with no key point missing.** Wrong details are corrected in a line and the
+question closes. Only a missing key point or a wrong mechanism sends it round the loop again.
 
-Anything below **Solid** goes round the loop again. Grade honestly - a near-miss recorded as a pass is the one
-failure mode this whole repo exists to prevent.
+| Grade | Means | Action |
+|---|---|---|
+| **Solid** | would land as-is | close |
+| **Pass** | right overall, key points present, some details wrong | correct in a line, close |
+| **Partial** | a key point is missing | one more round |
+| **Wrong** | the mechanism is wrong | re-teach, then re-ask |
+
+Grade honestly **within** that bar. A missing key point recorded as a pass is still the failure mode this repo
+exists to prevent - what moved is the threshold, not the honesty. Entries settled before 2026-09-09 use an
+older grade, `Sharpen`, which sits between Solid and Partial.
+
+### Delivery - be brief
+
+**Chat feedback is triage, not the record.** Give the grade, then only what would change the answer in an
+interview. Do not enumerate every minor point, and do not restate what the learner got right at length.
+
+- **Corrections: one line each.** A wrong shape or number gets the right value and nothing else.
+- **No teaching passes on things already correct.**
+- The written entry in the group file is where completeness belongs; chat stays short enough to read in one
+  screen.
 
 ### File structure - one index, one file per group
 
