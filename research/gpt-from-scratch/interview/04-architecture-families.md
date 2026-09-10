@@ -70,7 +70,53 @@ than slice wording. It is clean here.
 
 ## 4.2 `[Y]` How does cross-attention work?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. Cross-attention is the bridge between encoder and decoder. **`q` from the decoder; `k` and `v` from the
+   encoder output.**
+   **->** the decoder asks *"what do I need from the source?"* and retrieves it. `k` is the searchable label
+   for each source token, `v` is the content - the same roles as in self-attention, only the source moved.
+2. `q` has target length `m`, `k`/`v` have source length `n`.
+   **->** the score matrix is `[m, n]` and **not square**. That is the shape difference from self-attention.
+3. A decoder block has **three** sublayers, not two:
+
+```
+1. masked self-attention     the target attending to itself
+2. cross-attention           q from target, k/v from encoder
+3. feedforward
+```
+
+   **->** cross-attention is the middle one, and that structure is the whole difference from the decoder-only
+   block in this build.
+4. Both attention sublayers sit in the same block and are masked **differently**:
+   **->** decoder self-attention is **masked** - the target is generated left to right. Cross-attention is
+   **unmasked** - the source is fully available, so every query should see every source position. Saying which
+   is which is the answer; "the decoder is masked" alone is not.
+5. Cross-attention has **its own** `W_q`, `W_k`, `W_v`, not shared with self-attention.
+6. The encoder runs **once**. Its output feeds `k`/`v` for every decoder step and every decoder layer.
+   **->** computed once, reused throughout. The same idea as the KV cache, arriving for a different reason.
+7. Used in encoder-decoder models - the original Transformer, T5. Decoder-only models do not have it.
+   **->** and say what replaced it: they **concatenate the source into the same sequence** and let ordinary
+   self-attention read it.
+
+### Feedback record
+
+**Round 1 - Pass.** Roles, the non-square `[m, n]` shape, the no-mask reasoning and the separate parameters
+were all correct first time. The `k`-as-label / `v`-as-content framing transferred cleanly from self-attention,
+which is the point of having settled it there.
+
+Three things added: **where** cross-attention sits (the three-sublayer decoder block, which the question asked
+for and the answer skipped); the **self-versus-cross masking distinction inside one block**, since "no mask
+needed" invites *"so the decoder isn't masked?"*; and the encoder-runs-once efficiency point.
+
+**Round 2 - Solid.** Complete as written. One clause added at the end - *what replaced* cross-attention in
+decoder-only models - which the learner already had from the three-types question.
+
+*Core: [4.7.2](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.3](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.4](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md), [4.7.5](../core/section-4-self-attention/4.7-encoder-decoder-cross-attention.md)*
 
 ## 4.3 `[+2]` Cross-attention shapes: with source length `S` and target length `T`, what is the score matrix, and is it square?
 
