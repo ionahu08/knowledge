@@ -515,6 +515,23 @@ stale answer before an interview is worse than having no sheet at all. Questions
 near-identical second copy underneath. Two sections only when the answer proper is tables, shapes or code that
 nobody would say aloud.
 
+**Write it in plain spoken English.** *Set by the learner 2026-09-09.* The test is whether it sounds right said
+out loud. Keep the terms that name the thing - softmax, variance, gradient, `d_k` - and replace the ones that
+only sound technical:
+
+| Do not write | Say |
+|---|---|
+| the non-selected positions | the positions it ignored |
+| softmax is not scale-invariant | softmax reacts to the size of its inputs, not just their order |
+| saturation regions where gradients vanish | softmax puts nearly all its weight on one position, and the rest get almost no gradient |
+| normalizes the variance | brings the variance back to 1 |
+| regardless of head dimension | no matter how wide the head is |
+| removing it post hoc | if you removed it afterwards |
+| a condition for trainability | it is there to let training get started |
+
+This is stricter than the repo's general Plain Language rule, which keeps technical terms freely. A spoken
+answer is stricter because a phrase that reads fine on a page can sound stilted in a room.
+
 ### What goes into an answer
 
 - **Clean and logically ordered.** The claim, then the mechanism, then the number or shape that proves it.
