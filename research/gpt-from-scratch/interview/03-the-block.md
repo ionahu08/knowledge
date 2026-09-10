@@ -338,5 +338,57 @@ grows through all six blocks - which is precisely why `ln_f` exists and why the 
 > **Absorbs a cut question from Group 7:** the difference between a parameter and an activation, and which of
 > the two dropout zeros. Cover it here.
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. Dropout zeros **activations, not parameters** - individual numbers, each with its own coin flip at
+   probability `p`. On `(B,T,C)`, all `B x T x C` of them independently. Not whole tokens, not whole channels.
+   **->** the weight matrices are untouched. Zeroing weights permanently would be **pruning**, a structural
+   cut; dropout is a temporary per-pass mute with a fresh mask every pass.
+2. What a dropped number *means* depends on the tensor:
+
+```
+on x     (B,T,C)   a number is one feature of one token
+on wei   (B,T,T)   a number is one EDGE - position j's contribution to position i
+```
+
+   **->** so dropout on `wei` severs **communication links** for that pass. Regularization applied to the
+   graph, not to the values. That is the placement people forget.
+3. The survivors are multiplied by `1/(1-p)`, **in training only**. Eval does nothing - no drop, no scale.
+4. **Why up rather than down:** at eval nothing is dropped, so the full signal passes. Without scaling up in
+   training, the training-time output would be `(1-p)` times smaller than eval's.
+   **->** the two modes must agree, so the survivors compensate for the zeroed ones.
+5. **Why "inverted":** the original 2014 scheme dropped at train and corrected at **test** (multiply by
+   `1-p`). Inverted dropout moves the correction to **train** - drop and divide together - so test does
+   nothing.
+
+```
+                            at TRAIN                    at TEST
+original (2014)             drop only                   multiply by (1-p)
+inverted (everywhere now)   drop AND divide by (1-p)    nothing
+```
+
+   **->** what that buys is deployment: the served model needs to know nothing about dropout. Under the
+   original scheme the inference code must know `p` - change `p` and redeploy, forget it and every activation
+   inflates. Inverted, the eval path is a plain forward pass. One fewer way to ship a bug.
+
+**Precision, if pushed:** scaling makes the **expectation** match, not the output. Any single training pass is
+still wildly off - core's worked example has one pass summing to `5.00` and the next to `-2.50` on the same
+input. `E[output]` is preserved; the output is not.
+
+### Feedback record
+
+**Round 1 - Pass**, with a good clarifying question attached: *does dropout zero a position, or a value?* -
+individual scalars, independently, everywhere.
+
+Missing: **why "inverted"**. The modern scheme was described correctly without naming what it inverted.
+
+**Round 2 - Solid.** The deployment argument is the strongest part and is not the textbook one: *"change `p`,
+redeploy; forget it, every activation inflates."* That is an engineering reason for a design choice, which is
+what separates a memorised answer from a used one.
+
+*Core: [5.6](../core/section-5-transformer-block/5.6-dropout.md), [5.6.2](../core/section-5-transformer-block/5.6-dropout.md)*
 
