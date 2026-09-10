@@ -388,7 +388,58 @@ the Q/K projections you already need.
 > is what closed that gap. Include it - it turns "we scale to control variance" into an argument for why the
 > term exists at all.
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, one round - **Pass**, part 3 supplied
+
+### Say it like this
+
+One score is a dot product over `d_k` terms, and variances of independent terms add, so `Var(q.k) = d_k` -
+the scale of the scores grows with head width. Softmax is not scale-invariant, so large inputs push it toward
+a one-hot vector. That is bad **at initialization**: every position ends up aggregating from essentially one
+other position chosen by the random seed, gradients into the non-selected positions go to nearly zero, and the
+model cannot learn to attend differently. Dividing by `sqrt(d_k)` scales the variance by `1/d_k` and returns
+it to 1, which keeps attention diffuse at the start so sharpening is learned rather than imposed by chance.
+
+The distinction worth making: sharpness is not the enemy. A trained head resolving *"it"* should be close to
+one-hot, staring at the noun. Scaling opposes one-hot **at initialization** - random noise frozen in place -
+and enables one-hot **after training** - learned knowledge.
+
+Does it still matter after training? Yes, but not for the reason the variance argument gives. That argument
+holds only while `q` and `k` are unit-Gaussian, which stops being true the moment training moves the weights.
+But `1/sqrt(d_k)` is a fixed constant in the forward pass, not a warmup schedule - it never turns off. The
+model trained with it, so every learned weight is adapted to a world where scores are divided by 8. Remove it
+at inference and every score is multiplied by 8, every softmax sharpens, and the model is destroyed.
+
+The deeper version: the model could in principle compensate by shrinking `W_q` or `W_k`, since a constant is
+mathematically redundant with a learnable projection. But at initialization the saturation has already killed
+the gradients that would teach it that. **Scaling is not about keeping attention diffuse forever; it is about
+making sure training can start at all.**
+
+And if the history comes up: additive attention beat *unscaled* dot-product at large `d_k`, because `tanh`
+bounds its output and never saturates the softmax. `1/sqrt(d_k)` is what closed that gap - so dot-product is
+not inherently better, it is a matmul whose one weakness got fixed.
+
+### Why `sqrt(d_k)` and not `T` or `C`
+
+**Count the terms in the sum being controlled.**
+
+```
+q . k  =  sum over c = 1 .. d_k      <- d_k terms. THIS is the sum.
+T      how many scores exist          a (T,T) grid of dot products, each with the SAME variance
+C      the width before projection    384, upstream of q and k - already gone
+```
+
+### Feedback record
+
+**Round 1 - Pass** on the variance argument and the saturation consequence, both correct and correctly
+sequenced. *"One-hot attention too early"* is the sharp phrasing - the problem is not sharpness, it is
+sharpness chosen by the random seed, which is exactly core 4.5.4's two-kinds-of-one-hot distinction.
+
+**Part 3 supplied.** The answer trailed off at *"it doesn't matter for inference because..."*, and note the
+question had drifted: the `[EDIT]` asks whether it still matters **after training**, not at inference. Those
+have different answers, and the inference one is emphatic - the constant is part of the learned function and
+removing it multiplies every score by 8.
+
+*Core: [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.3](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.4](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.5](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
 ## 2.8 `[Y]` What does softmax do in attention?
 
