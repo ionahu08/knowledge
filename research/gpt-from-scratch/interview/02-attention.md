@@ -266,7 +266,51 @@ parameter formula given did not compute; the table above replaces it.
 
 ## 2.5 `[Y]` Why do Q, K, V use different weight matrices? What if they used the same one?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, one round - **Pass**
+
+### Answer
+
+Three separate projections let the **same token play three roles with three different representations**:
+
+```
+Q    what I am looking for
+K    what label I carry, so others can find me
+V    what content I hand over once I have been found
+```
+
+Sharing any pair collapses two roles into one.
+
+**If Q and K share a matrix, the score matrix becomes symmetric.** With `W_Q = W_K = W`:
+
+```
+wei[i,j] = (x_i W) . (x_j W) = x_i (W W^T) x_j^T
+
+W W^T is symmetric  ->  wei[i,j] = wei[j,i]  exactly
+```
+
+That is wrong about language. In *"eat apple"*, how *apple* depends on *eat* is not how *eat* depends on
+*apple*. Attention is a **directed** relation and a shared matrix cannot express one.
+
+**If K and V share a matrix**, the label used for matching becomes the content that gets moved. But *"I am a
+noun looking for a verb"* and *"here is what I actually mean"* are different things, and the head loses the
+ability to be found on one basis and deliver something else.
+
+### If pushed: "but the mask hides the upper triangle anyway"
+
+A fair follow-up, since only the lower triangle is ever used. Symmetry still costs you: `x (W W^T) x^T` is a
+**Gram matrix**, so every score is a similarity in one fixed space and the diagonal `||x_i W||^2` is always
+non-negative and typically large - each token has a built-in bias toward itself. You lose whole families of
+attention patterns, whether or not you read both halves.
+
+### Feedback record
+
+**Round 1 - Pass.** All three key points present, and the symmetry argument - the one most candidates miss -
+was correct with a good example. One typo: *"A's attention to B is equal B's attention to B"* should read
+*to A*.
+
+Added above: why symmetry still hurts under a causal mask, since that is the natural follow-up.
+
+*Core: [4.2](../core/section-4-self-attention/4.2-query-key-value.md), [4.3.2](../core/section-4-self-attention/4.3-affinities.md)*
 
 ## 2.6 `[Y] [!]` Why dot-product instead of additive attention?
 
