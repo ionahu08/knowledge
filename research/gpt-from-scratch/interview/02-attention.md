@@ -438,7 +438,42 @@ conversation and reverted three messages later.
 
 ## 2.8 `[Y]` What does softmax do in attention?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, one round - **Pass**, one probe left open
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. Raw scores are unbounded reals, and some are negative.
+   **->** you cannot aggregate with them. "Take `-0.11` of a position" means nothing, and nothing forces the
+   total to be fixed.
+2. Softmax exponentiates - making everything positive - then divides by the row sum.
+   **->** each row is now non-negative and sums to 1: for token `i`'s query, how much to take from each
+   position.
+3. Because the row sums to 1, `wei @ v` is a **convex combination** of the `v` vectors.
+   **->** the output cannot be larger than the largest `v`. Magnitudes stay stable through the layer.
+4. `dim=-1` is the **second** `T` in `(B,T,T)` - the key axis.
+   **->** row `i` is `(B,1,T)`, and against `V` `(B,T,C)` it gives `(B,1,C)`. Over `T` rows: `(B,T,C)`.
+5. `exp(-inf) = 0`, so a masked position gets **exactly** zero weight and contributes nothing.
+   **->** masking with `0` instead gives `exp(0) = 1`, a positive weight. Zero is a neutral *score*, not "no
+   contribution" - which is the whole reason `-inf` is the right sentinel.
+
+**Test, OPEN - not yet answered:** what does `dim=1` compute instead? Write out
+`out[b,i,j] = exp(wei[b,i,j]) / (sum over ? of exp(wei[b,?,j]))`, then ask which rows are in that denominator
+and where they sit relative to position `i`.
+
+### Feedback record
+
+**Round 1 - Pass.** All three parts substantively correct.
+
+**Two things worth recording as progress.** The answer used *"raw attention scores"* for pre-softmax and
+*"weight"* for post-softmax, correctly and in the same breath. That is the slip pushed on four times across
+2.1, 2.2, 2.5 and 2.7, and it is now fixed. And the magnitude point in part 1 - that the output stays in a
+consistent range because the weights sum to 1 - was unprompted, and most answers never reach it.
+
+**Left open:** the `dim=1` half of part 2. Recorded rather than filled in, so it stays visible at review.
+
+*Core: [3.4.2](../core/section-3-weighted-aggregation/3.4-v3-softmax-formulation.md), [4.3.4](../core/section-4-self-attention/4.3-affinities.md), [4.4](../core/section-4-self-attention/4.4-the-complete-head.md), [4.5.3](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
 ## 2.9 `[Y]` The three types of attention: self, masked, cross
 
