@@ -22,7 +22,9 @@
 
 **Status:** unanswered
 
-## 7.3 `[+1] [EDIT]` Why is `tril` a buffer rather than a parameter?
+## 7.3 `[+1] [EDIT] [CUT]` Why is `tril` a buffer rather than a parameter?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: sits next to the drills, where it is a real PyTorch question.*
 

@@ -34,25 +34,35 @@
 
 **Status:** unanswered
 
-## 3.7 `[+1]` What fraction of a block's parameters are FFN versus attention?
+## 3.7 `[+1] [CUT]` What fraction of a block's parameters are FFN versus attention?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
-## 3.8 `[+1]` Are residuals and LayerNorm expressiveness gains or optimization fixes?
+## 3.8 `[+1] [CUT]` Are residuals and LayerNorm expressiveness gains or optimization fixes?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
-## 3.9 `[+1] [EDIT]` What does depth buy? At layer 1 and at layer 6, position 255 reads how many positions?
+## 3.9 `[+1] [EDIT] [CUT]` What does depth buy? At layer 1 and at layer 6, position 255 reads how many positions?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: reframed from a prose question into a shape question.*
 
 **Status:** unanswered
 
-## 3.10 `[+1]` Why does LayerNorm have learned `gamma` and `beta`? What are their shapes?
+## 3.10 `[+1] [CUT]` Why does LayerNorm have learned `gamma` and `beta`? What are their shapes?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
-## 3.11 `[+1] [EDIT]` Pre-norm vs post-norm - what does each do to the gradient path?
+## 3.11 `[+1] [EDIT] [CUT]` Pre-norm vs post-norm - what does each do to the gradient path?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: target answer is the arithmetic, not the conclusion.*
 
@@ -71,6 +81,8 @@
 
 **Status:** unanswered
 
-## 3.14 `[+1]` Which sublayer moves information between positions, and which does not?
+## 3.14 `[+1] [CUT]` Which sublayer moves information between positions, and which does not?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered

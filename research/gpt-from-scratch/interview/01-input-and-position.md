@@ -730,7 +730,12 @@ supplied answers that look identical to produced ones quietly destroy that disti
 **Re-test this one.**
 
 **Follow-up the learner raised:** *"what cost - computation, GPU, or time?"* A real imprecision, in core as
-well as in the answer. Corrected above and in 1.2.3. See also the FLOPs-crossover question in Group 6, on where the crossover actually is.
+well as in the answer. Corrected above and in 1.2.3.
+
+**The crossover, inlined** because the Group 6 question that owned it was cut 2026-09-10. Per layer the linear
+terms are `12 T d^2` (q/k/v `3Td^2`, output projection `Td^2`, feedforward `8Td^2`) and the quadratic term is
+`2 T^2 d`. Setting them equal gives **`T = 6d`** - at `d = 384` that is **2,304**. Below it the linear terms
+dominate; at `T = 256` the score matrix is 10.0% of the FLOPs.
 
 *Core: [1.2.2](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.3](../core/section-1-text-to-tensors/1.2-tokenization.md), [1.2.4](../core/section-1-text-to-tensors/1.2-tokenization.md)*
 

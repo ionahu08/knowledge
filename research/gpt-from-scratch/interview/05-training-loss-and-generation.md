@@ -18,13 +18,17 @@
 
 **Status:** unanswered
 
-## 5.4 `[+1] [EDIT]` What loss should an untrained model print, and why is that the best debugging check you have?
+## 5.4 `[+1] [EDIT] [CUT]` What loss should an untrained model print, and why is that the best debugging check you have?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: anchored on `ln(V)` as a derivation, not on 4.1744 as a fact. At V = 50,257 it is 10.83.*
 
 **Status:** unanswered
 
-## 5.5 `[+1]` What does perplexity mean, and why is a perplexity number meaningless on its own?
+## 5.5 `[+1] [CUT]` What does perplexity mean, and why is a perplexity number meaningless on its own?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
@@ -60,6 +64,8 @@
 
 **Status:** unanswered
 
-## 5.12 `[+2]` Padding masks - why mask padding rather than zero it, and what does softmax return when an entire row is `-inf`?
+## 5.12 `[+2] [CUT]` Padding masks - why mask padding rather than zero it, and what does softmax return when an entire row is `-inf`?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered

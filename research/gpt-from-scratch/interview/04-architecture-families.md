@@ -20,11 +20,15 @@
 
 **Status:** unanswered
 
-## 4.4 `[+1] [EDIT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
+## 4.4 `[+1] [EDIT] [CUT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
-## 4.5 `[+2]` How would you know your causal mask was broken?
+## 4.5 `[+2] [CUT]` How would you know your causal mask was broken?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *Symptom-first version of the previous question.*
 
@@ -58,7 +62,9 @@
 
 **Status:** unanswered
 
-## 4.11 `[+2] [!]` The RNN/LSTM contrast - how they differ mechanically
+## 4.11 `[+2] [!] [CUT]` The RNN/LSTM contrast - how they differ mechanically
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *The material the previous two questions both need and neither has.*
 

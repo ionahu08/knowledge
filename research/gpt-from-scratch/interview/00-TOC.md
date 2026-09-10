@@ -71,17 +71,17 @@ dropped and the group re-indexed.
 - **2.8** `[Y]` What does softmax do in attention?
 - **2.9** `[Y]` The three types of attention: self, masked, cross
 - **2.10** `[Y]` Why multi-head, and how are the heads combined?
-- **2.11** `[Y] [EDIT]` What is the parameter count of MHA in terms of `d_model`?
+- **2.11** `[Y] [EDIT] [CUT]` What is the parameter count of MHA in terms of `d_model`?
 - **2.12** `[Y]` What is the time complexity of attention? Does multi-head increase compute?
 - **2.13** `[Y]` Why do we need `W_O`? What is its shape, and how does it differ from the FFN?
-- **2.14** `[+1] [EDIT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
+- **2.14** `[+1] [EDIT] [CUT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
 - **2.15** `[+1] [CUT]` How many parameters does the attention matrix itself hold?
 - **2.16** `[+1] [CUT]` Is the attention matrix symmetric? What does that say about the relation?
-- **2.17** `[+1]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
+- **2.17** `[+1] [CUT]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
 - **2.18** `[+1]` Do heads slice the embedding into chunks, or project it?
 - **2.19** `[+1] [EDIT] [CUT]` Walk the shapes through one attention head, start to finish
 - **2.20** `[+1] [CUT]` After `q`, `k`, `v` are computed, does position 3 know anything about position 1?
-- **2.21** `[+1] [EDIT]` Do batch elements ever exchange information? Name every place they could
+- **2.21** `[+1] [EDIT] [CUT]` Do batch elements ever exchange information? Name every place they could
 
 ### [Group 3 - The block](03-the-block.md) (14)
 
@@ -91,57 +91,57 @@ dropped and the group re-indexed.
 - **3.4** `[Y] [EDIT]` Why LayerNorm not BatchNorm? Concrete difference? How has LayerNorm evolved?
 - **3.5** `[Y]` What does "context-aware representation" mean?
 - **3.6** `[+1] [EDIT]` Softmax is already nonlinear - so why is the FFN needed at all?
-- **3.7** `[+1]` What fraction of a block's parameters are FFN versus attention?
-- **3.8** `[+1]` Are residuals and LayerNorm expressiveness gains or optimization fixes?
-- **3.9** `[+1] [EDIT]` What does depth buy? At layer 1 and at layer 6, position 255 reads how many positions?
-- **3.10** `[+1]` Why does LayerNorm have learned `gamma` and `beta`? What are their shapes?
-- **3.11** `[+1] [EDIT]` Pre-norm vs post-norm - what does each do to the gradient path?
+- **3.7** `[+1] [CUT]` What fraction of a block's parameters are FFN versus attention?
+- **3.8** `[+1] [CUT]` Are residuals and LayerNorm expressiveness gains or optimization fixes?
+- **3.9** `[+1] [EDIT] [CUT]` What does depth buy? At layer 1 and at layer 6, position 255 reads how many positions?
+- **3.10** `[+1] [CUT]` Why does LayerNorm have learned `gamma` and `beta`? What are their shapes?
+- **3.11** `[+1] [EDIT] [CUT]` Pre-norm vs post-norm - what does each do to the gradient path?
 - **3.12** `[+1] [REVIEW]` Where exactly do LayerNorm and Dropout sit in a block?
 - **3.13** `[+1]` Inverted dropout - what is scaled, by how much, and why "inverted"?
-- **3.14** `[+1]` Which sublayer moves information between positions, and which does not?
+- **3.14** `[+1] [CUT]` Which sublayer moves information between positions, and which does not?
 
 ### [Group 4 - Architecture families](04-architecture-families.md) (11)
 
 - **4.1** `[Y] [EDIT]` What is the purpose of the causal mask? How is it implemented?
 - **4.2** `[Y]` How does cross-attention work?
 - **4.3** `[+2]` Cross-attention shapes: with source length `S` and target length `T`, what is the score matrix, and is it square?
-- **4.4** `[+1] [EDIT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
-- **4.5** `[+2]` How would you know your causal mask was broken?
+- **4.4** `[+1] [EDIT] [CUT]` Remove the causal mask and train. What function does the model learn, and would validation loss catch it?
+- **4.5** `[+2] [CUT]` How would you know your causal mask was broken?
 - **4.6** `[+1] [CUT]` Encoder/decoder and self/cross are two independent axes. Place four cases in the grid
 - **4.7** `[+1] [EDIT]` Is BERT an encoder? Is CLIP's text tower an encoder?
 - **4.8** `[Y]` How is decoder-only derived from the original Transformer?
 - **4.9** `[Y] [!]` What advantages does the Transformer have over LSTM/RNN?
 - **4.10** `[Y] [!]` Where can a Transformer be parallelized?
-- **4.11** `[+2] [!]` The RNN/LSTM contrast - how they differ mechanically
+- **4.11** `[+2] [!] [CUT]` The RNN/LSTM contrast - how they differ mechanically
 
 ### [Group 5 - Training, loss & generation](05-training-loss-and-generation.md) (12)
 
 - **5.1** `[Y]` What do the final linear + softmax do?
 - **5.2** `[Y]` What loss is used? Why cross-entropy with softmax?
 - **5.3** `[+1]` Logits vs probabilities - what is the difference, and where does it bite?
-- **5.4** `[+1] [EDIT]` What loss should an untrained model print, and why is that the best debugging check you have?
-- **5.5** `[+1]` What does perplexity mean, and why is a perplexity number meaningless on its own?
+- **5.4** `[+1] [EDIT] [CUT]` What loss should an untrained model print, and why is that the best debugging check you have?
+- **5.5** `[+1] [CUT]` What does perplexity mean, and why is a perplexity number meaningless on its own?
 - **5.6** `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
 - **5.7** `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
 - **5.8** `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
 - **5.9** `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
 - **5.10** `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
 - **5.11** `[Y] [EDIT]` What sampling strategies do you use in production?
-- **5.12** `[+2]` Padding masks - why mask padding rather than zero it, and what does softmax return when an entire row is `-inf`?
+- **5.12** `[+2] [CUT]` Padding masks - why mask padding rather than zero it, and what does softmax return when an entire row is `-inf`?
 
 ### [Group 6 - Cost, systems & what changed](06-cost-and-systems.md) (5)
 
-- **6.1** `[+2]` You double `block_size` from 256 to 512. How many more parameters?
-- **6.2** `[+2]` At what sequence length does the attention matrix start dominating the feedforward in FLOPs?
-- **6.3** `[Y]` What are the main trade-offs of the Transformer?
-- **6.4** `[Y] [!] [EDIT]` How does the original Transformer compare to modern LLMs, and how have the internals evolved since 2017?
-- **6.5** `[Y] [!]` When you deploy LLMs in production, how do you reduce model size, latency, or inference cost?
+- **6.1** `[+2] [CUT]` You double `block_size` from 256 to 512. How many more parameters?
+- **6.2** `[+2] [CUT]` At what sequence length does the attention matrix start dominating the feedforward in FLOPs?
+- **6.3** `[Y] [CUT]` What are the main trade-offs of the Transformer?
+- **6.4** `[Y] [!] [EDIT] [CUT]` How does the original Transformer compare to modern LLMs, and how have the internals evolved since 2017?
+- **6.5** `[Y] [!] [CUT]` When you deploy LLMs in production, how do you reduce model size, latency, or inference cost?
 
 ### [Group 7 - Code traps, attached to the drills](07-code-traps.md) (5)
 
 - **7.1** `[+1] [CUT]` Why `k.transpose(-2,-1)` and not `k.T`?
 - **7.2** `[+1] [CUT]` Why `softmax(dim=-1)` and not `dim=1`?
-- **7.3** `[+1] [EDIT]` Why is `tril` a buffer rather than a parameter?
+- **7.3** `[+1] [EDIT] [CUT]` Why is `tril` a buffer rather than a parameter?
 - **7.4** `[+1] [CUT]` Why mask with `-inf` rather than `0`?
 - **7.5** `[+1] [CUT]` What is the difference between a parameter and an activation, and which does dropout zero?
 
@@ -157,9 +157,10 @@ obligation says code is the competency being tested, and where twelve drills sta
 - **D10** - model wiring - *Both embedding tables, the block stack, `ln_f`, `lm_head`.*
 
 ---
-**78 questions in 7 groups, plus 5 drills. Twelve are marked `[CUT]`, so 66 are for review.**
+**78 questions in 7 groups, plus 5 drills. Thirty-four are marked `[CUT]`, so 44 are for review.**
 
-Group 7 is now entirely `[CUT]` except one question - its traps were all answered inside Groups 2 and 3.
+Groups 6 and 7 are entirely `[CUT]`. Group 7's traps were answered inside Groups 2 and 3; Group 6 was cut as a
+block on interview frequency.
 
 Marked `[CUT?]`: the reviewer proposed cutting it; still live. Marked `[CUT]`: **cut - present in the file,
 skipped on review.** Marked `[!]`: answer will not be grounded in checkpointed material.

@@ -534,7 +534,9 @@ separate stack reached by cross-attention.
 
 **Status:** unanswered
 
-## 2.11 `[Y] [EDIT]` What is the parameter count of MHA in terms of `d_model`?
+## 2.11 `[Y] [EDIT] [CUT]` What is the parameter count of MHA in terms of `d_model`?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: pinned to `4d^2 + d = 590,208` so it cannot contradict the `W_O` question.*
 
@@ -548,7 +550,9 @@ separate stack reached by cross-attention.
 
 **Status:** unanswered
 
-## 2.14 `[+1] [EDIT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
+## 2.14 `[+1] [EDIT] [CUT]` "We made the weights learnable, so now they are data-dependent." What is wrong with that?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: absorbs the parameter-count-of-`wei` question.*
 >
@@ -572,7 +576,9 @@ separate stack reached by cross-attention.
 
 **Status:** unanswered
 
-## 2.17 `[+1]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
+## 2.17 `[+1] [CUT]` Why does the head aggregate `v` and not `x`? What breaks if it aggregates `x`?
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 **Status:** unanswered
 
@@ -596,7 +602,9 @@ separate stack reached by cross-attention.
 
 **Status:** unanswered
 
-## 2.21 `[+1] [EDIT]` Do batch elements ever exchange information? Name every place they could
+## 2.21 `[+1] [EDIT] [CUT]` Do batch elements ever exchange information? Name every place they could
+
+> **CUT 2026-09-10, the learner's call.** Deprioritised on interview frequency with a dated interview close. Kept for reference; **not for review.**
 
 > *EDIT: moved here from the old shapes/debugging group.*
 
