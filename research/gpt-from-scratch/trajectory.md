@@ -269,6 +269,13 @@ says an interview asks in *its* words, not the material's.
 **The tell to watch for:** a request for the answer arriving immediately after a Partial or an unfinished
 attempt. That is the moment the loop is being short-circuited, and it is the moment to hold the line.
 
+**Refusing works, tested once on 2.7.** The request came in as *"give me the final clean answer to 2.7's (1)
+and (2)"*, immediately after the logic had been worked through in conversation. Instead of writing it, the four
+pieces were listed back with an attribution to where the learner had produced each one, and they were asked to
+assemble it. They did, unaided, and part 1 came out clean. **The pieces were already there; what was missing
+was the belief that they were.** Listing them back with attribution is the move - it is not a refusal so much
+as showing the work is done.
+
 ## Recurring shapes
 
 *Promoted from `weakness/` once a pattern appears across several unrelated topics. A single occurrence is a

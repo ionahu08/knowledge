@@ -415,7 +415,24 @@ any dot product exists. And *"the weight in the attention matrix"* - before soft
 
 Left open as a probe rather than answered: the variance argument assumes `q` and `k` have variance 1, which
 expires once training moves the weights. So round 2's part 2 rests on a *different* fact - that the constant is
-a fixed part of the forward pass and the learned weights adapted to it. Worth deriving, not being told.
+a fixed part of the forward pass and the learned weights adapted to it.
+
+**Round 3 - Pass on part 1, produced with the script refused.** The learner asked for a written-out answer and
+was declined under the standing instruction; the four pieces were listed back as things they had already
+produced, and they assembled them unaided. The two-purpose split - (a) avoid saturation and dead gradients at
+init, (b) make the score variance independent of head width - is clean and interview-ready. **Refusing worked;
+log it.**
+
+**Part 2 regressed** from round 2's mechanism to the bare label *"keep training and inference consistent"*.
+Round 2 had said *"the parameters are trained with scaling on, so without it the `q @ k` values will be larger
+than in training."* Left **open** at the learner's direction. This is weakness 2 - conclusion without the
+mechanism - happening to an answer already produced correctly, which makes it the cleanest instance recorded.
+
+**Three slips are now habits, not one-offs:** *"weight"* for *"score"* before softmax (four times); *"embedding
+size"* for *head size* when naming `d_k` (twice, hedged as "embedding size (or head size)" on the last
+attempt); and *"parameters initialized with variance around 1"* (the assumption is on `q` and `k`, the outputs -
+parameters initialize near `1/sqrt(fan_in)`, about 0.0009 at `n_embd = 384`). The last was corrected in
+conversation and reverted three messages later.
 
 *Core: [4.5.2](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.3](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.4](../core/section-4-self-attention/4.5-scaled-attention.md), [4.5.5](../core/section-4-self-attention/4.5-scaled-attention.md)*
 
