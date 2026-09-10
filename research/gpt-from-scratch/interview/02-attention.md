@@ -10,7 +10,7 @@
 
 **Status:** **settled** - 2026-09-09, two rounds
 
-### Answer
+### Say it like this
 
 Attention lets each position gather information from other positions, and how much it takes from each one is
 decided by the content itself rather than fixed in advance. That last part is what makes it attention rather
@@ -144,6 +144,25 @@ So at `q @ k^T` a scalar exists that depends on both positions, but position 3's
 That separation is why V is a distinct projection from K: **what decides *how much* is kept apart from what
 gets *moved*.**
 
+### Say it like this
+
+On the lecture's toy, `(B, T, C) = (4, 8, 32)` with `head_size = 16`: `x` is `(4,8,32)`, the three projections
+give q, k and v at `(4,8,16)`, `q @ k^T` gives `(4,8,8)`, scaling and masking and softmax all leave that shape
+alone, and `wei @ v` returns `(4,8,16)` - which is where `Head` stops.
+
+In the real model at `(64, 256, 384)` with 6 heads of 64: each head has q, k, v at `(64,256,64)`, scores at
+`(64,256,256)`, output at `(64,256,64)`. Then `torch.cat` gives `(64,256,384)` because `6 x 64 = 384`, and
+`proj` keeps it at `(64,256,384)`.
+
+Two things to be careful about. The projections **narrow** - `C` and `head_size` are unrelated, and a head
+reads all 384 dimensions to work in 64. And `proj` belongs to `MultiHeadAttention`, not to `Head`.
+
+On where information crosses between positions: `nn.Linear` maps the last dimension only, so every position
+computes its own q, k, v from its own vector alone, and after that line position 3 knows nothing about position
+1. Then `q @ k^T` is where positions are **compared**, and `wei @ v` is where position 3's representation
+actually comes to **contain** position 1. The test that separates them is to perturb `v[1]`: `wei` does not
+move, `out[3]` does.
+
 ### Feedback record
 
 **Round 1 - Partial.** The pipeline order was right and three of four shapes were not. `Q, K, V` were given as
@@ -173,7 +192,7 @@ above.
 
 **Status:** **settled** - 2026-09-09, two rounds - **final wording supplied**
 
-### Answer
+### Say it like this
 
 Q and K must share the same width, and that one is forced by arithmetic:
 `q @ k.transpose(-2,-1)` is `(B, T, d_q) @ (B, d_k, T)`, so the inner dimensions have to agree or the matmul
@@ -252,6 +271,24 @@ way - each `q . k` dot product runs over 384 terms instead of 64.
 six after, same size. You pay 6x to compute them and to carry `v`, but the attention matrices - the memory term
 that dominates at long context - are untouched.
 
+### Say it like this
+
+Nothing forces it. `proj` is `Linear(head_size * n_head, d_model)`, so it absorbs any width - the convention is
+a choice, not a constraint. What the choice buys is that the split is **exactly free**: one head at 384 costs
+`3 x 384 x 384 = 442,368` parameters, and six heads at 64 cost `6 x 3 x 384 x 64 = 442,368`. Identical. So we
+get six independent attention patterns - the model reading the same context from six perspectives - for the
+parameter cost of one wide head. The one thing multi-head does add is `proj`, which a single head at
+`head_size = n_embd` does not need: `+147,840`, about a third more for the layer.
+
+If we kept `head_size = 384` and ran 6 heads, nothing breaks. `proj` simply receives `6 x 384 = 2304` instead
+of 384. What happens is the layer gets `n_head` times bigger - qkv from 442,368 to 2,654,208, `proj` from
+147,840 to 885,120, so the attention layer goes from 590,208 to 3,539,328, about 6x. Compute scales the same
+way, since each `q . k` now runs over 384 terms instead of 64.
+
+Worth adding: `wei` is `(B, T, T)` regardless of `head_size`, so the score matrices are unchanged - six before,
+six after, same size. We pay 6x to compute them and to carry `v`, but the attention matrices themselves, which
+are the memory term that dominates at long context, are untouched.
+
 ### Feedback record
 
 **Round 1 - Pass.** Both judgement calls right: *nothing breaks* (the trap) and *the parameter count blows up*.
@@ -268,7 +305,7 @@ parameter formula given did not compute; the table above replaces it.
 
 **Status:** **settled** - 2026-09-09, one round - **Pass**
 
-### Answer
+### Say it like this
 
 Three separate projections let the **same token play three roles with three different representations**:
 

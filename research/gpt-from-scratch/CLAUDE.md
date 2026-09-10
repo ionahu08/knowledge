@@ -502,6 +502,19 @@ full procedure:
 `core/` part that grounds it. This holds under both procedures - marking does not shift indices, but removal
 still can.
 
+### Every settled answer carries a spoken form
+
+*Added 2026-09-09 for review.* Each settled entry gets a **`### Say it like this`** block: the answer as it
+would actually be said out loud - flowing prose, no tables, no code walls, no feedback. It is what the learner
+re-reads before the interview.
+
+It lives **inside the entry**, never in a separate revision sheet. A second copy would drift, and rehearsing a
+stale answer before an interview is worse than having no sheet at all. Questions marked `[CUT]` do not get one.
+
+**Where the settled answer is already prose, that section simply *is* the block** - retitle it, do not write a
+near-identical second copy underneath. Two sections only when the answer proper is tables, shapes or code that
+nobody would say aloud.
+
 ### What goes into an answer
 
 - **Clean and logically ordered.** The claim, then the mechanism, then the number or shape that proves it.

@@ -11,6 +11,11 @@ independent reviewing agent. Every marker below records where a question came fr
 answers one question at a time, Claude rates and gives feedback, the learner re-answers until correct, and the
 settled answer plus the feedback is written into that question's group file.
 
+**For review: read the `### Say it like this` blocks.** Every settled question carries one - the answer in
+spoken form, no tables and no feedback record. Questions marked `[CUT]` do not have one and are not for review.
+It lives inside the entry rather than in a separate sheet, so a revision copy can never drift from the settled
+answer.
+
 **This file is the table of contents and nothing else.** The questions and their settled answers live in one
 file per group, listed under *Files* below. **This file stays stable** - it changes only when a question is
 dropped and the group re-indexed.
