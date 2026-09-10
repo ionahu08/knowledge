@@ -221,7 +221,54 @@ difference** - the middle third of the question - was absent after being asked f
 
 ## 3.5 `[Y]` What does "context-aware representation" mean?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. Before any block, a token's vector is `tok_emb + pos_emb` - its own identity and its slot, nothing else.
+   **->** *"bank"* in *"river bank"* and *"money bank"* has the **identical** vector going in.
+2. Attention makes each position's output a weighted average of the values it is allowed to read - in a
+   decoder, the **previous** positions.
+   **->** *"river"* and *"money"* contribute differently, so the two *"bank"* vectors diverge coming out.
+3. **The line that does it is `wei @ v`, not `q @ k^T`.**
+   **->** the score matrix only compares positions and decides how much; no content has moved. `wei @ v` is
+   where position 5's vector comes to contain position 1's value.
+4. After six blocks, `x[0,5]` is **not the embedding of token 5**. It is the **residual stream** at position 5.
+   **->** and the reason is accumulation, not overwriting:
+
+```python
+x = x + self.sa(x)      # attention computes, adds back
+x = x + self.ffwd(x)    # FFN computes, adds back
+
+x = tok_emb + pos_emb + (block1 attn) + (block1 ffwd) + ... + (block6 ffwd)
+```
+
+   The original embedding was never removed - it is still additively present underneath everything the blocks
+   wrote on top.
+5. Depth compounds it: at layer 2, position 5 reads its neighbours **as layer 1 left them** - already mixtures.
+   **->** depth does not extend reach (one layer already sees everything the mask allows). It stacks context on
+   context.
+
+### Feedback record
+
+**Round 1 - Pass.** The definition and the *"BOA Bank"* / *"Chase Bank"* example were both good - same token,
+same position, identical vector in, different vector out.
+
+Two sharpenings, both from things already derived in this bank. *"Attention matrix calculation"* was named as
+the operation; the learner had settled in the shape walk that `q @ k^T` **compares** and `wei @ v`
+**aggregates**, and only the second moves content. And *"contextualized representation"* is right but softer
+than the truth: because of residuals, `x` is a **running sum**, so the embedding is not replaced but buried
+under additions.
+
+**Round 2 - Solid on content**, with the code making the accumulation concrete.
+
+**Two notes on delivery.** It ran about twice the needed length - two examples doing the same job, and the
+accumulation point stated three times. And *"a weighted average of all values"* should be all **previous**
+values in a decoder.
+
+*Core: [4.8.2](../core/section-4-self-attention/4.8-first-attention-model.md), [5.3.2](../core/section-5-transformer-block/5.3-the-block-and-depth.md), [5.4](../core/section-5-transformer-block/5.4-residual-connections.md)*
 
 ## 3.6 `[+1] [EDIT]` Softmax is already nonlinear - so why is the FFN needed at all?
 
