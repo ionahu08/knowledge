@@ -624,7 +624,95 @@ well as in the answer. Corrected above and in 1.2.3. See also the FLOPs-crossove
 
 > *Reviewer: fold into the causal-mask question.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-09, two rounds - **second half supplied, not produced**
+
+### Answer
+
+**`T` examples, not one.** The `+1` exists because targets are inputs shifted by one:
+
+```python
+x = data[i   : i+block_size  ]
+y = data[i+1 : i+block_size+1]     # the same window, moved one step right
+```
+
+With `block_size = 8` and the first nine characters, `"First Cit"` -> `[18, 47, 56, 57, 58, 1, 15, 47, 58]`:
+
+| Context | Target |
+|---|---|
+| `[18]` | 47 |
+| `[18, 47]` | 56 |
+| `[18, 47, 56]` | 57 |
+| ... | ... |
+| `[18, 47, 56, 57, 58, 1, 15, 47]` | 58 |
+
+**Nine characters, eight examples.** The index rule, stated in the form that does not slip:
+
+```
+context for y[t]  =  x[0 .. t]  =  x[:t+1]        INCLUSIVE of t
+last rung         =  position T sees [0:T]        which gives 1..T, so T examples
+```
+
+### Why it matters, reason 1 - the training signal is `T` times larger
+
+```
+one forward pass on (B, T) = (64, 256)     64 x 256 = 16,384 supervised examples
+the same pass without packing                              64
+```
+
+**The predictions exist either way.** A Transformer computes logits at every one of the `T` positions in
+parallel whether you use them or not. Packing is not extra work - it is refusing to throw away 255 of every
+256 predictions the model already made.
+
+### Why it matters, reason 2 - packing is what forces the causal mask
+
+This is the mechanism, and it is the half most answers miss.
+
+Because `y[t] = x[t+1]`, the answer to position `t`'s question is **physically sitting at position `t+1` in the
+same input tensor**:
+
+```
+x  =  [18, 47, 56, 57, 58, ...]
+y  =  [    47, 56, 57, 58, ...]
+            ^ y[0] is 47, and 47 is x[1] - one step to the right
+```
+
+Unmasked, position 0 attends to position 1 and reads the token it is being asked to predict. The model reaches
+near-zero loss by learning **"copy the token to your right"** - a function that does not exist at generation
+time, where there is nothing to the right.
+
+> **"It matches inference" is the consequence. The leak is the mechanism.**
+
+Say the leak first. Anyone can say the model should not see the future; saying *where the answer is sitting*
+shows you have looked at the tensors.
+
+**The follow-up this invites** - would validation loss catch it? - belongs to the causal-mask questions in
+Group 4. Cross-referenced rather than answered twice.
+
+### Feedback record
+
+**Round 1 - Partial.** The arithmetic half was right and, unusually, *shown* - the context ladder was built
+rung by rung rather than asserted, which is what the question asked for.
+
+Two problems. **The last rung broke the count:** the pattern was `position k sees [0:k]`, and the final line
+read `position T+1 sees [0:T]`, which both breaks the pattern and gives `T+1` examples - contradicting the
+answer's own opening claim of `T`. The free self-check is *does my last line agree with my count?* This is the
+index-bound family again.
+
+**And the "why" half gave one reason of two, in its weaker form.** Efficiency was absent entirely - the answer
+explained *that* `T+1` tokens hold `T` examples without ever saying why anyone would want that. And *"mimic
+inference where future tokens are not available"* is the consequence, not the mechanism.
+
+**Supplied, not produced - third in this group** after the WordPiece final beat and the codebook question. All
+three flagged; re-test all three.
+
+**The pattern worth acting on is not the miss.** The leak sentence was already in this learner's own file, in
+the side note under the causal-mask question two entries earlier, ending *"'Matches inference' is the
+consequence; the leak is the mechanism."* It did not surface when the same fact arrived phrased as packing
+rather than as masking. **Second consecutive question where the answer was already written down and did not
+transfer** - the dropped `block_size` question was the first. Per `CLAUDE.md`, a fact that surfaces only under
+its original phrasing is not yet usable, and the fix is connecting phrasings, not re-teaching mechanism.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [1.4.3](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md)*
 
 ## 1.10 `[+1] [CUT?]` Why is the model trained at every context length from 1 to `block_size`?
 
