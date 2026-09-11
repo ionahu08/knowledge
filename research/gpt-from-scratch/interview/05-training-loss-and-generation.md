@@ -313,7 +313,60 @@ early error puts it in a state it's never seen."* Off-distribution, not merely a
 
 > *EDIT: MOVED IN SCOPE. Derivable from "256 computed, 1 used, 255 discarded".*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. An inference-time optimization for autoregressive generation. Without it, every step recomputes `k` and `v`
+   for **every previous token** - wasteful, because those tokens have not changed.
+   **->** compute each token's `k`/`v` once, store them, and append the new token's at each step.
+2. **Why K and V but not Q** - the real question:
+   **->** `q_t` is used once. After `q_t @ K_cache^T` produces step `t`'s output, that `q` is **never used
+   again**.
+   **->** `k_t` and `v_t` get re-attended by **every future token's** `q`, so they must persist. Cache what
+   gets read again; discard what does not.
+3. **What it buys, stated precisely:**
+
+```
+uncached, step t    projections  3·t·d²      attention  t²·d
+cached,   step t    projections  3·d²        attention  t·d
+```
+
+   **->** a factor of `t` on both terms. Per-step cost goes from quadratic-ish to **linear** - **never to
+   constant.** The new token still attends over all `t` cached keys, and that is the mechanism itself, not an
+   overhead you can cache away.
+4. **The cost is memory.** `k` and `v` for every layer, every head, every token, every sequence in the batch.
+   **->** easily tens of GB for a large model at long context. The cache trades memory for compute, and at
+   long context memory is the binding constraint.
+
+**Reserve, `[!]` - "how do you shrink the KV cache?"**
+
+```
+MQA   multi-query attention      all query heads share ONE k/v head
+GQA   grouped-query attention    groups of query heads share a k/v head
+```
+
+Both divide the cache by the sharing factor. GQA is the common middle ground - a little quality for a much
+smaller cache. Names and idea are enough.
+
+### Feedback record
+
+**Round 1 - Pass**, and the Q/K/V half was right first time and well put: *"once you've used `Q_new @
+K_cache^T`, that Q is never used again; K and V get re-attended by every future token's Q, so they need to
+persist."* That is the whole question, answered cleanly.
+
+**One error, and a notable one:** *"drops per-step cost from linear to constant."* It does not. This
+**directly contradicted the learner's own answer two hours earlier** in the RNN comparison - *"the Transformer
+is `O(T)` per token even with the KV cache... the new token still has to attend over all `T` of them"* - which
+was correct and had been praised at the time. **Sixth retrieval instance recorded today, and the first to come
+back as a flat contradiction of their own words rather than an omission.**
+
+**Round 2 - Solid.** Corrected to quadratic-ish -> linear, with the reason attached: attending over the whole
+history is the mechanism, not cacheable overhead.
+
+*Core: [2.3.2](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), [4.3.5](../core/section-4-self-attention/4.3-affinities.md). MQA/GQA are `[!]`.*
 
 ## 5.7 `[Y] [EDIT]` What sampling strategies do you use in production?
 
