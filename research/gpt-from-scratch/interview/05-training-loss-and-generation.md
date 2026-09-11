@@ -189,8 +189,12 @@ tricks. And *"dropout would distort the softmax distribution and corrupt the los
 plausible-sounding rationale that cannot be backed - dropout adds noise by design everywhere else.
 
 **Round 2 - Pass.** Warmup fixed, clipping added, the LM-head claim correctly reduced to *"dropout is applied
-to representations, not output logits."* **Mixed precision and this build's own numbers were still missing**
-and are recorded above rather than re-asked, since this is Tier B.
+to representations, not output logits."*
+
+**Mixed precision and this build's own numbers were raised and deliberately declined** by the learner
+(2026-09-10: *"ignoring these two is fine"*). They stay in the chain above as reference, **not as open items** -
+a future review should not treat them as unfinished. The call is consistent with Tier B: this question is
+recall, and the two facts are worth having on paper rather than rehearsing.
 
 *Core: [6.1](../core/section-6-scaling-up/6.1-final-hyperparameters.md), [5.6.2](../core/section-5-transformer-block/5.6-dropout.md), [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md). Everything beyond `gpt.py`'s own settings is `[!]`.*
 
