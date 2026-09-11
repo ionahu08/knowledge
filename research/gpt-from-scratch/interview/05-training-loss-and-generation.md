@@ -202,7 +202,66 @@ recall, and the two facts are worth having on paper rather than rehearsing.
 
 > *EDIT: the learner's questions 29 and 31 merged.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. **The core difference is teacher forcing.**
+   **->** at training the ground-truth target sequence exists, so it is shifted right by one and fed in whole.
+   Every position's prediction and loss is computed in parallel, with the causal mask preventing peeking. One
+   forward pass instead of `N` sequential ones.
+   **->** at inference there is no ground truth, so the decoder runs strictly autoregressively: generate token
+   1, feed it back, generate token 2, and so on. Each step depends on the last, so nothing parallelizes across
+   positions.
+2. **Shapes:**
+
+```
+training      one forward pass                  (B, N, vocab)   every row used for loss
+inference     N sequential passes, each         (B, t, vocab)   only the last row used
+              -> the next-token distribution    (B, vocab)
+```
+
+   **->** `t` rows computed, 1 used, every step. **That waste is the motivation for the KV cache.**
+3. **This build has no cache.** `gpt.py` re-runs the full cropped context every step.
+   **->** with KV caching the input reduces to one new token per step and the forward collapses to
+   `(B, 1, vocab)`.
+4. **"Slower" needs a unit.** In total, inference is not slower - training takes hours, generating 500 tokens
+   takes seconds.
+
+```
+training      one forward pass produces   B x T = 64 x 256 = 16,384 predictions
+generation    one forward pass produces   1
+```
+
+   **->** the right measure is **per prediction**. Per generated token you pay a full forward pass.
+5. **The deeper reason: training is compute-bound, decoding is memory-bound.**
+   **->** decoding pays a full weight load for every single token; training spreads one load over thousands of
+   predictions. And since the feedforward holds about two thirds of the parameters, it dominates that
+   per-token weight loading.
+6. **Which is why batching works at inference.**
+   **->** if you load every weight to produce one token, loading them once to produce 64 tokens for 64
+   different requests costs almost the same. Serving systems batch aggressively for exactly this reason - and
+   it is why throughput and latency pull against each other.
+
+### Feedback record
+
+**Round 1 - Pass** on the core difference, the parallelism argument and both shapes.
+
+Two gaps. *"Inference is much slower"* was left without a unit, after the question asked directly what
+"slower" measures - and in total it is **not** slower. And the cached path was described as though it were
+what `gpt.py` does; the build has no KV cache, which is precisely why the waste is visible.
+
+**Round 2 - Solid.** Both closed, and the closing paragraph ties together three things settled separately
+earlier the same day: the `T`-rows-computed-1-used observation from the causal mask entry, the
+memory-bandwidth argument from the RNN comparison, and the two-thirds parameter share from the feedforward
+entry.
+
+**One line added:** memory-bound is *why batching works* at inference, which is the bridge to the production
+question at the end of this group.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [2.3.2](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md), [6.3.4](../core/section-6-scaling-up/6.3-parameter-accounting.md)*
 
 ## 5.5 `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
 
