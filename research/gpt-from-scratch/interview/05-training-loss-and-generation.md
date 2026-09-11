@@ -2,7 +2,7 @@
 
 **[Contents](00-TOC.md)** - prev: [Group 4 - Architecture families](04-architecture-families.md) - next: [Drills](06-drills.md)
 
-*8 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
+*7 questions. Legend and scope: [`00-TOC.md`](00-TOC.md). Working rules: [`../CLAUDE.md`](../CLAUDE.md) section "The Interview Question Bank".*
 
 ---
 
@@ -29,6 +29,13 @@ Each arrow is a *because*. If one is not obvious, break that link down - do not 
 4. **Is softmax applied during training? No** - `cross_entropy` takes raw logits and does it internally, fused
    with the log for numerical stability.
    **->** softmax is only ever called explicitly at generation.
+
+   **Two facts worth holding here** (the question that owned them was cut 2026-09-10 - the derivation is not
+   interview material, these two sentences are):
+   **->** `cross_entropy` fuses log and softmax into `log_softmax`, which is numerically stable; doing them
+   separately can overflow (`exp(89)` exceeds float32) or hit `log(0)`.
+   **->** passing **probabilities** instead of logits softmaxes **twice** and silently gives a wrong loss. A
+   correctness bug, not wasted compute.
 5. The shape trap: `cross_entropy` will not take `(B, T, vocab)`. Flatten first.
 
 ```python
@@ -134,33 +141,29 @@ reference table exactly.
 
 *Core: [2.2](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md), [2.2.3](../core/section-2-bigram-baseline/2.2-cross-entropy-and-shapes.md)*
 
-## 5.3 `[+2]` Softmax numerical stability - and why does `cross_entropy` take logits rather than probabilities?
+## 5.3 `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
 
 **Status:** unanswered
 
-## 5.4 `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
-
-**Status:** unanswered
-
-## 5.5 `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
+## 5.4 `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
 
 > *EDIT: the learner's questions 29 and 31 merged.*
 
 **Status:** unanswered
 
-## 5.6 `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
+## 5.5 `[Y] [EDIT]` What is teacher forcing? What is autoregressive training, and how is it done efficiently?
 
 > *EDIT: framed as a vocabulary bridge - the mechanism is already known; only the name is new.*
 
 **Status:** unanswered
 
-## 5.7 `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
+## 5.6 `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
 
 > *EDIT: MOVED IN SCOPE. Derivable from "256 computed, 1 used, 255 discarded".*
 
 **Status:** unanswered
 
-## 5.8 `[Y] [EDIT]` What sampling strategies do you use in production?
+## 5.7 `[Y] [EDIT]` What sampling strategies do you use in production?
 
 > *EDIT: MOVED IN SCOPE. Temperature is one line in `generate`; top-k two; top-p three.*
 
