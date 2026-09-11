@@ -267,7 +267,40 @@ question at the end of this group.
 
 > *EDIT: framed as a vocabulary bridge - the mechanism is already known; only the name is new.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. **Autoregressive training** means predicting the next token given the previous ones.
+2. **Teacher forcing** is the standard way to train such a model: instead of feeding the model's **own
+   predictions** back as input, you feed the **ground-truth** sequence at every position.
+   **->** defining it by its alternative is the clearest form.
+3. Combined with the causal mask, that lets predictions and loss be computed at **all** positions in a single
+   forward pass rather than `n` sequential ones.
+   **->** full parallelism in training, and a stable signal - the model never trains on its own early mistakes.
+4. **Say what the mask is doing there, because the dependency is the point.** The whole sequence can be fed at
+   once **only because** the mask stops each position seeing its own answer.
+   **->** without the mask the parallelism still works and the model learns to **copy the token to its right**.
+   Removing the mask does not break speed; it breaks the thing being learned.
+5. **The trade-off is exposure bias.** Training shows only true context; inference shows the model's own
+   output, so an early error compounds.
+   **->** the classic fix is **scheduled sampling** - mix the model's own predictions into training with rising
+   probability. Worth the name, but say honestly that large LLMs mostly do not use it; scale and post-training
+   handle the mismatch in practice.
+
+### Feedback record
+
+**Round 1 - Solid.** All three parts, compactly. Defining teacher forcing by its alternative - *"instead of
+feeding the model's own predictions back"* - is the clearest available form, and exposure bias was named
+without prompting.
+
+**One sharpening:** *"combined with a causal mask"* states the pairing without the dependency. Parallelism is
+not a gift of teacher forcing alone - it is teacher forcing **plus** the mask, and the reason is the leak the
+mask prevents, which the learner had already settled in the causal-mask entry.
+
+*Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), [2.3.1](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md). Scheduled sampling is `[!]`.*
 
 ## 5.6 `[Y] [EDIT]` How does the KV cache work? Why cache K and V but not Q?
 
