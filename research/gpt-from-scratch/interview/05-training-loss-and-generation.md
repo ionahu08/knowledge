@@ -285,7 +285,8 @@ Each arrow is a *because*. If one is not obvious, break that link down - do not 
    **->** without the mask the parallelism still works and the model learns to **copy the token to its right**.
    Removing the mask does not break speed; it breaks the thing being learned.
 5. **The trade-off is exposure bias.** Training shows only true context; inference shows the model's own
-   output, so an early error compounds.
+   output. **A model never trained on its own mistakes has no experience recovering from them** - one early
+   error puts it in a state it has never seen, and errors compound from there.
    **->** the classic fix is **scheduled sampling** - mix the model's own predictions into training with rising
    probability. Worth the name, but say honestly that large LLMs mostly do not use it; scale and post-training
    handle the mismatch in practice.
@@ -299,6 +300,12 @@ without prompting.
 **One sharpening:** *"combined with a causal mask"* states the pairing without the dependency. Parallelism is
 not a gift of teacher forcing alone - it is teacher forcing **plus** the mask, and the reason is the leak the
 mask prevents, which the learner had already settled in the causal-mask entry.
+
+**Round 2 - Solid, and better on a half that was not flagged.** The mask dependency came back correctly, with
+*"position 5's target physically sits at position 6"* and *"removing the mask wouldn't break the speed - it
+would break the thing being learned."* And exposure bias gained its mechanism: round 1 said errors compound;
+round 2 says **why** - *"a model never trained on its own mistakes has no experience recovering from them; one
+early error puts it in a state it's never seen."* Off-distribution, not merely accumulating.
 
 *Core: [1.4.2](../core/section-1-text-to-tensors/1.4-blocks-and-batches.md), [3.1.2](../core/section-3-weighted-aggregation/3.1-the-causal-constraint.md), [2.3.1](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md). Scheduled sampling is `[!]`.*
 
