@@ -372,5 +372,66 @@ history is the mechanism, not cacheable overhead.
 
 > *EDIT: MOVED IN SCOPE. Temperature is one line in `generate`; top-k two; top-p three.*
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Solid**
+
+### The logic chain
+
+Each arrow is a *because*. If one is not obvious, break that link down - do not memorize past it.
+
+1. Generation is token by token, so temperature and `top_p` apply at **every** step.
+2. **Start from what breaks at each extreme** - otherwise the knobs look like arbitrary dials.
+   **->** *greedy (`argmax`)*: deterministic but degenerates into repeats and loops. And it is **not the most
+   likely sequence**, only the most likely next token:
+
+```
+greedy picks "The" (0.5) over "A" (0.4)
+  but after "The" the best continuation is 0.2   ->  0.5 x 0.2 = 0.10
+  and   after "A"   the best continuation is 0.9   ->  0.4 x 0.9 = 0.36
+greedy locked in the worse sentence at step one and never looked back
+```
+
+   **->** *pure sampling*: the tail is tens of thousands of tokens - individually tiny, **collectively
+   meaningful mass** - so nonsense eventually gets sampled.
+3. **And one bad sample costs more than its probability suggests**, because of exposure bias: a 0.01% token
+   hands the model a context it has never been trained on, and everything after inherits it.
+   **->** so **top-k and top-p exist to cut the tail.** That is the motivation; the knobs are the
+   implementation.
+4. The knobs:
+   **->** **temperature** scales logits before softmax, `softmax(logits / T)`. Larger flattens, smaller
+   sharpens, `T -> inf` approaches uniform. `T = 0` is technically division by zero - implementations
+   special-case it to `argmax`.
+   **->** **top-k** keeps the `k` most likely tokens. Fixed regardless of context: at high confidence `k=50`
+   includes junk, at low confidence it may exclude good options.
+   **->** **top-p (nucleus)** keeps the smallest set whose cumulative probability exceeds `p`. **Adaptive where
+   top-k is fixed** - few tokens when confident, more when uncertain. That is why it largely replaced top-k.
+5. **Production defaults:**
+
+```
+factual / extraction / structured output   T = 0,        top_p = 1
+creative / chat                            T = 0.7-1.0,  top_p = 0.9
+reproducible evals                         T = 0 always
+LLM-as-judge for ranking                   T = 0   consistency is critical
+query expansion / feature generation        T = 0.7+  diversity is the point
+```
+
+**Reserve:** **repetition / frequency penalty** subtracts from the logits of already-generated tokens - same
+degeneracy problem as top-p, opposite side: top-p stops you sampling junk, repetition penalty stops you
+sampling the same thing again. **Beam search** is used in translation and summarization and essentially never
+for open-ended chat, because optimizing sequence likelihood produces bland, safe text.
+
+### Feedback record
+
+**Round 1 - Pass.** All three knobs correct, with the right reason top-p replaced top-k - `k` is fixed while
+`p` adapts to the model's confidence. The production defaults, including the ranking and LLM-as-judge cases,
+read as someone who ships rather than someone who has read about it.
+
+**One load-bearing piece missing:** *why truncate at all.* The knobs were given without the failures they fix,
+which makes them look like arbitrary dials. And the exposure-bias link - settled **four questions earlier** -
+did not surface. Seventh retrieval instance recorded today.
+
+**Round 2 - Solid, and the standout is the learner's own.** The worked greedy example - `0.5 x 0.2 = 0.10`
+against `0.4 x 0.9 = 0.36` - was invented, not supplied, and it converts *"greedy is not the most likely
+sequence"* from an assertion into arithmetic an interviewer cannot argue with.
+
+*Core: [2.3.3](../core/section-2-bigram-baseline/2.3-autoregressive-generation.md). Temperature, top-k, top-p and the production defaults are `[!]`.*
 
