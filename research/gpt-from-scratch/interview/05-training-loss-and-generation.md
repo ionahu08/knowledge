@@ -143,7 +143,56 @@ reference table exactly.
 
 ## 5.3 `[Y] [!]` What are the standard training hyperparameters and tricks for a Transformer?
 
-**Status:** unanswered
+**Status:** **settled** - 2026-09-10, two rounds - **Pass** - **Tier B, recall not mechanism**
+
+### The logic chain
+
+The listiest question in the bank - there is no mechanism to derive, only values to hold and a few reasons
+worth knowing. What it really tests is whether you have trained something.
+
+1. **Optimizer: AdamW** - Adam with decoupled weight decay. Convention: `b1=0.9`, `b2=0.95`,
+   `weight_decay=0.1`.
+   **->** `b2=0.95` rather than the 0.999 default is the LLM-specific choice.
+2. **Learning rate: warmup then decay.**
+   **->** *warmup* - start at 0, rise to peak over the first few thousand steps, because early gradients are
+   unreliable while the weights are random. **The sharper version: warmup was largely a post-norm necessity.
+   Post-norm needs it to train at all; pre-norm largely removes the requirement**, so "do modern pre-norm
+   models still need warmup?" answers *much less*.
+   **->** *decay* - cosine is the common choice. Near the optimum, large steps overshoot.
+3. **Dropout ~0.1 by convention**, in two kinds of place: attention weights after softmax, and each sublayer's
+   output before the residual add. **Not at the LM head** - dropout applies to representations, not to output
+   logits. Off at inference via `model.eval()`.
+   **->** very large modern LLMs often skip dropout entirely; data diversity does the regularizing.
+4. **Gradient clipping** - clip grad norm to ~1.0. Stops one bad batch blowing up the run.
+5. **Mixed precision** - bf16/fp16 compute with fp32 master weights, roughly 2x throughput. As standard as
+   clipping, and the one most often left out of an answer.
+6. **Say what *you* ran**, not only the convention:
+
+```
+gpt.py     lr 3e-4    dropout 0.2    5000 iters    AdamW defaults (b2 = 0.999)
+```
+
+   **->** *"conventionally 0.1; mine used 0.2"* is stronger than either alone - it shows you know the
+   difference between what you read and what you ran.
+
+### Feedback record
+
+**Round 1 - Pass.** Good coverage, with the warmup/decay split reasoned rather than listed.
+
+Four gaps. **Warmup's explanation missed the learner's own settled fact** from the LayerNorm-placement entry -
+*"post-norm needs warmup to train at all; pre-norm largely removes that requirement"* - which is the answer to
+the obvious follow-up. **Fifth recorded instance today** of a settled fact not surfacing under different
+wording.
+
+Gradient clipping and mixed precision were both absent, which is noticeable on a question literally about
+tricks. And *"dropout would distort the softmax distribution and corrupt the loss"* at the LM head was a
+plausible-sounding rationale that cannot be backed - dropout adds noise by design everywhere else.
+
+**Round 2 - Pass.** Warmup fixed, clipping added, the LM-head claim correctly reduced to *"dropout is applied
+to representations, not output logits."* **Mixed precision and this build's own numbers were still missing**
+and are recorded above rather than re-asked, since this is Tier B.
+
+*Core: [6.1](../core/section-6-scaling-up/6.1-final-hyperparameters.md), [5.6.2](../core/section-5-transformer-block/5.6-dropout.md), [5.5.4](../core/section-5-transformer-block/5.5-layernorm-and-prenorm.md). Everything beyond `gpt.py`'s own settings is `[!]`.*
 
 ## 5.4 `[Y] [EDIT]` What is the core difference between training and inference for a decoder? What are the output shapes, and why is inference slower?
 
