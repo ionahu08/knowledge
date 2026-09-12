@@ -36,4 +36,6 @@ If you are stuck for more than 5 minutes, ask for a hint, not the solution.
 - Day 2: drills 04-06.
 - Day 3: redo, from a blank stub and under the time box, every drill that went over time.
 
+Next practice: drill 01 logistic regression, in two passes. PyTorch first, then numpy with the gradient derived by hand, then a cross-check of the two gradients. The steps are in `01_logreg/notes.md`.
+
 Run every test at once: `.venv/bin/python -m pytest -q`
