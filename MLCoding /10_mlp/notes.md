@@ -52,14 +52,44 @@ X_train, y_train = X[:n_train], y[:n_train] # but the data is still ordered
 
 The validation set is entirely class 2. Validation accuracy then answers only "does it recognize class 2", and it read 0.95 to 1.00 while meaning almost nothing. The curve looked healthy the whole way.
 
-Shuffle before slicing:
+Two ways to fix it.
+
+**A: shuffle the indices, then slice.** At the top of `train`, before computing `n_train`:
 
 ```python
-perm = torch.randperm(len(X))
-X, y = X[perm], y[perm]
+perm = torch.randperm(len(X))      # 0..n-1 in random order
+X, y = X[perm], y[perm]            # same permutation for both, so labels stay with their rows
 ```
 
-or use `random_split`, which draws the indices at random. Either way, print the class counts of both sides before training. That one line of checking is what catches this.
+**B: let `random_split` choose the indices.** This removes the slicing arithmetic entirely:
+
+```python
+dataset = MyDataset(X, y)
+n_val = int(len(dataset) * val_ratio)
+n_train = len(dataset) - n_val
+train_set, val_set = random_split(dataset, [n_train, n_val],
+                                  generator=torch.Generator().manual_seed(0))
+```
+
+Pass the `generator`. Without it the split comes from the global RNG and moves whenever a line above it draws a random number.
+
+Measured class counts, as training / validation:
+
+| | class 0 | class 1 | class 2 |
+|---|---|---|---|
+| no shuffle | 200 / **0** | 200 / **0** | 80 / 120 |
+| fix A | 162 / 38 | 152 / 48 | 166 / 34 |
+| fix B | 149 / 51 | 163 / 37 | 168 / 32 |
+
+Neither split lands on exactly 160/40 per class, because random sampling does not divide evenly. That is fine. What matters is that no cell is zero.
+
+The check to run once before training:
+
+```python
+print({c: int((y[:n_train] == c).sum()) for c in range(k)})
+```
+
+A zero in that line is the bug, and it is faster to read than a validation curve that looks healthy for the wrong reason. Prefer fix B: it is what the library is for.
 
 ## Code
 

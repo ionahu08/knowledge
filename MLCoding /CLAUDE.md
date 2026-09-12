@@ -25,7 +25,11 @@ MLCoding /
 ├── 07_knn/               notes.md only
 ├── 08_sparse/            notes.md only
 ├── 09_linreg/            notes.md only
-└── 10_mlp/               notes.md only
+├── 10_mlp/               notes.md only
+└── 11_transformer/       head.py, test_head.py. Drill D6 of the build ladder in
+                          research/gpt-from-scratch/drills/00-BUILD-LADDER.md, which
+                          holds the contract and traps. No notes.md by design: the
+                          concepts already live in research/gpt-from-scratch/core/.
 ```
 
 | Folder | Stub functions | Tests |

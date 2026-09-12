@@ -1,7 +1,8 @@
 # ML coding drills
 
-There are six drills, 01 to 06. Each has notes, a stub file and a test file.
-`07_knn` and `08_sparse` have notes only.
+Folders 01 to 06 have notes, a stub file and a test file.
+Folders 07 to 10 have notes only.
+`11_transformer` is the reverse: a stub and tests, with its contract in the build ladder at `../research/gpt-from-scratch/drills/00-BUILD-LADDER.md`.
 `notes.md` explains the concept: a small example, the formulas and the pitfalls.
 The docstrings in the stub are the contract: what each function takes, what it returns, and the edge cases it must handle.
 `numpy-reference.md` lists every NumPy and PyTorch operation used so far, and every mistake found in code reviews.
@@ -31,6 +32,7 @@ If you are stuck for more than 5 minutes, ask for a hint, not the solution.
 | 08 | Sparse matmul and dot product | plain python | notes only | triplet representation, indexing B by row, two-pointer follow-up |
 | 09 | Linear regression | torch | notes only | MSE vs RMSE, the gradient, the closed form, simplified and conventional PyTorch versions |
 | 10 | MLP, multi-class | torch | notes only | cross_entropy on logits, long labels, BatchNorm and Dropout, train vs eval, the class-ordered split trap |
+| 11 | Transformer D6: `Head` | torch | 15 min | one head of causal self-attention. Contract and traps live in the gpt-from-scratch build ladder |
 
 ## Schedule
 
