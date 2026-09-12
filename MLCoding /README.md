@@ -4,7 +4,7 @@ There are six drills, 01 to 06. Each has notes, a stub file and a test file.
 `07_knn` and `08_sparse` have notes only.
 `notes.md` explains the concept: a small example, the formulas and the pitfalls.
 The docstrings in the stub are the contract: what each function takes, what it returns, and the edge cases it must handle.
-`numpy-reference.md` lists every NumPy operation used so far and every mistake found in code reviews.
+`numpy-reference.md` lists every NumPy and PyTorch operation used so far, and every mistake found in code reviews.
 
 ## How to do a drill
 
@@ -29,6 +29,8 @@ If you are stuck for more than 5 minutes, ask for a hint, not the solution.
 | 06 | K-means | numpy | 20 min | vectorized distances, k-means++, empty clusters |
 | 07 | K-nearest neighbors | numpy | notes only | distance to every point, argsort, majority vote with np.unique |
 | 08 | Sparse matmul and dot product | plain python | notes only | triplet representation, indexing B by row, two-pointer follow-up |
+| 09 | Linear regression | torch | notes only | MSE vs RMSE, the gradient, the closed form, simplified and conventional PyTorch versions |
+| 10 | MLP, multi-class | torch | notes only | cross_entropy on logits, long labels, BatchNorm and Dropout, train vs eval, the class-ordered split trap |
 
 ## Schedule
 

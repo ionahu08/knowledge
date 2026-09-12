@@ -13,7 +13,7 @@ The folder sits inside the `knowledge` git repo. It is untracked so far. Commit 
 MLCoding /
 ├── README.md             user-facing: drill table, schedule, how to do a drill
 ├── CLAUDE.md             this file
-├── numpy-reference.md    Part 1: NumPy operations used so far. Part 2: the user's mistakes log
+├── numpy-reference.md    Part 1: NumPy and PyTorch operations used so far. Part 2: the user's mistakes log
 ├── .gitignore            ignores .venv/, __pycache__/, .pytest_cache/
 ├── .venv/                Python 3.12 with numpy, torch, pytest (not committed)
 ├── 01_logreg/            notes.md, logreg.py, test_logreg.py
@@ -23,7 +23,9 @@ MLCoding /
 ├── 05_attention/         notes.md, attention.py, test_attention.py
 ├── 06_kmeans/            notes.md, kmeans.py, test_kmeans.py
 ├── 07_knn/               notes.md only
-└── 08_sparse/            notes.md only
+├── 08_sparse/            notes.md only
+├── 09_linreg/            notes.md only
+└── 10_mlp/               notes.md only
 ```
 
 | Folder | Stub functions | Tests |
@@ -63,7 +65,8 @@ Until the user fills in a stub, all of its tests fail with NotImplementedError. 
 
 **Reviewing code**
 - Run the user's code before claiming a bug. Quote the exact error or the wrong output.
-- After each review, add new mistakes to Part 2 of `numpy-reference.md`. Group them by type: control flow, indexing, data types, checks, parentheses, leftovers and names. Each entry says what was written, what happened, and the fix.
+- After each review, add new mistakes to Part 2 of `numpy-reference.md`. It is grouped by type: control flow, indexing, data types, checks, parentheses, dictionary lookups and loop shape, shapes and reductions, API and spelling, numerical stability, PyTorch API and setup, Python basics, leftovers and names. Put each mistake in the group that fits, and add a new group when none does.
+- Each entry says what was written, what happened, and the fix. Quote the real error message, and run the code to get it rather than recalling it. When a mistake repeats, note the repeat on the existing entry instead of adding a second one.
 - Add any new NumPy operation to Part 1 with a small example. Run the example first.
 
 **Teaching**
