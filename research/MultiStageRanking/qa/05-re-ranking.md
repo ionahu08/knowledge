@@ -160,6 +160,11 @@ heap ops at K=50             1,693,157
 difference                     300,000   = about 1.6% of search cost
 ```
 
+> **SUPERSEDED in part, 2026-09-16.** The arithmetic above uses nprobe 100. Core 3.3 sets the
+> production value at nprobe 10, and core 6.3 now uses it: 30,000 vectors scanned, 1,920,000
+> distance ops, a heap difference of 30,000. The share is still about 1.6%, because the scan and
+> the heap work both grow with the number of vectors scanned. The conclusion is unchanged.
+
 Saving 3ms out of 50ms needs a 6% cut. Changing K gets about 1.6%, in the cheapest part
 of the loop. **The levers that actually move IVF latency are nprobe and nlist**, because
 they set how many vectors get scanned at all.
@@ -538,6 +543,13 @@ ADD: price-band         no video analogue       ten results all at $500 when the
 **Second observation:** Q4 and Q6 received the same generic answer. Where the reframing pattern is a failure to retrieve a specific fact, this is the inverse - one general frame applied to two questions that needed different specific answers.
 
 *Context: Module 5.3 checkpoint, 2026-09-02. Completes Section 5.*
+
+> **SUPERSEDED, 2026-09-16 - Q1 was graded correct on a claim core should not have made.**
+> The claim that diversity metrics must be monotonic in alpha, so a non-monotonic result means the
+> pipeline is wrong, came from core 5.3 and is false. Nothing forces it. Entropy and creator
+> diversity read labels MMR never sees (core 5.2 says so directly), and greedy selection can change
+> an early pick when alpha moves, which changes every later pick. The direction is expected, not
+> guaranteed, and a non-monotonic column is not proof of a bug. Corrected in core 5.3.
 
 ---
 

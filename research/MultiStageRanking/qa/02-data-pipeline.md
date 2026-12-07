@@ -122,6 +122,8 @@ Rule of thumb:
 
 ### 40. Module 2.5: Temporal Split & Data Leakage
 
+> **SUPERSEDED (2026-12-07):** the split dates are now train Aug 1-25, validate Aug 26-28, test Aug 29-31 across Section 2 (not val Aug 26-27, test Aug 28-31), see core 2.6 and 2.5.
+
 > **Q:** Why does temporal split matter for recommendation? What goes wrong with random split?
 
 **Answer: Temporal split prevents information leakage from future to past; random split makes offline AUC meaningless.**

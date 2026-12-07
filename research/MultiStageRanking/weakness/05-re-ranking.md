@@ -149,6 +149,8 @@ All four are written into core, so the material is available if this is revisite
 
 **Status:** open. Core 3.3, core 5.2 (debugging section) and core 5.3 (drift section) now all carry the material. It has never been answered correctly at a checkpoint.
 
+**Update 2026-09-16:** the user asked for a debugging procedure for low retrieval recall during review. Review R01 entry 7 and core 3.7 "Diagnosing Low Recall Before Fixing It" now hold a three-step version built on the discrimination step (measurement vs model, index vs model, where it is low). It was taught, not tested; the entry's check questions are the test.
+
 ---
 
 ### Open by choice: Module 5.3 Q7 and Q9
@@ -197,4 +199,18 @@ Video: creator and category. Commerce: brand and price band. Jobs: employer and 
 
 ---
 
-*Last updated: 2026-09-02*
+### Taught wrong and graded correct: diversity metrics "must" be monotonic in alpha (5.3 Q1)
+
+**The confusion:** not the user's. Core 5.3 stated that diversity metrics are forced to move monotonically as alpha changes, so a non-monotonic sweep means a pipeline bug. The 5.3 checkpoint Q1 answer repeated that claim and was graded correct.
+
+**What is actually true:** the direction is expected, not guaranteed. Entropy and creator diversity read labels MMR never sees, which core 5.2 already said. Greedy selection can also change an early pick when alpha moves, and every later pick depends on it. A non-monotonic column is a reason to check the pipeline, not proof of a bug.
+
+**Why it is logged here:** a claim that was taught and then confirmed at a checkpoint is held with confidence. It will not be questioned unless someone raises it. It also connects to the open production-debugging entry above: "the sweep was not monotonic, so the pipeline is broken" is the kind of wrong discrimination step that entry is about.
+
+**What helped:** not yet taught. Core 5.3 was corrected 2026-09-16 and qa/05 carries a SUPERSEDED note on the 5.3 checkpoint summary.
+
+**Status:** core defect fixed; the corrected understanding has not been tested
+
+---
+
+*Last updated: 2026-09-16*

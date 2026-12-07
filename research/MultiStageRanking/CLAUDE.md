@@ -2,16 +2,30 @@
 
 A learning repository on multi-stage ranking systems (retrieval -> ranking -> re-ranking), using video recommendation as the concrete example.
 
-## The Four Layers
+## The Five Layers
 
 | Folder | Holds | Role |
 |---|---|---|
 | `core/` | Knowledge content, organized hierarchically | Curriculum + reference. **Teach from this.** |
 | `qa/` | Questions as asked, answers as settled | Provenance. Append-only, never edited |
 | `weakness/` | Concepts that needed re-teaching | What is thin. **Read before teaching** |
+| `review/` | One file per review discussion; one entry per question the user asked | Re-learning material. **Check existing entries before answering a review question** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
 
-**They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked, verbatim.
+**They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own.
+
+```
+MultiStageRanking/
+  CLAUDE.md            these instructions
+  check-constants.py   cross-file constant guard (scans core/, qa/, review/)
+  trajectory.md        how to teach this user
+  core/                00-INDEX.md + section-N-*/N.M-*.md
+  qa/                  NN-part.md, append-only
+  weakness/            00-INDEX.md + NN-part.md
+  review/              RNN-review-YYYY-MM-DD.md, one file per review discussion
+  learn/               learning notes derived from core: md/ (source), html/ (built site,
+                       open html/index.html), build.py, check.py, authoring/ (guide)
+```
 
 ---
 
@@ -93,7 +107,7 @@ When the module's material is covered, run a checkpoint before moving on.
 - At least two must demand a **mechanism** ("walk me through why", "show the arithmetic") - that is where this user's gaps concentrate.
 - At least one must be a **teach-back** ("explain this to a junior engineer").
 
-**Iterate until all 10 are correct:**
+**Iterate until all of them are correct:**
 ```
 Ask 6-8 -> user answers
   Correct        -> move on
@@ -106,7 +120,7 @@ Do not paper over a weak answer, and do not accept a restatement of the question
 
 **Record what needed re-teaching.** Anything that took a second pass becomes a `weakness/` entry in Step 4 - the highest-signal output the whole learning loop produces.
 
-> The parent `CLAUDE.md` argues against a fixed question count. That objection targets *shallow* fixed sets; 6-8 open-ended questions iterated to all-correct satisfies its intent. Follow-ups beyond them are expected.
+> The parent `CLAUDE.md` asks for exactly 5 questions per module. The 6-8 here was set for this project by the user, after ten proved too long (above). Follow-ups beyond them are expected.
 
 **Never checkpoint material that has not been taught this session without saying so, question by question.** Module 6.1 was checkpointed after one of five subsections; the caveat given named three untaught questions when five were untaught. A checkpoint on untaught material is a legitimate diagnostic, but only when it is labelled accurately - otherwise a blank answer cannot be told apart from a gap.
 
@@ -132,6 +146,11 @@ After the checkpoint, update every layer. Not just core.
 grep -rho "\[\[Q[0-9]\+" --include="*.md" core | grep -o "[0-9]\+" | sort -un > /tmp/c.txt
 comm -23 /tmp/q.txt /tmp/c.txt   # uncovered questions - must be empty
 comm -13 /tmp/q.txt /tmp/c.txt   # dangling citations - must be empty
+
+# every [[Rnn]] cited in core/ must have a file in review/
+grep -rho "\[\[R[0-9]\+" --include="*.md" core | grep -o "[0-9]\+" | sort -u > /tmp/rc.txt
+ls review | grep -o "^R[0-9]\+" | grep -o "[0-9]\+" | sort -u > /tmp/rf.txt
+comm -23 /tmp/rc.txt /tmp/rf.txt # dangling review citations - must be empty
 ```
 
 **The citation script is necessary and not sufficient.** It proves every question has a home in core. It cannot tell you whether the arithmetic in that home is right, and it cannot tell you that two files describe the world differently. Both have shipped real defects. So also run:
@@ -155,6 +174,82 @@ After each module, add what is durable:
 - **Recurring shapes**, promoted from `weakness/` once a pattern appears across several unrelated topics.
 
 **Keep it a pattern document.** No content claims, no numbers copied from core, no summaries of what was learned. Test: if a line would need updating when core changes, it does not belong here.
+
+---
+
+## The Review Workflow (`review/`)
+
+Started 2026-09-16, after the user reviewed the whole knowledge base. The user brings questions on points they are unsure of or confused about.
+
+**File layout, set by the user on 2026-09-16:** one file holds one whole review discussion, not one file per point. Every question in the discussion becomes a numbered entry in that file, in the order asked. Start a new file only when the user asks for one.
+
+**For each review question:**
+
+1. **Find the current discussion file:** the highest-numbered `review/RNN-review-*.md`. Read its Contents table. If an earlier entry already covers the same point, link to it from the new entry rather than repeating it.
+2. **Prepare** as in Step 1 of the learning loop: read the core section, the matching `weakness/` file and `trajectory.md`.
+3. **Answer in chat** using the chat teaching rules: a small concrete example first, every term defined, flat sentences. Follow-ups on the same point go into the same entry.
+4. **Classify the question** with the Step 2 table:
+   - core unclear, missing or wrong -> fix core in the same pass, and cite the review file as `[[R01]]` in that section's footnote, naming the entry number in the text
+   - a settled qa conclusion revised -> add a SUPERSEDED note to that qa entry
+   - a conflated distinction, or a pattern already in `weakness/` -> add or update the weakness entry and point it to the review entry
+5. **Append the entry when the user says "log"**, using the entry template below. Update the file's Contents table.
+6. **Verify.** Plain ASCII always. If core changed, run both Step 4 scripts and `check-constants.py`.
+
+**Rules for review entries:**
+
+- **Independent.** Each entry reads on its own, without the conversation or any other entry. Define every term it uses.
+- **One point per entry.** A question that exposes two separate confusions becomes two entries.
+- **Direct answer first.** The first sentence answers the question exactly as asked. Supporting material comes after, and only if it serves that answer. Every step names the component that performs it: "a lookup step after the model changes 0.30 to 0.10", not "change the guess". Stated with strong frustration twice on 2026-09-16.
+- **Medium length.** Calibrated by the user in two steps on 2026-09-16: a ~60-line answer was "too long", and the ~12-line rewrite was "too short, please a few more details to explain and help me understand". Target about 30-45 lines: a one-line definition, each case explained in 2-4 lines with a concrete example and why it happens, a small table where it compares, then the rule. No derivations, no extended tables. The entry uses the same answer as its Explanation.
+- **Written like chat, not like core.** Example first, rule after. Concepts, scenarios and logic, not derivations; keep a number only when the number is the point.
+- **The question stays verbatim**, in a `>` blockquote. Any wrong belief quoted from the user also goes in a blockquote, which `check-constants.py` skips.
+- **Check-yourself questions test the mechanism and a reframing.** At least one asks the user to walk through the mechanism. At least one asks for the same fact in a different setting, because facts in this project have repeatedly failed to surface under new wording (`weakness/05`). Answers go in the Answers section, not inline.
+- **Status belongs to the user.** An entry stays `open` until the user says the point is understood.
+- **Review questions are not copied into `qa/`.** `qa/` stays the record of the learning loop. A core change caused by a review is cited with `[[Rnn]]`, and the review file is its grounding.
+
+**Entry template** (the user deleted `review/00-INDEX.md` on 2026-09-16; the template lives here):
+
+```markdown
+## N. <short title naming the point>
+
+**Core:** <module and section, named as in core> | **Status:** open
+
+### Your question
+
+> <the question, verbatim as asked; follow-ups on the same point also verbatim>
+
+### What the question is about
+
+<the specific confusion, or "a check of an understanding that was correct">
+
+### Explanation
+
+<the direct answer first, then a small concrete example, then the rule>
+
+### Takeaway
+
+<the settled point in one or two flat sentences>
+
+### Check yourself
+
+1. <mechanism: walk through why>
+2. <the same fact in a different setting or domain>
+3. <a boundary case: what goes wrong if ...>
+
+### Answers
+
+1. ...
+2. ...
+3. ...
+
+### Links
+
+- core: <module and section>
+- review: <related entries, as R01 #3, if any>
+- weakness: <file and entry, only if one was logged>
+```
+
+A new discussion file starts with a `# RNN: Review Discussion, YYYY-MM-DD` title, an Opened line, and a Contents table with columns `# | Point | Core | Status`.
 
 ---
 
@@ -314,16 +409,33 @@ Result: one comprehensive section, citing all four Q&As
 
 ## Current State
 
-*Snapshot, 2026-09-01. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
+*Snapshot, 2026-09-16. Re-derive rather than trust: `ls core/section-*/[0-9]*.md | wc -l` for module count, and the Step 4 script for citation coverage.*
 
 - **Sections 1-5 (28 modules):** complete, and questioned against
 - **Module 6.1:** complete. All five subsections taught, checkpointed and consolidated, Q101-Q126
 - **Modules 6.2-6.5:** taught and checkpointed. 6.2 covered through 6.2.2 (validity checks); 6.2.3 and 6.2.4 set aside by the user as detail. 6.3, 6.4 and 6.5 taught conceptually and checkpointed
 - **Module 6.6:** deferred by the user. Audited before teaching - one cost-arithmetic defect fixed, six further findings recorded in `weakness/06` so the deferred pass does not rediscover them
 - **Section 7:** both modules taught and defect-fixed. Checkpoints skipped by the user's choice, so understanding is untested while the material is not
-- **Section 8 (2 modules):** deferred by the user, 2026-09-03. 8.2 reviewed but never questioned against; 8.1 a locked draft (transformer design settled, implementation deferred). **Never audited**, so assume the same defect density as 6.2-6.6 and 7.1-7.2 - every one of those was written-and-proofread and every one produced defects when read carefully
-- **Section 8 (2 modules):** 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
-- **All 143 Q&A entries consolidated and cited**, no dangling references. The whole repository is plain ASCII
+- **Section 8 (2 modules):** deferred by the user, 2026-09-03. 8.2 reviewed but never questioned against; 8.1 a locked draft (transformer design settled, implementation deferred). Read once for defects on 2026-09-16 (two design defects fixed), never taught or checkpointed
+- **All 144 Q&A entries consolidated and cited**, no dangling references. The whole repository is plain ASCII
+- **`review/`:** created 2026-09-16 after the user's full review. R01 is the current discussion file
+
+**2026-12-07: overview page and R02 fixes.** `learn/html/overview.html` (first saved at the repository root) is a numbered outline of all of core (10 sections, about 2,000 points), ordered problem -> data -> retrieval -> ranking -> re-ranking -> evaluation -> production. It is a derived copy, so a core change makes it stale: rebuild it, or note the drift. Building it found six cross-file number conflicts (warm recall, p99 alert, cache alert, quantization, FAISS in-memory saving, engagement head type). Those and all 13 R02 core changes were applied the same day, and core 3.8 (retrieval beyond two-tower) was added. `check-constants.py` gained `CORE_RULES`, which scan core/ only, because qa/ and review/ quote the old values as history. Each new rule was replayed against the pre-fix files from git.
+
+**2026-12-07: the learning notes (`learn/`).** A browsable site that teaches all of core in order, one page per section, built for this user's review. It is a sixth layer, and it is derived: core stays the authority.
+
+- `learn/md/NN-*.md` is the source. Files sharing a prefix (`04a`, `04b`) form one page. `learn/html/` is built from it by `python3 learn/build.py` and is never edited by hand.
+- `python3 learn/check.py --render --shots DIR` checks it: plain ASCII, figure ids, JavaScript syntax and runtime errors in headless Chrome, broken cross-links, a style lint, and one PNG per figure to look at.
+- `learn/authoring/GUIDE.md` is the writing contract (structure, sentence rules, figures, grounding), and `example.md` is one finished topic. `WRITERS.md` lists who writes which file and the known issues per section.
+- **A core change makes the notes stale.** After changing core, grep `learn/md/` for the old claim or number and fix it there too. Treat a number in `learn/md/` like a number in a second core file.
+
+**The 2026-09-16 full read.** Every file was read and cross-checked, with no teaching. It found more than 30 defects in content marked complete, in every section, and all were fixed in core. qa entries whose claims changed carry SUPERSEDED notes. Three findings change how to work here:
+
+- **One set of numbers used for two jobs hid a contradiction.** 0.5 / 0.3 / 0.2 served as both the loss weights and the serving blend weights. As loss weights they gave the rare engagement head the smallest weight, the opposite of Part 1.4. Nothing looked wrong, because each file was internally consistent. Loss weights are now 2.0 / 3.3 / 50.0. **When the same constant appears in two roles, check that it is correct in each role separately.**
+- **A right conclusion hid a wrong mechanism.** The cross-network explanation reached "7-way after 6 layers" through two cancelling errors, and `weakness/04` recorded it as the explanation that helped. **Check the steps, not only the result.**
+- **A checkpoint was graded against core, and core was wrong.** 5.3 Q1 was marked correct for repeating a false claim. **Grade against what is true.** `weakness/05` records it so the next session re-teaches it.
+
+The guards also missed claims they were written for: "100 candidates -> 10" passed a rule for "100 -> 10", and "50% click" passed a rule for "CTR: 50% positive". Rules were added and widened on 2026-09-16 and replayed against a scratch copy.
 
 **Where the loop stopped (2026-09-03, later).** Section 5, Module 6.1 and Section 7 are done. Modules 6.2-6.5 taught and checkpointed. Open by the user's decision, not to be re-asked unless requested: 5.2 R1-R4, 5.3 Q7/Q9, IPW, 6.1.4 Steps 6-8, 6.2.3 and 6.2.4, Module 6.6, and the 7.1 checkpoint. Recorded in `weakness/06` and `weakness/07`.
 

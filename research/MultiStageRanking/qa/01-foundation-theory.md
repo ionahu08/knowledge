@@ -604,6 +604,8 @@ Loss = -log(P(positive | random negatives))
 
 ### 22. Module 1.3: Subsection 1.3.2 - Batch Size and Gradient Dilution
 
+> **SUPERSEDED (2026-12-07):** The gradient dilution mechanism below is wrong: the gradient mass on negatives is about 1 for any N and concentrates on hard negatives. The 128-256 band stands as a budget decision limited by memory, false negatives and cost per unit gain, see core 1.3 and review R02 #4.
+
 > **Q:** Why does batch size above 128 show diminishing returns in recall improvement?
 
 **User's answer (partial):** Hard negatives don't scale proportionally with batch size.
@@ -729,6 +731,8 @@ New creator (0 videos in training):
 ---
 
 ### 26. Module 1.3: Subsection 1.3.3 - Batch Size 1024 Tradeoff
+
+> **SUPERSEDED (2026-12-07):** Cost 1 below (gradient per negative shrinks) is withdrawn; the rising cost is false negatives. Larger batches give fewer steps of the same size at a fixed learning rate, see core 1.3, core 1.2 and review R02 #4 and #1.
 
 > **Q:** Should you increase batch size to 1024 if hardware can handle it?
 

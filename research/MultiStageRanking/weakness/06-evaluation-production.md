@@ -201,6 +201,8 @@ still confounded, so discounting alone visibly removes none of the problem.
 
 ### Calibration reporting and correction (6.1.4 Steps 6-8)
 
+**Update 2026-09-16:** the user raised recalibration during review (R01 entries 8 and 9). Taught: what calibration does (a separate mapping after the head), the prior-correction formula for downsampling and pos_weight, Platt, isotonic, how to check, and refit after every retrain. Core 6.1 "How to calibrate a head" now holds it. Not taught: RIG/NE, Brier, ECE (Steps 6-7). Untested.
+
 **Deferred by the user's choice**, 2026-09-03: "these steps are too difficult and detailed at this
 moment, I will circle back to them later."
 

@@ -84,6 +84,11 @@ waiting.
 
 *Source: core 6.1, Terminology*
 
+> **SUPERSEDED in part, 2026-09-16.** The one rule does not cover training. In core 2.4, "online
+> training" means batch retraining every 6-12 hours on fresh, incomplete labels, and no request
+> waits on it. The rule holds for evaluation and feature computation. Corrected in core 6.1;
+> see review R01 entry 2.
+
 ---
 
 ### 104. New model scores lower offline than the model in production
@@ -667,6 +672,11 @@ strictly increasing, so they change the values and cannot change AUC.
 
 *Source: core 6.1, Calibration*
 
+> **SUPERSEDED in part, 2026-09-16.** Platt scaling is strictly increasing and leaves AUC
+> unchanged. Isotonic regression is only non-decreasing: its flat steps map different scores to the
+> same value, and those ties can move AUC slightly. Both remain valid recalibration methods.
+> Corrected in core 6.1; see review R01 entry 9.
+
 ---
 
 ### 124. A correct temporal split with a leaking feature
@@ -721,6 +731,13 @@ Looking per user is a reasonable but different concern - segment analysis says w
 happened, and does not address bias.
 
 *Source: core 6.1, Is an Offline Difference Real?*
+
+> **SUPERSEDED in part, 2026-09-16.** The half-width above (0.0019) is for one model's mean. A
+> difference between two models needs the half-width of the difference: 1.96 x 0.3 x
+> sqrt(2/100000) = 0.0026 unpaired. The 0.004 in the question is still significant (1.5x). The
+> 0.002 example is not significant unpaired, and is significant paired once the two models'
+> per-user scores correlate above about 0.42. The assessment - significance addresses variance,
+> and the offline risk is bias - is unchanged. Corrected in core 6.1.
 
 ---
 
@@ -942,6 +959,8 @@ retrieval asymmetry has to be written into the proposal.
 
 ### 134. Cold start restated: most sources return nothing
 
+> **SUPERSEDED (2026-12-07):** content-based needs a query as well as item metadata: a seed item, or signup context for a zero-interaction user. So it is thin, not at full strength, in the new-user cells, see core 6.4, 3.6 and review R02 #13.
+
 > **Q:** (6.4, taught) Why does a recommender keep unsophisticated retrieval sources like popularity?
 
 Cold start is usually described as low recall for new users, which suggests a model performing
@@ -969,6 +988,13 @@ A new user looking at new content has two live sources, neither of which knows a
 Popularity is not in the mix because it is good. It is there because it always returns something.
 
 *Source: core 6.4, Why Multiple Sources Matter*
+
+> **SUPERSEDED in part, 2026-09-16.** TTNN is not dead for a new user or a new item. The
+> production tower is a hybrid that also reads content and context features (core 3.4), so it is
+> weak rather than dead: 15% recall on new users and 30-40% on new videos (core 3.5, 3.6). The
+> tables above leave it out of every new-user and new-item cell. Core 6.4 now lists it as
+> TTNN (weak) there. Item-CF and social remain dead in those cells, so the point about
+> unsophisticated sources being kept still holds.
 
 ---
 

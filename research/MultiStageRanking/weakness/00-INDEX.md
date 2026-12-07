@@ -21,7 +21,7 @@
 
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
-| (none yet) | - | - |
+| logQ correction: stream frequency, not in-batch count | in-progress, 1 occurrence (review R01 #5) | 2026-09-16 |
 
 ### Part 2: Data Pipeline
 **File:** `02-data-pipeline.md`
@@ -36,15 +36,19 @@
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
 | CLIP vs BERT vs ResNet: when to use each | resolved (core 8.2) | 2026-09-01 |
+| Item content features vs item embedding (refresh cadence) | in-progress, 1 occurrence (review R01 #4) | 2026-09-16 |
+| Hard negatives: small mixed-in share vs hard negatives alone | in-progress, 1 occurrence (review R01 #19) | 2026-09-16 |
 
 ### Part 4: Ranking Stage
 **File:** `04-ranking-stage.md`
 
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
-| Layer-by-layer interaction building | in-progress (core 4.5 now unpacks it) | 2026-09-01 |
-| Element-wise multiply & parameter growth | in-progress (thinnest of the three) | 2026-09-01 |
+| Layer-by-layer interaction building | in-progress; the explanation that was recorded as helping was wrong, core 4.5 rewritten | 2026-09-16 |
+| Element-wise multiply & parameter growth | in-progress (thinnest of the three; core 4.5 rewritten) | 2026-09-16 |
 | Strategic sparsity vs dead neurons | in-progress (core 4.6 has the batch-level framing) | 2026-09-01 |
+| Calibration vs blend weights | in-progress, 1 occurrence (review R01 #8) | 2026-09-16 |
+| Matrix rank (prerequisite for low-rank factorization) | in-progress, 1 occurrence (review R01 #10) | 2026-09-16 |
 
 ### Part 5: Re-Ranking Stage
 **File:** `05-re-ranking.md`
@@ -60,6 +64,7 @@
 | Reading a metric without its scale | in-progress (core 5.3) | 2026-09-02 |
 | Module 5.2 re-asks R1-R4 | open by choice, not resolved | 2026-09-02 |
 | Module 5.3 Q7 and Q9 | open by choice, not resolved | 2026-09-02 |
+| Taught wrong, graded correct: monotonic in alpha (5.3 Q1) | core defect fixed; understanding untested | 2026-09-16 |
 
 ### Part 6: Evaluation & Production
 **File:** `06-evaluation-production.md`
@@ -72,7 +77,7 @@
 | Reasoning stops before the deciding number | in-progress, 3 occurrences | 2026-09-03 |
 | Two mechanisms inside one metric get fused | in-progress | 2026-09-03 |
 | A rule applied outside its conditions | in-progress | 2026-09-03 |
-| Calibration reporting and correction (6.1.4 Steps 6-8) | open by user's choice | 2026-09-03 |
+| Calibration reporting and correction (6.1.4 Steps 6-8) | open by user's choice; recalibration taught in review R01 #9, untested | 2026-09-16 |
 | Offline significance addresses the wrong risk | in-progress, 1 occurrence | 2026-09-03 |
 | Failure modes of two designs get swapped | in-progress, 1 occurrence | 2026-09-03 |
 | Module 6.6 serving infrastructure | deferred by user's choice | 2026-09-03 |
@@ -91,13 +96,6 @@
 | Concept | Status | Last Updated |
 |---------|--------|--------------|
 | Section 8 (8.1 draft, 8.2 reviewed) | deferred by user's choice | 2026-09-03 |
-
-### Part 7: Reflection & Integration
-**File:** `07-reflection.md`
-
-| Concept | Status | Last Updated |
-|---------|--------|--------------|
-| (none yet) | - | - |
 
 ---
 
@@ -118,13 +116,16 @@ Consequence: "do you get it?" returns a yes that does not survive follow-up. The
 ---
 
 **Summary:**
-- Total gaps tracked: 13
-- In-progress: 5 (3 in Part 4, 2 in Part 5)
-- Corrected and holding: 1 (Part 5)
-- Open: 6 (Part 5: four method patterns, two sets deprioritized by user decision)
+- Total rows tracked: 32
+- In-progress: 16 (1 in Part 1, 2 in Part 3, 5 in Part 4, 2 in Part 5, 6 in Part 6)
+- Improving: 1 (Part 6, cross-domain transfer)
+- Corrected and holding: 1 (Part 5, entropy)
+- Open: 4 (Part 5 method patterns)
+- Open or deferred by the user's choice: 8 (Part 5: 2, Part 6: 4, Part 7: 1, Section 8: 1)
+- Core defect fixed, understanding untested: 1 (Part 5)
 - Resolved: 1 (Part 3)
 
-**The single highest-priority item** is "correct knowledge not surfacing under a different framing" - three occurrences across three modules, escalating from a wrong answer to a non-attempt. It is not a knowledge gap, so re-teaching does not address it, and it matters disproportionately for interviews, where reframing is the normal condition rather than an unusual one.
+**The single highest-priority item** is "correct knowledge not surfacing under a different framing" - three occurrences across three modules, escalating from a wrong answer to a non-attempt. It is not a knowledge gap, so re-teaching does not address it. It matters because real problems never arrive worded the way the explanation was.
 
-*Last updated: 2026-09-02*
-*Note: Parts 1-2 and 6-7 show no gaps because nothing has been checkpointed against them yet - not because they are solid. Part 5 was checkpointed on 2026-09-02 and produced three entries plus three core defects, which is the evidence for treating "written but never questioned" as untested rather than complete.*
+*Last updated: 2026-09-16*
+*Note: Part 2 has no entries, and qa/01 records wrong or unattempted Part 1 checkpoint answers (Q30, Q33, Q35, Q36) that were never logged here. An empty or short table is not evidence that a part is solid.*

@@ -51,6 +51,8 @@ the same point as a six-video worked case landed immediately.
 This applies to chat only. `core/` is a reference and should be as dense and professional as it
 needs to be - the user has said so explicitly. Do not let the two converge.
 
+**Light math background.** Stated 2026-09-16: "I am not having heavy math background so please use easy way to explain to me." Linear-algebra words (rank, factorization, U V^T, projection) are not known terms. Define each one with a small table of numbers before using it, and keep matrix notation out of chat explanations. A 3 x 3 table with repeated row patterns made "rank" clear where a factorized-matrix example did not.
+
 **Defensibility as the test of understanding.** You consistently ask what an explanation would sound like said out loud, and treat content that cannot be defended that way as not yet learned. Do not turn this into interview framing - stated directly on 2026-09-02, after core 6.1 was given tiers ranked by how often a topic gets asked: rank by how much of the system's behaviour a concept explains, never by how often it comes up. The instinct being described here is about whether an explanation holds together, not about who is listening.
 
 ---
@@ -59,11 +61,11 @@ needs to be - the user has said so explicitly. Do not let the two converge.
 
 The clearest signal across every checkpoint. **Conceptual understanding arrives fast; mechanism-level articulation lags behind it.**
 
-Every open item in `weakness/004-Ranking-Stage.md` has the same shape - some version of *"understand conceptually, need to articulate the mechanism."* Same for the resolved ones:
+Every open item in `weakness/04-ranking-stage.md` has the same shape - some version of *"understand conceptually, need to articulate the mechanism."* Same for the resolved ones:
 
 | Topic | Concept (fast) | Mechanism (slow) |
 |---|---|---|
-| Cross-network layering | "stacking builds higher-order interactions" | *why* Layer 1 is three-way: (weight) x (feature x pattern) = three things multiplied |
+| Cross-network layering | "stacking builds higher-order interactions" | *why* each layer adds exactly one order: the element-wise multiply by x_0 (the earlier "three things multiplied" version was wrong, see core 4.5) |
 | Dead neurons | "dead neurons are bad" | gradient is 0 across the whole *batch*, not per-example |
 | pos_weight | "it up-weights rare positives" | loss share vs gradient share are different quantities |
 | Embedding dim formula | "64 caps it, //2 balances" | the constants are *measured*, not derived |
@@ -204,7 +206,7 @@ Evaluation, production, reflection
   -> requires: everything above
 ```
 
-**Prerequisite that was underestimated:** gradient magnitude reasoning. It is load-bearing in contrastive learning (dilution), multi-task learning (imbalance), ranking (pos_weight), and debugging (vanishing/exploding). Weakness in it surfaced in four separate places before being addressed directly.
+**Prerequisite that was underestimated:** gradient magnitude reasoning. It is load-bearing in contrastive learning (where the gradient mass on negatives goes), multi-task learning (imbalance), ranking (pos_weight), and debugging (vanishing/exploding). Weakness in it surfaced in four separate places before being addressed directly.
 
 ---
 
@@ -223,8 +225,9 @@ Tracked in `weakness/`; summarized here for sequencing.
 - **Reading a metric without its scale** (`weakness/05`) - a bounded metric was judged without its bound. The habit to build generalizes past entropy, to recall@K, nDCG, and any normalized score
 - **Module 5.2 re-asks R1-R4, and Module 5.3 Q7/Q9** (`weakness/05`) - **open by the user's decision**, priority calls rather than demonstrations of understanding. All are written into core if revisited
 
+- **Layer-by-layer interaction mechanism** (`weakness/04`) - listed as closed until 2026-09-16. The explanation that closed it counted the weight as an interacting factor, which is wrong. Core 4.5 has the corrected mechanism, and it has not been taught
+
 **Recently closed:**
-- Layer-by-layer interaction mechanism (core 4.5 now unpacks the three-way multiplication explicitly)
 - Strategic sparsity vs dead neurons (core 4.6, batch-level framing)
 - CLIP vs BERT vs ResNet (core 8.2, reviewed)
 - pos_weight loss-vs-gradient (core 4.7)
@@ -261,9 +264,29 @@ What has worked, worth repeating:
 
 - **Two defect classes to check for by name, not by reading.** Fabricated arithmetic is the known one. Section 5 added a second: **unsourced claims of authority** - core asserted that MMR "works across Netflix, YouTube, TikTok," a statement about what named companies run internally that nothing could support. It is more dangerous than a wrong number because it sounds like domain fluency and collapses under one follow-up. The defensible version cites the method's origin (Carbonell and Goldstein, SIGIR 1998) and says the practice is standard, without naming who does it.
 
+- **Answer the question that was asked, in the first sentence.** Stated with strong frustration twice on 2026-09-16. Asked how serving weights are computed after calibration, the answer explained calibration methods instead. Asked for an elementary explanation, the answer said "change the guess 0.30 into 0.10" without naming what does the changing. What worked both times: the direct answer first ("nothing computes the weights; you choose them from business value, then A/B test"; "a separate lookup step after the model"), then the smallest example.
+
+- **A right conclusion does not certify the explanation that reached it.** Found twice in the 2026-09-16 audit. The cross-network order count reached "7-way after 6 layers" through two errors that cancel, and it was recorded as the explanation that helped. A 5.3 checkpoint answer was graded correct because it matched core, and core was wrong. Grade the mechanism step by step, and grade an answer against what is true, not against what core says.
+
 - **Show the metric before and after rather than explaining invariance.** Computing a diversity metric on a slate, permuting the slate, and computing it again closed the point in one pass, where an argument about symmetric set functions would have needed several. Same shape as the pos_weight fix: count the units out.
 
 ---
 
-*Last updated: 2026-09-02*
-*Status: Sections 5 and 7 done, Module 6.1 complete, Modules 6.2-6.5 taught and checkpointed. Deferred by the user: 6.2.3-6.2.4, Module 6.6, the 7.1 checkpoint. Section 8 deferred. The learning loop has no open target - the next session starts from whichever deferred item the user picks.*
+## Paper Reading Mode (started 2026-10-04, Wukong)
+
+A different loop from the module learning loop. The user reads the paper alone and asks a question each time a sentence blocks them. Claude reads the paper first, but does not consolidate anything until the user asks. Stated directly: if Claude consolidates alone, "I still didn't understand anything".
+
+**What the questions look like.** Almost every question quotes one sentence and asks about one term: scaling law, GFLOP, multi-hot, binary exponentiation, LCB, nF. So the paper's vocabulary is the first barrier, before its argument. Answer the term, then connect it back to the quoted sentence.
+
+**Shapes are a strong handhold.** Five of the seventeen questions were about tensor shapes (n x d, FMB output, the attentive Y steps, a full layer end to end). A table with one row per step and one column for the shape was asked for again and again ("give me the output shape of each of the 3 steps"). So for any architecture, give a shape table by default.
+
+**Anchor new architectures to known ones.** Comparisons to DCNv2 (Part 4.5), DLRM/DeepFM and the two-tower model gave each new block a place in the pipeline. The order-growth table (DLRM 2, DCNv2 L+1, Wukong 2^L) placed binary exponentiation without a derivation. This is the architecture-first style recorded above.
+
+**A pushback was correct.** "Not only sparse scaling, also deeper?" was right, and the paper agrees. Per the Step 2 table, a plausible counter-argument means checking the text, not assuming the user is wrong.
+
+**Communication style changed the same day.** The logic-first rule (parent `CLAUDE.md`) was set at the start of this session: conclusion first, visible because/so links, one step per sentence. All answers in this session used it. Whether it works is still on trial.
+
+---
+
+*Last updated: 2026-10-04*
+*Status: 2026-09-16 audit fixed core defects across Sections 1-8 without teaching; see CLAUDE.md Current State. Sections 5 and 7 done, Module 6.1 complete, Modules 6.2-6.5 taught and checkpointed. Deferred by the user: 6.2.3-6.2.4, Module 6.6, the 7.1 checkpoint. Section 8 deferred. The learning loop has no open target - the next session starts from whichever deferred item the user picks.*

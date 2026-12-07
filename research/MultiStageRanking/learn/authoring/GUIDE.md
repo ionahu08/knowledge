@@ -1,0 +1,273 @@
+# Authoring guide: the learning notes (learn/)
+
+This guide is the contract for every page in `learn/md/`. Read all of it before writing. Then read
+`learn/authoring/example.md`, which is one finished topic (2.2.6 Temperature) written to this guide.
+Match its structure, depth, sentence style and figure quality.
+
+## 1. What the notes are, and who reads them
+
+The notes are detailed learning material for one reader: the owner of this repository. They teach
+the whole knowledge base in `core/`, in order, from the problem to production. The reader studies
+them in a browser to build a structured mental model of a multi-stage recommender system.
+
+- The reader is technical and learns fast at the level of concepts. The reader is slower at the level
+  of mechanism: the exact steps by which a thing works. So every topic teaches the mechanism.
+- The reader has a light math background. Words like rank, factorization, projection and matrix need
+  a definition with a tiny table of numbers before use.
+- The reader rejected a one-page outline of these topics as "too coarse and abstracted and dense".
+  A topic is therefore not a list of bullets. It is a worked explanation.
+- `core/` is the dense reference. These notes are the opposite kind of text: they build each idea up
+  from a small example, the way a good teacher does at a whiteboard.
+
+## 2. Files and build
+
+| Path | What it is |
+|---|---|
+| `learn/md/NN-name.md` | the source you write. Files sharing the prefix `NN` form one page, in name order (`04a-...`, `04b-...`) |
+| `learn/html/` | the built site. Never edit it by hand |
+| `learn/build.py` | `python3 learn/build.py` builds every page |
+| `learn/check.py` | `python3 learn/check.py --page NN --render --shots DIR` checks your page |
+| `learn/authoring/outline-X.md` | the topic list for every section, with the points each topic must cover |
+
+Only the first file of a page starts with the `# N Title` line. A second file (`04b-...`) starts
+directly with its first `##` module.
+
+The markdown subset is listed at the top of `learn/build.py`. In short: headings, paragraphs, bold,
+italic, `code`, links, bullet and numbered lists (nest by indenting 2 spaces), pipe tables, fenced
+code blocks, `>` callouts, and raw HTML blocks for figures and answers. No inline HTML inside a
+paragraph. No `|` inside a table cell. No other block (code, table, callout) inside a list item.
+
+## 3. Structure
+
+### The page (`# N Title`)
+
+1. The `# N Title` line, exactly as in the outline file.
+2. One lede paragraph of one or two sentences. It names what the section explains. The index page
+   shows this paragraph.
+3. One paragraph headed `**How this section fits.**`. What the previous sections established, what
+   question this section answers, and what later sections need from it. Use "See 3" style references.
+
+### The module (`## N.M Title`)
+
+1. The heading, with the number and title from the outline. Do not add the `[core x.y]` tag.
+2. An opening paragraph of 60 to 150 words. It states the question the module answers and why it
+   comes after the previous module. The outline's `>` line under the `##` heading is the seed.
+3. The topics, in outline order.
+4. A last subsection `#### What to remember`, with 4 to 8 bullets. Each bullet is one fact the reader
+   must keep, stated flat, with its key number if it has one. This is the reader's summary layer.
+
+### The topic (`### N.M.K Title`)
+
+Each topic is a complete explanation that can be read on its own. Typical length is 350 to 800 words
+of prose, plus figures. A topic that needs more is fine. A topic padded to reach a length is not. Use
+this order, and drop a part only when it truly does not apply:
+
+1. **`**The question.**`** One to three sentences. Say exactly what this topic answers.
+2. **The example.** A concrete case small enough to hold in your head: three videos, two users, one
+   batch of four. Use an `> EXAMPLE:` callout or a short table. Prefer the examples and numbers that
+   `core/`, `qa/` or `review/` already use.
+3. **The mechanism, step by step.** Numbered steps. Each step names the component that performs it:
+   "the ranking model scores 100 candidates", "a lookup table after the model maps 0.30 to 0.10".
+   Never write a step with no actor, like "change the guess".
+4. **A figure**, where a picture or a dial shows the mechanism better than words (section 6).
+5. **The general rule**, stated only now, after the example has made it visible.
+6. **What goes wrong.** Every rule comes with its failure and, where core has one, the number. The
+   reader asks "why do we care about this?" whenever a rule arrives without its failure.
+7. **Callouts** where they apply: `> KEY:` for the one idea to keep, `> PITFALL:` for a common wrong
+   move, `> WEAK:` and `> FIXED:` as described in section 8.
+8. **Same pattern elsewhere**, when core or review gives one: the same mechanism in search,
+   e-commerce, ads, jobs or RAG. State the generic principle in one sentence after it.
+9. **`#### Check yourself`**: two or three open questions, then the answers in a details block (see
+   the example). Question 1 asks the reader to walk through the mechanism. Question 2 asks for the
+   same fact in a different setting or domain, because facts that only surface under their original
+   wording are a recorded weakness of this reader. An optional question 3 probes a boundary case.
+   Answers are written out in full sentences, with the arithmetic done.
+10. **The source line**, last: `*Source: core 3.3 (Index Sizing); qa Q51; review R02 #11.*`
+
+### Architectures
+
+Any topic that presents a model or a layer includes a **shape table**: one row per step, with columns
+for the step, its input and its output, in counted numbers ("300 numbers", "64 numbers per video",
+"a 100 x 64 table"). The reader asked for shape tables again and again. Anchor every new architecture
+to one the reader already knows (two-tower, DCNv2, DLRM), and say what is the same and what differs.
+
+## 4. Sentence rules
+
+These come from the reader's own corrections. Each was stated after a real sentence failed.
+
+**Build up, do not summarize down.** A correct summary does not teach. It only reads as correct to
+someone who already knows the answer. Start with the small case, work it fully, then state the rule.
+
+| Do not write | Write |
+|---|---|
+| "You are measuring a new model using a log written by the model you want to replace." (as an opening) | Start with six videos the old model showed, which ones got clicks, and what happens when the new model ranks a video the old one never showed. State the general point after. |
+
+**Logic first. Every link visible.** One step per sentence, under about 20 words. Connect sentences
+with "because", "so", "then", "first", "finally". The conclusion of an argument comes first; a new
+idea still starts from its example.
+
+| Do not write | Write |
+|---|---|
+| "It is the denominator, not the false positives themselves, that makes FPR look small when negatives dominate." | "FPR looks small at low prevalence. Because FPR divides by all negatives, and negatives are 98% of the data, 147,000 false positives become only 0.15." |
+| "Were we to cut K to 50, which saves little since the scan dominates, recall would fall in a way no later stage could recover." | "Cutting K to 50 saves almost no time. Because the scan dominates search cost, K changes only about 1.6%. It also costs recall, and no later stage can recover a missing item. So K stays at 100." |
+
+**Flat sentences. No rhetoric.** No cleft sentences ("It is X that Y", "What matters is X"). No
+"Not X, but Y". No dash used for a pause. No clause stacked on the end for emphasis. No contrast set
+up and then revealed. Subject first: do not open a sentence with a subordinate clause.
+
+| Do not write | Write |
+|---|---|
+| "Model 3 is perfect - three out of three - and it measured exactly the same as Model 1, which is the worst of the four." | "Model 3 is perfect. But with the offline data we have, Model 1 and Model 3 get the same score." |
+| "One model, four different answers, because the denominator moved every time." | "Precision changes at each cutoff because the denominator changes." |
+
+**No metaphor for a mechanism. Say the numbers.**
+
+| Do not write | Write |
+|---|---|
+| "FPR hides the false positives" | "FPR divides 147,000 by 980,000, so it reads 0.15" |
+| "the weights get wild" | "the weights become very large, up to 100" |
+
+**No personification.** A model, metric or number does not want, reward, punish, notice or suffer.
+
+| Do not write | Write |
+|---|---|
+| "the model is punished where it differs" | "picks that differ from the old model have no label, so they are counted as misses" |
+
+**No word that has to be decoded.** No spatial metaphor for an abstract relation, no idiom, no verb
+with two meanings in context. `check.py` flags many of these as lint warnings; reread every flagged line.
+
+| Do not write | Write |
+|---|---|
+| "log loss sits one level above the order" | "log loss uses the score values; the other metrics use only the order" |
+| "why log loss cannot be gamed" | "why you cannot improve log loss by reporting a probability other than the true one" |
+| "where this bites" / "this closes the loop" | "where this causes a problem" / "this connects to Step 8" |
+| "log loss falls" / "the metric moves" / "the explanation landed" | "log loss decreases" / "the metric changes" / "the explanation was understood" |
+
+Technical terms stay (proper scoring rule, prevalence, propensity, monotonic). Define each one the
+first time it appears on the page.
+
+**Answer the question asked.** When a topic answers a question, its first sentence answers it. If
+the honest answer is "nothing computes X; you choose X", say that first.
+
+**No interview framing.** Never "an interviewer would ask", never rank material by how often it is
+asked. When something matters more, say how much of the system's behaviour it explains.
+
+**No unsourced authority.** Never claim what a named company runs internally. Cite a method's origin
+(for example Carbonell and Goldstein, SIGIR 1998, for MMR) and say the practice is standard.
+
+**Plain ASCII only**, everywhere, including inside figures: `->` not an arrow glyph, `x` for times,
+straight quotes, `tau` or `T` (as core uses) not a Greek letter, `-` not a long dash, `<=` not a glyph.
+
+## 5. Math and formulas
+
+- Write formulas like on paper, in plain ASCII, inside backticks or a fenced block:
+  `P(A) = exp(s_A/T) / sum_j exp(s_j/T)`, `L = -sum_i y_i log p_i`, `a_h^g`.
+- Never put words inside a formula. Put a short reason to the right as a comment, in a fenced block:
+  `x_1 = x_0 * (W x_0 + b) + x_0     # one cross layer`.
+- No LaTeX (`$...$`, `\frac`, `\sum`).
+- No matrix or vector notation in explanations. Count numbers instead: "each video is a list of 64
+  numbers"; "the table has 3 rows and 3 columns".
+- Define rank, factorization, projection, dot product, softmax and similar terms with a tiny numeric
+  table before using them. Example that worked for this reader: rank is "the number of truly different
+  patterns in a table", shown with a table whose rows are multiples of one row.
+- Keep a number when the number is the insight ("114,675 users arrive in 33 minutes, so power was
+  never the constraint"). Drop the substitution that produced it. No derivation walls.
+- Every number must compute. Recompute every number you write, with a script if it has more than one
+  step. Numbers in the text and in a figure must come from the same unrounded computation. The example
+  page once showed 0.539 in the text (from rounded logits) and 53.8% in its figure.
+
+## 6. Figures
+
+A figure earns its place when a picture or a control shows a mechanism faster than prose:
+architectures with their shapes, data and request flows, timelines, curves and distributions,
+step-by-step algorithms, before-and-after comparisons, and any parameter whose effect is the lesson.
+Aim for at least one figure per module, and more where the mechanism is visual. No decorative figures.
+
+Make a figure interactive when a parameter is the lesson: temperature, the MMR alpha, nprobe, a
+classification threshold, prevalence, pos_weight, blend weights, sample size against the minimum
+detectable effect, the number of cross layers, K. A slider or a step button lets the reader see the
+mechanism change. Static SVG is right for architectures and flows.
+
+### Code rules (the build and the checker depend on them)
+
+1. A figure is a raw HTML block that starts at column 0 with
+   `<figure class="viz" id="viz-N-M-K-short-name">` and ends with `</figure>` at column 0. The id is
+   unique across the whole site: use the topic number plus a short name.
+2. Inside: optional controls in `<div class="ctl">`, one `<svg viewBox="0 0 W H" role="img"
+   aria-label="...">`, a `<figcaption>`, and an optional `<script>`.
+3. The viewBox is about 640 to 720 units wide. Text inside the SVG is 13 to 15 units. Leave margins
+   for labels. No label may overlap a shape, a line or another label.
+4. Colours only through the CSS variables: `var(--ink)` text and lines, `var(--mute)` secondary text,
+   `var(--line)` grid, `var(--panel)` and `var(--soft)` box fills, `var(--c1)` blue, `var(--c2)`
+   magenta for the item being taught, `var(--c3)` orange, `var(--c4)` green, `var(--hi)` highlight.
+   These switch automatically in dark mode. Never hard-code a colour.
+5. A script is wrapped as `(()=>{ ... })();`. It finds its figure with
+   `document.getElementById('viz-...')` and finds everything else inside that figure. Input ids and
+   SVG ids (markers, gradients) are unique on the page: prefix them with the topic number.
+6. A script never contains the text `</script>`. No external libraries. No network access.
+7. The figure must show its starting state when the page loads, before any input.
+8. The caption says what to look at, in one or two sentences.
+9. Every value a figure draws is computed in the script from stated inputs, or is a number from
+   core. Do not draw an invented curve shape and present it as data. When a curve only illustrates a
+   qualitative claim, label it "illustration" in the caption.
+
+The example page has one static diagram (`viz-2-2-6-steps`) and one slider figure
+(`viz-2-2-6-slider`). Copy their patterns.
+
+## 7. Grounding: nothing new enters
+
+- Every claim must be supported by `core/` (the primary source), `qa/` or `review/`. Read the core
+  modules for your topics in full, not in excerpts.
+- `qa/` holds the worked derivations and examples behind core, and `review/` holds explanations the
+  reader asked for and understood. Reuse their examples. They were calibrated to this reader.
+- You may invent a small illustrative case (three videos, four users) only to illustrate a claim that
+  core already makes, and its arithmetic must compute. You may not add a new claim, method, number or
+  result that the sources do not contain.
+- Use load-bearing constants exactly as core states them. `check-constants.py` lists the ones that
+  appear in several files. Read it.
+- The page numbering differs from the core numbering. Page section 4 is core section 3. In prose,
+  refer to pages with "See 4.5.2". The build turns that into a link. Refer to core files only in the
+  source line, as "core 3.3".
+- If core is unclear, wrong, or two files disagree: do not edit `core/`. Do not teach the wrong
+  version. If the correct version is certain, write it, and report the defect. If it is not certain,
+  write only what is certain and report the question. Every report names file and line.
+
+## 8. Known confusions and corrections
+
+- `weakness/NN-*.md` records what this reader found hard. Read the files for your sections. Each
+  recorded confusion gets a `> WEAK:` callout in the right topic. State the two things that get
+  confused, then the test or the example that separates them. Aim one Check-yourself question at it.
+  Write it neutrally: "These two are easy to confuse: ...".
+- `trajectory.md` records how this reader learns and which explanations worked. Read it.
+- Where review R02 corrected core (the `FIXED(R02 #n)` tags in the outline files; n is the R02
+  entry number, as in core's citations), add a `> FIXED:`
+  callout. Say what the old version claimed and why it was wrong, in two or three sentences, because
+  the reader may remember the old version.
+
+## 9. Coverage
+
+The outline file for your section lists every topic, and under each topic the points it must cover.
+Every `###` number in your range must appear, with the same number. Every bullet under it must be
+explained in the topic. The outline is the floor, not the ceiling: core usually holds more, and the
+detailed text should use it.
+
+## 10. Process
+
+1. Read this guide, `authoring/example.md`, `CLAUDE.md` (repository and parent `research/CLAUDE.md`),
+   `trajectory.md`, your outline range, and then every source for your range: core modules in full,
+   the qa entries they cite, the review entries whose `Core:` line names them, and the weakness files.
+2. Write your file or files in `learn/md/`.
+3. Build and check: `python3 learn/build.py && python3 learn/check.py --page NN --render --shots /tmp/shots-NN`
+   (use your own scratch directory). Fix every NON-ASCII, FIGURE, DUPLICATE, JS SYNTAX, JS RUNTIME,
+   EMPTY SVG and BROKEN LINK line that concerns your files. Lines about pages that other writers have
+   not finished yet are expected; ignore them.
+4. Open every screenshot of your figures (they are PNG files; read them). Check that nothing overlaps,
+   that every label is readable, and that the numbers match your text. Fix and re-check.
+5. Reread every lint line, and reread your text once against section 4.
+6. Recompute every number once more.
+
+## 11. Report
+
+End with a report of: the topics written, with an approximate word count each; the figures, and
+which are interactive; every defect or unclear passage found in `core/`, `qa/` or `review/`, with
+file, line and the correct version if certain; and anything you could not ground.

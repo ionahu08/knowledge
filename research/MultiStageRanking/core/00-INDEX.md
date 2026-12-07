@@ -2,7 +2,7 @@
 
 **Purpose:** Canonical reference index for consolidated textbook-style knowledge, organized by topic and section.
 
-**Organization:** 8 sections, 38 modules total. Each section is a folder containing module files (x.y-topic-name.md format).
+**Organization:** 8 sections, 41 modules total. Each section is a folder containing module files (x.y-topic-name.md format).
 
 ---
 
@@ -34,7 +34,7 @@
 
 ---
 
-### Section 3: Retrieval Stage (7 modules)
+### Section 3: Retrieval Stage (8 modules)
 **Folder:** `section-3-retrieval-stage/` | **Status:** [x] Complete
 
 | Module | File | Topics |
@@ -46,6 +46,7 @@
 | 3.5 | `3.5-multiple-retrieval-sources.md` | TTNN alone 50% recall, multiple sources ~65% recall, blending formula |
 | 3.6 | `3.6-cold-start-handling.md` | New video strategy (content+popularity), new user strategy (gradual TTNN ramp) |
 | 3.7 | `3.7-hard-negatives-retrieval.md` | Hard negatives: mix a small mined fraction, never train on them alone |
+| 3.8 | `3.8-retrieval-architectures-beyond-two-tower.md` | Added 2026-12-07 from review R02 #8, not yet taught. Multi-interest, late interaction, tree-based index, generative retrieval, the pre-ranking stage and how it changes the funnel |
 
 ---
 
@@ -56,7 +57,7 @@
 |--------|------|--------|
 | 4.1 | `4.1-ranking-problem-formulation.md` | Recall -> precision transition, three engagement signals (CTR, watch time, engagement) |
 | 4.2 | `4.2-ranking-objectives-multitask-learning.md` | Multi-task architecture, loss functions, per-signal metrics, why multi-task helps |
-| 4.3 | `4.3-multitask-weight-tuning-ab-testing.md` | A/B test structure, hypothesis definition, metrics strategy (primary/secondary/business), decision framework |
+| 4.3 | `4.3-multitask-weight-tuning-ab-testing.md` | Serving blend weight A/B test (one model, several blend configs), hypothesis definition, metrics strategy (primary/secondary/business), decision framework |
 | 4.4 | `4.4-alternative-ranking-strategies.md` | Strategy 1: multi-task (recommended), Strategy 2: composite label, Strategy 3: learning-to-rank |
 | 4.5 | `4.5-ranking-architecture-dcnv2.md` | Why TTNN fails for ranking, DCNv2 overview, cross network, deep network, concatenation, multi-task heads, serving-time blending |
 | 4.6 | `4.6-deep-network-details-implicit-interaction-learning.md` | Deep network complement, 300->1024->512->256->128 architecture, ReLU choice, implicit interactions, gradient flow, regularization |
@@ -100,13 +101,15 @@
 
 ---
 
-### Section 8: Special Topics (2 modules)
-**Folder:** `section-8-special-topics/` | **Status:** 8.1 draft, 8.2 complete
+### Section 8: Special Topics (4 modules)
+**Folder:** `section-8-special-topics/` | **Status:** Deferred by the user. 8.1 draft, 8.2 reviewed but never questioned. First defect pass 2026-09-16 (8.1 frozen-encoder constraint and residuals, 8.2 stored-vector design)
 
 | Module | File | Status |
 |--------|------|--------|
 | 8.1 | `8.1-sequence-features-encoding.md` | DRAFT (locked design, implementation deferred; production ships mean-pool) |
 | 8.2 | `8.2-text-image-encoders.md` | BERT vs ResNet vs CLIP-Text vs CLIP-Image: pre-training, cross-modal alignment, selection, 512->64 projection, precompute-at-upload |
+| 8.3 | `8.3-wukong-scaling-law.md` | DRAFT. Wukong paper (ICML 2024): scaling laws, sparse vs dense scaling, why DLRM and MLPs stop scaling, stacked FM layers (FMB + LCB), optimized and attentive FM, order doubling per layer, the Sec. 3.9 arguments, shapes through one layer. Q145-Q161 |
+| 8.4 | `8.4-interformer.md` (not yet created) | Started 2026-10-04. InterFormer paper (Meta, arXiv 2411.09852): interleaved learning of sequence and non-sequence features. Core file is written only from the Q&A |
 
 ---
 
@@ -123,21 +126,23 @@
 - Special Topics (Section 8) -> focused deep-dives
 
 **By Completeness:**
-- [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts)
+- [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts), plus 3.8 added from review R02 and not yet taught
 - Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
 - Complete: Module 6.1 (Q101-Q126), Modules 6.3-6.5, Section 7 (Q142-Q143)
 - Deferred by the user: 6.2.3-6.2.4, Module 6.6
-- Deferred by the user: Section 8 (8.2 reviewed but unquestioned, 8.1 draft). Not audited
-- Section 8: 8.2 complete; 8.1 draft (transformer design locked, implementation deferred)
+- Deferred by the user: Section 8 (8.2 reviewed but unquestioned; 8.1 draft, transformer design locked, implementation deferred)
+- In progress: 8.3 Wukong paper reading (Q145-Q161), draft, not checkpointed
+- In progress: 8.4 InterFormer paper reading, started 2026-10-04, no Q&A yet
 
 ---
 
 **Summary:**
-- **Total modules:** 38 (25 in sections 1-4 + 11 in sections 5-7 + 2 in section 8, of which 8.1 is draft)
+- **Total modules:** 41 (26 in sections 1-4 + 11 in sections 5-7 + 4 in section 8; 8.1 and 8.3 are drafts, 8.4 is started)
 - **Total sections:** 8
 - **Organization:** Topic-based, with x.y.z module numbering (Section.Module.Part)
 - **Format:** Each section is a folder; each module is an .md file with ## Part X headers
 
-*Last updated: 2026-09-02*
-*Structure: Sections 1-5 complete and questioned against. Module 6.1 complete. 6.2-6.6 and Section 7 written but never questioned. Section 8: 8.2 complete, 8.1 locked pending implementation.*
+*Last updated: 2026-09-16*
+*Structure: Sections 1-5 complete and questioned against. Module 6.1 complete. 6.2-6.5 taught and checkpointed; 6.6 and Section 7 taught without a checkpoint. Section 8 deferred.*
+*2026-09-16: a full read found defects in content marked complete, in Sections 1-8, and they were fixed without teaching. See CLAUDE.md Current State.*
 *Note: treat "written" as untested until a checkpoint has been run against it. Running the loop on Section 5 produced three core defects in content marked complete. Running it on 6.1 produced seven more defects and fourteen gaps in a module that had already been corrected once and passed the citation script.*

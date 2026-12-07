@@ -117,6 +117,18 @@
 
 *Context: Module 4.1 - Ranking weight tuning via A/B testing methodology*
 
+> **SUPERSEDED, 2026-09-16.** Two parts of this entry are revised in core.
+>
+> **Which weights are tuned.** The entry trains one model per weight set, using 0.5 / 0.3 / 0.2 as
+> loss weights. Core 4.3 now tunes the serving blend weights instead: one trained model, four
+> blend configs, no retraining. Loss weights are set by class balance (core 1.4, 4.2): 2.0 / 3.3 /
+> 50.0, with the rare engagement head weighted highest. Using 0.5 / 0.3 / 0.2 as loss weights gave
+> engagement the smallest weight, which is the equal-weights failure made worse.
+>
+> **Duration.** "1 week detects large effects (>10%), 2 weeks detects medium effects (>5%)" treats
+> power as the constraint. At 10M DAU and 25% per arm, one day gives an MDE of about 0.64% on
+> watch time. Two weeks are for novelty decay, weekday mix and D7 retention (core 4.8, 6.2).
+
 ---
 
 ### 65-72. Module 4.3: Ranking Architecture Overview (DCNv2) - Checkpoint Questions
@@ -124,6 +136,8 @@
 **User's learning:** Checkpoint verification after reading Module 4.3 (Ranking Architecture Overview)
 
 **Q65: Why doesn't TTNN (retrieval architecture) work for ranking?**
+
+> **SUPERSEDED (2026-12-07):** "TTNN does not learn interactions between user and item features" is wrong. A dot product is a rank-64 cross; the limit is that the interaction must factorize into separately computable sides, which keeps the item vector precomputable. See core 4.5 and review R02 #7.
 
 > **Q:** Why doesn't TTNN (the retrieval architecture) work for ranking? What's the core limitation?
 
@@ -202,6 +216,12 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 **Key insight:** 10x parameter reduction, <5% expressiveness loss
 
 *Context: Module 4.3, Part 7*
+
+> **SUPERSEDED in part, 2026-09-16.** The parameter counts above are wrong: a full-rank cross layer
+> is 300 x 300 = 90,000 parameters (540,000 over 6 layers), and rank 32 is 2 x 300 x 32 = 19,200
+> per layer, so the reduction is about 4.7x, not 10x. "<5% expressiveness loss" has no source; the
+> rank is chosen by measurement. Core 4.5 already had the counts; see review R01 entry 10 for why
+> low rank works.
 
 ---
 
@@ -293,6 +313,10 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 
 *Context: Module 4.3, Part 9*
 
+> **SUPERSEDED, 2026-09-16.** The exact formula above takes the largest engagement softmax entry. That entry is
+> usually P(none), so the score would reward items predicted to get no engagement. The correct term
+> is 1 - P(none), as core 4.5 and 4.7 state (4.7 corrected 2026-09-16).
+
 ---
 
 **Checkpoint Summary:**
@@ -353,6 +377,18 @@ This is THREE-way because:
 - = Three things multiplied together
 - Weights learn which Layer-0-PATTERNS co-occur
 - If all three Layer 0 patterns activate together -> W_1 learns this
+
+> **SUPERSEDED, 2026-09-16 - the conclusion of this entry holds, the mechanism is wrong.**
+>
+> Interaction order counts input features multiplied together. Weights do not count. This entry
+> counts the weight as one of the "three things", and it treats W_0 x_0 as two-way. W_0 x_0 is a
+> weighted sum, so it has order 1. The element-wise multiply by x_0 is what raises the order, by one
+> per layer: x_1 has order up to 2, x_2 up to 3, and after 6 layers x_6 has order up to 7. The
+> conclusion (7-way after 6 layers) matched only because the two counting errors cancel.
+>
+> Also: a weighted sum such as 0.35 x_1[0] + 0.6 x_1[1] + 0.2 x_1[2] does not ask whether three
+> patterns "all activate together". A sum is additive. The conjunction comes from the element-wise
+> multiply. Authoritative: core 4.5, How Layers Build Higher-Order Interactions.
 
 Example interpretation:
 ```
@@ -416,6 +452,9 @@ Each layer's element-wise multiply creates a "memory" of what that layer learned
 
 *Context: Checkpoint verification after Modules 4.2 (Formula Reference), 4.3 (Architecture Overview), 4.4 (Cross Network Deep-Dive)*
 
+> **SUPERSEDED, 2026-09-16.** The mechanism this summary names as the gap to articulate is itself
+> wrong. See the note under Q73 and core 4.5.
+
 ---
 
 ### 74. Module 4.5: Why BatchNorm Stabilizes Training
@@ -444,6 +483,11 @@ With BN:    Layer 1 -> [-50, 100, 200]
 **Side benefit:** Acts as regularization (forces smaller weights).
 
 *Context: Module 4.5 Part 5 - Gradient flow and stabilization*
+
+> **SUPERSEDED, 2026-09-16.** The normalized values above do not compute. BatchNorm normalizes one
+> unit across the batch, so [-50, 100, 200] as three examples has mean 83.3 and standard deviation
+> 102.7, and normalizes to [-1.30, 0.16, 1.14]. The values in the entry add up to 2.3, and
+> normalized values must have mean 0. Corrected in core 4.6.
 
 ---
 
@@ -690,6 +734,11 @@ total_loss = 0.5 x ctr_loss + 0.3 x watch_loss + 0.2 x eng_loss
 **Status:** [x] Important numerical stability detail for production code
 
 *Context: Module 4.6 Part 3 - Loss computation best practices*
+
+> **SUPERSEDED in part, 2026-09-16.** The point of this entry, logits into a fused loss, holds.
+> The example around it is revised in core 4.7: the watch head is the binary watch>30s label with
+> BCEWithLogitsLoss, not MSE on seconds, and the loss weights are 2.0 / 3.3 / 50.0 (core 1.4), not
+> the 0.5 / 0.3 / 0.2 serving blend weights.
 
 ---
 

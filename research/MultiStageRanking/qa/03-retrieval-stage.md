@@ -44,6 +44,8 @@ Tradeoff: Might miss 5% of relevant videos, catch 95% (acceptable for retrieval)
 
 ### 51. Module 3.1: FAISS Rebuild Frequency
 
+> **SUPERSEDED (2026-12-07):** the rebuild costs about 1 hour (re-embed the catalog and rebuild the index), not 30-60 min, see core 3.3 and review R02 #10.
+
 > **Q:** If features update continuously in production, how often should you rebuild the FAISS index? What's the tradeoff?
 
 **User's first answer:** Every several hours. Tradeoff between freshness and rebuild cost.
@@ -74,6 +76,10 @@ Therefore: Must rebuild FAISS every time you retrain the model
 **Status:** [x] Clarified; user understands architectural coupling
 
 *Context: Module 3.1 - FAISS and retrieval pipeline integration*
+
+> **SUPERSEDED, 2026-09-16.** The offline retraining cadence above (once per month) contradicted
+> Section 2, which it cites: core 2.4 retrains offline weekly on complete labels, as do core 1.4,
+> 6.6 and 7.2. Core 3.2 and 3.3 now say weekly. The coupling argument is unchanged.
 
 ---
 
@@ -364,6 +370,8 @@ Computational: Dot product faster than computing cosine normalization at query t
 
 ### 59. Module 3.5: FAISS Index Storage & Defaults
 
+> **SUPERSEDED (2026-12-07):** the 50-70% here is ANN recall against exact search, not end-to-end retrieval recall; and nlist = 1M sits above the sqrt(N) guidance (4x-16x sqrt(N), about 220k-880k), so a flat coarse quantizer costs 64M operations against 1.92M for the scan and needs a second index over the centroids, see core 3.3 and review R02 #11.
+
 > **Q1:** How much memory does a FAISS index need for 3B videos?
 
 **Storage calculation (K=1M clusters):**
@@ -582,6 +590,12 @@ Conflating them:
 
 *Context: Module 3.8 - Why retrieval training uses easy negatives, not hard negatives*
 
+> **SUPERSEDED, 2026-09-16 - too absolute.** The two reasons above are real, but they argue against
+> training retrieval on hard negatives alone. Mixing a small mined share into in-batch negatives is
+> standard practice and lifts recall (Huang et al. 2020, Embedding-based Retrieval in Facebook
+> Search; DPR, ANCE). A third risk the entry omits: mined hard negatives are often false negatives,
+> items the user would like but never saw. Core 3.7 was corrected earlier; see review R01 entry 19.
+
 ---
 
 ### 55. Module 3.3: Text/Image Encoders Deep-Dive (Pending)
@@ -619,6 +633,8 @@ Conflating them:
 ---
 
 ### 63. Module 3.9: Multiple Retrieval Sources (CF Types & Stability Dynamics)
+
+> **SUPERSEDED (2026-12-07):** item-CF needs at least one watched video, so it is dead for a zero-interaction user and alive from the first watch (not "works for new users"); TTNN alone is 70% warm and 15% new users, and blended warm is 75%, see core 3.4, 3.5, 6.4 and review R02 #13.
 
 > **Q:** Why does production use multiple retrieval sources instead of just TTNN? How do user-based CF, item-based CF, matrix factorization, and TTNN compare?
 
