@@ -126,15 +126,32 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Which user signals define a good recommendation, and why is one signal not enough?
 - Click-through rate (CTR) is the immediate interest signal: fast feedback and abundant data, but open to clickbait and false positives.
 - Watch time is the satisfaction signal: harder to game and correlated with quality, but delayed (5-30 minutes) and noisy.
-- Strong engagement (likes, comments, gifts) is the intent and quality signal: high value and tied to revenue, but sparse (2-5% of views) and delayed.
+- Strong engagement (likes, shares, rewatches) is the intent and quality signal: high value, but sparse (2-5% of views) and delayed.
 - CTR alone fails, because the model becomes a clickbait optimizer and users leave.
 - Watch time alone fails, because it misses early interest and gives slow feedback.
 - Engagement alone fails, because at 2-5% it is too sparse to train on.
 - The three together capture interest (CTR), satisfaction (watch time) and quality (engagement).
-- If only one signal can ship today, ship click, because it is fast, dense and has no feedback delay.
+- If only one signal can ship today, ship click, because it is fast, dense and has the shortest feedback delay (collected within about 5 minutes).
   - The known costs of click-only are clickbait risk and a weak quality signal.
   - Add watch time next as the guardrail that catches the clickbait drift that click alone invites.
 - How the three signals are combined in one model is covered in 2.3; how they are blended at serving is in 5.5.3 (core 4.3).
+
+### 1.2.2 Training labels and business goals
+> Retention, DAU and revenue are the real goals. Why are they not training labels, and how is each kind of metric evaluated?
+- Retention, DAU and revenue are the real goals, but they cannot be training labels. So the system checks them in a different place: the A/B test that decides whether a model ships.
+- 1. A label must belong to one impression, because the ranker scores one (user, video) pair at a time (example: Monday's 200 rows with click, watch>30s and engagement labels).
+- 2. ML metrics (the labels; AUC and log loss of their predictions) belong to one impression and are known within an hour. Business goals (retention, DAU, revenue, ROI) belong to the user, the platform or a campaign and take days to weeks. The labels are proxies.
+- 3. Offline evaluation scores the ML metrics on a held-out log (AUC, log loss per head; Precision@10, nDCG@10). The A/B test measures the goals on real users, and re-measures the labels live (core 1.1, 6.1).
+- 4. One by one: retention is one answer per user per day, so copying it into 200 rows labels a skipped video like a liked one; DAU is one count per day for the platform (10M); revenue comes from a reserved ad slot (core 5.3) and from subscriptions that belong to the user; ROI is a ratio of totals over a campaign.
+- 5. The A/B test reads three tiers (core 4.3): primary (CTR, watch time, engagement rate), guardrail (DAU, session length, D7 retention, churn), business (revenue, creator satisfaction). DAU is a guardrail because one change rarely moves it in two weeks; Treatment C raised engagement by 18.8% while DAU fell by 0.5%, and went to investigation.
+- 6. The wider metric set (core 1.1): completion rate favours short videos and is a monitoring metric; watch time is dwell time for video; conversion is closest to revenue but sparse and delayed; ROI is not tracked here; ratings are not collected, and the like is the explicit signal.
+
+### 1.2.3 One model for three signals: what it gains and what it costs
+> Why one model with three heads instead of three separate models, and what does sharing cost?
+- Shared layers let the plentiful click and watch labels train the layers that the rare engagement head reads: positive transfer, which also acts as regularization (core 4.2).
+- One model needs one forward pass through the shared layers per candidate, against three full passes for three separate models, and it is one model to train, deploy and monitor (core 4.1).
+- Signals can conflict (negative transfer): on short promo videos, click and engagement push the shared layers in opposite directions. Weights fix scale, not conflict; architecture such as MMoE or PLE fixes conflict (core 1.4).
+- Each head needs a loss weight: 2.0 / 3.3 / 50.0 here, set from class balance (core 4.2).
 
 ## 1.3 The funnel: three stages [core 1.1]
 > Given the scale and the objectives, how is the work split into stages?
@@ -154,7 +171,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Why does ranking hand re-ranking more items than the user will see?
 - Ranking scores all 100 candidates and forwards 50, so re-ranking has alternatives to choose between.
 - Re-ranking enforces set-level constraints: diversity, ad slots and moderation.
-- If re-ranking receives exactly 10, it can only permute them, and permutation cannot change diversity, because every diversity metric is a function of the set, not the order.
+- If re-ranking receives exactly 10, it can only permute them, and permutation cannot change diversity, because the three diversity metrics this system uses (category entropy, creator diversity, intra-list similarity) depend only on the set, not the order.
 - Selecting 10 out of 50 is what lets re-ranking change anything. See 6.2.2 (core 5.1).
 
 ### 1.3.3 Retrieval uses several sources, and CF is a principle, not a model
@@ -162,12 +179,12 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - One retrieval source (two-tower alone) is not enough, because it misses new items that have no interaction history.
 - Example blend for 100 candidates: two-tower 35, content-based 25, item-based CF 15, popularity 15, social 10.
 - The blend weights each source by its reliability on the user segment, deduplicates across sources, and keeps coverage across creators and categories.
-- Two-tower alone reaches about 50% recall; two-tower plus content plus popularity reaches 65-75%.
+- Two-tower alone reaches about 50% recall on average; all sources blended reach about 65% on average and 75% for warm users.
 - Collaborative filtering (CF) is the principle of learning from user-item interactions ("users who liked X also like Y").
 - The two-tower neural network (TTNN) is one architecture that implements CF; matrix factorization and item-based CF are others.
   - Matrix factorization is simple and proven, but cannot use side features and needs a full retrain to embed new users or items.
   - TTNN is more complex, trains in parallel on GPUs, and handles real-time features.
-  - Item-based CF is stable and works for cold users.
+  - Item-based CF is stable, and it needs no user embedding: it works from a user's first watched video, but returns nothing at zero interactions.
 - Full treatment of sources and cold start: See 4.6 and 4.8 (core 3.x, 6.4).
 
 ## 1.4 The offline problem is not the online problem [core 1.1]
@@ -261,9 +278,9 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Plain gradient descent (w -= lr x gradient) is simple but slow, oscillates and gets stuck.
 - SGD with momentum keeps a velocity (momentum typically 0.9), which speeds up consistent directions and damps oscillation.
 - Adam keeps a running mean of the gradient (m, beta1 = 0.9) and of its square (v, beta2 = 0.999), and divides each step by sqrt(v_hat) + eps, which gives per-parameter step sizes.
-- Adam's bias correction is needed because m and v start at 0; without it the first steps are about 3x too large (3.16 instead of 1.00 at t = 1), not too small.
-- Epsilon goes outside the square root, sqrt(v_hat) + eps, because inside the root the default 1e-8 does nothing.
-- Adam is the standard production choice, because it works well with little tuning; its cost is extra memory for m and v.
+- Adam's bias correction is needed because m and v start at 0; without it the early steps are too large, not too small: 3.16x at t = 1, about 6.6x near t = 12, and still above 3x until about t = 115 (constant gradient).
+- Epsilon goes outside the square root, sqrt(v_hat) + eps, which floors the denominator at 1e-8; inside the root the same 1e-8 floors it at 1e-4, 10,000 times higher, so the two placements are different formulas.
+- The ranking model uses Adam, in its AdamW form, because it works well with little tuning; its cost is extra memory for m and v.
 
 ### 2.1.6 Learning rate schedule and batch size
 > How should the learning rate change over training and with batch size?
@@ -333,11 +350,12 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 2.2.6 Temperature
 > What does temperature do to the softmax and its gradient?
 - Temperature tau divides the similarity scores before the softmax and controls how sharp the softmax is.
-- Temperature controls gradient sharpness, not how many negatives the model learns from.
-- Example scores [0.10, 0.05, 0.03]: at tau = 1.0 the softmax is [0.347, 0.330, 0.323], nearly uniform, so the gradient is tiny.
-- At tau = 0.07 the same scores give [0.539, 0.262, 0.198], so the positive carries 54% instead of 35% and the gradient is much larger.
-- A low tau is needed because embedding similarities sit in a narrow band, and without rescaling the softmax is nearly uniform and gradients vanish.
-- tau = 0.02 is too sharp: it plateaus at epoch 3; tau = 0.5 is too soft: it needs 100+ epochs; tau = 0.07 is the default.
+- Temperature decides how the push is split among the negatives, not how many negatives the model learns from.
+- Example scores [0.10, 0.05, 0.03]: at tau = 1.0 the softmax is [0.347, 0.330, 0.323], nearly uniform, so the two negatives get almost the same push (1.02 to 1).
+- At tau = 0.07 the same scores give [0.538, 0.264, 0.198], so the positive carries 54% instead of 35%, and the closer negative gets 1.33 times the push of the farther one.
+- The gradient on each score is (share - label) / tau. The sharper softmax has the smaller error (0.462 against 0.653 on the positive); the gradient at tau = 0.07 is about 10x larger only through the 1/tau factor, which Adam mostly cancels.
+- A low tau is needed because embedding similarities sit in a narrow band, and without rescaling the softmax is nearly uniform, so the close negatives get almost no extra push.
+- tau = 0.02 is too sharp: a row's loss is near 0 once its positive leads by a small margin, so the loss goes flat early; tau = 0.5 is too soft: every negative gets about the same push, so convergence is slow; tau = 0.07 is the default.
 - The practical range is tau = 0.05-0.10, found empirically across retrieval tasks.
 - Loss plateauing early means tau is too low (raise it); slow convergence means tau is too high (lower it).
 
@@ -364,7 +382,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > What are the ways to turn three signals into one model?
 - Training-set rates: CTR 50%+, watch 30% of impressions (60% of clicks), engagement 2-5%.
 - Approach 1, multi-task learning: separate heads with explicit loss weights.
-- Approach 2, composite label: one binary label from domain logic, positive = (click AND watch > 30%) OR engagement.
+- Approach 2, composite label: one binary label from domain logic, positive = (click AND watch > 30s) OR engagement.
 - Approach 3, ensemble at inference: a weighted combination of separately predicted probabilities.
 - Multi-task shows per-task metrics, so conflicts are visible early, and its weights can be tuned; its cost is more complexity and more hyperparameters.
 - A composite label is simpler and embeds domain logic, but it hides task-level metrics, so conflicts cannot be seen, and changing it needs relabelling and retraining.
@@ -387,7 +405,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 
 ### 2.3.4 Task weighting strategies
 > How are task loss weights set, and which layer owns rare positives?
-- Equal weighting fails under imbalance: the CTR gradient is about 25x the engagement gradient, so engagement contributes about 2-4% of the total and is effectively ignored.
+- Equal weighting fails under imbalance: the push toward click positives is about 25x the push toward engagement positives (64 vs 2.56 positive rows per batch of 128), so engagement positives are about 2.4% of the positive rows and are effectively ignored. The total gradient is not that small, because negatives contribute too.
 - Inverse-frequency weighting sets weight = 1 / positive_rate: CTR 2.0, watch 3.3, engagement 50.0.
   - Total_Loss = 2.0 x L_ctr + 3.3 x L_watch + 50.0 x L_engagement.
   - It handles imbalance from step 1, but the weights are fixed and do not adapt.
@@ -416,7 +434,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Temperature works within one task (softmax sharpness); task weights work between tasks (share of the total gradient).
 - Temperature belongs to the InfoNCE softmax in retrieval; the ranking heads have no temperature knob.
 - Even a sharper within-task gradient still enters the total as weight_engagement x gradient, so CTR would still dominate.
-- Use temperature for weak gradients inside a task and task weights for one task drowning out another, because using the wrong one wastes a tuning cycle.
+- Use temperature when one task's softmax is too flat to separate the positive from close negatives, and task weights when one task drowns out another, because using the wrong one wastes a tuning cycle.
 
 # 3 Data and features
 > The models of section 2 need training data; how are raw logs turned into features, labels and splits without bias or leakage?
@@ -461,7 +479,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 3.2.3 Watch time: raw duration vs completion rate
 > How should watch time be measured so long videos do not win by default?
 - Raw duration favors long videos: 25s of a 30s video and 500s of a 10-minute video are both 83% completion, but raw duration says the second wins by 20x.
-- Completion rate measures satisfaction independent of length, so it is the better signal in principle.
+- FIXED(R02 #24) Completion rate measures satisfaction relative to length, but it favours short videos: a viewer who leaves after 15 seconds gives a 30-second video 50% and a 10-minute video 2.5%. Neither raw seconds nor completion rate is length-neutral.
 - This system trains the watch_duration > 30s head and tracks completion rate as a monitoring metric, because the fixed threshold is simpler and is what shipped.
 
 ### 3.2.4 Feedback delay
@@ -514,7 +532,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > How large should a categorical embedding be, and where do the constants come from?
 - dim = min(64, max(4, cardinality // 2)).
 - Examples: creator_id (50M) -> 64, user_id (500M) -> 64, video_category (30) -> 15, age_group (4) -> 4.
-- The constants are measured, not derived: 32 is good, 64 is the sweet spot, 128 gives about +5%, 256 gives about no gain at 4x memory.
+- The constants are measured, not derived: 32 is good, 64 is the best trade-off, 128 gives about +5%, 256 gives about no gain at 4x memory.
 - // 3 loses information and // 1 overfits, so // 2 is the ratio that held up in practice.
 
 ### 3.3.4 Scaling continuous features
@@ -568,7 +586,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 3.5.2 Three typical leakage cases
 > How does future information get into training, and how is each case fixed?
 - Leakage means the model sees, in training or offline testing, information it will not have at serving time.
-- Case 1, random split: a test row is a user's Aug 2 click, but training holds the same user's Aug 10-30 sessions, so the model already knows what they liked later.
+- Case 1, random split: a test row is a user's Aug 2 click, but training holds the same user's Aug 10-30 sessions, so training has already seen what they liked later.
 - Case 2, features computed after the cutoff: "total views" computed once on Sept 1 shows 5 million views on an Aug 3 row for a video that had 2,000, so the feature reveals future popularity.
   - Fix: compute every feature as of the row's own timestamp (point-in-time correctness); a nightly job joined by date is safe, one later run backfilled to every date leaks.
 - Case 3, an upstream model trained on all data: item embeddings from a two-tower model trained on the whole month already learned the test-period clicks.
@@ -591,7 +609,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Either way exact search is 20-200x over the 50ms retrieval budget, so exact search is impossible at this scale.
 - Retrieval therefore uses approximate nearest neighbor (ANN) search with FAISS instead of exact search.
 - FAISS partitions the 3B videos into 1M clusters (an inverted file, IVF) with flat k-means, then searches exactly only inside the nearest clusters.
-- The result is about 50ms latency at 50-70% recall, which is acceptable because ranking filters the edge cases.
+- The result is about 40ms latency at the production setting, within the 50ms budget, at 50-70% ANN recall. Ranking drops wrongly included candidates but cannot recover missed ones.
 - Retrieval returns the top-100 candidates to ranking.
 - Retrieval's job is coverage and ranking's job is precision, so retrieval can afford to be approximate.
 
@@ -599,8 +617,8 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Given ANN search, which part of the retrieval budget dominates?
 - Vector search (FAISS) takes 30-40ms of the retrieval time.
 - Item-CF lookup takes 5-10ms, content-based takes 5-10ms, and intra-retrieval RPC takes 5-10ms.
-- The total is 45-70ms, so the p50 fits the 50ms budget and the upper tail does not.
-- The 50ms allocation is a p50 target; the 70ms upper end is a tail to manage with caching and by tuning nprobe down, not headroom.
+- The total is 45-70ms: the low end fits the 50ms budget, and the high end goes over it.
+- 50ms is retrieval's budget: the most time the stage may take. The 70ms upper end is a tail to manage with caching and by tuning nprobe down, not headroom.
 - Vector search is the bottleneck, because the cost is comparing one user vector against 3B item vectors, not model inference or feature fetching.
 - So optimizing tower inference before fixing search optimizes the wrong 10% of the time.
 - The overall funnel and the end-to-end budget: See 1.
@@ -644,7 +662,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - The pooled vector is concatenated with the other user features (age, country, device) and fed to the tower.
 - Mean-pooling is O(n), reuses existing embeddings, and adds no serving latency worth measuring.
 - A sequence model (LSTM or Transformer) over the history captures order, such as "watched educational, then switched to comedy".
-- The sequence model costs meaningfully more latency for a gain that usually does not show up in production metrics.
+- The sequence model costs meaningfully more latency, for a gain that no number here measures (core 8.1).
 - So production uses mean-pooling, and revisits only with evidence that order matters for the content.
 
 ### 4.3.3 TTNN is an architecture, not a paradigm
@@ -671,7 +689,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - FIXED(R02 #7) A learned bilinear scorer u^T W v adds nothing, because W factors as A^T B and each tower's last linear layer absorbs A or B.
 - FIXED(R02 #7) Any nonlinearity after the two sides meet, such as MLP(concat(u, v)), breaks precomputation, because every pair must then be computed jointly.
 - FIXED(R02 #7) So two-tower limits where interactions happen, not whether they happen; this corrects the claim that TTNN "only captures similarity, not feature interactions" (See 5 for the ranking side).
-- The same boundary appears in ranking: a decoupled sparse NN (DSNN) precomputes the parts that factorize onto one side and pays per candidate only for true user-object cross features; it is a ranking serving-cost design, not retrieval (See 5).
+- The same boundary appears in ranking: a decoupled sparse NN (DSNN) precomputes the parts that factorize onto one side and pays per candidate only for true user-object cross features; it is a ranking serving-cost design, not retrieval.
 
 ## 4.4 Training the two-tower model [core 3.2, 3.7]
 > How is the two-tower model trained, and which negatives should it learn from?
@@ -729,7 +747,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - At 5x scaling L2 reports 1.50 while cosine still returns 1.0, so L2 separates users with the same taste and different activity levels.
 - L2 is correct where spatial position is meaningful: k-means clustering, anomaly detection, physics coordinates.
 - Build the FAISS index on normalized item vectors, and normalize the user vector at request time, because user vectors are computed at serving time.
-- A normalization mismatch between build and query invalidates the whole index, so it is the first thing to check after a retrain.
+- A normalization mismatch between build and query changes every query's results with no error raised, so it is the first thing to check after a retrain.
 
 ### 4.5.2 IVF: nlist and nprobe
 > How does the IVF index decide which items to compare, and which knobs control recall and latency?
@@ -887,7 +905,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Count is the confidence measure: 3 means three independent users co-watched the pair, 1 may be coincidence, so cutting at K filters weak signal.
 - Precomputation works because video co-watch patterns are stable: the table accumulates counts and does not go stale.
 - New videos arrive at about 100k/day against a 3B catalog, so a daily or weekly refresh is enough.
-- Rows are kept only for the head of the catalog: a few hundred million items x top-100 neighbors is about 1-2TB, or about 50GB for the top few million items.
+- Each row stores the item's top-100 neighbor IDs at 4 bytes each: a few hundred million rows is about 120 GB, and rows for all 3B items would be 1.2 TB, or 120 GB with top-10 lists.
 - Lookup is O(K), with K typically 50-100.
 - It needs no training, but it is frozen between refreshes and new videos are absent until they collect co-watches.
 - It is used in production as the complement to TTNN.
@@ -920,7 +938,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - FIXED(R02 #13) New user: content works only from signup context, so it is thin; popularity works fully.
 - New video: item-CF is dead (not in the co-watch table), TTNN is weak (30-40% recall), content works fully, popularity works if it trends, social works only if the creator has followers.
 - TTNN is weak for a new user because the strongest input, watch history, is empty, so age, country and device drive a vector that millions of users share.
-- The worst cell is a new user looking at new content: two sources work at full strength and none knows anything about this user.
+- The worst cell is a new user looking at new content: two sources return candidates, content-based is thin because its only query is signup context, and none of them knows anything about this user.
 - With one interaction, item-CF comes alive, which is why it is the bridge out of cold start.
 - So blend weights must shift by segment, because a static 0.35 TTNN weight is wasted on a near-meaningless score.
 
@@ -940,7 +958,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 4.8.3 Ramping new videos and new users
 > As interactions arrive, how does the system shift weight from content and popularity to TTNN?
 - New video step 1: retrieve by content (title, category, creator), matched to existing high-quality content.
-- New video step 2: popularity gives a small traffic fraction to exploratory users to collect first clicks and watch time.
+- New video step 2: popularity shows the video to a small slice of users set aside for exploration, to collect first clicks and watch time.
 - New video step 3: TTNN starts learning after about 100 clicks and becomes the primary source after about 1000 clicks; content and popularity stay as diversity sources.
 - New user at 0 interactions: content from signup context, popularity for trending videos, TTNN at minimal weight.
 - New user after about 10 interactions: TTNN weight increases and personalization begins.
@@ -949,7 +967,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 4.8.4 New creators
 > How does content from a new creator get any traffic at all?
 - New creators have zero interaction history, so engagement-based recommendation never surfaces them.
-- Popularity shows new content to exploratory users, and first impressions decide later visibility.
+- Popularity shows new content to a small slice of users set aside for exploration, and first impressions decide later visibility.
 - Content-based matching uses category and quality signals; verified creators get an initial boost.
 - Explore/exploit gives a small traffic fraction to low-confidence items and increases it as signals accumulate.
 - The trade-off is fairness (all creators get visibility) against accuracy (proven content dominates).
@@ -1003,7 +1021,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 4.11.1 CTR drop after an index rebuild
 > After an index rebuild CTR drops; in what order do we check the causes?
 - Check in order from systematic errors to model quality, because model quality is the most expensive check and meaningless if the index is broken.
-- First, L2 normalization mismatch between build and query: the most likely cause right after a retrain, it invalidates the whole index, and it is fast to verify.
+- First, L2 normalization mismatch between build and query: the most likely cause right after a retrain, it changes every query's results with no error raised, and it is fast to verify.
 - A sudden CTR drop points to a systematic error, not gradual model degradation.
 - Second, hyperparameter drift: nprobe silently reset to 1 misses candidates; nlist changed means a different cluster structure.
 - Third, index corruption or staleness: did the rebuild finish, and does serving point at the new index?
@@ -1014,7 +1032,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Recall is low; which measurements separate the possible causes?
 - WEAK Every cause gives the same low recall, so measure the inputs to the number, not the number; naming causes is easy, separating them is the skill.
 - Step 1: score the old model on the new eval set; if it also dropped, no model is involved and the eval window, label definition, user filter, label join or K changed.
-- Step 2: on a few hundred users, rerun with exact search or about 10x nprobe; a jump means the index (normalization, nprobe/nlist reset, index built from old embeddings, unfinished rebuild), no jump means the model.
+- Step 2: on a few hundred users, rerun with exact search over embeddings freshly computed by the current model (a higher nprobe is no stand-in: it searches the same stored vectors); a jump means the index (normalization, nprobe/nlist reset, index built from old embeddings, unfinished rebuild), no jump means the model.
   - Example: Recall@100 falls from 65% to 52% after a retrain, and exact search on 1,000 users gives 64%, so the index is losing items.
 - Step 3: break recall down by source before and after dedup; TTNN fine but blended down means a source is down, weights changed, or dedup shifted the mix.
 - Step 4: break recall down by segment and check the segment mix.
@@ -1029,7 +1047,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Improve training data quality by removing noisy or accidental clicks from the positives.
 - Improve the TTNN architecture, because stronger embeddings raise recall directly.
 - Accept about 65% and rely on ranking, because precision is ranking's job.
-- Add retrieval sources, which lifts effective recall to 65-75% and is the highest-leverage fix.
+- Add retrieval sources, which lifts effective recall from about 50% (two-tower alone) to about 65% on average and 75% for warm users, and is the highest-leverage fix.
 - Mix a small mined fraction into the in-batch negatives (4.4.2).
 - Raise nprobe if latency allows, because it buys recall without a rebuild.
 
@@ -1050,7 +1068,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - The ranker gets about a 100ms budget per request, which is what allows a heavier model than retrieval (see 5.5.5).
 - Re-ranking after this stage is covered in section 6; the funnel shape as a whole is in section 1.
 
-### 5.1.2 Three engagement signals
+### 5.1.2 Click, watch time and engagement
 > What does the ranker predict, and why three signals instead of one click label?
 - The ranker predicts three signals instead of one click/no-click label, because each one alone optimizes the wrong thing.
 - CTR (click-through rate) is binary: did the user click; it tells whether the item looks interesting.
@@ -1059,7 +1077,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
   - Watch time is the best single primary metric, because it captures satisfaction rather than curiosity.
   - Watch time alone misses discovery, because users keep engaging with what they already like and do not explore.
 - Engagement is multi-class: none / like / share / rewatch; it tells whether the item drives platform activity.
-  - Engagement alone is too rare to learn from: only 2-5% of impressions engage.
+  - Engagement alone is too rare to learn from: only 2-5% of views get engagement.
 - The three labels arrive at different speeds: clicks fast, watch time after 5-30 minutes, engagement after hours.
   - FIXED(R02 #10) The click itself happens seconds after the impression; the online pipeline waits about 5 minutes to collect click labels. See 3.2.4.
 - Together the three signals balance interest, satisfaction and platform health.
@@ -1074,7 +1092,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - User, item and context features feed one shared representation, and all three heads read from it.
 - Training loss: L = w_CTR x L_CTR + w_watch x L_watch + w_eng x L_eng.
   - L_CTR and L_watch are binary cross-entropy; L_eng is softmax cross-entropy over the 4 classes.
-- Advantage 1, per-signal visibility: each head is monitored separately, so a conflict shows early (CTR up and watch time down is the clickbait signal).
+- Advantage 1, per-signal visibility: each head is monitored separately, so a conflict shows early (CTR up and watch time per click down is the clickbait signal).
 - Advantage 2, flexible weighting: the loss can up-weight the rare head, and a separate serving blend combines the heads without retraining.
 - Advantage 3, transfer: the shared layers learn from all three signals, so the rare engagement head benefits from the CTR and watch signals.
 - Per-head offline metrics: AUC and log loss for each head; the engagement head is scored on P(any engagement) = 1 - P(none). See section 7 for the metrics themselves.
@@ -1083,11 +1101,12 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 
 ### 5.2.2 Alternatives to multi-task heads
 > What are the other ways to combine the signals, and why are they not the default?
-- Composite binary label: positive = (clicked AND watched>30s) OR engagement; negative = not clicked; train one BCE classifier.
+- Composite binary label: positive = (clicked AND watched>30s) OR engagement; negative = every other row, including a click watched under 30s with no engagement; train one BCE classifier.
   - It is simple, with one loss, one head and a label fixed at data time.
   - It loses information, because three signals become one bit.
   - It is hard to debug, because you cannot tell which signal is failing, and hard to re-weight after seeing results.
 - Separate models plus a serving ensemble: train three independent binary classifiers, then blend at serving, e.g. 0.5 x P(click) + 0.3 x P(watch>30s) + 0.2 x (1 - P(no engagement)).
+  - Serving costs more: three full forward passes per candidate, where multi-task heads need one pass through the shared layers (core 4.1).
   - Blend weights can be A/B tested without retraining and personalized per user segment.
   - The models do not share a representation, so they miss relationships between the signals and cannot enforce trade-offs during training.
 - Learning-to-rank: train directly on a ranking metric such as nDCG or MRR with a pairwise or listwise loss.
@@ -1115,7 +1134,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - FIXED(R02 #16-18) Step 1 is to make the losses comparable automatically, because heads in different units give wildly different loss sizes.
   - Example: BCE 0.31, MSE on raw seconds 156, CE 0.49; the MSE head is 99.5% of the total only because of its units.
   - Cheapest fix: divide each loss by its own running mean over recent batches, so every head reads about 1 (O(1)).
-  - Use a running mean, not the step-0 value, because losses shrink during training and a fixed divisor goes stale after a 10x drop.
+  - Use a running mean, not the step-0 value, because losses shrink during training and a fixed divisor stops matching the losses after a 10x drop.
   - Treat the running mean as a constant in the gradient, or gradients flow through the normalizer.
 - FIXED(R02 #16-18) Normalization does not remove weights; it makes them mean something, because a weight is then only intent (priority, holding down auxiliary heads, damping conflict).
 - FIXED(R02 #16-18) Normalization does not fix class imbalance inside one head (pos_weight's job) and does not fix two heads pulling in opposite directions.
@@ -1219,7 +1238,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Which normalization keeps the deep path stable, and why that one?
 - BatchNorm normalizes each unit across the batch to mean 0 and std 1; LayerNorm normalizes each sample across its features.
 - BatchNorm allows a higher learning rate, because it keeps every layer's input in a stable range so gradient sizes stay consistent between layers.
-  - Example: one unit's outputs [-50, 100, 200] across three examples have mean 83.3 and std 102.7, and become [-1.30, 0.16, 1.14].
+  - Example: one unit's outputs [0, 100, 200] across three examples have mean 100 and std 81.6, and become [-1.22, 0, 1.22]. The unit follows ReLU, so its outputs are never negative.
 - The per-batch statistics also add a little noise, which acts as mild regularization.
 - WEAK BatchNorm keeps the differences between users, while LayerNorm can remove them.
   - Raw example: ages 20 / 40 / 60 and watch hours 1 / 3 / 5 become [-1.22, 0, 1.22] per column under BatchNorm, but every user becomes [1, -1] under LayerNorm.
@@ -1227,7 +1246,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Ranking trains with large batches (256, within the 100-1000 band), so batch statistics are reliable and BatchNorm's requirement is met.
 - LayerNorm solves small or variable batch sizes and sequence models, which is why Transformers use it; ranking MLPs do not have that problem.
 - BatchNorm is displaced in Transformers, not in MLPs, so it is not outdated for rankers.
-- At serving, BatchNorm uses the mean and variance saved in training, so it is a fixed rescale that can be folded into the previous linear layer at no cost; LayerNorm computes statistics on every request.
+- At serving, BatchNorm uses the mean and variance saved in training, so it is a fixed rescale that can be folded into the next linear layer at no cost (BatchNorm follows ReLU here); LayerNorm computes statistics on every request.
 - Serving trap: BatchNorm must run with the saved statistics, because the ~100 candidates of one request are not a random sample, and normalizing over them shifts every score.
 
 ### 5.3.9 Choosing an architecture: DCNv2 vs alternatives
@@ -1269,9 +1288,9 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - pos_weight is one number passed to the loss that counts every positive example N times: a positive costs -N x log(p), a negative still costs -log(1-p).
 - It exists because with rare positives a model can score well by predicting "no" for everything, which is accurate and useless.
 - The usual default is negatives / positives, which is 49 at 2% positives.
-- Loss share is not gradient share: in a batch of 23 positives and 233 negatives, positives give 52.97 of loss (68.7%) but each positive gives about 10 units of gradient and each negative about 1.
-  - So positives already supply about half the gradient (230 vs 233 units) while being 10% of the data.
-- With pos_weight = 10, positives give 2,300 units against 233, so they drive about 90% of the gradient.
+- Loss share is not gradient share: in a batch of 23 positives and 233 negatives, positives give 52.97 of loss (68.7%), but each positive's push is about 9 times a negative's.
+  - So positives already supply about half the gradient (pushes 0.90 vs 0.0985 per row, 20.70 vs 22.95 in total) while being 9% of the data.
+- With pos_weight = 10, positives give 207.0 of push against 22.95, so they drive about 90% of the gradient.
 - Read pos_weight as a statement of priority, not a correction toward 50/50: finding the rare positive is what you care about.
 - pos_weight works inside one head (positives vs negatives); task weights work between heads.
 - pos_weight is a BCE parameter; the 4-class softmax engagement head uses a per-class weight in the cross-entropy loss instead.
@@ -1313,7 +1332,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - A constant learning rate fails at both ends: too high early is unstable from random initialization, too low late converges slowly.
 - The recommended schedule is warm-up then cosine decay: linear rise from 0 to max_lr over epochs 0-10, cosine decay to min_lr over epochs 10-100, then constant min_lr.
 - Baseline hyperparameters: lr = 0.001, batch = 256, lambda = 0.001.
-- How to change the learning rate when the batch size changes belongs to section 2 (R02 table row 5).
+- How to change the learning rate when the batch size changes belongs to section 2 (R02 #1).
 
 ### 5.4.8 Regularization and capacity tuning
 > How do you tell overfitting from underfitting and adjust capacity?
@@ -1332,7 +1351,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - For each of the 100 candidates: p_ctr = sigmoid(ctr_logit), p_watch = sigmoid(watch_logit), p_eng = softmax(eng_logits) over [none, like, share, rewatch].
 - score = 0.5 x p_ctr + 0.3 x p_watch + 0.2 x (1 - p_eng[none]), with the serving blend weights 0.5 / 0.3 / 0.2.
 - Example: P(click) 0.7, P(watch>30s) 0.6, P(engagement) [0.6, 0.2, 0.15, 0.05] gives 0.35 + 0.18 + 0.08 = 0.61.
-- Use 1 - P(none) for engagement, not max(P(engagement)), because the largest softmax entry is usually P(none) (0.6 here), and scoring on it rewards videos predicted to get no engagement.
+- Use 1 - P(none) for engagement. The largest softmax entry is usually P(none) (0.6 here), so scoring on the largest entry raises the score of videos predicted to get no engagement.
 - Sort the 100 by score and forward the top 50 to re-ranking (section 6).
 - The blend is applied at serving, not baked into training, so weights can change without retraining and different blends can be tested per user segment.
 - Loss weights (2.0 / 3.3 / 50.0) and blend weights (0.5 / 0.3 / 0.2) are two separate sets with two jobs: the first decides what the model learns and needs a retrain; the second decides how outputs combine and is a config change.
@@ -1341,7 +1360,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Why must each head's probabilities be corrected before they are added?
 - The blend adds the head outputs as values, so each head must output real probabilities, not only a correct order.
 - The CTR head is inflated because negatives were downsampled to about 50% clicks in training while real CTR is about 8.5%, so it says 0.50 where the truth is 0.085.
-- An inflated head acts as if its weight were larger: with weights 0.5 / 0.3 / 0.2, video Y (0.10 / 0.30 / 0.05) scores 0.150 above X (0.20 / 0.10 / 0.01) at 0.132, but with clicks inflated 3x X scores 0.332 and overtakes Y at 0.250.
+- An inflated head acts as if its weight were larger: with weights 0.5 / 0.3 / 0.2, video Y (0.17 / 0.16 / 0.05) scores 0.143 above X (0.20 / 0.10 / 0.01) at 0.132, but with clicks inflated 3x X scores 0.332 and overtakes Y at 0.313.
 - Calibration is a separate step after each head that maps raw outputs to observed rates; it does not change the model's weights or the head's order.
 - Use one calibrator per head, because heads are distorted for different reasons: CTR by negative downsampling, and any head trained with pos_weight by that weight.
 - Apply it right after each head and before the blend, and refit it every retrain, versioned with the model.
@@ -1403,7 +1422,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Ranking quality dropped after a retrain: which part broke?
 - First check gradient norms (should be 0.01-0.1) and the dead-neuron rate.
 - If offline metrics dropped and you do not know which path broke, ablate: A = full DCNv2, B = cross only, C = deep only.
-- A much better than B means the deep path carried the signal; A much better than C means the cross path did; whichever ablation hurts more identifies the component that matters most.
+- A much better than B means most of the quality comes from the deep path; A much better than C means it comes from the cross path; whichever ablation hurts more identifies the component that matters most.
 - A ~ B ~ C means neither path contributes much, so the problem is upstream in features, labels or the data pipeline.
 - Then narrow inside that component: its gradient norms, its activations, and its training curves against the last good run.
 - If validation looked fine but production dropped, ablation is the wrong first step, because that pattern points at serving: distribution shift, training-serving feature skew, or a stale feature pipeline.
@@ -1439,7 +1458,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Re-ranking has the smallest time budget (10ms) and the smallest input of all three stages.
 - Re-ranking is the last stage before a user sees the list, so it is the only stage that can enforce anything about the list as a whole.
 - Re-ranking uses a simple, hand-tuned algorithm (greedy MMR), while ranking uses a complex learned model (DCNv2).
-- The goal changes at this stage: ranking maximizes predicted engagement, and re-ranking trades some engagement for constraints.
+- The goal changes at this stage: ranking maximizes the ranking score (the blend of the three heads), and re-ranking trades some ranking score for constraints.
 
 ### 6.1.2 Set-level objectives a pointwise scorer cannot express
 > Which jobs does ranking structurally fail at, and why?
@@ -1500,8 +1519,8 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 6.2.3 How big the pool should be
 > Why 50 candidates, and not 10 or 100?
 - The floor is set by needing alternatives: with a pool of 10, only permutation is possible, so the stage cannot move any diversity metric.
-- The ceiling is set by not re-admitting items ranking already rejected: items 51-100 have low predicted engagement.
-- Admitting items 51-100 lets MMR trade away real engagement for diversity nobody asked for.
+- The ceiling is set by not re-admitting items ranking already rejected: items 51-100 have low ranking scores.
+- Admitting items 51-100 lets MMR trade away ranking score for diversity nobody asked for.
 - A deeper pool also makes alpha harder to tune, because pool quality becomes uneven and the same alpha behaves differently depending on how deep MMR reaches.
 - Greedy MMR costs about pool x slots comparisons: 50 x 10 = 500, and 100 x 10 = 1000.
 - The extra cost of a pool of 100 is small but buys nothing, so 50 sits between the floor and the ceiling.
@@ -1563,7 +1582,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Trace for candidate Z (relevance 0.80, alpha 0.6): after X (sim 0.30) the score is 0.360; after Y (sim 0.55) it is 0.260; after W (sim 0.20) it stays 0.260; after V (sim 0.80) it is 0.160.
 - W changed nothing, because its similarity 0.20 is below the standing max of 0.55.
 - A new selection affects a candidate only if it is more similar to that candidate than everything already selected.
-- This is a fact about the score, not about compute: compute cost also grows, but that is not why candidates become harder to admit.
+- This is a fact about the score, not about compute. Whether compute grows depends on the implementation (running max: about 405 comparisons for 10 of 50; full recompute: 1,965); it is not why candidates become harder to admit.
 
 ### 6.3.4 Why max and not mean
 > Would averaging the similarities work as well? No, because the mean dilutes a near-duplicate.
@@ -1584,7 +1603,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Choosing the best 10-item subset by joint diversity is combinatorial: picking 10 from 50 is about 10 billion subsets.
 - The general maximum-dispersion form of the problem is NP-hard.
 - Greedy gives no guarantee of the optimal slate, because it commits to slot 1 before knowing slot 7 and never backtracks.
-- The approximation is accepted because latency and interpretability matter more here than the last few percent of diversity, and the gap to optimal is small at these sizes.
+- The approximation is accepted because latency and interpretability matter more here than the last few percent of diversity. The gap to the optimal slate is not measured here.
 
 ## 6.4 Debugging MMR [core 5.2]
 > MMR is shipped but the slates still look repetitive: how do you find out why?
@@ -1598,7 +1617,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Cause 4, implementation bug: push a fixed slate through and assert the selection differs from the top 10 by score, because identical output means MMR is not running or alpha is pinned at 1.0.
 - WEAK The discriminator is to measure the pool, not the output, because the served slate looks the same under all four causes.
 - WEAK Naming plausible causes is the easy part; the missing step has been saying which measurement separates them.
-- Reaching for alpha first is the common mistake, and it fixes none of the four causes.
+- Reaching for alpha first fixes none of the four causes.
 
 ### 6.4.2 The degenerate case: a pool of near-duplicates
 > What does MMR do when every candidate is similar to every other?
@@ -1644,7 +1663,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
   - 3 categories, ceiling 1.0986: 99% of maximum, excellent
   - 4 categories, ceiling 1.3863: 79% of maximum, decent
   - 8 categories, ceiling 2.0794: 52% of maximum, mediocre
-  - 20 categories, ceiling 2.9957: 36% of maximum, poor
+  - 20 categories, ceiling 2.9957: 36% of maximum, poor; but a slate of 10 reaches at most log(10) = 2.3026, so 47% of what it can reach
 - WEAK Reading procedure step 1: find the ceiling log(K), because it sets the scale.
 - Reading procedure step 2: find the control value before re-ranking, because it sets the gain.
 - Only after both steps is the number interpretable.
@@ -1710,7 +1729,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - CTR down with watch time up means users click less but watch more, so they click on things they actually wanted.
 - Optimizing CTR alone produces a clickbait optimizer. See 1.
 - The argument to a skeptical stakeholder, in order: CTR is a proxy; watch time is up 3.6%; DAU is up 0.5%; here is what the CTR bought.
-- The argument holds only because the business metrics moved the right way; if watch time had fallen with CTR, it would not apply.
+- The argument holds only because watch time and DAU moved the right way; if watch time had fallen with CTR, it would not apply.
 
 ### 6.6.3 The alpha sweep
 > Which alpha, and how do you read the sweep table?
@@ -1808,7 +1827,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Product listings: predicted purchase probability, and product embeddings.
 - Job recommendations: predicted apply rate, and role embeddings.
 - In RAG, relevance = retrieval score of the chunk against the query, and similarity = chunk-to-chunk embedding similarity.
-- The RAG failure that matters is answer quality, not token cost: if 6 of 10 retrieved chunks are near-duplicates, the model gets four distinct facts instead of ten.
+- The RAG failure that matters is answer quality, not token cost: if 6 of 10 retrieved chunks only repeat passages among the other 4, the model gets four distinct facts instead of ten.
 - The chunk holding the missing piece may sit at rank 11 and never enter the context, so the answer is confidently incomplete.
 - This is the video argument again: the retriever scores each chunk independently, so redundancy between chunks is invisible to it.
 
@@ -1821,7 +1840,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
   - A past answer dropped creator diversity as "not needed", which treated a video instance as the concept.
 - Price-band diversity is added, because ten results all at $500 when the shopper's budget is unknown is a commerce-specific set-level failure.
 - Axes by domain: video (creator, category); commerce (brand, price band); jobs (employer, seniority); news (story, outlet).
-- WEAK Re-derive the entropy ceiling when changing domains: 200 leaf categories give log(200) = 5.3, so an entropy of 1.09 that was decent for video is very poor in retail.
+- WEAK Re-derive the entropy ceiling when changing domains: 200 leaf categories give log(200) = 5.3, so an entropy of 1.09 that was decent for video is very poor in retail. A 10-result page reaches at most log(10) = 2.30, where 1.09 is 47%.
 
 
 # 7 Evaluation: offline and online
@@ -2037,7 +2056,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Recall@K, Precision@K, nDCG@K, ROC-AUC, PR-AUC and AP are all rank-based, so multiplying every score by 3 and adding 0.2 moves none of them.
 - Serving-time blending uses scores as numbers: final = 0.5*p_ctr + 0.3*p_watch + 0.2*p_engagement (blend weights: see 5, core 4.3).
 - If p_ctr is systematically 3x too high, CTR dominates whatever weight is set, while every ranking metric says the model is fine.
-- Example: with click inflated 3x, video X (0.20 click) overtakes video Y (0.10 click, 0.30 watch), 0.332 vs 0.250, although nothing about the videos changed.
+- Example: with click inflated 3x, video X (0.20 click) overtakes video Y (0.17 click, 0.16 watch), 0.332 vs 0.313, although nothing about the videos changed.
 - A threshold rule ("suppress if P(report) > 0.05") on an uncalibrated score is a threshold on nothing in particular.
 - Training with pos_weight breaks calibration deliberately by inflating positive-class probabilities, so a head trained that way and used in a blend must be recalibrated (pos_weight: see 5, core 4.7).
 - Negative downsampling does the same: training data about 50% clicks vs real 8.5%, so the CTR head says 0.50 where the truth is 0.085.
@@ -2202,7 +2221,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Watch time has mean 195s and sigma 500s, and every sample-size number depends on that sigma.
 - n per arm = 2 * (1.96 + 0.84)^2 * sigma^2 / effect^2, so detecting 3% (5.85s) at 80% power and alpha 0.05 needs 114,500 per arm.
 - At 10M DAU and 50/50, each arm gets 5,000,000 users a day, so 114,500 arrives in about 33 minutes and one full day is about 44x over-powered.
-- A 2.5% MDE needs about 165k per arm, which arrives in about 48 minutes, so one day is about 30x over-powered.
+- A 2.5% MDE needs about 165k per arm, which arrives in about 48 minutes with 2 arms at 50/50 (95 minutes with 4 arms at 25%), so one day is about 30x over-powered (15x at 25% per arm).
 - MDE at 80% power after one day: 2 arms at 50/50 (5,000,000 per arm) 0.45%; 4 arms at 25% (2,500,000) 0.64%; 10% of traffic (1,000,000) 1.02%.
 - MDE depends on the sample per arm, not on how long the test runs, and scales as 1/sqrt(n), so 4x the sample halves it.
 - From 2.5% to 1% MDE costs 6.25x the sample; to 0.5% costs 25x, which is ~4.1M per arm, still under one day at this scale.
@@ -2545,14 +2564,14 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - The online run fixes staleness and the offline run fixes incompleteness, and neither fixes the other's problem.
 - Online alone drifts toward clickbait, and running it more often makes this worse, because the cause is click-only labels, not staleness.
 - Offline alone cannot see a video that went viral on Tuesday.
-- Watch time is the alarm between runs: clicks rising while watch time falls is the drift signature.
+- Watch time is the alarm between runs: clicks rising while watch time per click falls is the drift signature.
 - "Online training" here means a frequent batch retrain. No request waits on it, and the model is not updated per event.
   - This differs from online evaluation and online feature computation, which do sit in the live request path.
 ### 8.5.3 What a retrieval retrain actually involves
-> Why can retrieval not retrain much faster than every 6 hours?
+> What does one retrieval retrain involve, and what sets its cycle time?
 - WEAK "Retrieval model: every 6-12 hours" hides four operations at four costs: retrain weights, recompute all item embeddings, rebuild the ANN index, refresh a user representation.
 - They are coupled, because new weights move every item embedding into a new space and force an index rebuild.
-- The bottleneck is re-embedding the catalog and rebuilding the index (about 1 hour), not the training.
+- Re-embedding the catalog and rebuilding the index (about 1 hour) ship with every retrain, so one cycle takes about 3 hours (collect, train, rebuild, deploy); the 6-12 hour cadence is a choice above that minimum.
 - New items are the exception and are added incrementally with the current tower.
 - Recompute vs retrain (inputs changed -> recompute; what inputs predict changed -> retrain) is owned by section 4. See section 4 (recompute vs retrain).
 - Ranking and task weights retrain with the ranker. See section 5.
@@ -2600,7 +2619,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > What makes a fallback actually work when it is needed?
 - WEAK An untested degraded path does not work when needed, so fallbacks must be exercised before the incident.
 - WEAK Choosing the degraded response is a product decision made before the incident, the same rule as 8.2.4.
-- WEAK The fallback ladder is the retrieval source table read as a reliability ordering: the sources needing the least evidence survive the most failures. See section 4 (retrieval sources).
+- NOT IN CORE (weakness/06 audit note only; teach it only after core gains it): WEAK The fallback ladder is the retrieval source table read as a reliability ordering: the sources needing the least evidence survive the most failures. See section 4 (retrieval sources).
 ## 8.8 Cost [core 6.6]
 > What does the system cost to run, and where should optimisation effort go?
 ### 8.8.1 The bill for 10M DAU, and where it goes
@@ -2672,7 +2691,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Two different CTR rates appear: 8.5% is the product's real click-through rate, and 50% is the training-set positive rate after one-negative-per-positive downsampling.
 - A model trained at 50% positives outputs probabilities calibrated to 50%, not 8.5%, so the CTR head is miscalibrated by construction.
   - The blend uses these probabilities as numbers, so recalibrate on held-out data at the true prevalence before blending. See section 7 (calibration).
-- Equal weights fail: at 50% training-set CTR positives against 2% engagement positives, CTR's gradient is about 25x larger, so the model ignores engagement.
+- Equal weights fail: at 50% training-set CTR positives against 2% engagement positives, the push toward CTR's positives is about 25x stronger (the total gradient is not 25x larger), so the model ignores engagement.
 - Inverse-frequency weights fix the imbalance: 1/0.50 = 2.0 for CTR, 1/0.02 = 50.0 for engagement.
   - Their limit: fixed weights do not adapt as training progresses, and may over-compensate early and under-compensate late.
 - Dynamic loss-weighting (weight = current loss) adapts, but can oscillate, and is unavailable at step 0 because there are no losses yet.
@@ -2716,7 +2735,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Retrieval scores 3B videos with the two-tower model and returns the top-100 with relevance scores.
 - Ranking scores those 100 with DCNv2 (user, item, context) and forwards the top ~50 with CTR, watch and engagement predictions.
 - Re-ranking runs MMR with diversity and business rules and selects the served 10 from the ~50.
-- Re-ranking does not reorder a fixed 10, because every diversity metric is permutation-invariant, so reordering cannot change any of them. See section 6.
+- Re-ranking does not reorder a fixed 10, because the system's three diversity metrics are permutation-invariant, so reordering cannot change any of them. See section 6.
 - Serving returns the top 10 plus metadata, and the client renders them.
 - Clicks, watches and engagement are logged and fed into the next retrieval and ranking retrains.
 ### 9.3.2 Retrieval sets the ceiling
@@ -2807,17 +2826,17 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - The cycle repeats with incremental improvements.
 
 # 10 Advanced topics
-> Which extensions go beyond the shipped system: richer user history, content encoders for cold start, and scaling the ranker?
+> Which two designs go beyond the shipped system, richer user history and scaling the ranker? And which content encoder does the shipped system use for cold start?
 ## 10.1 Sequence features with a transformer [core 8.1]
 > DRAFT (not reviewed): how could a user's watch sequence become one fixed-size input that keeps order and interactions?
 ### 10.1.1 The problem, and what ships today
 > DRAFT: why encode sequences at all, and what runs in production now?
 - Users have different history lengths (some 3, some 500+), but the ranking model needs fixed-size inputs.
-- Mean-pooling and flattening lose temporal order and interaction patterns.
+- Mean-pooling loses temporal order and interaction patterns. Flattening keeps the order (one slot per video), but its size grows with the history, so it needs a fixed window and padding.
 - What ships today is mean-pooling, in both places sequences are used.
   - Retrieval user tower: the last ~5 videos. See section 4.
   - Ranking feature hydration: the last ~10 videos.
-- Mean-pooling is about 10x simpler than attention and lands within 1-2% of it, so it wins under a 200-300ms budget.
+- Mean-pooling is about 10x simpler than attention pooling and lands within 1-2% of it, so it wins under a 200-300ms budget. No metric is named, and no number compares it with the transformer.
 - The transformer design is a locked future design and the upgrade path, to be justified with an A/B test.
 ### 10.1.2 Pooling, attention pooling and transformer compared
 > What does each encoder capture, and when is the transformer worth it?
@@ -2825,12 +2844,12 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Attention pooling: output = w1*e1 + ... + w10*e10 with learned weights. Learns which videos matter, but not video-to-video interactions.
 - Transformer encoder: each video attends to all others, so patterns such as "after comedy, the user watched romance" can be learned.
 - The transformer is worth its cost when interaction patterns matter, recency matters, and there is enough data (10M+ examples).
-- Core judges all three conditions true for this system, because the last 5 videos are highly predictive of the next.
+- In this system the conditions make the transformer a candidate, not the shipped choice: mean-pooling lands within 1-2% of attention pooling and is what ships.
 ### 10.1.3 The locked transformer design
 > What is the architecture, and what are its shapes?
 - Each recent video is embedded with the 64-dim item tower, giving [batch, seq_len, 64].
 - Hyperparameters: 3 layers, 4 heads (64 / 4 = 16 dims per head), hidden dim 64 to match the item tower, max sequence length 50.
-- Positional encoding is a learned embedding per position, shape [50, 64], so the model knows which video is oldest and newest.
+- Positional encoding is a learned embedding per position, shape [50, 64], so the input shows which video is oldest and newest.
 - Each layer has two residual sub-blocks with post-norm: x = norm1(x + self_attention(x, mask)), then x = norm2(x + feedforward(x)).
 - Histories are right-padded to 50, and a mask (1 = real, 0 = padding) is applied in self-attention before the softmax, so padding creates no false patterns.
 - The output is the hidden state at the last real position, gathered as x[arange(B), lengths - 1].
@@ -2882,7 +2901,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 10.2.3 Why CLIP for cold start
 > What is the mechanism that makes CLIP better for new items?
 - With BERT + ResNet, the 768-dim and 2048-dim outputs are concatenated to 2816-dim, and the model must learn how the two spaces relate.
-- It learns that relation from interaction data, which a cold-start item does not have, so the mechanism fails exactly when it is needed.
+- That relation is learned inside the click-trained tower, from other videos' clicks. A new video gets it through the shared weights, but it is only as good as those clicks.
 - With CLIP, title and thumbnail arrive in one space aligned during pretraining, so they can be averaged or compared with zero interactions.
 - CLIP's advantage is concentrated on cold start and cross-modal similarity.
 - For warm items with rich history, the learned two-tower embedding dominates and encoder choice matters much less.
@@ -2908,7 +2927,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Switching encoders is a migration: re-encode all 3B items and rebuild the index, so budget days, not hours.
 - New items are encoded on ingest, and the existing catalog needs a one-time batch backfill.
 - Do not fine-tune CLIP on the smaller interaction data, because it risks destroying the cross-modal alignment and forces a full catalog re-encode on every retrain.
-- Measure cold-start recall@100 segmented by item age (0-24h, 1-7d, 7d+), because aggregate recall is dominated by warm items and hides the effect.
+- Measure cold-start recall@100 segmented by item age (0-24h, 1-7d, 7d+), because aggregate recall is dominated by warm items, so a cold-start gain changes it very little.
 - Also measure time-to-first-impression for new uploads, catalog coverage, and encoder latency at ingest plus backfill cost.
 - The decision changes only with measured evidence that the loss is concentrated on domain text, which would justify a fine-tuned text branch.
 ## 10.3 Wukong: a scaling law for ranking [core 8.3]
@@ -2916,14 +2935,14 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 ### 10.3.1 Scaling laws
 > DRAFT: what is a scaling law, and why measure it in compute?
 - A scaling law is a predictable rule linking resources (compute, parameters, data) to quality.
-- The usual form: each fixed multiple of resources buys a fixed quality gain, so quality against log(resources) is a straight line.
+- The usual form: each fixed multiple of resources cuts the error by about the same proportion, so error against log(resources) lies close to a straight line.
   - Example: a scaling model goes 10.0% -> 9.0% -> 8.1% -> 7.3% error at 1x, 4x, 16x, 64x compute; a non-scaling one flattens at 8.9%.
 - It lets you fit the line on cheap small models and estimate a large one before paying for it.
 - A straight line justifies more compute; a flat line says spend elsewhere.
 - The better architecture at scale is the one whose line stays straight longest.
 - The result is empirical, not proven; Kaplan et al. (2020) established it for language models.
 - Compute is measured in GFLOP/example: billions of floating-point operations to process one training example. FLOP is a count; FLOPS is a rate.
-  - A 64-dim dot product is about 128 FLOP; one DCNv2 cross layer is about 180,000 FLOP.
+  - A 64-dim dot product is about 128 FLOP; one full-rank DCNv2 cross layer is about 180,000 FLOP (the shipped rank-32 layer, about 38,400).
 - Compute is used instead of parameters, because recommendation parameters are dominated by embedding tables, and lookups use almost no compute.
   - Wukong's tables are fixed at 627B parameters in every run, while compute changes about 200x.
 ### 10.3.2 Sparse vs dense scaling
@@ -2986,7 +3005,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - Argument 3: embedding-wise interaction is cheap: about 1.6M versus 256M multiplies per layer at n = 100, d = 160.
 - Hyperparameters: layers l, nF, nL, k and the FMB MLP size; "3x2048" means 3 fully connected layers of width 2048.
   - A 2048 -> 2048 layer costs about 4.2M multiplies per example, so the largest FC width h enters cost as h^2.
-- Doubling nF, nL and k together beats doubling any one alone (Fig. 5).
+- Doubling nF alone helps; doubling nF, nL and k together helps more (Fig. 5).
 - Internal range: nF = nL = 8 at 0.53 GFLOP up to nF = nL = 192 at 108 GFLOP; the Criteo grid uses 8 or 16.
 - Downscaling matters as much as upscaling, for four reasons.
   - Products differ in data size and a huge model overfits small data.

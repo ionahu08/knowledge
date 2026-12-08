@@ -11,7 +11,7 @@
 - Either way exact search is 20-200x over the 50ms retrieval budget, so exact search is impossible at this scale.
 - Retrieval therefore uses approximate nearest neighbor (ANN) search with FAISS instead of exact search.
 - FAISS partitions the 3B videos into 1M clusters (an inverted file, IVF) with flat k-means, then searches exactly only inside the nearest clusters.
-- The result is about 50ms latency at 50-70% recall, which is acceptable because ranking filters the edge cases.
+- The result is about 40ms latency at the production setting, within the 50ms budget, at 50-70% ANN recall. Ranking drops wrongly included candidates but cannot recover missed ones.
 - Retrieval returns the top-100 candidates to ranking.
 - Retrieval's job is coverage and ranking's job is precision, so retrieval can afford to be approximate.
 
@@ -19,8 +19,8 @@
 > Given ANN search, which part of the retrieval budget dominates?
 - Vector search (FAISS) takes 30-40ms of the retrieval time.
 - Item-CF lookup takes 5-10ms, content-based takes 5-10ms, and intra-retrieval RPC takes 5-10ms.
-- The total is 45-70ms, so the p50 fits the 50ms budget and the upper tail does not.
-- The 50ms allocation is a p50 target; the 70ms upper end is a tail to manage with caching and by tuning nprobe down, not headroom.
+- The total is 45-70ms: the low end fits the 50ms budget, and the high end goes over it.
+- 50ms is retrieval's budget: the most time the stage may take. The 70ms upper end is a tail to manage with caching and by tuning nprobe down, not headroom.
 - Vector search is the bottleneck, because the cost is comparing one user vector against 3B item vectors, not model inference or feature fetching.
 - So optimizing tower inference before fixing search optimizes the wrong 10% of the time.
 - The overall funnel and the end-to-end budget: See 1.
@@ -64,7 +64,7 @@
 - The pooled vector is concatenated with the other user features (age, country, device) and fed to the tower.
 - Mean-pooling is O(n), reuses existing embeddings, and adds no serving latency worth measuring.
 - A sequence model (LSTM or Transformer) over the history captures order, such as "watched educational, then switched to comedy".
-- The sequence model costs meaningfully more latency for a gain that usually does not show up in production metrics.
+- The sequence model costs meaningfully more latency, for a gain that no number here measures (core 8.1).
 - So production uses mean-pooling, and revisits only with evidence that order matters for the content.
 
 ### 4.3.3 TTNN is an architecture, not a paradigm
@@ -91,7 +91,7 @@
 - FIXED(R02 #7) A learned bilinear scorer u^T W v adds nothing, because W factors as A^T B and each tower's last linear layer absorbs A or B.
 - FIXED(R02 #7) Any nonlinearity after the two sides meet, such as MLP(concat(u, v)), breaks precomputation, because every pair must then be computed jointly.
 - FIXED(R02 #7) So two-tower limits where interactions happen, not whether they happen; this corrects the claim that TTNN "only captures similarity, not feature interactions" (See 5 for the ranking side).
-- The same boundary appears in ranking: a decoupled sparse NN (DSNN) precomputes the parts that factorize onto one side and pays per candidate only for true user-object cross features; it is a ranking serving-cost design, not retrieval (See 5).
+- The same boundary appears in ranking: a decoupled sparse NN (DSNN) precomputes the parts that factorize onto one side and pays per candidate only for true user-object cross features; it is a ranking serving-cost design, not retrieval.
 
 ## 4.4 Training the two-tower model [core 3.2, 3.7]
 > How is the two-tower model trained, and which negatives should it learn from?
@@ -149,7 +149,7 @@
 - At 5x scaling L2 reports 1.50 while cosine still returns 1.0, so L2 separates users with the same taste and different activity levels.
 - L2 is correct where spatial position is meaningful: k-means clustering, anomaly detection, physics coordinates.
 - Build the FAISS index on normalized item vectors, and normalize the user vector at request time, because user vectors are computed at serving time.
-- A normalization mismatch between build and query invalidates the whole index, so it is the first thing to check after a retrain.
+- A normalization mismatch between build and query changes every query's results with no error raised, so it is the first thing to check after a retrain.
 
 ### 4.5.2 IVF: nlist and nprobe
 > How does the IVF index decide which items to compare, and which knobs control recall and latency?
@@ -307,7 +307,7 @@
 - Count is the confidence measure: 3 means three independent users co-watched the pair, 1 may be coincidence, so cutting at K filters weak signal.
 - Precomputation works because video co-watch patterns are stable: the table accumulates counts and does not go stale.
 - New videos arrive at about 100k/day against a 3B catalog, so a daily or weekly refresh is enough.
-- Rows are kept only for the head of the catalog: a few hundred million items x top-100 neighbors is about 1-2TB, or about 50GB for the top few million items.
+- Each row stores the item's top-100 neighbor IDs at 4 bytes each: a few hundred million rows is about 120 GB, and rows for all 3B items would be 1.2 TB, or 120 GB with top-10 lists.
 - Lookup is O(K), with K typically 50-100.
 - It needs no training, but it is frozen between refreshes and new videos are absent until they collect co-watches.
 - It is used in production as the complement to TTNN.
@@ -340,7 +340,7 @@
 - FIXED(R02 #13) New user: content works only from signup context, so it is thin; popularity works fully.
 - New video: item-CF is dead (not in the co-watch table), TTNN is weak (30-40% recall), content works fully, popularity works if it trends, social works only if the creator has followers.
 - TTNN is weak for a new user because the strongest input, watch history, is empty, so age, country and device drive a vector that millions of users share.
-- The worst cell is a new user looking at new content: two sources work at full strength and none knows anything about this user.
+- The worst cell is a new user looking at new content: two sources return candidates, content-based is thin because its only query is signup context, and none of them knows anything about this user.
 - With one interaction, item-CF comes alive, which is why it is the bridge out of cold start.
 - So blend weights must shift by segment, because a static 0.35 TTNN weight is wasted on a near-meaningless score.
 
@@ -360,7 +360,7 @@
 ### 4.8.3 Ramping new videos and new users
 > As interactions arrive, how does the system shift weight from content and popularity to TTNN?
 - New video step 1: retrieve by content (title, category, creator), matched to existing high-quality content.
-- New video step 2: popularity gives a small traffic fraction to exploratory users to collect first clicks and watch time.
+- New video step 2: popularity shows the video to a small slice of users set aside for exploration, to collect first clicks and watch time.
 - New video step 3: TTNN starts learning after about 100 clicks and becomes the primary source after about 1000 clicks; content and popularity stay as diversity sources.
 - New user at 0 interactions: content from signup context, popularity for trending videos, TTNN at minimal weight.
 - New user after about 10 interactions: TTNN weight increases and personalization begins.
@@ -369,7 +369,7 @@
 ### 4.8.4 New creators
 > How does content from a new creator get any traffic at all?
 - New creators have zero interaction history, so engagement-based recommendation never surfaces them.
-- Popularity shows new content to exploratory users, and first impressions decide later visibility.
+- Popularity shows new content to a small slice of users set aside for exploration, and first impressions decide later visibility.
 - Content-based matching uses category and quality signals; verified creators get an initial boost.
 - Explore/exploit gives a small traffic fraction to low-confidence items and increases it as signals accumulate.
 - The trade-off is fairness (all creators get visibility) against accuracy (proven content dominates).
@@ -423,7 +423,7 @@
 ### 4.11.1 CTR drop after an index rebuild
 > After an index rebuild CTR drops; in what order do we check the causes?
 - Check in order from systematic errors to model quality, because model quality is the most expensive check and meaningless if the index is broken.
-- First, L2 normalization mismatch between build and query: the most likely cause right after a retrain, it invalidates the whole index, and it is fast to verify.
+- First, L2 normalization mismatch between build and query: the most likely cause right after a retrain, it changes every query's results with no error raised, and it is fast to verify.
 - A sudden CTR drop points to a systematic error, not gradual model degradation.
 - Second, hyperparameter drift: nprobe silently reset to 1 misses candidates; nlist changed means a different cluster structure.
 - Third, index corruption or staleness: did the rebuild finish, and does serving point at the new index?
@@ -434,7 +434,7 @@
 > Recall is low; which measurements separate the possible causes?
 - WEAK Every cause gives the same low recall, so measure the inputs to the number, not the number; naming causes is easy, separating them is the skill.
 - Step 1: score the old model on the new eval set; if it also dropped, no model is involved and the eval window, label definition, user filter, label join or K changed.
-- Step 2: on a few hundred users, rerun with exact search or about 10x nprobe; a jump means the index (normalization, nprobe/nlist reset, index built from old embeddings, unfinished rebuild), no jump means the model.
+- Step 2: on a few hundred users, rerun with exact search over embeddings freshly computed by the current model (a higher nprobe is no stand-in: it searches the same stored vectors); a jump means the index (normalization, nprobe/nlist reset, index built from old embeddings, unfinished rebuild), no jump means the model.
   - Example: Recall@100 falls from 65% to 52% after a retrain, and exact search on 1,000 users gives 64%, so the index is losing items.
 - Step 3: break recall down by source before and after dedup; TTNN fine but blended down means a source is down, weights changed, or dedup shifted the mix.
 - Step 4: break recall down by segment and check the segment mix.
@@ -449,6 +449,6 @@
 - Improve training data quality by removing noisy or accidental clicks from the positives.
 - Improve the TTNN architecture, because stronger embeddings raise recall directly.
 - Accept about 65% and rely on ranking, because precision is ranking's job.
-- Add retrieval sources, which lifts effective recall to 65-75% and is the highest-leverage fix.
+- Add retrieval sources, which lifts effective recall from about 50% (two-tower alone) to about 65% on average and 75% for warm users, and is the highest-leverage fix.
 - Mix a small mined fraction into the in-batch negatives (4.4.2).
 - Raise nprobe if latency allows, because it buys recall without a rebuild.

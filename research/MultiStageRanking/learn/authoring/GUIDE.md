@@ -2,7 +2,10 @@
 
 This guide is the contract for every page in `learn/md/`. Read all of it before writing. Then read
 `learn/authoring/example.md`, which is one finished topic (2.2.6 Temperature) written to this guide.
-Match its structure, depth, sentence style and figure quality.
+Then read `learn/md/01-problem-and-system-shape.md`, the first full page. On 2026-12-07 the reader
+read it and asked for the same depth and format on every page: "keep this depth", "follow the
+current formats". It is the reference for page, module and topic structure, depth, sentence style,
+callouts, Check yourself questions and figures. Match it.
 
 ## 1. What the notes are, and who reads them
 
@@ -58,9 +61,10 @@ paragraph. No `|` inside a table cell. No other block (code, table, callout) ins
 
 ### The topic (`### N.M.K Title`)
 
-Each topic is a complete explanation that can be read on its own. Typical length is 350 to 800 words
-of prose, plus figures. A topic that needs more is fine. A topic padded to reach a length is not. Use
-this order, and drop a part only when it truly does not apply:
+Each topic is a complete explanation that can be read on its own. The approved section 1 page has
+about 500 to 900 words of prose per topic, and about 900 to 1,600 counting its tables, Check
+yourself and answers. The reader asked to keep that depth. A topic that needs more is fine. A topic
+padded to reach a length is not. Use this order, and drop a part only when it truly does not apply:
 
 1. **`**The question.**`** One to three sentences. Say exactly what this topic answers.
 2. **The example.** A concrete case small enough to hold in your head: three videos, two users, one
@@ -260,11 +264,21 @@ detailed text should use it.
 3. Build and check: `python3 learn/build.py && python3 learn/check.py --page NN --render --shots /tmp/shots-NN`
    (use your own scratch directory). Fix every NON-ASCII, FIGURE, DUPLICATE, JS SYNTAX, JS RUNTIME,
    EMPTY SVG and BROKEN LINK line that concerns your files. Lines about pages that other writers have
-   not finished yet are expected; ignore them.
-4. Open every screenshot of your figures (they are PNG files; read them). Check that nothing overlaps,
-   that every label is readable, and that the numbers match your text. Fix and re-check.
-5. Reread every lint line, and reread your text once against section 4.
-6. Recompute every number once more.
+   not finished yet are expected; ignore them. Other writers build at the same time as you, so a page
+   you share with them (04a, 04b and 04c are one page) can show their half-finished figures. If an
+   error names a figure id or a line that is not yours, ignore it. If an error looks wrong, rebuild
+   and check once more before acting on it.
+4. Run `python3 check-constants.py` from the repository root. It must print OK. It checks the
+   callouts in `learn/md` too, except `> FIXED:`, `> PITFALL:` and `> WEAK:`, which may quote an old
+   claim on purpose.
+5. Open every screenshot of your figures (they are PNG files; read them), in light mode and again
+   with `--dark`. Check that nothing overlaps, that every label is readable, and that the numbers
+   match your text. For an interactive figure, also check its end states (the slider at both ends,
+   each button pressed). Fix and re-check.
+6. Reread every lint line, and reread your text once against section 4. Keep sentences under about
+   20 words; the section 1 page has none over 26.
+7. Check that every "See N.M.K" target exists in the outline files and points at the topic you mean.
+8. Recompute every number once more.
 
 ## 11. Report
 

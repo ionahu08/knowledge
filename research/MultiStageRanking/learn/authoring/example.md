@@ -60,7 +60,7 @@ The scores did not change. Only T changed. Try the other values with the slider.
 (()=>{const f=document.getElementById('viz-2-2-6-slider'),svg=f.querySelector('svg'),r=f.querySelector('#t226'),o=f.querySelector('#o226'),reg=f.querySelector('#r226');
 const Ts=[0.02,0.03,0.05,0.07,0.1,0.2,0.3,0.5,0.7,1.0],s=[0.10,0.05,0.03],n=['A positive','B negative','C negative'];
 const draw=()=>{const T=Ts[+r.value];o.textContent=T.toFixed(2);
-reg.textContent=T<0.05?'sharper than the usual range (core: T = 0.02 plateaus at epoch 3)':T<=0.1?'usual range 0.05 to 0.10 (default 0.07)':'softer than the usual range (core: T = 0.5 needs 100+ epochs)';
+reg.textContent=T<0.05?'sharper than the usual range (at T = 0.02 the loss plateaus at epoch 3)':T<=0.1?'usual range 0.05 to 0.10 (default 0.07)':'softer than the usual range (T = 0.5 needs 100+ epochs)';
 const e=s.map(x=>Math.exp(x/T)),z=e.reduce((a,b)=>a+b),p=e.map(x=>x/z);
 svg.innerHTML=p.map((v,i)=>{const y=12+i*52,w=Math.max(2,v*400);return `<text x="0" y="${y+24}" fill="var(--ink)" font-size="15">${n[i]}</text><rect x="110" y="${y}" width="${w}" height="34" rx="4" fill="${i?'var(--c1)':'var(--c2)'}" fill-opacity="${i?0.5:0.85}"/><text x="${118+w}" y="${y+24}" fill="var(--ink)" font-size="15">${(v*100).toFixed(1)}%</text>`}).join('')};
 r.addEventListener('input',draw);draw()})();
@@ -69,7 +69,7 @@ r.addEventListener('input',draw);draw()})();
 
 **Why the default is small.** Similarity scores between embeddings are small numbers in a narrow band. So at T = 1.0 the softmax is close to uniform, as in the example. Dividing by a small T stretches the band, so the softmax can tell the positive apart from the negatives.
 
-**What goes wrong at each end.** Core 1.3 records three settings:
+**What goes wrong at each end.** Three recorded settings show what happens:
 
 | T | What happens | Problem |
 |---|---|---|

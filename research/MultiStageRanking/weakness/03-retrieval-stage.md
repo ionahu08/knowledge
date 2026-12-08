@@ -18,6 +18,8 @@
 
 **What helped:** the shared-embedding-space argument, stated as a mechanism rather than a preference. BERT and ResNet output into unrelated spaces, so the model must LEARN the text-image relationship from interaction data - which a cold-start item does not have. CLIP inherits that alignment from 400M pairs of contrastive pre-training. Framing it as "the mechanism you rely on fails exactly when you need it" made the choice defensible rather than memorized.
 
+(Corrected 2026-12-07: that framing overstates the mechanism, and core 8.2 no longer uses it. The projections and the tower are shared and train on every video's clicks, so a new video does get the learned text-image link. The accurate version: with BERT + ResNet the link exists only inside the click-trained tower and is only as good as those clicks; CLIP's link exists from upload, from ~400M pre-training pairs, with zero interactions and no training. The status line is the user's call.)
+
 Also useful: noticing CLIP is trained with the same contrastive setup as the TTNN (two towers, in-batch negatives, temperature-scaled softmax) - just text/image towers instead of user/item.
 
 **Status:** [resolved 2026-09-01] Written up in core 8.2 and reviewed - covers pre-training data and objectives, the cold-start argument, selection framework, 512->64 projection, precompute-at-upload, and a ~45s interview answer with three likely follow-ups.

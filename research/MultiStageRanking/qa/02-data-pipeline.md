@@ -39,6 +39,8 @@ Validation:
   - Weekly full retrain with complete labels to correct drift
 ```
 
+> **SUPERSEDED (2026-12-07):** click labels are collected after about 5 minutes (the attribution window), not 1 hour (core 2.4, 2.5; review R02 #10).
+
 **Why this works:**
 
 1. **Speed:** Retrain every 6-12 hours catches trends (viral videos, creator momentum)
@@ -203,6 +205,8 @@ Why not // 1 (too dense, overfitting)?
 // 2 is empirical rule that works, not theoretical
 ```
 
+> **SUPERSEDED (2026-12-07):** cardinality 10 gives dim = max(4, 10 // 2) = 5, so the floor of 4 does not bind. The floor binds only below cardinality 8 (core 2.3).
+
 **Key insight:** Empirical rules beat theory in practice. Engineers learn these through A/B testing, not derivation.
 
 **Status:** [INFO] Gap identified; user understood *what* but not *why*; provided answer
@@ -255,6 +259,8 @@ Concept drift (temporal overfitting):
   Looks like overfitting but it's distribution shift
 ```
 
+> **SUPERSEDED (2026-12-07):** core 2.6 uses one three-way split across Section 2: train Aug 1-25, validate Aug 26-28, test Aug 29-31.
+
 **How to solve (different from traditional overfitting):**
 
 ```
@@ -279,6 +285,8 @@ Concept drift (temporal overfitting):
 **Status:** [x] Clarified; concept drift != traditional overfitting
 
 *Context: Interview follow-up, Module 2.5 - Data Quality*
+
+> **NOTE (2026-12-07):** qa/01-foundation-theory.md also has an entry numbered 43 (Online Training & Retrain Scheduling). They are two different entries.
 
 ---
 

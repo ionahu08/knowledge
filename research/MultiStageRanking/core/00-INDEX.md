@@ -4,6 +4,8 @@
 
 **Organization:** 8 sections, 41 modules total. Each section is a folder containing module files (x.y-topic-name.md format).
 
+**Learning notes:** an illustrated version of this material, taught in order, is at `learn/html/index.html` (source in `learn/md/`). The notes are derived from core, and core stays the authority. See "The Learning Notes" in `../CLAUDE.md`.
+
 ---
 
 ## Complete Structure

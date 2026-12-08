@@ -127,7 +127,7 @@ def shots(pages, outdir, dark):
         for m in re.finditer(r'<figure class="viz" id="([^"]+)".*?</figure>', p.read_text(), flags=re.S):
             fid = m.group(1)
             page = (f'<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="{css}">'
-                    f'{"<style>:root{color-scheme:dark}</style>" if dark else ""}</head>'
+                    f'{"<style>:root{color-scheme:dark}</style>" if dark else "<style>:root{color-scheme:light}</style>"}</head>'
                     f'<body><main class="doc" style="padding:12px 16px;max-width:812px">{m.group(0)}</main></body></html>')
             f = tmpdir / f"{fid}.html"
             f.write_text(page)

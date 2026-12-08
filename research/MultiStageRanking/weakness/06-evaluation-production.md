@@ -291,6 +291,13 @@ rollback        Core states "rollback to previous model (2 min)" with no
                 which is a design property: schema changes, shared-state writes,
                 data migrations and logging changes are not trivially reversible.
 
+rollback        (Added 2026-12-08 by the page 5 review.) Core rolls back when
+threshold       "metrics drop >2%", but its own alerts call a CTR drop under 5%
+                normal variance, and Part 4.3 ships Treatment A with CTR -3.5%
+                on purpose. The rule needs a named metric and a baseline. Notes
+                topic 5.6.4 repeats the rule; its question uses DAU, where the
+                two thresholds agree.
+
 retraining      Core says "retrieval model: every 6-12 hours". That phrase hides
                 four different operations at four costs - retrain weights,
                 recompute all item embeddings, rebuild the ANN index, refresh a

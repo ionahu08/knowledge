@@ -211,7 +211,7 @@
 - Recall@K, Precision@K, nDCG@K, ROC-AUC, PR-AUC and AP are all rank-based, so multiplying every score by 3 and adding 0.2 moves none of them.
 - Serving-time blending uses scores as numbers: final = 0.5*p_ctr + 0.3*p_watch + 0.2*p_engagement (blend weights: see 5, core 4.3).
 - If p_ctr is systematically 3x too high, CTR dominates whatever weight is set, while every ranking metric says the model is fine.
-- Example: with click inflated 3x, video X (0.20 click) overtakes video Y (0.10 click, 0.30 watch), 0.332 vs 0.250, although nothing about the videos changed.
+- Example: with click inflated 3x, video X (0.20 click) overtakes video Y (0.17 click, 0.16 watch), 0.332 vs 0.313, although nothing about the videos changed.
 - A threshold rule ("suppress if P(report) > 0.05") on an uncalibrated score is a threshold on nothing in particular.
 - Training with pos_weight breaks calibration deliberately by inflating positive-class probabilities, so a head trained that way and used in a blend must be recalibrated (pos_weight: see 5, core 4.7).
 - Negative downsampling does the same: training data about 50% clicks vs real 8.5%, so the CTR head says 0.50 where the truth is 0.085.
@@ -376,7 +376,7 @@
 - Watch time has mean 195s and sigma 500s, and every sample-size number depends on that sigma.
 - n per arm = 2 * (1.96 + 0.84)^2 * sigma^2 / effect^2, so detecting 3% (5.85s) at 80% power and alpha 0.05 needs 114,500 per arm.
 - At 10M DAU and 50/50, each arm gets 5,000,000 users a day, so 114,500 arrives in about 33 minutes and one full day is about 44x over-powered.
-- A 2.5% MDE needs about 165k per arm, which arrives in about 48 minutes, so one day is about 30x over-powered.
+- A 2.5% MDE needs about 165k per arm, which arrives in about 48 minutes with 2 arms at 50/50 (95 minutes with 4 arms at 25%), so one day is about 30x over-powered (15x at 25% per arm).
 - MDE at 80% power after one day: 2 arms at 50/50 (5,000,000 per arm) 0.45%; 4 arms at 25% (2,500,000) 0.64%; 10% of traffic (1,000,000) 1.02%.
 - MDE depends on the sample per arm, not on how long the test runs, and scales as 1/sqrt(n), so 4x the sample halves it.
 - From 2.5% to 1% MDE costs 6.25x the sample; to 0.5% costs 25x, which is ~4.1M per arm, still under one day at this scale.

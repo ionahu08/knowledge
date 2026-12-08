@@ -34,6 +34,8 @@ Tradeoff: Might miss 5% of relevant videos, catch 95% (acceptable for retrieval)
 3. Model inference (optional, 5-10ms): Score if needed
 4. Network (5-10ms): RPC calls
 
+> **SUPERSEDED (2026-12-07):** core 3.1's numbers: exact search takes about 1-10 seconds on a CPU (streaming 768GB at about 100GB/s), not ~192 seconds. ANN recall at the production setting is 50-70% of the exact top-100, not 95%. The breakdown is vector search 30-40ms, item-CF 5-10ms, content-based 5-10ms and RPC 5-10ms, 45-70ms in total. It has no feature-fetch or model-inference line.
+
 **Key insight:** Vector search is the architectural bottleneck, not inference or features.
 
 **Status:** [x] Clarified; user now understands scale constraint
@@ -70,6 +72,8 @@ Therefore: Must rebuild FAISS every time you retrain the model
 - Tied to online retraining: Every 6-12 hours
 - Cost: 30-60 min of offline computation per cycle
 - Constraint: Can't retrain faster than every 6 hours (FAISS becomes bottleneck)
+
+> **SUPERSEDED (2026-12-07):** the rebuild (about 1 hour) ships with every retrain, so one cycle takes about 3 hours. It does not by itself stop retraining faster than every 6 hours; the 6-12 hour cadence is a choice above that minimum (core 3.3, review R02 #10 and #12).
 
 **Why "several hours" is correct:** Not arbitrary; determined by model retraining necessity.
 
@@ -115,9 +119,13 @@ Contrastive learning:
 - Fewer negatives -> softer softmax okay (higher T)
 - **Temperature becomes essential knob** because task structure is fluid
 
+> **SUPERSEDED (2026-12-07):** no direction is established. As negatives grow they include more false negatives, and practitioners often raise T to avoid over-penalizing them. The settled point is only that T must be re-tuned when the negatives change (core 3.2).
+
 **Practical impact:**
 - Cross-entropy: "Tune learning rate for gradient flow"
 - InfoNCE: "Tune temperature for batch-dependent gradient sharpness"
+
+> **SUPERSEDED in part (2026-12-08):** "gradient sharpness" here should read softmax sharpness. T decides how the push is split among the negatives (core 1.3). The learning rate sets the step size; it does not change how sharp the softmax is.
 
 **Status:** [x] Clarified; temperature is same mechanism, different importance
 
@@ -175,6 +183,8 @@ Step 2: Aggregate (e.g., average)
 Step 3: Concatenate with other user features and feed to user tower
   user_features = [age, country, device, user_sequence_embed, ...]
 ```
+
+> **SUPERSEDED (2026-12-07):** look the history videos up in the shared item embedding table, not in the item tower's output. Feeding one tower's output into the other tower creates a circular dependency during joint training (core 3.2).
 
 **Why this works:**
 - Fast (averaging is O(n))
@@ -252,6 +262,8 @@ Example: User_A and User_B have same preferences but embeddings scaled 2x
 3. Build FAISS index on normalized embeddings
 4. Query: dot(normalized_user, normalized_videos) = cosine similarity
 5. Result: Semantically correct ranking, computational efficiency
+
+> **SUPERSEDED (2026-12-07):** only the 3B video embeddings are normalized offline. The user vector is computed from live features and normalized per request at serving time (core 3.3).
 
 **Status:** [x] Explained; user understands tradeoff and semantic reasoning
 
@@ -342,6 +354,8 @@ Cosine similarity: 1.0 (says they're identical - CORRECT)
 Why different? L2 penalizes magnitude; cosine normalizes it away
 ```
 
+> **SUPERSEDED (2026-12-07):** the L2 distance between User_A and User_B = 2 x User_A is 0.374, the length of User_A (sqrt(0.14)), not 0.535 (core 3.3).
+
 **Why normalize:**
 
 ```
@@ -381,6 +395,8 @@ Video lists: 3B video IDs x 4 bytes = 12 GB
 Total: ~12.3 GB (fits on single machine, ~$50/month)
 ```
 
+> **SUPERSEDED (2026-12-07):** the IVF_PQ index is about 36 GB (24 GB of codes plus 12 GB of ID lists), and a 48-64 GB instance costs roughly $200-400 a month, not $50 (core 3.3).
+
 User correctly calculated: 256 MB for centroids.
 
 **Why this matters:** Index fits in memory or fast SSD. FAISS can serve from single server per datacenter.
@@ -400,6 +416,8 @@ nprobe (clusters to search): 1 (default)
   - Result: 50% latency, <5% recall (too aggressive)
 ```
 
+> **SUPERSEDED (2026-12-07):** FAISS has no default nlist; it is a required argument. sqrt(N) and N / 1000 are rules of thumb, and the guidance is 4 to 16 x sqrt(N). At nlist = 54k with nprobe = 1, ANN recall is about 30-50%, not under 5% (core 3.3).
+
 **Why defaults are insufficient:**
 
 ```
@@ -416,7 +434,11 @@ Production tuning:
   Latency: ~50ms (meets budget)
 ```
 
+> **SUPERSEDED (2026-12-07):** core 3.3's numbers for this block: at nlist = 54k with nprobe = 1, ANN recall is about 30-50%, not 2%. At nlist = 1M each cell holds about 3,000 videos, so nprobe = 10 scans about 30k videos, not 100k, and it serves in about 40ms, within the 50ms budget. Ranking does not filter the index's errors: it drops wrongly included candidates, but it cannot recover a neighbour the index missed (core 3.1, 3.3).
+
 **Interview answer:** "FAISS has defaults tuned for speed (sqrt(N) clusters, nprobe=1), but we override for production. We tune nlist and nprobe via A/B testing to hit our latency budget (50ms) while maintaining recall (50-70%) that ranking can work with."
+
+> **SUPERSEDED (2026-12-07):** sqrt(N) is not a FAISS default. nlist and nprobe are measured offline (ANN recall against exact search, latency on the serving hardware), then confirmed in an A/B test (core 3.3).
 
 **Status:** [x] Clarified; user understands memory efficiency and parameter tuning necessity
 
@@ -441,6 +463,8 @@ Production tuning:
 | **HNSW** | Medium data, ultra-low latency requirement | High (800GB) | Very fast (20ms) | 90-95% recall |
 
 **Interview answer:** "For 3B videos at 50ms latency with 25GB budget, we chose IVF_PQ. We trade 20% recall (compression) for 32x memory savings. Ranking filters the compression artifacts, so it works."
+
+> **SUPERSEDED (2026-12-07):** core 3.3's numbers: IVF_FLAT gives about 90% ANN recall (only a brute-force IndexFlat is exact); IVF_PQ uses about 36 GB, serves in about 40ms and reaches up to about 70% ANN recall; HNSW needs about 1.15 TB; and the memory ceiling is about 40 GB, not 25 GB. Ranking does not filter the compression artifacts: it drops wrongly included candidates, but it cannot recover a neighbour that compression pushed out (core 3.1, 3.3).
 
 ---
 
@@ -478,6 +502,8 @@ Mechanism:
 Result: Very fast (~20ms), no compression, high recall
 Cost: Huge memory (graph edges on top of embeddings = 960GB for 3B items)
 ```
+
+> **SUPERSEDED (2026-12-07):** HNSW for 3B items needs about 1.15 TB, not 960 GB (core 3.3).
 
 ---
 
@@ -517,6 +543,8 @@ Ask yourself:
 - Fast to verify: check if embeddings normalized before training and before querying
 - Symptom match: sudden CTR drop indicates systematic error, not model quality
 - If wrong: cluster structure doesn't align with queries -> bad recall
+
+> **SUPERSEDED (2026-12-07):** a mismatch changes the results of every query, and no error is raised. If the items were not normalized when the index was built, every distance is wrong. If only the query is not normalized, an L2 index probes different cells. So check normalization when the index is built and when it is queried, not before training (core 3.3).
 
 **A (Hyperparameters) - Second check [x]**
 - If normalization is correct, maybe tuning issue
@@ -634,7 +662,7 @@ Conflating them:
 
 ### 63. Module 3.9: Multiple Retrieval Sources (CF Types & Stability Dynamics)
 
-> **SUPERSEDED (2026-12-07):** item-CF needs at least one watched video, so it is dead for a zero-interaction user and alive from the first watch (not "works for new users"); TTNN alone is 70% warm and 15% new users, and blended warm is 75%, see core 3.4, 3.5, 6.4 and review R02 #13.
+> **SUPERSEDED (2026-12-07):** item-CF needs at least one watched video, so it is dead for a zero-interaction user and alive from the first watch (not "works for new users"); TTNN alone is 70% warm and 15% new users, and blended warm is 75%, see core 3.4, 3.5, 6.4 and review R02 #13. The table below also predates core 6.4: blended new users are 45%, not 50-60%, and the blended average is about 65%, not 65-75% (that range mixed the average with the warm-user figure).
 
 > **Q:** Why does production use multiple retrieval sources instead of just TTNN? How do user-based CF, item-based CF, matrix factorization, and TTNN compare?
 
@@ -662,6 +690,8 @@ Four CF implementations with scaling reality:
   - Problems: O(users x items) training slow; can't parallelize; user vectors freeze at training time
   - Linear only; can't learn non-linear patterns
   - Production status: Superseded by TTNN
+
+> **SUPERSEDED (2026-12-07):** three claims above were corrected in core 3.4 and 6.5. Hourly user-based CF recomputation is about 1.6e19 operations, two to three orders of magnitude more than a TTNN retrain, not the same cost. Matrix factorization trains at O(nnz x factors) and ALS parallelizes; it lost on frozen user factors, awkward updates, linear capacity and no side features. The item-CF table for all 3B items at top-100 neighbors is about 1.2 TB (120 GB at top-10), not ~50GB.
 
 **4. TTNN (Neural CF) - [x] Scales with FAISS**
   - Approach: Two-tower neural network trained with InfoNCE loss
@@ -705,6 +735,8 @@ Multiple sources:
 **Interview answer (consolidated):**
 
 "Four CF types exist, but only two scale to billions. Matrix factorization is elegant but batch-based (SVD/ALS) - too slow to train and you'd need hourly retraining for preference drift. User-based CF sounds like a fix (precompute + serve fast), but user preferences change hourly so precomputation stales within hours. If you retrain hourly to keep it fresh, you pay the same cost as TTNN but get worse results (linear vs non-linear).
+
+> **SUPERSEDED (2026-12-07):** in this answer, "too slow to train" and the user-based "same cost" reasoning are corrected in the note above, and the blended average is about 65%, with 75% for warm users, not one 65-75% range (core 3.5, 6.4).
 
 Item-based CF scales because video patterns are stable daily. Precompute co-occurrence, rank by count, serve in O(K). Works for new users.
 

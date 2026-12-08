@@ -12,7 +12,7 @@
 - Re-ranking has the smallest time budget (10ms) and the smallest input of all three stages.
 - Re-ranking is the last stage before a user sees the list, so it is the only stage that can enforce anything about the list as a whole.
 - Re-ranking uses a simple, hand-tuned algorithm (greedy MMR), while ranking uses a complex learned model (DCNv2).
-- The goal changes at this stage: ranking maximizes predicted engagement, and re-ranking trades some engagement for constraints.
+- The goal changes at this stage: ranking maximizes the ranking score (the blend of the three heads), and re-ranking trades some ranking score for constraints.
 
 ### 6.1.2 Set-level objectives a pointwise scorer cannot express
 > Which jobs does ranking structurally fail at, and why?
@@ -73,8 +73,8 @@
 ### 6.2.3 How big the pool should be
 > Why 50 candidates, and not 10 or 100?
 - The floor is set by needing alternatives: with a pool of 10, only permutation is possible, so the stage cannot move any diversity metric.
-- The ceiling is set by not re-admitting items ranking already rejected: items 51-100 have low predicted engagement.
-- Admitting items 51-100 lets MMR trade away real engagement for diversity nobody asked for.
+- The ceiling is set by not re-admitting items ranking already rejected: items 51-100 have low ranking scores.
+- Admitting items 51-100 lets MMR trade away ranking score for diversity nobody asked for.
 - A deeper pool also makes alpha harder to tune, because pool quality becomes uneven and the same alpha behaves differently depending on how deep MMR reaches.
 - Greedy MMR costs about pool x slots comparisons: 50 x 10 = 500, and 100 x 10 = 1000.
 - The extra cost of a pool of 100 is small but buys nothing, so 50 sits between the floor and the ceiling.
@@ -136,7 +136,7 @@
 - Trace for candidate Z (relevance 0.80, alpha 0.6): after X (sim 0.30) the score is 0.360; after Y (sim 0.55) it is 0.260; after W (sim 0.20) it stays 0.260; after V (sim 0.80) it is 0.160.
 - W changed nothing, because its similarity 0.20 is below the standing max of 0.55.
 - A new selection affects a candidate only if it is more similar to that candidate than everything already selected.
-- This is a fact about the score, not about compute: compute cost also grows, but that is not why candidates become harder to admit.
+- This is a fact about the score, not about compute. Whether compute grows depends on the implementation (running max: about 405 comparisons for 10 of 50; full recompute: 1,965); it is not why candidates become harder to admit.
 
 ### 6.3.4 Why max and not mean
 > Would averaging the similarities work as well? No, because the mean dilutes a near-duplicate.
@@ -157,7 +157,7 @@
 - Choosing the best 10-item subset by joint diversity is combinatorial: picking 10 from 50 is about 10 billion subsets.
 - The general maximum-dispersion form of the problem is NP-hard.
 - Greedy gives no guarantee of the optimal slate, because it commits to slot 1 before knowing slot 7 and never backtracks.
-- The approximation is accepted because latency and interpretability matter more here than the last few percent of diversity, and the gap to optimal is small at these sizes.
+- The approximation is accepted because latency and interpretability matter more here than the last few percent of diversity. The gap to the optimal slate is not measured here.
 
 ## 6.4 Debugging MMR [core 5.2]
 > MMR is shipped but the slates still look repetitive: how do you find out why?
@@ -171,7 +171,7 @@
 - Cause 4, implementation bug: push a fixed slate through and assert the selection differs from the top 10 by score, because identical output means MMR is not running or alpha is pinned at 1.0.
 - WEAK The discriminator is to measure the pool, not the output, because the served slate looks the same under all four causes.
 - WEAK Naming plausible causes is the easy part; the missing step has been saying which measurement separates them.
-- Reaching for alpha first is the common mistake, and it fixes none of the four causes.
+- Reaching for alpha first fixes none of the four causes.
 
 ### 6.4.2 The degenerate case: a pool of near-duplicates
 > What does MMR do when every candidate is similar to every other?
@@ -217,7 +217,7 @@
   - 3 categories, ceiling 1.0986: 99% of maximum, excellent
   - 4 categories, ceiling 1.3863: 79% of maximum, decent
   - 8 categories, ceiling 2.0794: 52% of maximum, mediocre
-  - 20 categories, ceiling 2.9957: 36% of maximum, poor
+  - 20 categories, ceiling 2.9957: 36% of maximum, poor; but a slate of 10 reaches at most log(10) = 2.3026, so 47% of what it can reach
 - WEAK Reading procedure step 1: find the ceiling log(K), because it sets the scale.
 - Reading procedure step 2: find the control value before re-ranking, because it sets the gain.
 - Only after both steps is the number interpretable.
@@ -283,7 +283,7 @@
 - CTR down with watch time up means users click less but watch more, so they click on things they actually wanted.
 - Optimizing CTR alone produces a clickbait optimizer. See 1.
 - The argument to a skeptical stakeholder, in order: CTR is a proxy; watch time is up 3.6%; DAU is up 0.5%; here is what the CTR bought.
-- The argument holds only because the business metrics moved the right way; if watch time had fallen with CTR, it would not apply.
+- The argument holds only because watch time and DAU moved the right way; if watch time had fallen with CTR, it would not apply.
 
 ### 6.6.3 The alpha sweep
 > Which alpha, and how do you read the sweep table?
@@ -381,7 +381,7 @@
 - Product listings: predicted purchase probability, and product embeddings.
 - Job recommendations: predicted apply rate, and role embeddings.
 - In RAG, relevance = retrieval score of the chunk against the query, and similarity = chunk-to-chunk embedding similarity.
-- The RAG failure that matters is answer quality, not token cost: if 6 of 10 retrieved chunks are near-duplicates, the model gets four distinct facts instead of ten.
+- The RAG failure that matters is answer quality, not token cost: if 6 of 10 retrieved chunks only repeat passages among the other 4, the model gets four distinct facts instead of ten.
 - The chunk holding the missing piece may sit at rank 11 and never enter the context, so the answer is confidently incomplete.
 - This is the video argument again: the retriever scores each chunk independently, so redundancy between chunks is invisible to it.
 
@@ -394,4 +394,4 @@
   - A past answer dropped creator diversity as "not needed", which treated a video instance as the concept.
 - Price-band diversity is added, because ten results all at $500 when the shopper's budget is unknown is a commerce-specific set-level failure.
 - Axes by domain: video (creator, category); commerce (brand, price band); jobs (employer, seniority); news (story, outlet).
-- WEAK Re-derive the entropy ceiling when changing domains: 200 leaf categories give log(200) = 5.3, so an entropy of 1.09 that was decent for video is very poor in retail.
+- WEAK Re-derive the entropy ceiling when changing domains: 200 leaf categories give log(200) = 5.3, so an entropy of 1.09 that was decent for video is very poor in retail. A 10-result page reaches at most log(10) = 2.30, where 1.09 is 47%.

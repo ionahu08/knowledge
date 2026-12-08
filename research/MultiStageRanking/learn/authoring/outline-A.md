@@ -21,15 +21,32 @@
 > Which user signals define a good recommendation, and why is one signal not enough?
 - Click-through rate (CTR) is the immediate interest signal: fast feedback and abundant data, but open to clickbait and false positives.
 - Watch time is the satisfaction signal: harder to game and correlated with quality, but delayed (5-30 minutes) and noisy.
-- Strong engagement (likes, comments, gifts) is the intent and quality signal: high value and tied to revenue, but sparse (2-5% of views) and delayed.
+- Strong engagement (likes, shares, rewatches) is the intent and quality signal: high value, but sparse (2-5% of views) and delayed.
 - CTR alone fails, because the model becomes a clickbait optimizer and users leave.
 - Watch time alone fails, because it misses early interest and gives slow feedback.
 - Engagement alone fails, because at 2-5% it is too sparse to train on.
 - The three together capture interest (CTR), satisfaction (watch time) and quality (engagement).
-- If only one signal can ship today, ship click, because it is fast, dense and has no feedback delay.
+- If only one signal can ship today, ship click, because it is fast, dense and has the shortest feedback delay (collected within about 5 minutes).
   - The known costs of click-only are clickbait risk and a weak quality signal.
   - Add watch time next as the guardrail that catches the clickbait drift that click alone invites.
 - How the three signals are combined in one model is covered in 2.3; how they are blended at serving is in 5.5.3 (core 4.3).
+
+### 1.2.2 Training labels and business goals
+> Retention, DAU and revenue are the real goals. Why are they not training labels, and how is each kind of metric evaluated?
+- Retention, DAU and revenue are the real goals, but they cannot be training labels. So the system checks them in a different place: the A/B test that decides whether a model ships.
+- 1. A label must belong to one impression, because the ranker scores one (user, video) pair at a time (example: Monday's 200 rows with click, watch>30s and engagement labels).
+- 2. ML metrics (the labels; AUC and log loss of their predictions) belong to one impression and are known within an hour. Business goals (retention, DAU, revenue, ROI) belong to the user, the platform or a campaign and take days to weeks. The labels are proxies.
+- 3. Offline evaluation scores the ML metrics on a held-out log (AUC, log loss per head; Precision@10, nDCG@10). The A/B test measures the goals on real users, and re-measures the labels live (core 1.1, 6.1).
+- 4. One by one: retention is one answer per user per day, so copying it into 200 rows labels a skipped video like a liked one; DAU is one count per day for the platform (10M); revenue comes from a reserved ad slot (core 5.3) and from subscriptions that belong to the user; ROI is a ratio of totals over a campaign.
+- 5. The A/B test reads three tiers (core 4.3): primary (CTR, watch time, engagement rate), guardrail (DAU, session length, D7 retention, churn), business (revenue, creator satisfaction). DAU is a guardrail because one change rarely moves it in two weeks; Treatment C raised engagement by 18.8% while DAU fell by 0.5%, and went to investigation.
+- 6. The wider metric set (core 1.1): completion rate favours short videos and is a monitoring metric; watch time is dwell time for video; conversion is closest to revenue but sparse and delayed; ROI is not tracked here; ratings are not collected, and the like is the explicit signal.
+
+### 1.2.3 One model for three signals: what it gains and what it costs
+> Why one model with three heads instead of three separate models, and what does sharing cost?
+- Shared layers let the plentiful click and watch labels train the layers that the rare engagement head reads: positive transfer, which also acts as regularization (core 4.2).
+- One model needs one forward pass through the shared layers per candidate, against three full passes for three separate models, and it is one model to train, deploy and monitor (core 4.1).
+- Signals can conflict (negative transfer): on short promo videos, click and engagement push the shared layers in opposite directions. Weights fix scale, not conflict; architecture such as MMoE or PLE fixes conflict (core 1.4).
+- Each head needs a loss weight: 2.0 / 3.3 / 50.0 here, set from class balance (core 4.2).
 
 ## 1.3 The funnel: three stages [core 1.1]
 > Given the scale and the objectives, how is the work split into stages?
@@ -49,7 +66,7 @@
 > Why does ranking hand re-ranking more items than the user will see?
 - Ranking scores all 100 candidates and forwards 50, so re-ranking has alternatives to choose between.
 - Re-ranking enforces set-level constraints: diversity, ad slots and moderation.
-- If re-ranking receives exactly 10, it can only permute them, and permutation cannot change diversity, because every diversity metric is a function of the set, not the order.
+- If re-ranking receives exactly 10, it can only permute them, and permutation cannot change diversity, because the three diversity metrics this system uses (category entropy, creator diversity, intra-list similarity) depend only on the set, not the order.
 - Selecting 10 out of 50 is what lets re-ranking change anything. See 6.2.2 (core 5.1).
 
 ### 1.3.3 Retrieval uses several sources, and CF is a principle, not a model
@@ -57,12 +74,12 @@
 - One retrieval source (two-tower alone) is not enough, because it misses new items that have no interaction history.
 - Example blend for 100 candidates: two-tower 35, content-based 25, item-based CF 15, popularity 15, social 10.
 - The blend weights each source by its reliability on the user segment, deduplicates across sources, and keeps coverage across creators and categories.
-- Two-tower alone reaches about 50% recall; two-tower plus content plus popularity reaches 65-75%.
+- Two-tower alone reaches about 50% recall on average; all sources blended reach about 65% on average and 75% for warm users.
 - Collaborative filtering (CF) is the principle of learning from user-item interactions ("users who liked X also like Y").
 - The two-tower neural network (TTNN) is one architecture that implements CF; matrix factorization and item-based CF are others.
   - Matrix factorization is simple and proven, but cannot use side features and needs a full retrain to embed new users or items.
   - TTNN is more complex, trains in parallel on GPUs, and handles real-time features.
-  - Item-based CF is stable and works for cold users.
+  - Item-based CF is stable, and it needs no user embedding: it works from a user's first watched video, but returns nothing at zero interactions.
 - Full treatment of sources and cold start: See 4.6 and 4.8 (core 3.x, 6.4).
 
 ## 1.4 The offline problem is not the online problem [core 1.1]
@@ -156,9 +173,9 @@
 - Plain gradient descent (w -= lr x gradient) is simple but slow, oscillates and gets stuck.
 - SGD with momentum keeps a velocity (momentum typically 0.9), which speeds up consistent directions and damps oscillation.
 - Adam keeps a running mean of the gradient (m, beta1 = 0.9) and of its square (v, beta2 = 0.999), and divides each step by sqrt(v_hat) + eps, which gives per-parameter step sizes.
-- Adam's bias correction is needed because m and v start at 0; without it the first steps are about 3x too large (3.16 instead of 1.00 at t = 1), not too small.
-- Epsilon goes outside the square root, sqrt(v_hat) + eps, because inside the root the default 1e-8 does nothing.
-- Adam is the standard production choice, because it works well with little tuning; its cost is extra memory for m and v.
+- Adam's bias correction is needed because m and v start at 0; without it the early steps are too large, not too small: 3.16x at t = 1, about 6.6x near t = 12, and still above 3x until about t = 115 (constant gradient).
+- Epsilon goes outside the square root, sqrt(v_hat) + eps, which floors the denominator at 1e-8; inside the root the same 1e-8 floors it at 1e-4, 10,000 times higher, so the two placements are different formulas.
+- The ranking model uses Adam, in its AdamW form, because it works well with little tuning; its cost is extra memory for m and v.
 
 ### 2.1.6 Learning rate schedule and batch size
 > How should the learning rate change over training and with batch size?
@@ -228,11 +245,12 @@
 ### 2.2.6 Temperature
 > What does temperature do to the softmax and its gradient?
 - Temperature tau divides the similarity scores before the softmax and controls how sharp the softmax is.
-- Temperature controls gradient sharpness, not how many negatives the model learns from.
-- Example scores [0.10, 0.05, 0.03]: at tau = 1.0 the softmax is [0.347, 0.330, 0.323], nearly uniform, so the gradient is tiny.
-- At tau = 0.07 the same scores give [0.539, 0.262, 0.198], so the positive carries 54% instead of 35% and the gradient is much larger.
-- A low tau is needed because embedding similarities sit in a narrow band, and without rescaling the softmax is nearly uniform and gradients vanish.
-- tau = 0.02 is too sharp: it plateaus at epoch 3; tau = 0.5 is too soft: it needs 100+ epochs; tau = 0.07 is the default.
+- Temperature decides how the push is split among the negatives, not how many negatives the model learns from.
+- Example scores [0.10, 0.05, 0.03]: at tau = 1.0 the softmax is [0.347, 0.330, 0.323], nearly uniform, so the two negatives get almost the same push (1.02 to 1).
+- At tau = 0.07 the same scores give [0.538, 0.264, 0.198], so the positive carries 54% instead of 35%, and the closer negative gets 1.33 times the push of the farther one.
+- The gradient on each score is (share - label) / tau. The sharper softmax has the smaller error (0.462 against 0.653 on the positive); the gradient at tau = 0.07 is about 10x larger only through the 1/tau factor, which Adam mostly cancels.
+- A low tau is needed because embedding similarities sit in a narrow band, and without rescaling the softmax is nearly uniform, so the close negatives get almost no extra push.
+- tau = 0.02 is too sharp: a row's loss is near 0 once its positive leads by a small margin, so the loss goes flat early; tau = 0.5 is too soft: every negative gets about the same push, so convergence is slow; tau = 0.07 is the default.
 - The practical range is tau = 0.05-0.10, found empirically across retrieval tasks.
 - Loss plateauing early means tau is too low (raise it); slow convergence means tau is too high (lower it).
 
@@ -259,7 +277,7 @@
 > What are the ways to turn three signals into one model?
 - Training-set rates: CTR 50%+, watch 30% of impressions (60% of clicks), engagement 2-5%.
 - Approach 1, multi-task learning: separate heads with explicit loss weights.
-- Approach 2, composite label: one binary label from domain logic, positive = (click AND watch > 30%) OR engagement.
+- Approach 2, composite label: one binary label from domain logic, positive = (click AND watch > 30s) OR engagement.
 - Approach 3, ensemble at inference: a weighted combination of separately predicted probabilities.
 - Multi-task shows per-task metrics, so conflicts are visible early, and its weights can be tuned; its cost is more complexity and more hyperparameters.
 - A composite label is simpler and embeds domain logic, but it hides task-level metrics, so conflicts cannot be seen, and changing it needs relabelling and retraining.
@@ -282,7 +300,7 @@
 
 ### 2.3.4 Task weighting strategies
 > How are task loss weights set, and which layer owns rare positives?
-- Equal weighting fails under imbalance: the CTR gradient is about 25x the engagement gradient, so engagement contributes about 2-4% of the total and is effectively ignored.
+- Equal weighting fails under imbalance: the push toward click positives is about 25x the push toward engagement positives (64 vs 2.56 positive rows per batch of 128), so engagement positives are about 2.4% of the positive rows and are effectively ignored. The total gradient is not that small, because negatives contribute too.
 - Inverse-frequency weighting sets weight = 1 / positive_rate: CTR 2.0, watch 3.3, engagement 50.0.
   - Total_Loss = 2.0 x L_ctr + 3.3 x L_watch + 50.0 x L_engagement.
   - It handles imbalance from step 1, but the weights are fixed and do not adapt.
@@ -311,7 +329,7 @@
 - Temperature works within one task (softmax sharpness); task weights work between tasks (share of the total gradient).
 - Temperature belongs to the InfoNCE softmax in retrieval; the ranking heads have no temperature knob.
 - Even a sharper within-task gradient still enters the total as weight_engagement x gradient, so CTR would still dominate.
-- Use temperature for weak gradients inside a task and task weights for one task drowning out another, because using the wrong one wastes a tuning cycle.
+- Use temperature when one task's softmax is too flat to separate the positive from close negatives, and task weights when one task drowns out another, because using the wrong one wastes a tuning cycle.
 
 # 3 Data and features
 > The models of section 2 need training data; how are raw logs turned into features, labels and splits without bias or leakage?
@@ -356,7 +374,7 @@
 ### 3.2.3 Watch time: raw duration vs completion rate
 > How should watch time be measured so long videos do not win by default?
 - Raw duration favors long videos: 25s of a 30s video and 500s of a 10-minute video are both 83% completion, but raw duration says the second wins by 20x.
-- Completion rate measures satisfaction independent of length, so it is the better signal in principle.
+- FIXED(R02 #24) Completion rate measures satisfaction relative to length, but it favours short videos: a viewer who leaves after 15 seconds gives a 30-second video 50% and a 10-minute video 2.5%. Neither raw seconds nor completion rate is length-neutral.
 - This system trains the watch_duration > 30s head and tracks completion rate as a monitoring metric, because the fixed threshold is simpler and is what shipped.
 
 ### 3.2.4 Feedback delay
@@ -409,7 +427,7 @@
 > How large should a categorical embedding be, and where do the constants come from?
 - dim = min(64, max(4, cardinality // 2)).
 - Examples: creator_id (50M) -> 64, user_id (500M) -> 64, video_category (30) -> 15, age_group (4) -> 4.
-- The constants are measured, not derived: 32 is good, 64 is the sweet spot, 128 gives about +5%, 256 gives about no gain at 4x memory.
+- The constants are measured, not derived: 32 is good, 64 is the best trade-off, 128 gives about +5%, 256 gives about no gain at 4x memory.
 - // 3 loses information and // 1 overfits, so // 2 is the ratio that held up in practice.
 
 ### 3.3.4 Scaling continuous features
@@ -463,7 +481,7 @@
 ### 3.5.2 Three typical leakage cases
 > How does future information get into training, and how is each case fixed?
 - Leakage means the model sees, in training or offline testing, information it will not have at serving time.
-- Case 1, random split: a test row is a user's Aug 2 click, but training holds the same user's Aug 10-30 sessions, so the model already knows what they liked later.
+- Case 1, random split: a test row is a user's Aug 2 click, but training holds the same user's Aug 10-30 sessions, so training has already seen what they liked later.
 - Case 2, features computed after the cutoff: "total views" computed once on Sept 1 shows 5 million views on an Aug 3 row for a video that had 2,000, so the feature reveals future popularity.
   - Fix: compute every feature as of the row's own timestamp (point-in-time correctness); a nightly job joined by date is safe, one later run backfilled to every date leaks.
 - Case 3, an upstream model trained on all data: item embeddings from a two-tower model trained on the whole month already learned the test-period clicks.

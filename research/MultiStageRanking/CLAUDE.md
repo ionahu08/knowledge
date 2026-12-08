@@ -2,7 +2,7 @@
 
 A learning repository on multi-stage ranking systems (retrieval -> ranking -> re-ranking), using video recommendation as the concrete example.
 
-## The Five Layers
+## The Layers
 
 | Folder | Holds | Role |
 |---|---|---|
@@ -11,21 +11,56 @@ A learning repository on multi-stage ranking systems (retrieval -> ranking -> re
 | `weakness/` | Concepts that needed re-teaching | What is thin. **Read before teaching** |
 | `review/` | One file per review discussion; one entry per question the user asked | Re-learning material. **Check existing entries before answering a review question** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
+| `learn/` | Learning notes: all of core taught in order, one HTML page per section, with figures | Derived from core, for reading. **Fix core first, then the notes** |
 
-**They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own.
+**They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own. `learn/` holds core rewritten as worked lessons; it adds examples and figures, never facts that core does not hold.
 
 ```
 MultiStageRanking/
+  README.md            short map of the repository, for people and other tools
   CLAUDE.md            these instructions
-  check-constants.py   cross-file constant guard (scans core/, qa/, review/)
+  check-constants.py   cross-file constant guard (scans core/, qa/, review/, learn/md/)
   trajectory.md        how to teach this user
   core/                00-INDEX.md + section-N-*/N.M-*.md
   qa/                  NN-part.md, append-only
   weakness/            00-INDEX.md + NN-part.md
   review/              RNN-review-YYYY-MM-DD.md, one file per review discussion
-  learn/               learning notes derived from core: md/ (source), html/ (built site,
-                       open html/index.html), build.py, check.py, authoring/ (guide)
+  papers/              reference papers (PDF) and PaperNotes/
+  learn/               learning notes derived from core (see the next section)
+    md/                the source: NN[a-e]-name.md, one page per two-digit prefix
+    html/              the built site: open html/index.html; overview.html is an outline of all core
+    build.py           md/ -> html/
+    check.py           ASCII, figure ids, JS errors in headless Chrome, links, style lint, screenshots
+    authoring/         GUIDE.md (writing contract), example.md, outline-A..F.md, WRITERS.md
 ```
+
+## The Learning Notes (`learn/`)
+
+A browsable site that teaches all of core in order, built for this user to read and re-read. Each page has worked examples, figures (many interactive), "Check yourself" questions with answers, and a "What to remember" list per module. Open `learn/html/index.html` in a browser; no server is needed.
+
+**Pages and their core sources.** The notes number their own topics, so topic 2.2.6 of the notes is in core 1.3. The outline files map every topic to its core source.
+
+| Page | Title | Core |
+|---|---|---|
+| 1 | Problem and system shape | 1.1 |
+| 2 | Learning foundations | 1.2 - 1.4 |
+| 3 | Data and features | 2.1 - 2.6 |
+| 4 | Retrieval stage | 3.1 - 3.8, 6.4 |
+| 5 | Ranking stage | 4.1 - 4.7 |
+| 6 | Re-ranking stage | 5.1 - 5.3 |
+| 7 | Evaluation: offline and online | 6.1, 6.2, 4.8 |
+| 8 | Production and deployment | 6.3 - 6.6, 7.2 |
+| 9 | Design choices and lessons | 7.1, 7.2 |
+| 10 | Advanced topics | 8.1 - 8.3 |
+
+**Status.** Page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"), so `learn/md/01-problem-and-system-shape.md` is the reference for depth and format. Pages 2-10 were being written on 2026-12-07. `learn/authoring/WRITERS.md` keeps the status of every source file.
+
+**How to work on it.**
+- Edit `learn/md/`, then run `python3 learn/build.py`. Never edit `learn/html/` by hand; the build overwrites it.
+- Check with `python3 learn/check.py --page NN --render --shots DIR` (add `--dark` for dark mode), and look at the PNGs.
+- Files sharing a two-digit prefix (`04a`, `04b`) form one page, in name order. Only the first file of a page has the `# N Title` line and the lede.
+- Read `learn/authoring/GUIDE.md` before writing. It sets the structure, sentence rules, figure rules and grounding rules.
+- **The notes are derived.** A defect found while writing is fixed in core first (dated note), with a SUPERSEDED note in qa where a settled answer changed. A core change makes the notes stale: grep `learn/md/` for the old claim or number and fix it there too, and rebuild.
 
 ---
 
@@ -420,14 +455,9 @@ Result: one comprehensive section, citing all four Q&As
 - **All 144 Q&A entries consolidated and cited**, no dangling references. The whole repository is plain ASCII
 - **`review/`:** created 2026-09-16 after the user's full review. R01 is the current discussion file
 
-**2026-12-07: overview page and R02 fixes.** `learn/html/overview.html` (first saved at the repository root) is a numbered outline of all of core (10 sections, about 2,000 points), ordered problem -> data -> retrieval -> ranking -> re-ranking -> evaluation -> production. It is a derived copy, so a core change makes it stale: rebuild it, or note the drift. Building it found six cross-file number conflicts (warm recall, p99 alert, cache alert, quantization, FAISS in-memory saving, engagement head type). Those and all 13 R02 core changes were applied the same day, and core 3.8 (retrieval beyond two-tower) was added. `check-constants.py` gained `CORE_RULES`, which scan core/ only, because qa/ and review/ quote the old values as history. Each new rule was replayed against the pre-fix files from git.
+**2026-12-07: overview page and R02 fixes.** `learn/html/overview.html` (first saved at the repository root) is a numbered outline of all of core (10 sections, about 2,000 points), ordered problem -> data -> retrieval -> ranking -> re-ranking -> evaluation -> production. It is a derived copy, so a core change makes it stale: rebuild it, or note the drift. Building it found six cross-file number conflicts (warm recall, p99 alert, cache alert, quantization, FAISS in-memory saving, engagement head type). Those and all 13 R02 core changes were applied the same day, and core 3.8 (retrieval beyond two-tower) was added. `check-constants.py` gained `CORE_RULES`, which scan core/ and learn/md only, because qa/ and review/ quote the old values as history. In learn/md the callouts are checked too, except `> FIXED:`, `> PITFALL:` and `> WEAK:`, which quote old claims on purpose. Each new rule was replayed against the pre-fix files from git.
 
-**2026-12-07: the learning notes (`learn/`).** A browsable site that teaches all of core in order, one page per section, built for this user's review. It is a sixth layer, and it is derived: core stays the authority.
-
-- `learn/md/NN-*.md` is the source. Files sharing a prefix (`04a`, `04b`) form one page. `learn/html/` is built from it by `python3 learn/build.py` and is never edited by hand.
-- `python3 learn/check.py --render --shots DIR` checks it: plain ASCII, figure ids, JavaScript syntax and runtime errors in headless Chrome, broken cross-links, a style lint, and one PNG per figure to look at.
-- `learn/authoring/GUIDE.md` is the writing contract (structure, sentence rules, figures, grounding), and `example.md` is one finished topic. `WRITERS.md` lists who writes which file and the known issues per section.
-- **A core change makes the notes stale.** After changing core, grep `learn/md/` for the old claim or number and fix it there too. Treat a number in `learn/md/` like a number in a second core file.
+**2026-12-07: the learning notes (`learn/`).** Started and described in "The Learning Notes" section near the top of this file. Treat a number in `learn/md/` like a number in a second core file.
 
 **The 2026-09-16 full read.** Every file was read and cross-checked, with no teaching. It found more than 30 defects in content marked complete, in every section, and all were fixed in core. qa entries whose claims changed carry SUPERSEDED notes. Three findings change how to work here:
 

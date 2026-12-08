@@ -25,6 +25,8 @@ Two model families, each starting at 10% error, each given 4x more compute at a 
 
 Model A follows a scaling law. Each 4x cuts the error by the same 10% of what is left, so 256x can be predicted at about 6.6%. Model B improves once and then stays flat, so further spending is wasted.
 
+> **SUPERSEDED in part (2026-12-07):** the next paragraph says each multiple buys "a fixed amount" of quality, which would be a straight line against log(compute). Model A loses a fixed fraction instead, 10% of what is left, so its steps shrink (1.0, 0.9, 0.8 points) and its points lie close to, not exactly on, a straight line. Core 8.3 now states the rule as a fixed proportion.
+
 The usual form: every time resources are multiplied by a fixed factor, quality improves by a fixed amount. So quality against resources on a log scale is a straight line.
 
 It matters for three reasons:
@@ -49,6 +51,8 @@ One order of magnitude is a factor of 10, so two orders is a factor of 100. Here
 GFLOP is one billion floating-point operations. One FLOP is one multiply or one add. GFLOP/example is the compute needed to process one training example.
 
 To make the unit concrete: a dot product of two 64-dim embeddings is 64 multiplies plus 63 adds, about 128 FLOP. One DCNv2 cross layer (core 4.5) is a 300 x 300 matrix times a 300-dim vector, 90,000 multiply-adds, about 180,000 FLOP. At 100 GFLOP/example, Wukong spends about 500,000 times that per example.
+
+> **SUPERSEDED in part (2026-12-07):** the 300 x 300 layer is the full-rank form. The cross layer that ships is rank 32 (core 4.5): 2 x 300 x 32 = 19,200 weights, about 38,400 FLOP.
 
 The paper measures size in GFLOP/example for three reasons:
 1. It measures compute, not parameters. Most parameters are embedding tables, and lookups use almost no compute. Wukong's tables are fixed at 627B parameters in every run, so parameters barely change while compute changes 200x.

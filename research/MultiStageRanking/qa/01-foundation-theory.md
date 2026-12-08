@@ -25,6 +25,8 @@
 
 Blending example: 40 videos from TTNN + 30 popularity + 20 content-based + 10 graph = 100 candidates for ranking.
 
+> **SUPERSEDED (2026-12-07):** the production blend has five sources, including item-based CF: TTNN 35, content-based 25, item-based CF 15, popularity 15, social 10, see core 1.1 and 3.4.
+
 **Why it matters:** Solves the diversity problem naturally; new creators can surface through multiple sources rather than only collaborative filtering.
 
 **Deep dive needed:** Duplicate handling across sources, weighting strategies, cold-start handling per source.
@@ -108,6 +110,8 @@ CF can be implemented multiple ways (matrix factorization, TTNN, graph-based, et
 - Raw duration: captures how much time user spent (engagement signal)
 - Completion rate: captures satisfaction independent of video length (quality signal)
 - May need both: "User watched 80% of a 30-second video" is different from "User watched 80% of a 10-minute video"
+
+> **SUPERSEDED in part (2026-12-08):** completion rate is not independent of video length. It favours short videos: a user who leaves after 15 seconds gives a 30-second video 50% and a 10-minute video 2.5%. Raw duration favours long videos and completion rate favours short ones. See core 2.4 (Raw Duration vs Completion Rate) and review R02 entry 24.
 
 **Deep dive needed:** How to normalize; whether to use both; feature engineering best practices.
 
@@ -301,6 +305,8 @@ For each feature (1 to 300):
 - After 10 layers: gradient = 10^100
 - Weights become NaN/Inf
 
+> **SUPERSEDED (2026-12-07):** the product of the per-layer factors 10 x 20 x ... x 100 is 10^10 x 10! = about 3.6e16, not 10^100 (core 1.2).
+
 **Root cause:** Chain rule in backprop multiplies gradients
 - Small values -> vanishing
 - Large values -> exploding
@@ -365,6 +371,8 @@ y = Dropout(0.5)(y)        # activations ~half
 y = Dense(100)(x)
 y = y / (1 - 0.5)          # scale back up
 ```
+
+> **SUPERSEDED (2026-12-07):** for plain dropout the test-time line multiplies, y = y * (1 - 0.5), as in core 1.2. Dividing by (1 - 0.5) at test time doubles the activations. Inverted dropout divides during training and does nothing at test time.
 
 **Approach 2: Inverted Dropout (during training)**
 ```python
@@ -488,6 +496,8 @@ For each batch (t = 1, 2, 3, ...):
   v_hat = v / (1 - beta2^t)
   weights = weights - lr * m_hat / sqrt(v_hat + eps)
 ```
+
+> **SUPERSEDED (2026-12-07):** the update is m_hat / (sqrt(v_hat) + eps), with eps outside the root, as in core 1.2. Inside the root the same eps floors the denominator at 1e-4 instead of 1e-8.
 
 **Why:** Adaptive per-parameter learning rates; combines momentum + variance scaling
 
@@ -683,6 +693,8 @@ Epoch 50 (trained):
   P(positive) = exp(0.95) / [exp(0.95) + exp(0.05)] ~ 0.99 (strongly positive)
 ```
 
+> **SUPERSEDED (2026-12-07):** the numbers in this example do not compute. The vectors [0.1, 0.2, 0.3] and [0.15, 0.25, 0.35] have a dot product of 0.17 and a cosine of 0.997, not 0.1. And exp(0.95) / [exp(0.95) + exp(0.05)] is 0.711 at T = 1; it reaches about 0.99 only at a temperature near 0.2 or below. The mechanism (the loss pushes negatives down, so the model cannot score random items high) is unchanged.
+
 **Why training works:**
 - InfoNCE loss has two parts: numerator (pull positive up) + denominator (push negatives down)
 - Gradient on negative = -exp(score_neg) / sum(...) -> always negative
@@ -713,6 +725,8 @@ New creator (0 videos in training):
   New video embedding: generic/weak (falls back to feature defaults)
   At inference: Ranks poorly (embedding doesn't capture creator nuances)
 ```
+
+> **SUPERSEDED (2026-12-07):** core 1.3 (Part 3.6) and core 3.2 now say "100K interactions", not "100K+ videos". A new video's embedding is a better guess because the creator input is well trained, but the video's own ID part is still untrained, so it is not "high quality, discriminative".
 
 **Why quality differs:**
 - Embeddings learn from *interaction patterns* in training data
@@ -785,6 +799,8 @@ Temperature T=0.07 (sharp):
   Model learns quickly
 ```
 
+> **SUPERSEDED (2026-12-07):** both softmax results are wrong: [0.43, 0.37, 0.30] sums to 1.10. The correct values are [0.347, 0.330, 0.323] at T = 1 and [0.538, 0.264, 0.198] at T = 0.07 (core 1.3).
+
 **Why low T is better:**
 - Low T makes softmax output sharp (high prob for positive, low for negatives)
 - Sharp output -> large gradient -> fast learning
@@ -794,6 +810,8 @@ Temperature T=0.07 (sharp):
 - Softmax becomes uniform (all negatives treated equally)
 - Gradients too small (gradient  proportional to  probability difference)
 - Training stalls
+
+> **SUPERSEDED in part (2026-12-08):** the mechanism above is wrong. A nearly uniform softmax does not give a weak or vanishing gradient. The gradient on each score is (p - y) / T, and the error p - y is larger at T = 1 (0.653 on the positive) than at T = 0.07 (0.462). The gradient at T = 0.07 is about 10 times larger only through the factor 1/T, which Adam mostly cancels. What a low T changes is where the push goes: the closer negative gets 1.33 times the push of the farther one at T = 0.07, and 1.02 times at T = 1. Corrected in core 1.3.
 
 **Practical sweet spot:** T = 0.05-0.10 (learned empirically across retrieval tasks)
 
@@ -887,6 +905,8 @@ What happens:
   Watch time caught in middle -> optimizes for CTR, loses watch time learning
 ```
 
+> **SUPERSEDED (2026-12-07):** the watch positive rate is 30%, not 70% (core 1.4, core 2.1), so its inverse-frequency weight is 3.3.
+
 **Real issue:** CTR and engagement *conflict* (users click out of curiosity but don't engage). CTR's large gradient wins, pushing watch time aside.
 
 **Detection signs:**
@@ -942,6 +962,8 @@ Problem: Weights are fixed business logic, not learned
 ### 32. Module 1.4: Subsection 1.4.4 - Fixed vs Dynamic Weighting
 
 > **Q (Checkpoint):** Using inverse frequency weighting (CTR=2.0, Watch=1.43, Eng=50.0) for 50 epochs. Is this stable? When switch to dynamic?
+
+> **SUPERSEDED (2026-12-07):** Watch=1.43 is 1 / 0.70. The watch positive rate is 30%, so its inverse-frequency weight is 3.3 (core 1.4).
 
 **User's answer (PARTIAL):** Weights don't adapt; "I am not sure" when to switch.
 
@@ -1105,6 +1127,8 @@ Analogy: Turning up volume (temperature) on quiet person doesn't help
          You need to amplify the quiet person's microphone (task weight)
 ```
 
+> **SUPERSEDED in part (2026-12-08):** temperature is not a volume control on one task's gradient. It decides how the push is split among the classes of one softmax: a low T sends more of it to the negatives that score close to the positive. It also multiplies that softmax's gradient by 1/T, so in a multi-task model it changes the task's share as a side effect, together with the push split. The conclusion stands: the task weight is the knob for task balance. Corrected in core 1.3 and 1.4.
+
 **Status:** [x] Clarified; no, different mechanisms
 
 *Context: Module 1.4, Subsection 1.4.5 - Concepts Distinct from Weighting*
@@ -1189,6 +1213,8 @@ Engagement contributes ~2-4% of total gradient
 Result: Model learns CTR and watch time, IGNORES engagement
 ```
 
+> **SUPERSEDED (2026-12-07):** the 25x and the 2-4% describe the push toward positives, not the total gradient. Engagement positives are about 2.4% of the positive rows (2.56 of 104.96 per batch of 128). The total gradient is not proportional to the positive rate, because negatives contribute too (core 1.4, 4.2 and 4.4).
+
 **Why this fails:**
 - Engagement produces tiny gradients (rare, only 2% positive)
 - CTR produces huge gradients (abundant, 50% positive)
@@ -1248,6 +1274,8 @@ Result: Model learns CTR and watch time, IGNORES engagement
 **Status:** [x] Strong; production mindset
 
 *Context: Interview simulation (Q3), Module 2.4*
+
+> **NOTE (2026-12-07):** qa/02-data-pipeline.md also has an entry numbered 43 (Temporal Split & Overfitting). They are two different entries.
 
 ---
 
@@ -1330,6 +1358,8 @@ Class imbalance creates gradient imbalance:
 Conflict: Click dominates, engagement drowned out, watch squeezed
 ```
 
+> **SUPERSEDED (2026-12-07):** the watch positive rate is 30%, not 70% (core 1.4). At 30% the push toward click positives is about 1.7x the push toward watch positives (64 vs 38.4 positive rows per batch of 128), so the "squeezed by click dominance" reasoning is weaker than this entry suggests.
+
 **Why each behaves:**
 - Click improves: your loss optimizes for this (dominant gradient)
 - Watch flat: squeezed by click dominance, no meaningful learning
@@ -1346,6 +1376,8 @@ weight_click = 1.0 (reduce, it's dominant)
 weight_watch = 1.5 (medium, no conflict)
 weight_engagement = 20.0 (high, rare + conflicting)
 ```
+
+> **SUPERSEDED (2026-12-07):** 1.0 / 1.5 / 20.0 is a hand-set weight set, not inverse frequency. Inverse frequency of 50% / 30% / 2% gives 2.0 / 3.3 / 50.0 (core 1.4).
 
 **Follow-up test:** After applying weights, engagement loss oscillates wildly after epoch 15.
 
@@ -1411,6 +1443,8 @@ After training: conflict detected (engagement degrades)
 Fix: Reduce weight 20.0 -> 10.0 (manual inverse frequency tuning)
 If still broken: Switch to loss-weighted strategy
 ```
+
+> **SUPERSEDED (2026-12-07):** lowering a weight is the fix for oscillation. A rare task that degrades needs a higher weight (core 1.4, 4.5). The trigger for 20.0 -> 10.0 is the engagement loss oscillating while the other losses converge.
 
 **Status:** [x] Clarified strategy; inverse frequency is START, loss-weighted is ADAPTIVE
 

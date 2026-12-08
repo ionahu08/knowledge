@@ -201,14 +201,14 @@
 - The online run fixes staleness and the offline run fixes incompleteness, and neither fixes the other's problem.
 - Online alone drifts toward clickbait, and running it more often makes this worse, because the cause is click-only labels, not staleness.
 - Offline alone cannot see a video that went viral on Tuesday.
-- Watch time is the alarm between runs: clicks rising while watch time falls is the drift signature.
+- Watch time is the alarm between runs: clicks rising while watch time per click falls is the drift signature.
 - "Online training" here means a frequent batch retrain. No request waits on it, and the model is not updated per event.
   - This differs from online evaluation and online feature computation, which do sit in the live request path.
 ### 8.5.3 What a retrieval retrain actually involves
-> Why can retrieval not retrain much faster than every 6 hours?
+> What does one retrieval retrain involve, and what sets its cycle time?
 - WEAK "Retrieval model: every 6-12 hours" hides four operations at four costs: retrain weights, recompute all item embeddings, rebuild the ANN index, refresh a user representation.
 - They are coupled, because new weights move every item embedding into a new space and force an index rebuild.
-- The bottleneck is re-embedding the catalog and rebuilding the index (about 1 hour), not the training.
+- Re-embedding the catalog and rebuilding the index (about 1 hour) ship with every retrain, so one cycle takes about 3 hours (collect, train, rebuild, deploy); the 6-12 hour cadence is a choice above that minimum.
 - New items are the exception and are added incrementally with the current tower.
 - Recompute vs retrain (inputs changed -> recompute; what inputs predict changed -> retrain) is owned by section 4. See section 4 (recompute vs retrain).
 - Ranking and task weights retrain with the ranker. See section 5.
@@ -256,7 +256,7 @@
 > What makes a fallback actually work when it is needed?
 - WEAK An untested degraded path does not work when needed, so fallbacks must be exercised before the incident.
 - WEAK Choosing the degraded response is a product decision made before the incident, the same rule as 8.2.4.
-- WEAK The fallback ladder is the retrieval source table read as a reliability ordering: the sources needing the least evidence survive the most failures. See section 4 (retrieval sources).
+- NOT IN CORE (weakness/06 audit note only; teach it only after core gains it): WEAK The fallback ladder is the retrieval source table read as a reliability ordering: the sources needing the least evidence survive the most failures. See section 4 (retrieval sources).
 ## 8.8 Cost [core 6.6]
 > What does the system cost to run, and where should optimisation effort go?
 ### 8.8.1 The bill for 10M DAU, and where it goes
@@ -328,7 +328,7 @@
 - Two different CTR rates appear: 8.5% is the product's real click-through rate, and 50% is the training-set positive rate after one-negative-per-positive downsampling.
 - A model trained at 50% positives outputs probabilities calibrated to 50%, not 8.5%, so the CTR head is miscalibrated by construction.
   - The blend uses these probabilities as numbers, so recalibrate on held-out data at the true prevalence before blending. See section 7 (calibration).
-- Equal weights fail: at 50% training-set CTR positives against 2% engagement positives, CTR's gradient is about 25x larger, so the model ignores engagement.
+- Equal weights fail: at 50% training-set CTR positives against 2% engagement positives, the push toward CTR's positives is about 25x stronger (the total gradient is not 25x larger), so the model ignores engagement.
 - Inverse-frequency weights fix the imbalance: 1/0.50 = 2.0 for CTR, 1/0.02 = 50.0 for engagement.
   - Their limit: fixed weights do not adapt as training progresses, and may over-compensate early and under-compensate late.
 - Dynamic loss-weighting (weight = current loss) adapts, but can oscillate, and is unavailable at step 0 because there are no losses yet.
@@ -372,7 +372,7 @@
 - Retrieval scores 3B videos with the two-tower model and returns the top-100 with relevance scores.
 - Ranking scores those 100 with DCNv2 (user, item, context) and forwards the top ~50 with CTR, watch and engagement predictions.
 - Re-ranking runs MMR with diversity and business rules and selects the served 10 from the ~50.
-- Re-ranking does not reorder a fixed 10, because every diversity metric is permutation-invariant, so reordering cannot change any of them. See section 6.
+- Re-ranking does not reorder a fixed 10, because the system's three diversity metrics are permutation-invariant, so reordering cannot change any of them. See section 6.
 - Serving returns the top 10 plus metadata, and the client renders them.
 - Clicks, watches and engagement are logged and fed into the next retrieval and ranking retrains.
 ### 9.3.2 Retrieval sets the ceiling
@@ -463,17 +463,17 @@
 - The cycle repeats with incremental improvements.
 
 # 10 Advanced topics
-> Which extensions go beyond the shipped system: richer user history, content encoders for cold start, and scaling the ranker?
+> Which two designs go beyond the shipped system, richer user history and scaling the ranker? And which content encoder does the shipped system use for cold start?
 ## 10.1 Sequence features with a transformer [core 8.1]
 > DRAFT (not reviewed): how could a user's watch sequence become one fixed-size input that keeps order and interactions?
 ### 10.1.1 The problem, and what ships today
 > DRAFT: why encode sequences at all, and what runs in production now?
 - Users have different history lengths (some 3, some 500+), but the ranking model needs fixed-size inputs.
-- Mean-pooling and flattening lose temporal order and interaction patterns.
+- Mean-pooling loses temporal order and interaction patterns. Flattening keeps the order (one slot per video), but its size grows with the history, so it needs a fixed window and padding.
 - What ships today is mean-pooling, in both places sequences are used.
   - Retrieval user tower: the last ~5 videos. See section 4.
   - Ranking feature hydration: the last ~10 videos.
-- Mean-pooling is about 10x simpler than attention and lands within 1-2% of it, so it wins under a 200-300ms budget.
+- Mean-pooling is about 10x simpler than attention pooling and lands within 1-2% of it, so it wins under a 200-300ms budget. No metric is named, and no number compares it with the transformer.
 - The transformer design is a locked future design and the upgrade path, to be justified with an A/B test.
 ### 10.1.2 Pooling, attention pooling and transformer compared
 > What does each encoder capture, and when is the transformer worth it?
@@ -481,12 +481,12 @@
 - Attention pooling: output = w1*e1 + ... + w10*e10 with learned weights. Learns which videos matter, but not video-to-video interactions.
 - Transformer encoder: each video attends to all others, so patterns such as "after comedy, the user watched romance" can be learned.
 - The transformer is worth its cost when interaction patterns matter, recency matters, and there is enough data (10M+ examples).
-- Core judges all three conditions true for this system, because the last 5 videos are highly predictive of the next.
+- In this system the conditions make the transformer a candidate, not the shipped choice: mean-pooling lands within 1-2% of attention pooling and is what ships.
 ### 10.1.3 The locked transformer design
 > What is the architecture, and what are its shapes?
 - Each recent video is embedded with the 64-dim item tower, giving [batch, seq_len, 64].
 - Hyperparameters: 3 layers, 4 heads (64 / 4 = 16 dims per head), hidden dim 64 to match the item tower, max sequence length 50.
-- Positional encoding is a learned embedding per position, shape [50, 64], so the model knows which video is oldest and newest.
+- Positional encoding is a learned embedding per position, shape [50, 64], so the input shows which video is oldest and newest.
 - Each layer has two residual sub-blocks with post-norm: x = norm1(x + self_attention(x, mask)), then x = norm2(x + feedforward(x)).
 - Histories are right-padded to 50, and a mask (1 = real, 0 = padding) is applied in self-attention before the softmax, so padding creates no false patterns.
 - The output is the hidden state at the last real position, gathered as x[arange(B), lengths - 1].
@@ -538,7 +538,7 @@
 ### 10.2.3 Why CLIP for cold start
 > What is the mechanism that makes CLIP better for new items?
 - With BERT + ResNet, the 768-dim and 2048-dim outputs are concatenated to 2816-dim, and the model must learn how the two spaces relate.
-- It learns that relation from interaction data, which a cold-start item does not have, so the mechanism fails exactly when it is needed.
+- That relation is learned inside the click-trained tower, from other videos' clicks. A new video gets it through the shared weights, but it is only as good as those clicks.
 - With CLIP, title and thumbnail arrive in one space aligned during pretraining, so they can be averaged or compared with zero interactions.
 - CLIP's advantage is concentrated on cold start and cross-modal similarity.
 - For warm items with rich history, the learned two-tower embedding dominates and encoder choice matters much less.
@@ -564,7 +564,7 @@
 - Switching encoders is a migration: re-encode all 3B items and rebuild the index, so budget days, not hours.
 - New items are encoded on ingest, and the existing catalog needs a one-time batch backfill.
 - Do not fine-tune CLIP on the smaller interaction data, because it risks destroying the cross-modal alignment and forces a full catalog re-encode on every retrain.
-- Measure cold-start recall@100 segmented by item age (0-24h, 1-7d, 7d+), because aggregate recall is dominated by warm items and hides the effect.
+- Measure cold-start recall@100 segmented by item age (0-24h, 1-7d, 7d+), because aggregate recall is dominated by warm items, so a cold-start gain changes it very little.
 - Also measure time-to-first-impression for new uploads, catalog coverage, and encoder latency at ingest plus backfill cost.
 - The decision changes only with measured evidence that the loss is concentrated on domain text, which would justify a fine-tuned text branch.
 ## 10.3 Wukong: a scaling law for ranking [core 8.3]
@@ -572,14 +572,14 @@
 ### 10.3.1 Scaling laws
 > DRAFT: what is a scaling law, and why measure it in compute?
 - A scaling law is a predictable rule linking resources (compute, parameters, data) to quality.
-- The usual form: each fixed multiple of resources buys a fixed quality gain, so quality against log(resources) is a straight line.
+- The usual form: each fixed multiple of resources cuts the error by about the same proportion, so error against log(resources) lies close to a straight line.
   - Example: a scaling model goes 10.0% -> 9.0% -> 8.1% -> 7.3% error at 1x, 4x, 16x, 64x compute; a non-scaling one flattens at 8.9%.
 - It lets you fit the line on cheap small models and estimate a large one before paying for it.
 - A straight line justifies more compute; a flat line says spend elsewhere.
 - The better architecture at scale is the one whose line stays straight longest.
 - The result is empirical, not proven; Kaplan et al. (2020) established it for language models.
 - Compute is measured in GFLOP/example: billions of floating-point operations to process one training example. FLOP is a count; FLOPS is a rate.
-  - A 64-dim dot product is about 128 FLOP; one DCNv2 cross layer is about 180,000 FLOP.
+  - A 64-dim dot product is about 128 FLOP; one full-rank DCNv2 cross layer is about 180,000 FLOP (the shipped rank-32 layer, about 38,400).
 - Compute is used instead of parameters, because recommendation parameters are dominated by embedding tables, and lookups use almost no compute.
   - Wukong's tables are fixed at 627B parameters in every run, while compute changes about 200x.
 ### 10.3.2 Sparse vs dense scaling
@@ -642,7 +642,7 @@
 - Argument 3: embedding-wise interaction is cheap: about 1.6M versus 256M multiplies per layer at n = 100, d = 160.
 - Hyperparameters: layers l, nF, nL, k and the FMB MLP size; "3x2048" means 3 fully connected layers of width 2048.
   - A 2048 -> 2048 layer costs about 4.2M multiplies per example, so the largest FC width h enters cost as h^2.
-- Doubling nF, nL and k together beats doubling any one alone (Fig. 5).
+- Doubling nF alone helps; doubling nF, nL and k together helps more (Fig. 5).
 - Internal range: nF = nL = 8 at 0.53 GFLOP up to nF = nL = 192 at 108 GFLOP; the Criteo grid uses 8 or 16.
 - Downscaling matters as much as upscaling, for four reasons.
   - Products differ in data size and a huge model overfits small data.

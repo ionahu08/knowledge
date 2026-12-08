@@ -321,6 +321,8 @@ That is the whole adaptation. MMR needs nothing else, which is why it ports acro
 
 Token spend is real but secondary. The primary failure is that **duplicates occupy slots**. Ten chunks with six near-duplicates hands the model four distinct facts, not ten. The chunk holding the missing piece of the answer was at rank 11 and never made it into the context.
 
+> **SUPERSEDED in part (2026-12-08):** six near-duplicates leave four distinct facts only if each of the 6 repeats one of the other 4. Six that repeat only one another leave at least 5. Core 5.2 states the condition.
+
 You do not get a worse-value version of the right answer. You get a confidently incomplete one, because the model cannot cite what it was never shown.
 
 **This is the same argument as the video case at a different scale:** a per-item scorer ranks each chunk against the query independently, so redundancy between chunks is invisible to it. Set-level problem, pointwise scorer, same fix.
@@ -417,6 +419,8 @@ Correct, and it is one of two things. The other is the one that was missed, and 
  8 categories: ceiling log(8)  = 2.0794   ->  1.09 is 52% of maximum   mediocre
 20 categories: ceiling log(20) = 2.9957   ->  1.09 is 36% of maximum   poor
 ```
+
+> **SUPERSEDED in part (2026-12-07):** a slate of 10 shows at most 10 categories, so its entropy is at most log(10) = 2.3026 whatever K is. For 20 categories, 1.09 is 36% of log(20) but 47% of what a 10-item slate can reach. The reading procedure below stands; core 5.3 now states the reachable ceiling.
 
 **Same number, four different verdicts.** "1.09" alone carries no information.
 

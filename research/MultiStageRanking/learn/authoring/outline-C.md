@@ -14,7 +14,7 @@
 - The ranker gets about a 100ms budget per request, which is what allows a heavier model than retrieval (see 5.5.5).
 - Re-ranking after this stage is covered in section 6; the funnel shape as a whole is in section 1.
 
-### 5.1.2 Three engagement signals
+### 5.1.2 Click, watch time and engagement
 > What does the ranker predict, and why three signals instead of one click label?
 - The ranker predicts three signals instead of one click/no-click label, because each one alone optimizes the wrong thing.
 - CTR (click-through rate) is binary: did the user click; it tells whether the item looks interesting.
@@ -23,7 +23,7 @@
   - Watch time is the best single primary metric, because it captures satisfaction rather than curiosity.
   - Watch time alone misses discovery, because users keep engaging with what they already like and do not explore.
 - Engagement is multi-class: none / like / share / rewatch; it tells whether the item drives platform activity.
-  - Engagement alone is too rare to learn from: only 2-5% of impressions engage.
+  - Engagement alone is too rare to learn from: only 2-5% of views get engagement.
 - The three labels arrive at different speeds: clicks fast, watch time after 5-30 minutes, engagement after hours.
   - FIXED(R02 #10) The click itself happens seconds after the impression; the online pipeline waits about 5 minutes to collect click labels. See 3.2.4.
 - Together the three signals balance interest, satisfaction and platform health.
@@ -38,7 +38,7 @@
 - User, item and context features feed one shared representation, and all three heads read from it.
 - Training loss: L = w_CTR x L_CTR + w_watch x L_watch + w_eng x L_eng.
   - L_CTR and L_watch are binary cross-entropy; L_eng is softmax cross-entropy over the 4 classes.
-- Advantage 1, per-signal visibility: each head is monitored separately, so a conflict shows early (CTR up and watch time down is the clickbait signal).
+- Advantage 1, per-signal visibility: each head is monitored separately, so a conflict shows early (CTR up and watch time per click down is the clickbait signal).
 - Advantage 2, flexible weighting: the loss can up-weight the rare head, and a separate serving blend combines the heads without retraining.
 - Advantage 3, transfer: the shared layers learn from all three signals, so the rare engagement head benefits from the CTR and watch signals.
 - Per-head offline metrics: AUC and log loss for each head; the engagement head is scored on P(any engagement) = 1 - P(none). See section 7 for the metrics themselves.
@@ -47,11 +47,12 @@
 
 ### 5.2.2 Alternatives to multi-task heads
 > What are the other ways to combine the signals, and why are they not the default?
-- Composite binary label: positive = (clicked AND watched>30s) OR engagement; negative = not clicked; train one BCE classifier.
+- Composite binary label: positive = (clicked AND watched>30s) OR engagement; negative = every other row, including a click watched under 30s with no engagement; train one BCE classifier.
   - It is simple, with one loss, one head and a label fixed at data time.
   - It loses information, because three signals become one bit.
   - It is hard to debug, because you cannot tell which signal is failing, and hard to re-weight after seeing results.
 - Separate models plus a serving ensemble: train three independent binary classifiers, then blend at serving, e.g. 0.5 x P(click) + 0.3 x P(watch>30s) + 0.2 x (1 - P(no engagement)).
+  - Serving costs more: three full forward passes per candidate, where multi-task heads need one pass through the shared layers (core 4.1).
   - Blend weights can be A/B tested without retraining and personalized per user segment.
   - The models do not share a representation, so they miss relationships between the signals and cannot enforce trade-offs during training.
 - Learning-to-rank: train directly on a ranking metric such as nDCG or MRR with a pairwise or listwise loss.
@@ -79,7 +80,7 @@
 - FIXED(R02 #16-18) Step 1 is to make the losses comparable automatically, because heads in different units give wildly different loss sizes.
   - Example: BCE 0.31, MSE on raw seconds 156, CE 0.49; the MSE head is 99.5% of the total only because of its units.
   - Cheapest fix: divide each loss by its own running mean over recent batches, so every head reads about 1 (O(1)).
-  - Use a running mean, not the step-0 value, because losses shrink during training and a fixed divisor goes stale after a 10x drop.
+  - Use a running mean, not the step-0 value, because losses shrink during training and a fixed divisor stops matching the losses after a 10x drop.
   - Treat the running mean as a constant in the gradient, or gradients flow through the normalizer.
 - FIXED(R02 #16-18) Normalization does not remove weights; it makes them mean something, because a weight is then only intent (priority, holding down auxiliary heads, damping conflict).
 - FIXED(R02 #16-18) Normalization does not fix class imbalance inside one head (pos_weight's job) and does not fix two heads pulling in opposite directions.
@@ -183,7 +184,7 @@
 > Which normalization keeps the deep path stable, and why that one?
 - BatchNorm normalizes each unit across the batch to mean 0 and std 1; LayerNorm normalizes each sample across its features.
 - BatchNorm allows a higher learning rate, because it keeps every layer's input in a stable range so gradient sizes stay consistent between layers.
-  - Example: one unit's outputs [-50, 100, 200] across three examples have mean 83.3 and std 102.7, and become [-1.30, 0.16, 1.14].
+  - Example: one unit's outputs [0, 100, 200] across three examples have mean 100 and std 81.6, and become [-1.22, 0, 1.22]. The unit follows ReLU, so its outputs are never negative.
 - The per-batch statistics also add a little noise, which acts as mild regularization.
 - WEAK BatchNorm keeps the differences between users, while LayerNorm can remove them.
   - Raw example: ages 20 / 40 / 60 and watch hours 1 / 3 / 5 become [-1.22, 0, 1.22] per column under BatchNorm, but every user becomes [1, -1] under LayerNorm.
@@ -191,7 +192,7 @@
 - Ranking trains with large batches (256, within the 100-1000 band), so batch statistics are reliable and BatchNorm's requirement is met.
 - LayerNorm solves small or variable batch sizes and sequence models, which is why Transformers use it; ranking MLPs do not have that problem.
 - BatchNorm is displaced in Transformers, not in MLPs, so it is not outdated for rankers.
-- At serving, BatchNorm uses the mean and variance saved in training, so it is a fixed rescale that can be folded into the previous linear layer at no cost; LayerNorm computes statistics on every request.
+- At serving, BatchNorm uses the mean and variance saved in training, so it is a fixed rescale that can be folded into the next linear layer at no cost (BatchNorm follows ReLU here); LayerNorm computes statistics on every request.
 - Serving trap: BatchNorm must run with the saved statistics, because the ~100 candidates of one request are not a random sample, and normalizing over them shifts every score.
 
 ### 5.3.9 Choosing an architecture: DCNv2 vs alternatives
@@ -233,9 +234,9 @@
 - pos_weight is one number passed to the loss that counts every positive example N times: a positive costs -N x log(p), a negative still costs -log(1-p).
 - It exists because with rare positives a model can score well by predicting "no" for everything, which is accurate and useless.
 - The usual default is negatives / positives, which is 49 at 2% positives.
-- Loss share is not gradient share: in a batch of 23 positives and 233 negatives, positives give 52.97 of loss (68.7%) but each positive gives about 10 units of gradient and each negative about 1.
-  - So positives already supply about half the gradient (230 vs 233 units) while being 10% of the data.
-- With pos_weight = 10, positives give 2,300 units against 233, so they drive about 90% of the gradient.
+- Loss share is not gradient share: in a batch of 23 positives and 233 negatives, positives give 52.97 of loss (68.7%), but each positive's push is about 9 times a negative's.
+  - So positives already supply about half the gradient (pushes 0.90 vs 0.0985 per row, 20.70 vs 22.95 in total) while being 9% of the data.
+- With pos_weight = 10, positives give 207.0 of push against 22.95, so they drive about 90% of the gradient.
 - Read pos_weight as a statement of priority, not a correction toward 50/50: finding the rare positive is what you care about.
 - pos_weight works inside one head (positives vs negatives); task weights work between heads.
 - pos_weight is a BCE parameter; the 4-class softmax engagement head uses a per-class weight in the cross-entropy loss instead.
@@ -277,7 +278,7 @@
 - A constant learning rate fails at both ends: too high early is unstable from random initialization, too low late converges slowly.
 - The recommended schedule is warm-up then cosine decay: linear rise from 0 to max_lr over epochs 0-10, cosine decay to min_lr over epochs 10-100, then constant min_lr.
 - Baseline hyperparameters: lr = 0.001, batch = 256, lambda = 0.001.
-- How to change the learning rate when the batch size changes belongs to section 2 (R02 table row 5).
+- How to change the learning rate when the batch size changes belongs to section 2 (R02 #1).
 
 ### 5.4.8 Regularization and capacity tuning
 > How do you tell overfitting from underfitting and adjust capacity?
@@ -296,7 +297,7 @@
 - For each of the 100 candidates: p_ctr = sigmoid(ctr_logit), p_watch = sigmoid(watch_logit), p_eng = softmax(eng_logits) over [none, like, share, rewatch].
 - score = 0.5 x p_ctr + 0.3 x p_watch + 0.2 x (1 - p_eng[none]), with the serving blend weights 0.5 / 0.3 / 0.2.
 - Example: P(click) 0.7, P(watch>30s) 0.6, P(engagement) [0.6, 0.2, 0.15, 0.05] gives 0.35 + 0.18 + 0.08 = 0.61.
-- Use 1 - P(none) for engagement, not max(P(engagement)), because the largest softmax entry is usually P(none) (0.6 here), and scoring on it rewards videos predicted to get no engagement.
+- Use 1 - P(none) for engagement. The largest softmax entry is usually P(none) (0.6 here), so scoring on the largest entry raises the score of videos predicted to get no engagement.
 - Sort the 100 by score and forward the top 50 to re-ranking (section 6).
 - The blend is applied at serving, not baked into training, so weights can change without retraining and different blends can be tested per user segment.
 - Loss weights (2.0 / 3.3 / 50.0) and blend weights (0.5 / 0.3 / 0.2) are two separate sets with two jobs: the first decides what the model learns and needs a retrain; the second decides how outputs combine and is a config change.
@@ -305,7 +306,7 @@
 > Why must each head's probabilities be corrected before they are added?
 - The blend adds the head outputs as values, so each head must output real probabilities, not only a correct order.
 - The CTR head is inflated because negatives were downsampled to about 50% clicks in training while real CTR is about 8.5%, so it says 0.50 where the truth is 0.085.
-- An inflated head acts as if its weight were larger: with weights 0.5 / 0.3 / 0.2, video Y (0.10 / 0.30 / 0.05) scores 0.150 above X (0.20 / 0.10 / 0.01) at 0.132, but with clicks inflated 3x X scores 0.332 and overtakes Y at 0.250.
+- An inflated head acts as if its weight were larger: with weights 0.5 / 0.3 / 0.2, video Y (0.17 / 0.16 / 0.05) scores 0.143 above X (0.20 / 0.10 / 0.01) at 0.132, but with clicks inflated 3x X scores 0.332 and overtakes Y at 0.313.
 - Calibration is a separate step after each head that maps raw outputs to observed rates; it does not change the model's weights or the head's order.
 - Use one calibrator per head, because heads are distorted for different reasons: CTR by negative downsampling, and any head trained with pos_weight by that weight.
 - Apply it right after each head and before the blend, and refit it every retrain, versioned with the model.
@@ -367,7 +368,7 @@
 > Ranking quality dropped after a retrain: which part broke?
 - First check gradient norms (should be 0.01-0.1) and the dead-neuron rate.
 - If offline metrics dropped and you do not know which path broke, ablate: A = full DCNv2, B = cross only, C = deep only.
-- A much better than B means the deep path carried the signal; A much better than C means the cross path did; whichever ablation hurts more identifies the component that matters most.
+- A much better than B means most of the quality comes from the deep path; A much better than C means it comes from the cross path; whichever ablation hurts more identifies the component that matters most.
 - A ~ B ~ C means neither path contributes much, so the problem is upstream in features, labels or the data pipeline.
 - Then narrow inside that component: its gradient norms, its activations, and its training curves against the last good run.
 - If validation looked fine but production dropped, ablation is the wrong first step, because that pattern points at serving: distribution shift, training-serving feature skew, or a stale feature pipeline.

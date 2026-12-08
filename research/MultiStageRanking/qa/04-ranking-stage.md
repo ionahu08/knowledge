@@ -482,12 +482,16 @@ With BN:    Layer 1 -> [-50, 100, 200]
 
 **Side benefit:** Acts as regularization (forces smaller weights).
 
+> **SUPERSEDED in part (2026-12-08):** BatchNorm's regularizing effect comes from the noise in each batch's mean and variance (core 4.6), not from smaller weights.
+
 *Context: Module 4.5 Part 5 - Gradient flow and stabilization*
 
 > **SUPERSEDED, 2026-09-16.** The normalized values above do not compute. BatchNorm normalizes one
 > unit across the batch, so [-50, 100, 200] as three examples has mean 83.3 and standard deviation
 > 102.7, and normalizes to [-1.30, 0.16, 1.14]. The values in the entry add up to 2.3, and
 > normalized values must have mean 0. Corrected in core 4.6.
+
+> **SUPERSEDED in part (2026-12-08):** in this ranker BatchNorm follows ReLU (core 4.5, 4.6), so a unit's outputs are never negative, and [-50, 100, 200] cannot occur. Core 4.6 now uses [0, 100, 200]: mean 100, standard deviation 81.6, normalized to [-1.22, 0, 1.22].
 
 ---
 
@@ -522,6 +526,8 @@ Popularity by domain:
 - Transformers (GPT, BERT): GELU
 - CNNs (ResNet, EfficientNet): ReLU
 - Ranking models: ReLU (standard)
+
+> **SUPERSEDED in part (2026-12-08):** EfficientNet uses Swish (also called SiLU), not ReLU. ResNet uses ReLU.
 
 For ranking, stick with ReLU because:
 1. ReLU is ~2x faster (simple max operation)
@@ -560,6 +566,8 @@ For ranking, stick with ReLU because:
 **How to fix dead neurons:**
 - Increase learning rate: larger updates might push weights into positive region
 - Add L2 regularization: penalizes large weights, forcing them smaller, making activation more likely
+
+> **SUPERSEDED in part (2026-12-08):** three lines in this entry are wrong (core 4.6). (1) An example whose output is 0 sends gradient 0 to the unit; a sparse unit learns only from its other examples, so "gradient != 0" holds for the batch, not for that example. (2) A dead unit's gradient is 0 because its input is negative on every example, not because nothing downstream uses it. (3) A higher learning rate cannot revive it, because w - lr x 0 = w for any rate; a high rate is what usually kills units.
 
 **Core insight:** We want strategic sparsity (healthy), not dead neurons (pathological).
 
@@ -611,6 +619,8 @@ For ranking, stick with ReLU because:
   3. Check activation stats (ReLU neurons outputting 0; >80% = dead neuron)
   4. Compare training curves (loss plateau = learning rate or regularization issue)
   5. Most likely: L2 regularization too high or initialization unlucky
+
+> **SUPERSEDED in part (2026-12-08):** "> 80% = dead neuron" mixes two measures. About 50% zeros per batch is normal for ReLU. A unit is dead only when it is 0 on every example, and the dead-unit rate should stay under about 5% (core 4.6).
 - **Verdict:** Production-level thinking; key debugging approach to learn
 
 **Q8: Regularization Choice**
@@ -619,6 +629,8 @@ For ranking, stick with ReLU because:
   1. Directly targets overfitting (penalizes large weights)
   2. Quick to try (one hyperparameter, one loss function edit)
   3. No model retraining needed
+
+> **SUPERSEDED in part (2026-12-08):** L2 is a term in the training loss, so adding it needs a retrain. It needs no architecture change.
 - **If L2 insufficient:** then add dropout (0.2), last resort: reduce layer dims
 - **Verdict:** Production judgment call; L2 before dropout is standard practice
 
@@ -708,6 +720,8 @@ Internal: Uses log-sum-exp trick
   
   Avoids sigmoid/softmax computation -> no numerical overflow
 ```
+
+> **SUPERSEDED in part (2026-12-08):** log(1 + exp(-y*logits)) is the logistic loss for labels in {-1, +1}. BCEWithLogitsLoss takes labels in {0, 1} and computes max(z, 0) - z*y + log(1 + exp(-|z|)) (core 4.7). The CrossEntropyLoss line is the definition; the stable computation is logsumexp(logits) - logit_correct. The "(3) faster" in the summary below has no source.
 
 **For ranking model:**
 ```
@@ -890,6 +904,8 @@ Total gradient:
   -> OVERFITTING to rare positives
 ```
 
+> **SUPERSEDED in part (2026-12-08):** 23 of 256 is 9.0%, not 10%. The losses 2.30 and 0.104 mean p = 0.10 for every row, so the pushes |p - y| are 0.90 and 0.0985, not 10 and 1. Positives supply 47% of the gradient unweighted and 90% at pos_weight 10. "OVERFITTING to rare positives" is wrong: unweighted, the two groups pull about equally (core 4.7).
+
 **Weighted (pos_weight=10):**
 ```
 Positive loss: 529.69  (amplified 10x)
@@ -1011,6 +1027,8 @@ Cons: Requires attention layer (slower, more complex)
 - Balance of simplicity and effectiveness
 - ~10x simpler than attention
 - Performance within 1-2% of attention in practice
+
+> **SUPERSEDED in part (2026-12-07):** Option 1's con is wrong. Concatenation keeps each video in its own slot, so the model can tell vid_1 from vid_10 by position, and the order is kept. Flattening's cost is size: 128 numbers per video, 1,280 for 10, so a fixed size needs a fixed window with padding. Also, the 1-2% and "~10x simpler" compare mean pool with attention pooling (Option 3), not with a Transformer, and the 1-2% names no metric. Core 8.1 now states both.
 
 *Context: Module 4.8 Part 5 - Feature hydration for real-time features*
 
