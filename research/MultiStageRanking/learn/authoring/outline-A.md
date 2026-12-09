@@ -41,12 +41,10 @@
 - 5. The A/B test reads three tiers (core 4.3): primary (CTR, watch time, engagement rate), guardrail (DAU, session length, D7 retention, churn), business (revenue, creator satisfaction). DAU is a guardrail because one change rarely moves it in two weeks; Treatment C raised engagement by 18.8% while DAU fell by 0.5%, and went to investigation.
 - 6. The wider metric set (core 1.1): completion rate favours short videos and is a monitoring metric; watch time is dwell time for video; conversion is closest to revenue but sparse and delayed; ROI is not tracked here; ratings are not collected, and the like is the explicit signal.
 
-### 1.2.3 One model for three signals: what it gains and what it costs
-> Why one model with three heads instead of three separate models, and what does sharing cost?
-- Shared layers let the plentiful click and watch labels train the layers that the rare engagement head reads: positive transfer, which also acts as regularization (core 4.2).
-- One model needs one forward pass through the shared layers per candidate, against three full passes for three separate models, and it is one model to train, deploy and monitor (core 4.1).
-- Signals can conflict (negative transfer): on short promo videos, click and engagement push the shared layers in opposite directions. Weights fix scale, not conflict; architecture such as MMoE or PLE fixes conflict (core 1.4).
-- Each head needs a loss weight: 2.0 / 3.3 / 50.0 here, set from class balance (core 4.2).
+### 1.2.3 Why one model for three signals
+> Why one model with three heads instead of three separate models, and what does it cost?
+- Gains: the plentiful click and watch labels train the shared layers that the rare engagement head reads; related tasks share what they learn; less overfitting (regularization); one model to train, deploy and serve (core 4.1, 4.2).
+- Costs: tasks can fight (negative transfer), and loss weights do not fix that, MMoE or PLE does (core 1.4); a loss weight per head, 2.0 / 3.3 / 50.0 here; slower releases, because a retrain for one head changes the shared layers and every head is checked again (core 4.2).
 
 ## 1.3 The funnel: three stages [core 1.1]
 > Given the scale and the objectives, how is the work split into stages?
@@ -64,10 +62,10 @@
 
 ### 1.3.2 Why ranking forwards 50 and not 10
 > Why does ranking hand re-ranking more items than the user will see?
-- Ranking scores all 100 candidates and forwards 50, so re-ranking has alternatives to choose between.
-- Re-ranking enforces set-level constraints: diversity, ad slots and moderation.
-- If re-ranking receives exactly 10, it can only permute them, and permutation cannot change diversity, because the three diversity metrics this system uses (category entropy, creator diversity, intra-list similarity) depend only on the set, not the order.
-- Selecting 10 out of 50 is what lets re-ranking change anything. See 6.2.2 (core 5.1).
+- Ranking scores 100 videos but sends 50 to re-ranking, so re-ranking has spare videos to pick from.
+- Re-ranking applies rules on the whole list: diversity, ad slots, and moderation.
+- With only 10 videos, re-ranking can only reorder them. Reordering doesn't change diversity, because the three diversity metrics here (category entropy, creator diversity, intra-list similarity) only look at which videos are in the list, not their order. Picking 10 out of 50 is what lets re-ranking make a real change (See 6.2.2).
+- Moderation also needs spares: if a flagged video is removed, re-ranking needs a backup to fill its slot. An ad slot does not: the ad comes from the ad system, and MMR fills the other 9 slots from the pool (See 6.7.2).
 
 ### 1.3.3 Retrieval uses several sources, and CF is a principle, not a model
 > Where do retrieval candidates come from, and how does CF relate to two-tower?

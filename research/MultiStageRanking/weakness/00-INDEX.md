@@ -23,6 +23,7 @@
 |---------|--------|--------------|
 | logQ correction: stream frequency, not in-batch count | in-progress, 1 occurrence (review R01 #5) | 2026-09-16 |
 | Temperature: where the push goes, not how big the gradient is | in-progress, taught wrong in Q27 (found 2026-12-08) | 2026-12-08 |
+| A label improving is not the goal improving (Treatment C: engagement +18.8%, DAU -0.5%) | in-progress, flagged by the user for review (R02 #24) | 2026-12-08 |
 
 ### Part 2: Data Pipeline
 **File:** `02-data-pipeline.md`

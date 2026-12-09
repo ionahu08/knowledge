@@ -1,33 +1,31 @@
 # 1 The problem and the system shape
 
-A video recommender must choose about 10 videos for one user out of 3 billion, in about 300ms. This section shows why that forces a funnel of three stages, what the system optimizes, and why a good offline score can fail with real users.
+A video recommender must pick about 10 videos for one user out of 3 billion, in about 300ms. This section shows why that forces a funnel of three stages, what the system optimizes, and why a good offline score can fail with real users.
 
-**How this section fits.** This is the first section, so it assumes no earlier one. It answers one question: why does a recommender have the shape it has? Every later section explains one part of that shape. Section 2 teaches the training ideas that the stages reuse (See 2). These are how a network learns, the contrastive loss that trains retrieval, and how one model learns several signals at once. Section 3 covers the data: labels, features, biases, and how to split data without leaking the future into training (See 3). Sections 4, 5 and 6 follow the funnel in order. Retrieval cuts 3 billion videos to 100 (See 4). Ranking scores those 100 and forwards 50 (See 5). Re-ranking selects the 10 videos that are served (See 6). Section 7 measures the system offline and online (See 7). Section 8 runs it in production inside the latency budget (See 8). Section 9 collects the design rules that connect the stages (See 9). Section 10 covers advanced topics, such as sequence features and text and image encoders (See 10). Later sections use two facts from this section again and again. First, the catalog is too large to score in full. Second, an offline score is not an online result.
+**How this section fits.** Every later section explains one part of the shape built here:
+
+- Section 2: the training ideas the stages reuse (See 2).
+- Section 3: data, labels, features, and splitting data without leaking the future (See 3).
+- Sections 4 to 6: the funnel in order. Retrieval cuts 3 billion videos to 100 (See 4). Ranking scores the 100 and forwards 50 (See 5). Re-ranking picks the 10 that are served (See 6).
+- Section 7: offline and online evaluation (See 7). Section 8: production and the latency budget (See 8). Section 9: design lessons (See 9). Section 10: advanced topics (See 10).
+
+Two facts from this section come back everywhere: the catalog is too big to score in full, and an offline score is not an online result.
 
 ## 1.1 The scale problem
 
-A recommender answers requests. In each request, one user opens the app and waits for a feed. The simplest design runs one good model on every video in the catalog and serves the top scores. This module computes how long that would take and compares it with the time the user waits. The module comes first because the size of that gap determines the shape of the whole system. It also names the problem the gap creates, the candidate generation problem, and the kind of design that solves it. Every stage in 1.3 exists because of this gap (See 1.3).
+Can the system just score every video for every request? This module does the math. The size of the gap decides the shape of the whole system (See 1.3).
 
 ### 1.1.1 Why naive scoring is impossible
 
-**The question.** Suppose the system scores every video in the catalog for one user and serves the best 10. How long does that take, and how far is it from the time the user will wait?
+**The question.** If one model scores every video for one user, how long does that take, next to the 300ms the user will wait?
 
-> EXAMPLE: One user opens the app.
->
-> | Quantity | Value |
-> |---|---|
-> | Videos in the catalog | 3 billion |
-> | Time the user will wait for the feed (the response budget) | 200-300ms |
-> | User-video pairs to score for this one request | 3 billion |
+**The math** for one request (3 billion videos, one user):
 
-Naive scoring means that one model scores every user-video pair, and then the system sorts the scores. The arithmetic takes four steps.
+- At 1ms per video: 3 billion x 1ms = 3 million seconds, about 35 days.
+- Even at 1 million videos per second: 3,000 seconds, about 50 minutes.
+- The budget is 0.3 seconds, and 3,000 / 0.3 = 10,000. So even the fast case is 10,000 times too slow.
 
-1. The model scores one pair. Suppose one score takes 1ms.
-2. The model repeats this for all 3 billion videos. 3 billion x 1ms is 3 million seconds. That is about 35 days, for one request from one user.
-3. Now suppose the system is extremely optimized, and the model scores 1 million pairs per second. 3 billion divided by 1 million is 3,000 seconds. That is 50 minutes.
-4. The budget is 300ms, which is 0.3 seconds. 3,000 seconds divided by 0.3 seconds is 10,000. So even the optimized system is about 10,000 times too slow.
-
-The figure lets you change the scoring speed. Each step of the slider makes scoring ten times faster.
+Drag the slider. Each step makes scoring 10 times faster.
 
 <figure class="viz" id="viz-1-1-1-speed">
 <div class="ctl"><label for="s111">Scoring speed</label><input type="range" id="s111" min="0" max="7" step="1" value="3"><output id="o111"></output></div>
@@ -56,33 +54,23 @@ r.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-Start at 1 million pairs per second and move the slider right. Four more tenfold speed-ups are needed to reach the budget: 10 billion pairs per second. Even at that speed, scoring would use the whole 300ms. Nothing would be left for the network or for drawing the feed on the phone. Those two have budgets of about 130ms together (See 1.3.1).
+- To fit, scoring would need 10 billion pairs per second. Even then it would use all 300ms, and the network and the phone, about 130ms together, would get nothing (See 1.3.1).
 
-**The rule.** At this scale, no model can score every video for every request. So the system must first cut the catalog down to a short list of candidates. A candidate is a video that the system is still considering for this request. Producing that short list before any expensive model runs is called the candidate generation problem.
+**So what**
 
-**The solution.** The answer is a multi-stage architecture. Each stage receives a list and passes on a much shorter one.
-
-1. A cheap first stage works on the full catalog and keeps about 100 candidates.
-2. An expensive model scores only those candidates.
-3. A final stage picks the few videos that are shown.
-
-Each stage divides the count by a factor: 3 billion becomes 100, then 50, then 10 (See 1.3.1). A reduction by factors like this is called geometric reduction. The expensive model sees 100 videos instead of 3 billion, so it can spend much more time on each video.
-
-**What goes wrong.** A single end-to-end model would be simpler: one complex model scores every video, and the top 10 are served. Step 2 above shows its cost. At 1ms per pair, one request takes about 35 days. A faster machine is not enough either. Hardware 100 times faster than the optimized case turns 50 minutes into 30 seconds, and that is still 100 times the budget. So the arithmetic rules out the single complex model.
-
-> KEY: Scoring all 3 billion videos takes 50 minutes even at 1 million pairs per second, and the user waits 0.3 seconds. So the system must cut the catalog to a short candidate list before any expensive model runs.
+- **Cut first.** No model can score the whole catalog per request. The system must first cut it to a short list of candidates, the videos still in play for this request. This is the **candidate generation problem**.
+- **Use stages.** A cheap stage cuts 3 billion to about 100. An expensive model scores only those. A last stage picks the few shown. Each stage cuts the count by a big factor (geometric reduction): 3 billion -> 100 -> 50 -> 10 (See 1.3.1).
+- **One big model is out.** Hardware 100 times faster than the fast case still takes 30 seconds, 100 times the budget.
 
 #### Check yourself
 
-1. Walk through the arithmetic for one user at 1 million pairs per second. How long does scoring the full catalog take, and how many times the 300ms budget is that?
-2. An online store has 300 million products and a 200ms budget. Its model scores 1 million pairs per second. How long would scoring every product take for one shopper, and what does that tell you about the store's design?
-3. A teammate wants to build one model now and speed up the hardware later until it can score the whole catalog in 300ms. What speed would the hardware need, and what would that leave for the rest of the request?
+1. At 1 million pairs per second, how long does scoring the full catalog take, and how many times the 300ms budget is that?
+2. An online store has 300 million products, a 200ms budget, and a model that scores 1 million pairs per second. What does that say about its design?
 
 <details><summary>Answers</summary>
 
-1. 3 billion pairs at 1 million per second is 3,000 seconds, which is 50 minutes. The budget is 0.3 seconds, and 3,000 / 0.3 = 10,000. So the optimized case is about 10,000 times too slow.
-2. 300 million / 1 million per second is 300 seconds, which is 5 minutes. The budget is 0.2 seconds, so that is 1,500 times too slow. The store needs the same design: a cheap first stage that cuts the catalog to a short list, and an expensive model only on that list.
-3. The hardware would need to score 10 billion pairs per second, which is 10,000 times the optimized case. At that speed, scoring alone uses the full 300ms. The network and the phone also have budgets of about 130ms (See 1.3.1), so the request would still be over budget.
+1. 3,000 seconds, which is 50 minutes. 3,000 / 0.3 = 10,000 times the budget.
+2. 300 million / 1 million = 300 seconds, 1,500 times the 0.2-second budget. So the store needs the same funnel: a cheap first stage down to a short list, then the expensive model on that list.
 
 </details>
 
@@ -90,26 +78,23 @@ Each stage divides the count by a factor: 3 billion becomes 100, then 50, then 1
 
 #### What to remember
 
-- The catalog has 3 billion videos, and the response budget is 200-300ms.
-- Scoring every user-video pair at 1ms each takes about 35 days for one request.
-- Even at 1 million pairs per second it takes 3,000 seconds (50 minutes), about 10,000 times too slow.
-- So the system must cut the catalog to a short candidate list first. This is the candidate generation problem.
-- The answer is a multi-stage design: cheap work on the long list, expensive work on the short list.
-- One complex end-to-end model is ruled out, because it would take days per request.
+- 3 billion videos, a 200-300ms budget.
+- Scoring everything takes about 35 days at 1ms per pair, and 50 minutes even at 1 million pairs per second: 10,000 times too slow.
+- So the system cuts the catalog to a short candidate list first (the candidate generation problem), and runs the expensive model only on that list.
 
 ## 1.2 What the system optimizes
 
-Module 1.1 fixed what the system can afford. This module asks what a good recommendation is. A model can only be trained toward something the platform can measure, and the platform measures user actions. This system uses three actions: a click, the time spent watching, and strong engagement: a like, a share or a rewatch. The three differ in how fast they arrive, how much data they give, and how easy they are to fake. This module compares them and shows why the system uses all three. It then separates these training signals from the platform's goals: retention, DAU and revenue. Last, it shows why one model learns all three signals, and what that costs. It comes before the funnel in 1.3, because each stage of the funnel is trained and measured against these signals.
+What counts as a good recommendation? A model can only learn from what the platform can measure, and that is user actions. This module covers the three signals the ranker trains on, how they differ from the business goals, and why one model learns all three.
 
 ### 1.2.1 Three signals, not one
 
-**The question.** Which user actions tell the system that a recommendation was good? Why is one of them not enough? And if only one can be used today, which one?
+**The question.** Which user actions say a recommendation was good? Why is one not enough? If only one can ship, which one?
 
-Each time a video is shown to a user, the system records an impression. Three signals are measured on impressions:
+**The three signals.** Each is measured on an impression: one video shown to one user.
 
-- **Click-through rate (CTR)** is the fraction of impressions that users click. A click is the immediate sign of interest.
-- **Watch time** is how long the user watches after the click. It is the sign of satisfaction.
-- **Strong engagement** means likes, shares and rewatches. It is the sign of intent and quality.
+- **CTR (click-through rate):** the share of impressions that get clicked. Shows interest.
+- **Watch time:** how long the user watches after the click. Shows satisfaction.
+- **Strong engagement:** likes, shares and rewatches. Shows quality.
 
 > EXAMPLE: Two videos, each shown to users 100 times.
 >
@@ -137,17 +122,19 @@ Each time a video is shown to a user, the system records an impression. Three si
 <figcaption>The same two videos, measured two ways, on separate scales. Clicks put the clickbait video first by 4x, and seconds watched put the honest video first by 10x.</figcaption>
 </figure>
 
-By clicks, Video 2 is four times better. By seconds watched, Video 1 is ten times better. So the two signals rank these videos in opposite orders. Now take each signal alone and follow what a model trained on it does.
-
-1. **CTR alone.** The ranking model is trained on clicks only. Its labels say that Video 2 earned 20 clicks and Video 1 earned 5. Nothing in those labels records that Video 2's viewers left after 6 seconds. So the model ranks videos like Video 2 higher, and each retrain ranks them higher still. The model becomes a clickbait optimizer. Users keep receiving videos that do not deliver what the thumbnail promised, and they leave the platform. Each such click is a false positive: the log records a click, but the user did not want the video.
-2. **Watch time alone.** Watch time is harder to fake. A misleading thumbnail can produce a click, but it does not produce four minutes of watching. So watch time is correlated with quality. Its costs are delay and noise. A watch-time label exists only when the user stops watching, 5 to 30 minutes after the impression. The click, the first sign of interest, comes seconds after the impression. So a model trained on watch time alone misses that early interest and gets slow feedback. Raw seconds also favour long videos (See 3.2.3).
-3. **Engagement alone.** Likes, shares and rewatches are the strongest sign of quality. But they occur on only 2-5% of views. So 100 views give the model only 2 to 5 positive labels, and those labels arrive an hour or more later. Engagement alone is too sparse to train on.
+By clicks, Video 2 wins by 4x. By seconds watched, Video 1 wins by 10x.
 
 | Signal | What it shows | When the label is known | How much data | Main weakness |
 |---|---|---|---|---|
 | CTR | interest | within minutes (the tap itself takes seconds) | abundant: every impression gets a label | clickbait and false positives |
 | Watch time | satisfaction | 5-30 minutes after the impression | one value per click | delayed and noisy |
 | Strong engagement | intent and quality | an hour or more | positive on only 2-5% of views | sparse and delayed |
+
+**Each one alone fails**
+
+- **CTR alone becomes a clickbait optimizer.** The model sees Video 2's 20 clicks. It never sees that people left after 6 seconds. So it shows more clickbait, and users leave. Those clicks are false positives: clicked, but not wanted.
+- **Watch time alone is slow.** It is hard to fake: a misleading thumbnail gets a click, not four minutes of watching. But its label comes late, so it misses the quick interest a click shows. Raw seconds also favour long videos (See 3.2.3).
+- **Engagement alone is too sparse.** 100 views give only 2 to 5 positives, too few to learn from.
 
 <figure class="viz" id="viz-1-2-1-arrival">
 <svg viewBox="0 36 700 200" role="img" aria-label="When each label is known after an impression: click within minutes, watch time after 5 to 30 minutes, engagement after an hour or more">
@@ -170,30 +157,27 @@ By clicks, Video 2 is four times better. By seconds watched, Video 1 is ten time
 <figcaption>Minutes after one impression until each label is known. The click label is final first, and the engagement label last.</figcaption>
 </figure>
 
-**The rule.** The three signals measure three different things: CTR measures interest, watch time measures satisfaction, and engagement measures quality. Each one alone fails in its own way. So the system uses all three together. One model can learn all three at once with three output heads (See 1.2.3). Or the three can be combined into one label, such as `positive = (click AND watch>30s) OR engagement`. Here watch>30s means the user watched for more than 30 seconds. The two approaches are compared in section 2 (See 2.3). At serving time, the ranking model's three predictions are blended into one score (See 5.5.3).
+**So the system uses all three.** Either one model with three heads (See 1.2.3), or one combined label such as `positive = (click AND watch>30s) OR engagement`, where watch>30s means more than 30 seconds watched (See 2.3). At serving, the three predictions are blended into one score (See 5.5.3).
 
-**Ship click first when only one signal can ship.** The reasons come from the table.
+**If only one can ship, ship click.**
 
-1. Click is fast, because it has almost no feedback delay. The label is final within minutes, while watch time arrives 5-30 minutes late and engagement an hour or more late. So the team can train and iterate right away.
-2. Click is dense. Every impression produces a click label, clicked or not.
+- **Fast:** the label is final within minutes.
+- **Dense:** every impression gets a click label, clicked or not.
+- **Its cost:** clickbait risk and a weak quality signal. So add watch time next, as the **guardrail**: a metric that must not get worse while the main one improves.
 
-Click has two known costs: clickbait risk, and a weak signal of quality. So watch time comes next, as the guardrail. A guardrail is a metric that must not get worse while the main metric improves. Watch time detects clickbait drift, the failure that click-only training produces.
+> PITFALL: Watching CTR to catch clickbait. Clickbait drift makes CTR go up. The warning sign is CTR rising while watch time per click falls. Example: 8 clicks with 195 seconds of average watch on a Monday, then 11 clicks with 150 seconds two weeks later (See 3.2.6).
 
-> PITFALL: Watching CTR to detect clickbait. Clickbait drift raises CTR, because the model is trained to produce clicks. In one example, 100 impressions gave 8 clicks with 195 seconds of average watch on a Monday, and 11 clicks with 150 seconds two weeks later. CTR went up and watch time per click went down. So the warning sign is CTR rising while watch time per click falls (See 3.2.6).
-
-**Same pattern elsewhere.** An online store faces the same choice. Purchases happen within 7 days of the impression, and returns within 30 days of the purchase. So the label "purchased and not returned" is final only 37 days after the impression. The store trains often on a faster signal, such as add-to-cart or purchase, and trains the full label only on impressions older than 37 days. In both settings the fastest label is the weakest sign of value, and the most reliable label arrives last. So the system trains on the fast signal and checks it against the slower one.
+**Same idea elsewhere.** In an online store, purchases happen within 7 days of the impression and returns within 30 days of the purchase. So "purchased and not returned" is final only 37 days later. The store trains often on a fast signal like add-to-cart, and uses the full label only on old impressions. The fastest label is the weakest, and the best label comes last.
 
 #### Check yourself
 
-1. Use the two videos: 5 clicks x 240 seconds against 20 clicks x 6 seconds. Walk through what a click-only model learns from them, and what watch time shows instead.
-2. A job site can train on three signals: "applied" (known within minutes, common), "shortlisted by the employer" (known within days) and "hired" (known within weeks, rare). Which would you train on first, what does it cost, and what would you add next?
-3. Engagement is the highest-value signal. Why not train on it alone?
+1. Take the two videos: 5 clicks x 240 seconds against 20 clicks x 6 seconds. What does a click-only model learn, and what does watch time show instead?
+2. A job site can train on "applied" (known in minutes, common), "shortlisted" (known in days) and "hired" (known in weeks, rare). Which first, what does it cost, and what next?
 
 <details><summary>Answers</summary>
 
-1. The click-only model's labels say that Video 2 earned 20 clicks and Video 1 earned 5. So it learns to rank Video 2 above Video 1, by a factor of 4 in clicks. Nothing in its labels shows that Video 2's viewers left after 6 seconds. Watch time gives the opposite order: 1,200 seconds for Video 1 and 120 for Video 2, ten times more for the honest video.
-2. Train on "applied" first, for the same reasons as click: it is fast and dense, so the model can be trained and improved right away. The cost matches clickbait: postings that attract applications but lead nowhere get promoted. Add "shortlisted" next as the guardrail, because it is slower but closer to real value. "Hired" plays the role of engagement: the most valuable, but too rare and too slow to train on alone.
-3. Engagement occurs on only 2-5% of views, so 100 views give only 2 to 5 positive labels. Those labels also arrive an hour or more late. So the model gets too few positives, too slowly, to learn from engagement alone.
+1. It ranks Video 2 above Video 1, because its labels show 20 clicks against 5. Nothing in them shows people left Video 2 after 6 seconds. Watch time gives the opposite order: 1,200 seconds against 120.
+2. "Applied" first: fast and dense, like click. The cost matches clickbait: postings that draw applications but lead nowhere get pushed up. Add "shortlisted" next as the guardrail. "Hired" is like engagement: most valuable, but too rare and slow to train on alone.
 
 </details>
 
@@ -201,11 +185,11 @@ Click has two known costs: clickbait risk, and a weak signal of quality. So watc
 
 ### 1.2.2 Training labels and business goals
 
-**The question.** The platform wants users who come back, and it wants money. Why does the ranker train on clicks, watch time and engagement instead? And how is each kind of metric evaluated?
+**The question.** The platform wants users to come back, and it wants money. So why train on clicks, watch time and engagement? And how is each kind of metric checked?
 
-Retention, DAU and revenue are the real goals, but they cannot be training labels. So the system checks them in a different place: the A/B test that decides whether a model ships. The reasons come in six steps: what a label is, how labels differ from goals, how each kind is evaluated, why each goal fails as a label, how the A/B test reads them, and how the wider set of metrics compares.
+Retention, DAU and revenue are the real goals, but they cannot be training labels. So the system checks them in a different place: the A/B test that decides whether a model ships.
 
-**1. A label belongs to one impression.** A training label is the answer stored with one training row, and the ranker learns to predict it. The ranker scores one (user, video) pair at a time. So each training row is one impression, and each label must belong to that impression.
+**1. A label belongs to one impression.** The ranker scores one (user, video) pair at a time. So each training row is one impression, and its label must belong to that impression.
 
 > EXAMPLE: A user opens the app on Monday and is shown 200 videos. Each impression is one training row.
 >
@@ -216,39 +200,46 @@ Retention, DAU and revenue are the real goals, but they cannot be training label
 > | ... | ... | ... | ... |
 > | Video 200 | 1 | 0 | none |
 
-Each value records what the user did with one video. Each value is known within minutes to an hour. So each one can be the label of its row.
+Each value says what the user did with one video, and it is known within an hour. So each one can be a label.
 
-**2. ML metrics and business goals are different numbers.** An ML metric is a number the model is trained on or scored on: the three labels, and scores of how well the model predicts them. A business goal is what the company wants: users who come back, and money. Four goals appear below:
-
-- **D7 retention** is the share of users who come back on day 7.
-- **DAU** (daily active users) is the number of users who open the app on a given day.
-- **Revenue** here comes from ads and subscriptions.
-- **ROI** (return on investment) is money earned divided by money spent, such as a campaign's sales divided by its ad spend.
+**2. ML metrics and business goals are different numbers.**
 
 | | ML metrics | Business goals |
 |---|---|---|
+| What | what the model trains on or is scored on | what the company wants |
 | Examples | click, watch>30s, engagement; AUC and log loss of their predictions | retention, DAU, revenue, ROI |
-| Belongs to | one impression | the user, the platform or a campaign |
+| Belongs to | one impression | a user, the platform or a campaign |
 | Known after | minutes to an hour | days to weeks |
-| Used by | the trainer, which optimizes it directly | the team, which checks it before a model ships |
+| Checked by | offline evaluation | the A/B test |
 
-The labels are proxies. A proxy is a measurable signal used in place of what the platform cares about. The model only sees the labels. So whether a better label also gives a better goal must be checked separately.
+- **D7 retention:** the share of users who come back on day 7.
+- **DAU** (daily active users): the number of users who open the app on a day.
+- **Revenue:** money from ads and subscriptions.
+- **ROI** (return on investment): money earned / money spent, such as a campaign's sales / its ad spend.
 
-**3. Offline evaluation checks the ML metrics, and the A/B test checks the goals.**
+The labels are **proxies**: signals used in place of the goals. The model only sees the labels, so the goals must be checked separately.
 
-1. **Offline evaluation** runs before any user sees the new model. The team scores the model's predictions against the labels in a held-out log. Each head gets AUC and log loss. AUC is the chance that a head scores a random positive above a random negative. Log loss measures how close the predicted probabilities are to the labels. The ranked list gets ranking scores such as Precision@10 and nDCG@10 (See 1.4.1).
-2. **The A/B test** gives the new model to one group of real users and keeps the current model for a control group, for two whole weeks (See 5.5.4). Only real users can show whether people come back and whether money comes in.
+**3. Offline evaluation checks the ML metrics. The A/B test checks the goals.**
 
-Offline evaluation comes first, because it is cheap and needs no users. But it cannot see the goals, and a model can score well offline and still do worse with real users (See 1.4.1). So the A/B test decides whether a model ships. It also measures the label metrics again, on live traffic.
+- **Offline evaluation is cheap, fast and safe.** It uses historical data, a held-out log, and checks how well the model predicts. Its metrics include Recall@k, Precision@k and nDCG@k for a ranked list, and AUC and log loss for each head.
+- **Online evaluation, the A/B test, is more expensive, slower and riskier.** It runs on real traffic in production, and checks whether the business goals are met. Its metrics come in three tiers: primary, guardrail (also called secondary) and business (step 5).
 
-**4. Why each goal is not an ML metric.** Take the four goals one at a time.
+| | Offline evaluation | A/B test |
+|---|---|---|
+| When | before any user sees the model | on real users, for two whole weeks (See 5.5.4) |
+| Data | a held-out log | live traffic: the new model for one group, the current model for a control group |
+| Answers | "is this model obviously broken?" | "is this model better?" |
 
-1. **Retention.** Add a fifth column to the example: "came back on Tuesday?". The user did come back, so the answer is yes. But it is one answer for the whole day, and it belongs to the user, not to any one video. Suppose the trainer copies "yes" into all 200 rows. Then Video 2, which the user skipped, gets the same label as Video 1, which the user liked. So the label cannot tell a good recommendation from a bad one. Retention is also slow: D7 retention exists only 7 days after the day it measures.
-2. **DAU.** DAU is one count per day for the whole platform, about 10 million users here. It has retention's problem summed over every user. One number for all of a day's impressions cannot say which impression was good.
-3. **Revenue.** Ads enter the feed through a reserved slot at re-ranking (See 6.7.2). A subscription belongs to the user. So no impression of a normal video has its own revenue label.
-4. **ROI.** ROI is a ratio of two totals: money earned over money spent, across a whole campaign or period. One impression has no ROI of its own. So ROI cannot be a label either.
+AUC is the chance that a head scores a random positive above a random negative. Log loss measures how close its probabilities are to the labels. A model can win offline and lose online (See 1.4.1), so the A/B test decides.
 
-All four belong to the user, the platform or a campaign, and all four take days to weeks. The click label is final within minutes.
+**4. Why each goal can't be a label.** Add a column "came back on Tuesday?" to the example. The answer is yes, but it is one answer for the user's whole day.
+
+| Goal | Why it can't be a label |
+|---|---|
+| Retention | one answer per user per day. Copied into all 200 rows, it gives the skipped Video 2 the same label as the liked Video 1. Also slow: D7 retention needs 7 days. |
+| DAU | one count per day for the whole platform, about 10 million users. It can't say which impression was good. |
+| Revenue | ads come from a reserved slot at re-ranking (See 6.7.2), and a subscription belongs to the user. A normal video's impression has no revenue of its own. |
+| ROI | a ratio of two totals over a whole campaign or period. One impression has no ROI. |
 
 <figure class="viz" id="viz-1-2-2-when-known">
 <svg viewBox="0 0 700 290" role="img" aria-label="Time after an impression until each metric is known, on a log scale: the three training labels within about an hour, DAU after a day, D7 retention after 7 days, and the A/B test running two weeks">
@@ -276,70 +267,61 @@ All four belong to the user, the platform or a campaign, and all four take days 
 <figcaption>Time after an impression until each metric is known, on a log scale. The three training labels are known within about an hour. DAU and D7 retention take days, so the A/B test, which runs two whole weeks, reads them.</figcaption>
 </figure>
 
-**5. The A/B test reads three tiers.** The analysis sorts its metrics into three tiers. Churn is the share of users who stop using the app. Session length is how long one visit to the app lasts.
+**5. The A/B test reads three tiers.** Churn is the share of users who stop using the app. Session length is how long one visit lasts.
 
-| Tier | Metrics | Its role in the ship decision |
+| Tier | Metrics | Role in the ship decision |
 |---|---|---|
-| Primary | CTR, watch time, engagement rate | what the change targets; it must improve |
-| Guardrail | DAU, session length, D7 retention, churn | what the change does not target; it must not get worse |
-| Business | revenue (ads, subscriptions), creator satisfaction | reported, so the decision accounts for money and for creators |
+| Primary | CTR, watch time, engagement rate | what the change targets; must improve |
+| Guardrail | DAU, session length, D7 retention, churn | not the target; must not get worse |
+| Business | revenue (ads, subscriptions), creator satisfaction | reported, so money and creators count |
 
-The model ships only when a primary metric improves, the guardrails are stable or up, and the business metrics are positive. The primary tier holds the live versions of the three labels. DAU is a guardrail here, not the target. One ranking change rarely moves DAU measurably in two weeks, because most users return out of habit. So as a primary metric, DAU would make almost every test read "no effect". As a guardrail, it still catches damage that the three labels miss. This system does not track ROI. A company that does reads it in the business tier.
+- A model ships only if a primary metric improves, the guardrails are stable or up, and the business metrics are positive.
+- DAU is a guardrail, not the target. One ranking change rarely moves DAU measurably in two weeks, because most users come back out of habit. As a guardrail it still catches damage the labels miss.
+- This system doesn't track ROI. A company that does reads it in the business tier.
 
-**6. The wider set of metrics.** Other platforms measure more than these. The same two questions place each metric: does it belong to one impression, and how soon is it known?
+**6. The wider set of metrics.** Two questions place any metric: does it belong to one impression, and how soon is it known?
 
-| Metric | Belongs to | Known after | Strength | Weakness | Role in this system |
+| Metric | Belongs to | Known after | Strength | Weakness | Role here |
 |---|---|---|---|---|---|
-| CTR | one impression | minutes | dense: every impression gets a label | clickbait | training label; primary |
-| Watch time | one click | 5-30 minutes | harder to fake than a click | delayed and noisy; raw seconds favour long videos | training label (watch>30s); primary |
+| CTR | one impression | minutes | dense: every impression gets a label | clickbait | label; primary |
+| Watch time | one click | 5-30 minutes | harder to fake than a click | delayed and noisy; raw seconds favour long videos | label (watch>30s); primary |
 | Completion rate | one click | 5-30 minutes | removes the long-video advantage of raw seconds | favours short videos | monitoring metric |
-| Strong engagement | one impression | an hour or more | the strongest sign of quality | positive on only 2-5% of views | training label; primary |
+| Strong engagement | one impression | an hour or more | the strongest sign of quality | positive on only 2-5% of views | label; primary |
 | Conversion (purchase, booking) | one impression | days | closest to revenue | sparse and delayed | not in this system |
 | DAU, D7 retention, churn, session length | the user or the platform | days to weeks | long-term satisfaction | no single impression earned it | guardrail |
 | Revenue, creator satisfaction | the platform | days to weeks | the business goal | not tied to one normal video | business metric |
 | ROI | a campaign or the business | days to weeks | money earned per money spent | a ratio of totals: no impression has one | not tracked |
 | Rating | one (user, item) pair | when the user rates | an explicit judgment | only some users rate | not collected |
 
-Three notes on the table:
+- **Dwell time** is the general name for time spent on an item: a page, an article, a product. Watch time is dwell time for video.
+- **Completion rate** favours short videos, because they are easier to finish. A user who leaves after 15 seconds gives a 30-second video 15 / 30 = 50% and a 10-minute video 15 / 600 = 2.5% (See 3.2.3).
+- **Ratings** are not collected here. A short-video feed learns from what users do, and the like is its explicit signal. A site with star ratings can train on them, but only some users rate, so the labels are sparse.
 
-- **Dwell time** is the general name for the time a user spends on an item: a page, an article or a product. Watch time is dwell time for video.
-- **Completion rate** is the share of the video that the user watched. It fixes one bias and adds another. Raw seconds favour long videos. Completion rate favours short ones, because a short video is easier to finish. A user who leaves after 15 seconds gives a 30-second video 15 / 30 = 50% and a 10-minute video 15 / 600 = 2.5% (See 3.2.3).
-- **Ratings** are not collected in this system. A short-video feed learns from what users do. The like is its explicit signal, and the engagement head predicts it. A site with star ratings can train on them, because a rating belongs to one (user, item) pair. But only some users rate, so the labels are sparse, as engagement's are.
+**What goes wrong.** A label can improve while a goal gets worse. In one A/B test, Treatment C raised engagement by 18.8% while DAU fell by 0.5% (See 5.5.4). By engagement alone it is a big win. The DAU guardrail sent it to investigation instead of shipping. The same gap shows up in the feedback loop (See 1.4.2) and in watch time as a delayed proxy (See 1.4.3).
 
-**The rule.** Train on signals that belong to one impression and are known within minutes to an hour, and score them offline, because only those can be labels. Check the goals that belong to the user, the platform or a campaign in the A/B test, because a label can improve while a goal gets worse.
+> WEAK: These two are easy to confuse: a label getting better, and the goal getting better. The model only sees the labels, so it can raise a label and lower a goal, as Treatment C did. To tell them apart, read the guardrails as well as the primary metrics. Check yourself question 2 tests this.
 
-**What goes wrong.** A model can improve a label and still hurt a goal. In one A/B test, Treatment C raised engagement by 18.8% while DAU fell by 0.5% (See 5.5.4). Read by engagement alone, C is a large win. The DAU guardrail stopped it: C went to investigation, with at least two more weeks to see whether the drop held. The same gap appears twice more on this page. The feedback loop raises clicks while the product gets worse (See 1.4.2). And watch time is a delayed proxy for satisfaction (See 1.4.3).
+> PITFALL: Making DAU the primary metric of a ranking test. One ranking change rarely moves DAU in two weeks, so almost every test would read "no effect". The tier depends on the change: for a re-engagement change, such as notifications, DAU or retention is the primary metric.
 
-> PITFALL: Making DAU the primary metric of a ranking test. One ranking change rarely moves DAU measurably in two weeks, so almost every test would read "no effect". For a ranking change, DAU is a guardrail: it is checked for harm, and the primary metrics decide. The tier belongs to the experiment. For a re-engagement change, such as notifications or reminder emails, DAU or retention is the primary metric, because that change targets it.
-
-**Same pattern elsewhere.** An online store trains on purchases, because each purchase belongs to one impression, although it arrives days later. The store's goal is customers who come back and buy again. That goal belongs to the customer, so the store checks it in the A/B test, as this system checks DAU. In both settings, a proxy that belongs to one impression is the label, and the goal is checked in the A/B test.
+**Same idea elsewhere.** An online store trains on purchases, which belong to one impression. Its goal, customers who come back, belongs to the customer, so the store checks it in the A/B test.
 
 #### Check yourself
 
-1. A user is shown 200 videos on Monday and comes back on Tuesday. Walk through what happens if "came back on Tuesday" is copied into all 200 training rows as the label. Where does the system check Tuesday's return instead?
-2. A music app trains its ranker on "song played for more than 30 seconds". The company's goal is the number of paying subscribers. Where does that goal enter, and why not as a label?
-3. In a two-week test, a new ranker raises engagement by 18.8%, and DAU falls by 0.5%. A teammate says the DAU drop can be ignored, because one ranking change rarely moves DAU. What does the tier rule say, and what happens to this arm?
+1. A user is shown 200 videos on Monday and comes back on Tuesday. What happens if "came back on Tuesday" is copied into all 200 rows as the label? Where is Tuesday's return checked instead?
+2. A new ranker raises engagement by 18.8%, and DAU falls by 0.5%. A teammate says the drop can be ignored, because one ranking change rarely moves DAU. What does the tier rule say?
 
 <details><summary>Answers</summary>
 
-1. All 200 rows get label 1. Video 2, which the user skipped, gets the same label as Video 1, which the user liked. So the label carries no information about which recommendation was good, and the ranker cannot learn from it. The return belongs to the user, so the A/B test checks it. DAU and D7 retention are guardrails there: they are compared between the users who got the new model and the control group.
-2. A subscription belongs to the user, not to one song play. So no single play can carry it as a label, in the same way that no single video earned Tuesday's return. The app trains on the per-play signal, which is known within minutes. It checks paying subscribers in the A/B test, as a business metric.
-3. "DAU rarely moves" is the reason DAU is a guardrail and not the primary metric. It is not a reason to ignore a drop. A guardrail must not get worse, and here it fell. So the arm does not ship as it is. This is Treatment C (See 5.5.4). The decision there is to investigate, with at least two more weeks to see whether the drop holds.
+1. All 200 rows get label 1, so the skipped Video 2 looks as good as the liked Video 1. The label carries no information about which video was good. The return belongs to the user, so the A/B test checks it, with DAU and D7 retention as guardrails.
+2. "DAU rarely moves" is why DAU is a guardrail and not the primary metric. It is not a reason to ignore a drop. A guardrail must not get worse, and here it fell. So the arm does not ship as it is: it is investigated for at least two more weeks (See 5.5.4).
 
 </details>
 
 *Source: core 1.1 (Business Objectives and Metrics: Signals and goals); core 4.2 (Per-signal metrics); core 6.1 (Terminology: Offline, Online, Production); core 4.3 (Step 4: Measure metrics; Why DAU and retention are guardrails, not primary; Treatment C); core 2.4 (Raw Duration vs Completion Rate); core 5.3 (Ad placement); review R02 #24, R01 #20.*
 
-### 1.2.3 One model for three signals: what it gains and what it costs
+### 1.2.3 Why one model for three signals
 
-**The question.** The ranker learns click, watch time and engagement in one model with three heads. Why one model, and not three separate models? And what does sharing cost?
-
-One model shares its layers across the three signals. So the plentiful click and watch labels train the same layers that the rare engagement prediction reads. The system also trains and serves one model instead of three. The cost is that two signals can pull the shared layers in opposite directions. Loss weights do not fix that, and a change of architecture does.
-
-Two designs are compared. A head is a small final layer that turns the shared numbers into one prediction (See 5.2.1).
-
-- **Three separate models.** A click model, a watch model and an engagement model. Each has its own layers and learns only from its own labels.
-- **One model, three heads.** Shared layers turn each user-video pair into a list of numbers. Three heads read that list: one predicts click, one predicts watch>30s, and one predicts engagement.
+**The question.** Why train click, watch time and engagement in one model with three heads, instead of three separate models? And what does it cost?
 
 <figure class="viz" id="viz-1-2-3-shared">
 <svg viewBox="0 0 700 240" role="img" aria-label="Three separate models, each with its own layers and one output, beside one model whose shared layers feed three small heads">
@@ -365,84 +347,146 @@ Two designs are compared. A head is a small final layer that turns the shared nu
 <figcaption>Left: three models, each with its own layers. Right: one model whose shared layers feed three small heads. Each candidate needs three forward passes on the left and one on the right.</figcaption>
 </figure>
 
-> EXAMPLE: Take 1,000 views from the training data. Every view has a click label and a watch label. Engagement is positive on only 2-5% of views, so 20 to 50 of the 1,000 views have an engagement positive.
->
-> | Design | What trains the layers that the engagement prediction reads |
-> |---|---|
-> | Three separate models | only the 1,000 engagement labels, with 20 to 50 positives |
-> | One model, three heads | all three sets of labels: 1,000 click labels, 1,000 watch labels and the 1,000 engagement labels |
+**Pros**
 
-The mechanism, step by step:
+- **Common signals help the rare one.** Click and watch labels are plentiful, but engagement is only 2-5% of views. All three labels train the shared layers that the engagement head reads, so engagement learns from far more data than its own few positives.
+- **Related tasks share what they learn.** A user who likes cooking videos clicks them and watches them longer. The model learns "likes cooking" once, and every head uses it.
+- **Less overfitting.** Dense signals act as regularizers for sparse signals, reducing overfitting. Click labels every view and watch time every click, while engagement gives only 20 to 50 positives per 1,000 views.
+- **Cheaper.** One model to train, deploy and monitor. At serving, one shared pass per candidate instead of three full models.
 
-1. **The separate engagement model** learns from its own labels only. Its 1,000 views give it 20 to 50 positives, and engagement alone is too sparse to train on (See 1.2.1).
-2. **The shared model's trainer** adds the three losses with loss weights. So each update changes the shared layers using all three labels (See 5.2.1).
-3. Click and watch labels come with many more positives than engagement labels. So they give the shared layers far more examples to learn from, such as which users like cooking videos.
-4. **The engagement head** reads the same shared numbers. So it starts from what the click and watch labels taught, and it does not depend on its 20 to 50 positives alone. This is positive transfer: one task helps train another (See 2.3.2). It also works as regularization. Regularization is anything that keeps a model from fitting a few training examples too closely. Here the click and watch labels keep the shared layers from being fit to the few engagement positives alone.
-5. **At serving**, the shared model runs the shared layers once per candidate, then three small heads. Three separate models need three full forward passes per candidate. They are also three models to train, deploy and monitor.
+**Cons**
+
+- **Tasks can fight.** On a short promo video, curiosity brings clicks, but people leave without liking it. So click and engagement push the shared layers in opposite ways, and one or both get worse (See 2.3.2). To check, train each head alone once. If a head does worse in the shared model, sharing hurt it (See 2.3.3). To handle it, you need something like MMoE. Proper loss weighting alone is not enough (next point).
+- **Loss weights don't fix a fight.** A weight only decides which task wins. The fix is a different model shape, MMoE or PLE, which give the tasks separate expert networks (See 2.3.6).
+  - **Why weights can't fix it:** the shared layers have one set of parameters. Say click wants one parameter at 10 and engagement wants it at 0. A loss weight only moves it toward one side, so one task wins and the other loses.
+  - **MMoE** (multi-gate mixture of experts) replaces the shared layers with several small networks, called experts. Each task has its own gate: a small network that decides how much of each expert's output that task uses. So click and engagement can lean on different experts, and stop pulling on the same parameters.
+  - **PLE** (progressive layered extraction) goes one step further. Each task gets its own private experts, plus shared experts for what both tasks need. It was built because MMoE still lets tasks pull against each other when there are many tasks.
+- **More knobs.** Each head needs a loss weight: 2.0, 3.3 and 50.0 here (See 5.2.3). With many heads, setting them by hand stops working (See 2.3.6).
+- **Iteration gets slower.** Even if you only want to improve one task, you still have to revalidate all of them before shipping, so releases end up coupled together.
+
+**MMoE and PLE in one picture.** In MMoE (left), both gates use Expert C (user interest) at 50%. But the click gate leans on Expert A (thumbnail appeal), and the engagement gate leans on Expert B (content quality). So a promo video with a strong thumbnail and weak content can raise the click prediction without pulling the engagement prediction up with it. In PLE (right), each gate puts most of its weight on its own private expert, 70% and 75%, and uses the shared experts only for what both tasks need.
+
+<figure class="viz" id="viz-1-2-3-experts">
+<div class="pair">
+<div>
+<h4>MMoE: all experts shared</h4>
+<svg viewBox="0 0 480 418" role="img" aria-label="MMoE: three shared experts. The click gate and the engagement gate each mix all three with their own weights">
+<defs><marker id="arr-1-2-3-mmoe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<rect x="40" y="8" width="150" height="32" rx="6" fill="var(--c3)" fill-opacity="0.12" stroke="var(--c3)"/><text x="115" y="29" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Click tower</text>
+<rect x="290" y="8" width="150" height="32" rx="6" fill="var(--c4)" fill-opacity="0.12" stroke="var(--c4)"/><text x="365" y="29" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Engagement tower</text>
+<rect x="40" y="74" width="150" height="32" rx="6" fill="var(--c3)" fill-opacity="0.12" stroke="var(--c3)"/><text x="115" y="95" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Click gate</text>
+<rect x="290" y="74" width="150" height="32" rx="6" fill="var(--c4)" fill-opacity="0.12" stroke="var(--c4)"/><text x="365" y="95" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Engagement gate</text>
+<g stroke="var(--mute)" stroke-width="1.5" marker-end="url(#arr-1-2-3-mmoe)"><line x1="115" y1="74" x2="115" y2="43"/><line x1="365" y1="74" x2="365" y2="43"/></g>
+<line x1="95" y1="106" x2="85" y2="170" stroke="var(--c3)" stroke-opacity="0.75" stroke-width="3.33" stroke-linecap="round"/>
+<line x1="115" y1="106" x2="240" y2="170" stroke="var(--c3)" stroke-opacity="0.75" stroke-width="2.22" stroke-linecap="round"/>
+<line x1="135" y1="106" x2="395" y2="170" stroke="var(--c3)" stroke-opacity="0.75" stroke-width="5.56" stroke-linecap="round"/>
+<line x1="345" y1="106" x2="85" y2="170" stroke="var(--c4)" stroke-opacity="0.75" stroke-width="1.11" stroke-linecap="round"/>
+<line x1="365" y1="106" x2="240" y2="170" stroke="var(--c4)" stroke-opacity="0.75" stroke-width="4.44" stroke-linecap="round"/>
+<line x1="385" y1="106" x2="395" y2="170" stroke="var(--c4)" stroke-opacity="0.75" stroke-width="5.56" stroke-linecap="round"/>
+<rect x="20" y="170" width="130" height="46" rx="6" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/><text x="85" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Expert A</text><text x="85" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">thumbnail appeal</text>
+<rect x="175" y="170" width="130" height="46" rx="6" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/><text x="240" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Expert B</text><text x="240" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">content quality</text>
+<rect x="330" y="170" width="130" height="46" rx="6" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/><text x="395" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Expert C</text><text x="395" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">user interest</text>
+<rect x="160" y="272" width="160" height="32" rx="6" fill="var(--mute)" fill-opacity="0.10" stroke="var(--mute)"/><text x="240" y="293" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Input (video + user)</text>
+<g stroke="var(--mute)" stroke-width="1.5" marker-end="url(#arr-1-2-3-mmoe)"><line x1="200" y1="272" x2="85" y2="219"/><line x1="240" y1="272" x2="240" y2="219"/><line x1="280" y1="272" x2="395" y2="219"/></g>
+<g fill="none" stroke="var(--mute)" stroke-dasharray="4 4" stroke-width="1.2" marker-end="url(#arr-1-2-3-mmoe)"><polyline points="160,288 6,288 6,90 36,90"/><polyline points="320,288 474,288 474,90 444,90"/></g>
+<rect x="6" y="318" width="468" height="44" rx="6" fill="var(--soft)"/><text x="18" y="335" font-size="12" fill="var(--mute)">Click gate weights</text><text x="18" y="354" font-size="14" font-weight="700" fill="var(--ink)">A 30% / B 20% / C 50%</text>
+<rect x="6" y="368" width="468" height="44" rx="6" fill="var(--soft)"/><text x="18" y="385" font-size="12" fill="var(--mute)">Engagement gate weights</text><text x="18" y="404" font-size="14" font-weight="700" fill="var(--ink)">A 10% / B 40% / C 50%</text>
+</svg>
+</div>
+<div>
+<h4>PLE: private + shared experts</h4>
+<svg viewBox="0 0 480 418" role="img" aria-label="PLE: a click-only expert, two shared experts and an engagement-only expert. Each gate reads its own private expert and the shared ones, never the other task's private expert">
+<defs><marker id="arr-1-2-3-ple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<rect x="40" y="8" width="150" height="32" rx="6" fill="var(--c3)" fill-opacity="0.12" stroke="var(--c3)"/><text x="115" y="29" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Click tower</text>
+<rect x="290" y="8" width="150" height="32" rx="6" fill="var(--c4)" fill-opacity="0.12" stroke="var(--c4)"/><text x="365" y="29" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Engagement tower</text>
+<rect x="40" y="74" width="150" height="32" rx="6" fill="var(--c3)" fill-opacity="0.12" stroke="var(--c3)"/><text x="115" y="95" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Click gate</text>
+<rect x="290" y="74" width="150" height="32" rx="6" fill="var(--c4)" fill-opacity="0.12" stroke="var(--c4)"/><text x="365" y="95" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Engagement gate</text>
+<g stroke="var(--mute)" stroke-width="1.5" marker-end="url(#arr-1-2-3-ple)"><line x1="115" y1="74" x2="115" y2="43"/><line x1="365" y1="74" x2="365" y2="43"/></g>
+<line x1="95" y1="106" x2="63" y2="170" stroke="var(--c3)" stroke-opacity="0.75" stroke-width="7.78" stroke-linecap="round"/>
+<line x1="115" y1="106" x2="181" y2="170" stroke="var(--c3)" stroke-opacity="0.75" stroke-width="2.22" stroke-linecap="round"/>
+<line x1="135" y1="106" x2="299" y2="170" stroke="var(--c3)" stroke-opacity="0.75" stroke-width="1.11" stroke-linecap="round"/>
+<line x1="345" y1="106" x2="181" y2="170" stroke="var(--c4)" stroke-opacity="0.75" stroke-width="1.11" stroke-linecap="round"/>
+<line x1="365" y1="106" x2="299" y2="170" stroke="var(--c4)" stroke-opacity="0.75" stroke-width="1.67" stroke-linecap="round"/>
+<line x1="385" y1="106" x2="417" y2="170" stroke="var(--c4)" stroke-opacity="0.75" stroke-width="8.33" stroke-linecap="round"/>
+<rect x="10" y="170" width="106" height="46" rx="6" fill="var(--c3)" fill-opacity="0.12" stroke="var(--c3)"/><text x="63" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Click-only</text><text x="63" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">private expert</text>
+<rect x="128" y="170" width="106" height="46" rx="6" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/><text x="181" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Shared 1</text><text x="181" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">both tasks</text>
+<rect x="246" y="170" width="106" height="46" rx="6" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/><text x="299" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Shared 2</text><text x="299" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">both tasks</text>
+<rect x="364" y="170" width="106" height="46" rx="6" fill="var(--c4)" fill-opacity="0.12" stroke="var(--c4)"/><text x="417" y="190" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Engage-only</text><text x="417" y="207" font-size="12" fill="var(--mute)" text-anchor="middle">private expert</text>
+<rect x="160" y="272" width="160" height="32" rx="6" fill="var(--mute)" fill-opacity="0.10" stroke="var(--mute)"/><text x="240" y="293" font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">Input (video + user)</text>
+<g stroke="var(--mute)" stroke-width="1.5" marker-end="url(#arr-1-2-3-ple)"><line x1="200" y1="272" x2="63" y2="219"/><line x1="226.667" y1="272" x2="181" y2="219"/><line x1="253.333" y1="272" x2="299" y2="219"/><line x1="280" y1="272" x2="417" y2="219"/></g>
+<g fill="none" stroke="var(--mute)" stroke-dasharray="4 4" stroke-width="1.2" marker-end="url(#arr-1-2-3-ple)"><polyline points="160,288 6,288 6,90 36,90"/><polyline points="320,288 474,288 474,90 444,90"/></g>
+<rect x="6" y="318" width="468" height="44" rx="6" fill="var(--soft)"/><text x="18" y="335" font-size="12" fill="var(--mute)">Click gate weights</text><text x="18" y="354" font-size="14" font-weight="700" fill="var(--ink)">Own 70% / Shared 1 20% / Shared 2 10%</text>
+<rect x="6" y="368" width="468" height="44" rx="6" fill="var(--soft)"/><text x="18" y="385" font-size="12" fill="var(--mute)">Engagement gate weights</text><text x="18" y="404" font-size="14" font-weight="700" fill="var(--ink)">Shared 1 10% / Shared 2 15% / Own 75%</text>
+</svg>
+</div>
+</div>
+<figcaption>Line thickness = gate weight. Dashed lines: each gate also reads the input, so its weights change per video. Left, MMoE: every expert is shared, and each gate mixes all three. Right, PLE: each task also has a private expert, and no line goes from a gate to the other task's private expert. Expert labels and weights are made up for illustration; a real model learns them in training.</figcaption>
+</figure>
+
+**At a glance**
 
 | | Three separate models | One model, three heads |
 |---|---|---|
-| What trains the engagement prediction | its own labels: 2-5% positive | all three signals, through the shared layers |
-| Relationships between the signals | not learned: the models share nothing | learned in the shared layers |
-| Forward passes per candidate | three full ones | one through the shared layers, then three small heads |
-| Models to train, deploy and monitor | three | one |
-| Blend weights A/B tested without a retrain | yes | yes |
-| Conflict between signals | none: each model has its own layers | possible: the signals share layers |
-| Loss weights to set | none: one loss per model | one per head |
+| What trains the engagement prediction | its own labels only: 2-5% positive | all three labels, through the shared layers |
+| Related tasks | each model learns "likes cooking" on its own | learned once, used by every head |
+| Overfitting on rare engagement | high: 20 to 50 positives per 1,000 views | lower: the dense signals act as regularizers |
+| Cost to run | three models to train, deploy and monitor; three full passes per candidate | one model; one shared pass, then three small heads |
+| Tasks fighting | can't happen | can happen (See 2.3.2) |
+| Loss weights | none: one loss per model | one per head: 2.0, 3.3 and 50.0 here (See 5.2.3) |
+| Releases | each model ships on its own | a retrain for one head changes the shared layers, so all heads are checked again and ship together |
 
-**The rule.** Share layers when a rare, valuable signal sits next to plentiful, related ones. The plentiful signals train the shared layers, and the rare signal gains from them.
-
-**What goes wrong.** Sharing has two costs.
-
-1. **Signals can conflict.** This is negative transfer: two tasks push the shared layers in opposite directions. A short promo video gets clicks from curiosity, and users leave without engaging. On such videos the click loss pushes the shared numbers toward "show more promo videos", and the engagement loss pushes them the other way (See 2.3.2 for the worked numbers). To detect it, the team trains each head alone once. If a head predicts its label worse in the shared model than alone, sharing hurt it (See 2.3.3). The fix is architecture. MMoE (multi-gate mixture of experts) gives the model several expert networks and one gate per task, so conflicting tasks can use different experts. PLE adds experts that belong to one task only (See 2.3.6).
-2. **More settings to tune.** Each head needs a loss weight. This system sets them from class balance: 2.0 for click, 3.3 for watch and 50.0 for engagement (See 5.2.3). At a hundred heads, the weights can no longer be set by hand (See 2.3.6).
-
-> PITFALL: Raising a loss weight to fix two conflicting heads. A loss weight decides how much each task counts when the tasks compete for the shared layers. It does not let both tasks win. If click and engagement pull the shared layers in opposite directions, a larger engagement weight improves engagement predictions at the cost of click predictions. Weights fix scale, and architecture fixes conflict.
-
-**Same pattern elsewhere.** An online store has the same shape: clicks on products are common, and purchases are rare. In one shared model, the click labels train the layers that the purchase head reads. When tasks conflict, the same fix applies: YouTube's published multi-task ranker uses MMoE (Zhao et al., RecSys 2019). The general principle: share layers between related signals, and give conflicting signals separate experts.
+**Same idea elsewhere.** An online store has common clicks and rare purchases. In one shared model, the clicks help the purchase head. YouTube's published ranker uses MMoE for its conflicting tasks (Zhao et al., RecSys 2019).
 
 #### Check yourself
 
-1. Walk through how click labels change the engagement prediction in the shared model. Why does the same not happen with three separate models?
-2. A job site predicts "applied" (common) and "hired" (rare) for each job shown to a user. Should it train one shared model or two separate ones? What does sharing gain, and what should the team check after training?
-3. In the shared model, click and engagement pull the shared layers in opposite directions on short promo videos. A teammate raises engagement's loss weight from 50 to 100. What changes, and what would fix the conflict?
+1. Why does the engagement head learn better in the shared model than in a model of its own?
+2. Click and engagement fight on promo videos. A teammate doubles engagement's loss weight. Does that fix it?
 
 <details><summary>Answers</summary>
 
-1. The trainer adds the click, watch and engagement losses, so the click loss changes the shared layers at every update. The engagement head reads those shared layers. So what the click labels taught about the user's interests becomes part of the engagement head's input, and the engagement prediction changes with it. With three separate models, the click model's layers belong to the click model only. The engagement model learns from its own labels, with 2-5% positives.
-2. One shared model. "Applied" plays the role of click: it is common, so it trains the shared layers that the "hired" head reads. "Hired" plays the role of engagement: rare and valuable. After training, the team trains each head alone once and compares. If the "hired" head predicts worse in the shared model than alone, the two tasks conflict. Then the fix is architecture, such as MMoE, and not a larger weight.
-3. The weight decides how much engagement counts when the two tasks compete for the shared layers. So engagement wins more often, and click predictions get worse. The conflict stays, because both tasks still pull the same shared numbers in opposite directions. Over-weighting has a further cost (See 2.3.5). The fix is architecture: MMoE or PLE lets the two tasks use different experts, so they stop competing for the same numbers.
+1. In the shared model, the click and watch labels also train the layers that the engagement head reads. So it learns from far more data than its own 20 to 50 positives per 1,000 views. A model of its own sees only those few.
+2. No. The weight only decides which task wins, so engagement gets better and click gets worse (See 2.3.5). The fight stays. The fix is MMoE or PLE, which give the two tasks separate experts.
 
 </details>
 
-*Source: core 4.2 (Why Multi-Task?: Advantage 3, Transfer learning); core 4.1 (Approach 3: Weighted Ensemble at Serving); core 1.4 (Task Relationships: Positive vs Negative Transfer; Multi-Task Weighting at Scale; Conflict: architecture, not weights; Detecting negative transfer without reading curves); qa Q6, Q29, Q30, Q31, Q69; review R02 #25.*
+*Source: core 4.2 (Why Multi-Task?: Advantage 3, Transfer learning; Cost: coupled releases); core 4.1 (Approach 3: Weighted Ensemble at Serving); core 1.4 (Task Relationships: Positive vs Negative Transfer; Multi-Task Weighting at Scale; Conflict: architecture, not weights; Detecting negative transfer without reading curves); qa Q6, Q29, Q30, Q31, Q69; review R02 #25.*
 
 #### What to remember
 
-- CTR measures interest. It is fast and abundant, and it is open to clickbait.
-- Watch time measures satisfaction. It is harder to fake, but it arrives 5-30 minutes late and is noisy.
-- Strong engagement measures quality, but it is positive on only 2-5% of views and arrives an hour or more late.
-- Each signal alone fails: CTR becomes a clickbait optimizer (in the example, 4x the clicks and one tenth of the watch time), watch time gives slow feedback, and engagement is too sparse to train on.
-- Ship click first when only one signal can ship, then add watch time as the guardrail against clickbait drift.
-- A label belongs to one impression. Retention, DAU, revenue and ROI are business goals that no single impression earned, so they cannot be labels. Offline evaluation scores the labels; the A/B test checks the goals: DAU and retention as guardrails, revenue as a business metric.
-- A label can improve while a goal gets worse: Treatment C raised engagement by 18.8% while DAU fell by 0.5%, so it went to investigation instead of shipping.
-- One model with three heads lets the plentiful click and watch labels train the layers that the rare engagement head reads. Its costs are conflict between signals, which needs architecture (MMoE, PLE) rather than a larger weight, and a loss weight per head.
+- CTR shows interest: fast and dense, but open to clickbait. Watch time shows satisfaction: hard to fake, 5-30 minutes late. Strong engagement shows quality: only 2-5% of views, an hour or more late.
+- Each alone fails, so the system uses all three. If only one can ship, ship click, with watch time as the guardrail.
+- A label belongs to one impression. Retention, DAU, revenue and ROI belong to users, the platform or a campaign, so they can't be labels.
+- Offline evaluation checks the labels. The A/B test checks the goals: DAU and retention as guardrails, revenue as a business metric.
+- A label can improve while a goal gets worse: Treatment C raised engagement by 18.8% while DAU fell by 0.5%.
+- One model with three heads lets the common labels help the rare one. Its costs: tasks can fight (fixed by MMoE or PLE, not by weights), more knobs, slower releases.
 
 ## 1.3 The funnel: three stages
 
-Module 1.1 showed that no single model can score the catalog in time. Module 1.2 named the three signals that define a good result. This module puts the two together. The work is split into three stages: retrieval, ranking and re-ranking. Each stage gets a share of the time budget, a model that fits that share, and a metric that matches its job. The module also explains two choices that look odd at first. Ranking hands on 50 videos although the user sees only 10. And retrieval draws its candidates from five sources instead of one model.
+1.1 showed that no single model is fast enough. 1.2 named the signals. This module splits the work into three stages, each with its own time budget, model and metric. It also explains two odd-looking choices: ranking hands on 50 videos although the user sees 10, and retrieval uses five sources.
 
 ### 1.3.1 Jobs, candidate counts and latency per stage
 
-**The question.** What does each stage do, on how many candidates, and in how much time? And why does each stage use a different metric?
+**The question.** What does each stage do, on how many videos, in how much time, and why does each use a different metric?
 
-> EXAMPLE: One request, followed through the system. The user opens the app, and 10 videos must appear on the phone.
+> EXAMPLE: One request, followed through the system.
 >
 > | Stage | Job | Count in -> out | Time budget | Model | Metric |
 > |---|---|---|---|---|---|
 > | Retrieval | find relevant candidates | 3 billion -> 100 | about 50ms | simple (two-tower) | Recall@100 |
-> | Ranking | score precisely | 100 -> 50 | about 100ms | complex (DCNv2, multi-task) | Precision@10, nDCG@10 |
-> | Re-ranking | select the final slate | 50 -> 10 | about 10ms | simple (MMR) | diversity + nDCG |
+> | Ranking | score precisely | 100 -> 50 | about 100ms | complex: DCNv2 multi-task here; alternatives include DeepFM, Wukong and InterFormer | list: Precision@k, nDCG@k (k = 10 here); per head: ROC-AUC, PR-AUC, log loss |
+> | Re-ranking | select the final slate, accounting for diversity, fairness, freshness and business rules (ads, moderation) | 50 -> 10 | about 10ms | simple (MMR) | diversity: category coverage (entropy), creator diversity, intra-list similarity or diversity (ILS / ILD); plus nDCG@10 |
+
+> NOTE: The models named here are not all at the same level. Some are a whole model for a stage. Others are an add-on part inside one.
+>
+> | Model | Stage | Level | What it does |
+> |---|---|---|---|
+> | Two-tower | retrieval | whole model | user tower + video tower, scored by dot product |
+> | PinnerFormer (Pinterest) | retrieval | add-on: a stronger user tower | reads the user's long action history and outputs one user embedding, computed once a day. The embedding is also a feature for ranking |
+> | DCNv2, DeepFM, Wukong | ranking | whole model | crosses the input features. One can replace another |
+> | InterFormer (Meta) | ranking | whole model | crosses the features and models the action sequence in one network, passing information both ways |
+> | TransAct (Pinterest) | ranking | add-on: a module inside a ranker | reads the user's most recent actions in real time. Its output goes into a ranker such as DCNv2 |
+>
+> Not yet in core. PinnerFormer, TransAct and InterFormer come from a discussion on 2026-12-08 and still need checking against their papers.
 
 <figure class="viz" id="viz-1-3-1-funnel">
 <svg viewBox="0 32 720 216" role="img" aria-label="The funnel: 3 billion videos, retrieval to 100 candidates, ranking to 50, re-ranking to 10 served, with the model, time and metric of each stage">
@@ -472,28 +516,40 @@ Module 1.1 showed that no single model can score the catalog in time. Module 1.2
 <figcaption>One request, left to right: above each arrow the stage and its model, below it the time budget and the metric. Box sizes are not to scale.</figcaption>
 </figure>
 
-The request moves through four steps.
+**One request, step by step**
 
-1. **Retrieval** receives the request. A two-tower model turns the user into a list of 64 numbers, called an embedding. Every video's embedding was computed in advance. A search index finds the 100 videos whose embeddings best match the user's. This index does approximate nearest neighbor (ANN) search. It skips most of the catalog, so it is fast, but it can miss some good matches (See 4.1.1). Retrieval has a budget of about 50ms.
-2. **Ranking** receives the 100 candidates. A complex model, DCNv2, scores each one from many user and video features. It has three outputs, one for each signal (See 1.2.1), so it is a multi-task model. Ranking sorts the 100 by score and forwards the top 50. Its budget is about 100ms.
-3. **Re-ranking** receives the 50. A simple algorithm, MMR, picks 10 videos that score well and are not too similar to each other, and it puts them in order. MMR stands for maximal marginal relevance (Carbonell and Goldstein, SIGIR 1998). Its budget is about 10ms.
-4. **Serving** sends the 10 videos to the phone, and the phone draws the feed.
+1. **Fetch user features:** the request carries only a user ID and context such as time and device. So the system first looks up the user's features in a **feature store**: profile, recent watches, click rate per category. This lookup is called **feature hydration**.
+2. **Retrieval:** a two-tower model turns those features into a list of 64 numbers, called an embedding. Every video's embedding is computed in advance and stored in a FAISS index, kept in the retrieval servers' memory and rebuilt after each retrain (See 4.5.5). The index finds the 100 closest videos. It does approximate nearest neighbor (ANN) search: it skips most of the catalog, so it is fast but can miss some matches (See 4.1.1).
+3. **Hydrate the candidates:** retrieval returns only 100 video IDs. So the system looks up each video's features, plus user-video features such as "this user's click rate on this creator".
+4. **Ranking:** DCNv2 scores the 100 from those user and video features. It has three outputs, one per signal (See 1.2.1), so it is a multi-task model. It keeps the top 50.
+5. **Re-ranking:** MMR (maximal marginal relevance; Carbonell and Goldstein, SIGIR 1998) picks 10 videos that score well and are not too similar to each other, and puts them in order.
+6. **Serving** sends the 10 to the phone.
 
-Each stage hands the next one a shorter list with more information per video:
+**Why each stage has its own metric**
 
-| Stage | Receives | Hands on |
+**Core idea:** each stage has a different job, so each uses its own metric.
+
+| Stage | Biggest risk | Metric |
 |---|---|---|
-| Retrieval | 1 user, and 3 billion video embeddings of 64 numbers each, computed in advance | 100 video IDs, with relevance scores |
-| Ranking | 100 candidates, each with user and video features | the top 50, each with 3 predictions: click, watch, engagement |
-| Re-ranking | 50 scored candidates | 10 videos, chosen and ordered |
+| **Retrieval** | Missing a good video. Extra weak ones are fine, since ranking drops them. A missed one never comes back. | **Recall@100**: how many of the videos the user would like made it into the 100 |
+| **Ranking** | A bad video in the top 10, or a good one ranked too low | **Precision@10**: how many of the 10 the user engages with. **nDCG@10**: are the good ones near the top (See 7.3). **Per head**: ROC-AUC and PR-AUC, are positives scored above negatives (See 7.4); log loss, are the probabilities right (See 7.5) |
+| **Re-ranking** | All 10 are too alike | **Diversity**: how many categories (category coverage), how many creators (creator diversity), how similar each pair is (ILS / ILD). **Plus nDCG**, so good videos aren't pushed out for the sake of variety (See 1.3.2) |
 
-**Why each stage has its own metric.** The table uses three metrics. Recall@100 counts the videos this user would engage with, and reports the fraction of them that are among the 100 retrieved. Precision@10 is the fraction of the 10 shown videos that the user engages with. nDCG@10 is a score between 0 and 1. It is higher when the engaged videos are near the top of the 10 (See 7.3).
+At 60% retrieval recall, the system can find at most 60% of the videos the user would engage with.
 
-- **Retrieval optimizes recall.** Retrieval can make two kinds of mistake. It can include a marginal video: ranking then scores it low and drops it, so the cost is small. Or it can miss a good video: no later stage can add it back, because ranking only scores what retrieval returns. So missing is the expensive mistake, and retrieval is tuned to miss as little as possible. At 60% retrieval recall, the whole system can find at most 60% of the videos the user would engage with.
-- **Ranking optimizes precision.** The user sees only the top 10, so ranking is judged on how many of those 10 are good. Ranking also has the largest time share, 100ms for 100 videos, so it can afford a complex model.
-- **Re-ranking uses diversity plus nDCG.** Its job concerns the list as a whole, so it is measured on the whole list. Diversity measures how varied the 10 are, and nDCG measures how well they are ordered (See 1.3.2).
+**The latency budget**
 
-**The latency budget.** Each stage has a time budget: the most time it may take. The three model stages have budgets of 50 + 100 + 10 = 160ms. That covers model time only. A request also spends time on the network: about 50ms for load balancing and RPC, which are the calls between services. Then the phone needs about 80ms to render the feed, which means drawing it on the screen. So the budgets add up to 160 + 50 + 80 = 290ms, against a total budget of 300ms. Most requests finish well under these budgets. The median request takes about 120ms: half of all requests are faster than that (See 8.1.1).
+| Part | Budget |
+|---|---|
+| Retrieval | about 50ms |
+| Ranking | about 100ms |
+| Re-ranking | about 10ms |
+| Model stages together | 160ms |
+| Network overhead: sending the request to a free server, and passing data between services (their own work is counted elsewhere) | about 50ms |
+| Phone rendering: after the list arrives, loading the thumbnails and drawing the screen | about 80ms |
+| Total | 290ms of 300ms, so about 10ms is spare |
+
+- The median request takes about 120ms (See 8.1.1). But the slowest requests use nearly every budget at once. So a stage more than 10ms over its budget pushes them past 300ms. Ranking at 150ms makes it 340ms.
 
 <figure class="viz" id="viz-1-3-1-budget">
 <svg viewBox="0 0 720 206" role="img" aria-label="The 300ms budget as stacked bars: the model stages use 160ms, and with network and rendering the total is 290ms, which leaves 10ms">
@@ -525,33 +581,29 @@ Each stage hands the next one a shorter list with more information per video:
 <figcaption>Stage budgets in milliseconds: the model stages alone on top, the full request below. Network and rendering take 130 of the 140 that looks free, so only about 10 is unallocated.</figcaption>
 </figure>
 
-The budgets add up to 290ms, so only about 10ms of the 300ms is unallocated. The slowest requests use close to every budget at once. So a stage that runs more than 10ms over its budget pushes those requests past 300ms. Ranking at 150ms instead of 100ms brings their total to 340ms. That is 40ms over the 300ms budget. The latency alert reports it, and users notice the delay. Retrieval at 60ms brings it to exactly 300ms, with no margin left. Section 8 covers the budget with its percentiles and alerts (See 8.1.1).
+> PITFALL: "The model stages use 160ms of 300ms, so ranking can take 140ms more." The 160ms is model time only. Network and rendering take another 130ms, so only about 10ms is left.
 
-> PITFALL: Subtracting 160ms from 300ms and planning a ranking model that uses the 140ms "left over". The 160ms covers the model stages only. The network and rendering take another 130ms, so only about 10ms is left.
-
-> FIXED: Earlier versions presented 3B -> 100 -> 50 -> 10 as the only shape of the funnel. A system whose retrieval returns thousands of candidates adds a small pre-ranking model before the full ranker: 3B -> 5,000 -> 300 -> 50 -> 10. This system needs none, because DCNv2 scores all 100 candidates within its 100ms budget (See 4.9.1).
+> FIXED: Older notes showed 3B -> 100 -> 50 -> 10 as the only funnel. When retrieval returns thousands of candidates, a small pre-ranking model is added: 3B -> 5,000 -> 300 -> 50 -> 10. This system needs none, because DCNv2 scores all 100 within its 100ms (See 4.9.1).
 
 #### Check yourself
 
-1. Follow one request through the three stages: the count, the model and the time budget at each stage. Then add the network and the rendering. How much of the 300ms is unallocated?
-2. An online store's first stage finds 60% of the products a shopper would buy. The team plans to spend a quarter on a better ranker. What is the most the store's final list can find, and where should the effort go first?
-3. A teammate wants a ranking model that takes 200ms, "because the model stages only use 160ms of 300ms". What is the end-to-end total?
+1. Follow one request: count, model and budget at each stage. Add the network and the phone. How much of the 300ms is spare?
+2. An online store's first stage finds 60% of the products a shopper would buy. The team wants to spend a quarter on a better ranker. What is the most the final list can find, and where should the effort go first?
 
 <details><summary>Answers</summary>
 
-1. Retrieval cuts 3 billion videos to 100 with a two-tower model, with a budget of about 50ms. Ranking scores the 100 with DCNv2 and forwards 50, with about 100ms. Re-ranking selects 10 of the 50 with MMR, with about 10ms. The model stages add up to 160ms. The network adds about 50ms and rendering about 80ms, so the budgets add up to about 290ms, and about 10ms is unallocated.
-2. At most 60%, because the ranker only scores what the first stage returns. A perfect ranker can only order the 60% it receives, and no later stage can add a missed product back. So the effort should go to the first stage's recall first, and to ranking precision second.
-3. 50 + 200 + 10 + 50 + 80 = 390ms, which is 90ms over the 300ms budget. Even 150ms for ranking gives 340ms.
+1. Retrieval: 3 billion -> 100, two-tower, about 50ms. Ranking: 100 -> 50, DCNv2, about 100ms. Re-ranking: 50 -> 10, MMR, about 10ms. That is 160ms. Network about 50ms and rendering about 80ms bring it to 290ms, so about 10ms is spare.
+2. At most 60%. The ranker only orders what the first stage returns, and nothing later can add a missed product back. So fix the first stage's recall first.
 
 </details>
 
-*Source: core 1.1 (Why Three Stages); core 6.3 (Latency Budget and Breakdown); core 3.8 (Adding a Stage: Pre-Ranking); core 6.1 (Core Metrics); core 7.2 (System Integration: How Stages Work Together; Key Dependency: Retrieval Quality Sets Ceiling); qa Q41; review R02 #8.*
+*Source: core 1.1 (Why Three Stages); core 6.3 (Latency Budget and Breakdown); core 3.8 (Adding a Stage: Pre-Ranking); core 3.3 (Index Sizing); core 6.5 (FAISS Index (In-Memory)); core 6.1 (Core Metrics; per-head AUC and log loss); core 4.4 (Strategy 4: DeepFM); core 8.3 (Wukong); core 5.1 (Why Re-Ranking Exists); core 5.3 (Measuring Re-Ranking Impact); core 7.2 (System Integration: How Stages Work Together; feature hydration; Key Dependency: Retrieval Quality Sets Ceiling); qa Q41; review R02 #8, R02 #26, R02 #28.*
 
 ### 1.3.2 Why ranking forwards 50 and not 10
 
-**The question.** The user sees 10 videos. Why does ranking hand re-ranking 50 candidates instead of its top 10?
+**The question.** The user sees 10 videos. Why does ranking hand re-ranking 50 instead of its top 10?
 
-Ranking forwards 50 so that re-ranking can choose which 10 to serve. The reason starts with how ranking scores. Ranking scores each video on its own. The score of a video depends on the user and that video, and on nothing else. This is called pointwise scoring. So ranking's scores contain no information about whether its top 10 repeat each other. "Six of the 10 are sports" is a fact about the list, and no single video's features contain it.
+So that re-ranking can **choose** which 10 to show. Ranking scores each video on its own (pointwise scoring). So it can't see that its top 10 repeat each other. "Six of the 10 are sports" is a fact about the list, not about any one video.
 
 > EXAMPLE: The top of ranking's 50-video pool.
 >
@@ -562,12 +614,10 @@ Ranking forwards 50 so that re-ranking can choose which 10 to serve. The reason 
 > | 3 | Video_C | 0.88 | comedy | creator_4 |
 > | 4 | Video_D | 0.87 | sports | creator_9 |
 > | 5 | Video_E | 0.85 | music | creator_7 |
->
-> Video_B has the same creator and the same category as Video_A. Three of the top four are sports.
 
-Re-ranking serves Video_A first, then Video_C, then Video_E. Video_B has the second-highest score in the pool, and it is not in the top three. Re-ranking left it out of the top three, because it nearly duplicates Video_A. A stage that could only reorder the top 10 would have had to keep it.
+- Re-ranking serves Video_A, then Video_C, then Video_E. Video_B is second by score, but it nearly duplicates Video_A (same creator, same category), so it is left out of the top three. A stage that could only reorder the top 10 would have to keep it.
 
-Now count diversity on a whole slate. A slate is the list of 10 videos served together. Take a slate with 6 sports, 2 comedy, 1 music and 1 news video. The figure has two buttons. The first reorders the same 10 videos. The second swaps 2 sports videos for 2 news videos from the rest of the pool.
+**Diversity needs a different set, not a different order.** Take a slate (the 10 videos served together) with 6 sports, 2 comedy, 1 music and 1 news. One button reorders the 10. The other swaps 2 sports videos for 2 news videos from the pool.
 
 <figure class="viz" id="viz-1-3-2-slate">
 <div class="ctl"><button type="button" id="b132r">Reorder the 10</button><button type="button" id="b132s">Swap 2 sports for 2 news from the pool</button><button type="button" id="b132x">Start again</button></div>
@@ -588,7 +638,7 @@ svg.innerHTML=`<text x="4" y="20" fill="var(--ink)" font-size="14" font-weight="
 slate.map((c,i)=>tile(c,4+i*71.5,30,64,44,13)).join('')+
 `<text x="4" y="102" fill="var(--ink)" font-size="14">Counts: ${cats.map(c=>c+' '+n[c]).join(', ')}</text>
 <text x="4" y="124" fill="var(--ink)" font-size="14">Largest category: ${big}, ${n[big]} of 10</text>
-<text x="4" y="146" fill="var(--ink)" font-size="14">Category entropy: ${h.toFixed(4)}, which is ${pct}% of the upper limit for 4 categories, 1.3863</text>
+<text x="4" y="146" fill="var(--ink)" font-size="14">Category entropy: ${h.toFixed(4)}</text>
 <text x="4" y="168" fill="var(--c2)" font-size="14">${Math.abs(ch)>0.05?'Entropy against the start: +'+ch.toFixed(1)+'%':'Entropy against the start: no change'}</text>
 <text x="4" y="196" fill="var(--mute)" font-size="13">Rest of the pool: 40 more candidates (5 shown)</text>`+
 pool.map((c,i)=>tile(c,4+i*71.5,204,64,34,12)).join('')+
@@ -604,53 +654,51 @@ f.querySelector('#b132x').addEventListener('click',reset);reset()})();
 </script>
 </figure>
 
-The figure shows two diversity numbers. The first is the size of the largest category: 6 of 10. The second is category entropy, a diversity score that is higher when the videos are spread more evenly across categories (See 6.5). It uses only the category shares: `H = -sum_i p_i log p_i`, where p_i is the share of the slate in category i. The sum runs over the 4 categories, not over the 10 videos. Here the shares are 0.6, 0.2, 0.1 and 0.1, so H = 1.0889. With 4 categories, the upper limit is log(4) = 1.3863.
+- **Category entropy** is a diversity score that is higher when the videos spread evenly over categories. How to compute it comes in 6.5.2. Here, only the result matters:
 
-Reordering does not change any share, so both numbers stay the same: sports stays at 6, and H stays at 1.0889. The swap changes the shares to 0.4, 0.2, 0.1 and 0.3. Sports drops to 4, and H rises to 1.2799. That is 17.5% higher, and it moves the slate from 79% to 92% of the upper limit.
+| Slate | Sports videos | Category entropy |
+|---|---|---|
+| Start | 6 | 1.0889 |
+| Reorder the 10 | 6 | 1.0889, unchanged |
+| Swap 2 sports for 2 news | 4 | 1.2799, 17.5% higher |
 
-The mechanism, step by step:
+The system has three diversity metrics, and all three depend only on which videos are in the slate. So only selecting from a bigger pool can change them (See 6.2.2).
 
-1. Ranking scores all 100 candidates and sorts them by score.
-2. Ranking forwards its top 50, so re-ranking has alternatives to choose from.
-3. Re-ranking selects 10 of the 50 under set-level constraints. A set-level constraint is a rule about the whole list. Diversity is one: not too many videos from one creator or one category. Ad slots are another, such as "exactly 1 ad in the top 10". Moderation rules decide which videos may be shown.
-4. Re-ranking puts the chosen 10 in order.
+| Diversity metric | What it measures |
+|---|---|
+| Category entropy | how evenly the 10 spread over categories |
+| Creator diversity | distinct creators / 10 |
+| Intra-list similarity | average similarity over all pairs of videos |
 
-**The rule.** This system measures diversity with three metrics. Category entropy is the one above. Creator diversity is the number of distinct creators in the slate, divided by 10. Intra-list similarity is the average similarity over all pairs of videos in the slate. All three depend only on which videos are in the slate, and none of their formulas uses the order (See 6.5). So a re-ranking stage that receives exactly 10 videos can only permute them, and no permutation changes these metrics. Selecting 10 out of 50 lets re-ranking change the set, and only a change of the set changes them (See 6.2.2).
+Re-ranking also applies other rules about the whole list, such as exactly 1 ad in the top 10, and moderation. Moderation also needs spares: if a flagged video is removed, re-ranking needs a backup to fill its slot. An ad slot does not: the ad comes from the ad system, and MMR fills the other 9 slots from the pool (See 6.7.2).
 
-**Why 50 and not all 100.** The videos at ranks 51 to 100 are the ones ranking scored lowest. Admitting them would let re-ranking trade relevance for diversity. So 50 gives enough alternatives without bringing back videos that ranking rejected (See 6.2.3).
+**Why 50 and not all 100.** Ranks 51 to 100 are the videos ranking scored lowest. 50 gives enough choice without bringing those back (See 6.2.3).
 
-> PITFALL: Describing re-ranking as "reordering the top 10". Earlier versions of this knowledge base said so in several files. A stage that only reorders cannot change any of the three diversity metrics, so it could not do the job that re-ranking exists for.
+> PITFALL: Calling re-ranking "reordering the top 10". Older notes did. A stage that only reorders cannot change any of the three diversity metrics, so it could not do its job.
 
-> WEAK: These two are easy to confuse: which stage selects, and which stage orders. All three stages narrow the list, and two of them produce an order. Ranking orders 100 videos by score and cuts at 50, and it decides each video on its own. Re-ranking chooses 10 of the 50 and orders them, and its choice for slot 4 depends on what it put in slots 1 to 3. The test question: which stage's decision about one video depends on the other videos it has already picked? Only re-ranking. A short rule to remember: DCNv2 belongs to ranking, and MMR belongs to re-ranking.
+> WEAK: These two are easy to confuse: which stage selects, and which stage orders. Ranking orders 100 by score and cuts at 50, judging each video alone. Re-ranking picks 10 of the 50 and orders them, and its pick for slot 4 depends on slots 1 to 3. Quick rule: DCNv2 is ranking, MMR is re-ranking.
 
-**Same pattern elsewhere.** A RAG system (retrieval-augmented generation) retrieves text chunks for a question and passes the top 10 to a language model. Suppose 6 of the 10 chunks only repeat passages that are already among the other 4. Then the model receives four distinct facts instead of ten. The chunk that holds the missing piece of the answer sits at rank 11, so it never reaches the model. The retriever scores each chunk on its own, so it has no information about the duplicates. Selecting a varied 10 from a larger pool with MMR makes room for chunk 11 (See 6.8.2). A job site's ranker can fill its top 10 with openings at one employer, and an online store can show ten near-identical black sneakers. All three cases have the same four parts. The scorer judges one item at a time. The failure exists only in the list. The pool is bigger than the slate. A final stage chooses from the pool.
+**Same idea elsewhere.** A RAG system (retrieval-augmented generation) passes the top 10 text chunks to a language model. If 6 of them repeat the other 4, the model gets 4 facts, and the chunk with the missing fact sits at rank 11. Picking a varied 10 from a bigger pool with MMR makes room for it (See 6.8.2). Job sites (10 openings at one employer) and stores (ten near-identical black sneakers) have the same problem.
 
 #### Check yourself
 
-1. Use the slate with 6 sports, 2 comedy, 1 music and 1 news video. Walk through what happens to the sports count and to the entropy in two cases. (a) Re-ranking only reorders the 10. (b) Re-ranking swaps 2 sports videos for 2 news videos from the pool.
-2. A job site shows its ranker's top 10 openings, and 8 of them are at one employer. The team adds a final stage that receives exactly those 10. What can that stage change, and what must the team change instead?
-3. A colleague says: "Ranking does the selection, and re-ranking does the ordering." What is wrong with this sentence?
+1. The slate has 6 sports, 2 comedy, 1 music and 1 news. What happens to the sports count and the entropy if re-ranking (a) only reorders, (b) swaps 2 sports for 2 news?
+2. A colleague says: "Ranking does the selection, and re-ranking does the ordering." What is wrong?
 
 <details><summary>Answers</summary>
 
-1. (a) Reordering keeps the same 10 videos, so the counts stay at 6, 2, 1 and 1. The largest category stays at 6 of 10, and the entropy stays at 1.0889. (b) The swap changes the set to sports 4, comedy 2, music 1 and news 3. The largest category falls to 4, and the entropy rises to 1.2799, which is 17.5% higher.
-2. With exactly 10 openings, the stage can only change their order, so 8 of the 10 stay at one employer in every order. The team must forward a larger pool, for example 50, so that the final stage can select openings from other employers.
-3. Both halves are wrong. Ranking produces an order: it sorts 100 candidates by score and cuts at 50. Re-ranking does both: it selects 10 of the 50 and orders them. The real difference is that re-ranking's choice for each slot depends on the videos it already picked, and ranking's choice never does.
+1. (a) Nothing: sports stays at 6, and entropy stays at 1.0889. (b) Sports drops to 4, and entropy rises to 1.2799, 17.5% higher.
+2. Both halves. Ranking produces an order: it sorts 100 by score and cuts at 50. Re-ranking does both: it picks 10 of the 50 and orders them. The real difference: re-ranking's pick for each slot depends on what it already picked. Ranking's never does.
 
 </details>
 
-*Source: core 1.1 (Why Three Stages: why ranking passes 50 and not 10); core 5.1 (Why Re-Ranking Exists; Which Stage Does What; The Re-Ranking Problem; Selection, Not Sorting; How Big Should the Pool Be?; Re-Ranking vs Ranking; The Same Pattern in Other Domains); core 5.2 (The Same Algorithm in Other Domains); core 5.3 (Shannon Entropy: What It Measures); qa Q85, Q86, Q91; weakness 05 (stage attribution).*
+*Source: core 1.1 (Why Three Stages: why ranking passes 50 and not 10); core 5.1 (Why Re-Ranking Exists; Which Stage Does What; The Re-Ranking Problem; Selection, Not Sorting; How Big Should the Pool Be?; Re-Ranking vs Ranking; The Same Pattern in Other Domains); core 5.2 (The Same Algorithm in Other Domains); core 5.3 (Shannon Entropy: What It Measures); qa Q85, Q86, Q91; weakness 05 (stage attribution).; review R02 #29*
 
 ### 1.3.3 Retrieval uses several sources, and CF is a principle, not a model
 
 **The question.** Where do retrieval's 100 candidates come from? And how does collaborative filtering (CF) relate to the two-tower model?
 
-Start with two cases that the two-tower model handles badly:
-
-- A cooking video uploaded an hour ago. Nobody has clicked it yet.
-- A new user who has never watched anything.
-
-The two-tower model learns from clicks. The new video has no clicks, and the new user has no history. So for both, the model has little to work from. A user or a video with no interaction history is called a cold-start case. For new users, two-tower recall is about 15%, against about 70% for warm users, the users with a long history. One source is therefore not enough, and retrieval blends five sources.
+**Why one source is not enough.** The two-tower model learns from clicks. A video uploaded an hour ago has no clicks, and a new user has no history. Both are **cold-start** cases. For new users, two-tower recall is about 15%, against about 70% for warm users (users with a long history). So retrieval blends five sources.
 
 > EXAMPLE: The blend for 100 candidates. TTNN is short for two-tower neural network.
 >
@@ -662,11 +710,8 @@ The two-tower model learns from clicks. The new video has no clicks, and the new
 > | Popularity | 15 | what is trending | discovery of new content |
 > | Social | 10 | the creators the user follows | trusted creators |
 
-The blend runs in three steps:
-
-1. Each source retrieves its own candidates. Each source gets a share of the 100 slots, set by how reliable it is for this user's segment: warm users, new users, and so on.
-2. The merge step removes duplicates, so a video that two sources found appears once.
-3. The merge step keeps coverage, so the 100 candidates include many creators and categories. Ranking then scores the merged list.
+- Each source fills its own share of slots, set by how reliable it is for this user's segment (warm users, new users, and so on).
+- The merge step removes duplicates and keeps a spread of creators and categories. Then ranking scores the merged list.
 
 <figure class="viz" id="viz-1-3-3-blend">
 <svg viewBox="0 0 720 300" role="img" aria-label="The 100 candidate slots by source, and Recall@100 by user segment for the two-tower model alone and for all five sources">
@@ -690,11 +735,22 @@ The blend runs in three steps:
 <figcaption>Top: how many of the 100 slots each source fills. Bottom: Recall@100 by segment, where the blend adds 5 points for warm users and 30 points for new users.</figcaption>
 </figure>
 
-The gain differs by segment. Two-tower alone reaches about 50% recall on average: 70% for warm users and 15% for new users. With all five sources, warm users rise only to 75%, and new users rise to 45%. New videos rise from 30-40% to 40-50%. The average rises to about 65%. The average cannot reach 75%, because an average cannot be higher than its best segment, and new users sit at 45%. Weighted by how many users are in each segment, it comes to about 65% (See 4.6). The other sources do not improve the two-tower model. They cover the users and videos that it has no history for.
+**What the blend buys**
 
-> PITFALL: Quoting the blend as "65-75% recall". Older notes did. That range mixes the average for all users (about 65%) with the warm-user figure (75%). Name the segment every time you quote a recall number.
+| Segment | Two-tower alone | All five sources |
+|---|---|---|
+| Warm users | 70% | 75% |
+| New users | 15% | 45% |
+| New videos | 30-40% | 40-50% |
+| Average | about 50% | about 65% (See 4.6) |
 
-Now the second half of the question. Collaborative filtering is the principle of learning from who interacted with what. In words: users who liked X also like Y. Item-based CF applies the principle directly, with no trained model at all.
+The other sources don't make the two-tower better. They cover the users and videos it has no history for.
+
+> PITFALL: Quoting the blend as "65-75% recall". That mixes the all-user average (about 65%) with the warm-user figure (75%). Always name the segment.
+
+**CF is a principle, not a model.** CF means learning from who interacted with what: users who liked X also like Y.
+
+**Item-based CF** does it with counts and no model at all:
 
 > EXAMPLE: Which videos were watched together with "5-min pasta".
 >
@@ -705,13 +761,9 @@ Now the second half of the question. Collaborative filtering is the principle of
 > | 10-min risotto | User_B | 1 |
 > | diet recipes | User_C | 1 |
 
-1. Offline, a nightly job counts, for each pair of videos, how many users watched both. It stores one row per video.
-2. User_D watches "5-min pasta". Item-based CF looks up that row.
-3. It ranks the row by count and returns the top 2: recipe channel and cooking tips.
+A nightly job counts, for each pair of videos, how many users watched both. User_D watches "5-min pasta", so item-based CF looks up that row and returns the top 2: recipe channel and cooking tips. Nothing looked at what the videos are about.
 
-No step looked at what the videos are about. Only the counts were used.
-
-The two-tower model applies the same principle with a neural network. One tower turns the user's features into a list of numbers. The other tower turns a video's features into a list of the same length. The score is the dot product of the two lists: multiply them position by position, then add the results.
+**The two-tower model** does it with a network. One tower turns the user into 64 numbers, the other turns a video into 64 numbers, and the score is their dot product: multiply position by position, then add. A tiny 3-number version:
 
 | Position | User | Cooking video | Sports video |
 |---|---|---|---|
@@ -720,46 +772,36 @@ The two-tower model applies the same principle with a neural network. One tower 
 | 3 | 1 | 1 | 1 |
 | Dot product with the user | | 2x3 + 0x0 + 1x1 = 7 | 2x0 + 0x3 + 1x1 = 1 |
 
-Real embeddings have 64 numbers each:
-
-| Step | Input | Output |
-|---|---|---|
-| User tower | the user's features | 64 numbers |
-| Video tower | one video's features | 64 numbers |
-| Dot product | the two lists of 64 numbers | 1 score |
-
-Training on clicks raises the dot product for user-video pairs that were clicked, and lowers it for pairs that were not. So users with similar click histories end up with similar embeddings. The model learns the same co-watch pattern that the counts record.
-
-So CF and the two-tower model are different kinds of thing. CF is a principle, and the two-tower model is one architecture that applies it:
+Training on clicks raises the dot product for clicked pairs and lowers it for the rest. So users with similar click histories get similar embeddings: the same co-watch pattern the counts record.
 
 | Concept | What it is | Examples |
 |---|---|---|
 | Collaborative filtering (CF) | a principle: learn from user-video interactions | matrix factorization, item-based CF, two-tower, graph-based CF |
 | Two-tower neural network (TTNN) | an architecture: user tower + video tower + dot product | one way to implement CF |
 
-The implementations trade off differently:
+**How the implementations differ**
 
-- **Matrix factorization** is the older, linear version of the two-tower idea. It is simple and proven. It cannot use side features, meaning information beyond the IDs, such as age, country or category. It also needs a full retrain to produce embeddings for new users or new videos.
-- **Two-tower** is more complex. It trains in parallel on GPUs, so retraining is fast, and it can use real-time features such as the user's latest watches.
-- **Item-based CF** is stable. The pairs of videos that get watched together change slowly, so a table rebuilt every night stays valid. It needs no user embedding, so it works for users with very little history.
+| Method | Strengths | Limits |
+|---|---|---|
+| Matrix factorization | the older, linear version of two-tower; simple and proven | can't use side features (anything beyond IDs, such as age or category); needs a full retrain for new users or videos |
+| Two-tower | trains fast in parallel on GPUs; can use real-time features such as the user's latest watches | more complex |
+| Item-based CF | stable: co-watch pairs change slowly, so a table rebuilt nightly stays valid; needs no user embedding | needs at least one watched video (note below) |
 
-> NOTE: Item-based CF is often said to work for cold users. Precisely, it needs no user embedding, but it needs at least one watched video as the key for its lookup. So it returns nothing for a user with zero interactions, and it works from the first watched video onward (See 4.8.1).
+> NOTE: Item-based CF is often said to work for cold users. It needs no user embedding, but it needs at least one watched video to look up. So it returns nothing for a user with zero interactions, and works from the first watched video on (See 4.8.1).
 
-> PITFALL: Saying "two-tower vs CF". That compares an architecture with a principle. Compare two-tower (neural CF) with matrix factorization (traditional CF) and with item-based CF: all three are CF. The training objective makes a model collaborative. A two-tower model trained on clicks is CF, and one that also takes content features as input is a hybrid of CF and content (See 4.7).
+> PITFALL: Saying "two-tower vs CF". That compares an architecture with a principle. Compare two-tower (neural CF) with matrix factorization (traditional CF) or item-based CF: all three are CF. A two-tower model trained on clicks is CF. One that also takes content features is a CF and content hybrid (See 4.7).
 
-**Same pattern elsewhere.** An online store's "bought together" list is CF. It can find complementary products that share no metadata, because buyers put them in the same basket. Content similarity can only compare the attributes that someone chose to record. So stores, like video platforms, keep both kinds of source: CF for patterns in behaviour, and content for new items with no behaviour yet.
+**Same idea elsewhere.** A store's "bought together" list is CF. It finds products that go together but share no metadata, because buyers put them in the same basket. So stores, like video apps, keep both: CF for behaviour patterns, content for new items.
 
 #### Check yourself
 
 1. Walk through how item-based CF picks videos for User_D, who just watched "5-min pasta". Which step uses the content of any video?
-2. A bookshop team says: "We replaced CF with a two-tower model." What is imprecise in that sentence, and what would you ask them?
-3. A brand-new user with zero interactions opens the app. Which of the five sources can return anything, and what changes after the first watched video?
+2. A brand-new user with zero interactions opens the app. Which of the five sources return anything, and what changes after the first watched video?
 
 <details><summary>Answers</summary>
 
-1. A nightly job counted, for each pair of videos, how many users watched both. For "5-min pasta" the row is recipe channel 3, cooking tips 2, 10-min risotto 1 and diet recipes 1. Item-based CF looks up that row, ranks it by count and returns the top entries. No step uses the content of any video. Only the counts are used.
-2. A two-tower model trained on purchases is itself CF. So the team replaced one CF implementation with another, for example matrix factorization with neural CF. Ask what the model is trained on, and whether it takes content features as input. A model that also takes content features is a hybrid of CF and content.
-3. Popularity works fully, because it needs nothing about the user. Content-based works only from signup context, such as country or language, so its results are thin. The two-tower model returns candidates, but weak ones, at about 15% recall. Item-based CF returns nothing, because there is no watched video to look up. Social returns nothing, because the user follows nobody. Item-based CF starts to work from the first watched video, because that video gives it a key for the lookup.
+1. A nightly job already counted co-watches. For "5-min pasta" the row is recipe channel 3, cooking tips 2, 10-min risotto 1, diet recipes 1. Item-based CF looks it up and returns the top entries. No step uses video content, only the counts.
+2. Popularity works fully, since it needs nothing about the user. Content-based works only from signup context such as country or language, so it is thin. Two-tower returns weak candidates, at about 15% recall. Item-based CF and social return nothing: no watched video to look up, and no followed creators. Item-based CF starts working from the first watched video.
 
 </details>
 
@@ -767,24 +809,22 @@ The implementations trade off differently:
 
 #### What to remember
 
-- Retrieval cuts 3 billion videos to 100 in about 50ms with a two-tower model, measured by Recall@100.
-- Ranking cuts 100 to 50 in about 100ms with DCNv2 and three heads, measured by Precision@10 and nDCG@10.
-- Re-ranking selects 10 of the 50 in about 10ms with MMR, measured by diversity plus nDCG.
-- The model stages have budgets that add up to 160ms. With the network (50ms) and rendering (80ms) the budgets add up to 290ms, so only about 10ms of the 300ms is unallocated.
-- Retrieval optimizes recall, because a missed video cannot be recovered by any later stage. Ranking optimizes precision, because the user sees only 10.
-- Ranking forwards 50 so that re-ranking can select. Reordering a fixed 10 cannot change the system's three diversity metrics, because they depend only on the set.
-- Retrieval blends five sources (35 / 25 / 15 / 15 / 10 slots). Two-tower alone reaches about 50% recall, and the blend about 65%.
-- CF is a principle: learn from interactions. Two-tower, matrix factorization and item-based CF are implementations of it.
+- Retrieval: 3 billion -> 100, two-tower, about 50ms, Recall@100. Ranking: 100 -> 50, DCNv2 with three heads, about 100ms, Precision@10 and nDCG@10. Re-ranking: 50 -> 10, MMR, about 10ms, diversity plus nDCG.
+- The budgets add up to 160ms for the models and 290ms with the network (50ms) and rendering (80ms). Only about 10ms of the 300ms is spare.
+- Retrieval goes for recall, because a missed video can't come back. Ranking goes for precision, because the user sees only 10.
+- Ranking forwards 50 so re-ranking can select. Reordering a fixed 10 can't change the diversity metrics, which depend only on the set.
+- Retrieval blends five sources (35 / 25 / 15 / 15 / 10 slots). Two-tower alone reaches about 50% recall, the blend about 65%.
+- CF is a principle: learn from interactions. Two-tower, matrix factorization and item-based CF are ways to do it.
 
 ## 1.4 The offline problem is not the online problem
 
-Modules 1.1 to 1.3 described the system that serves a request. A model is trained and scored on historical data before it serves any user. This module asks why a good score on that data does not guarantee good results with real users. It comes last in this section, because the answer depends on the funnel. The system chooses what users see, and what they see becomes its next training data. The module first separates the two problems. Then it follows the feedback loop that this choice creates. Finally it lists the specific ways a watch-time model fails online.
+A model is trained and scored on old data before any user sees it. This module asks why a good score there does not guarantee good results with real users. It comes last, because the answer depends on the funnel: the system chooses what users see, and what they see becomes its next training data.
 
 ### 1.4.1 Two different problems
 
-**The question.** What exactly differs between the problem that training solves and the problem that production faces? And why does 0.93 AUC offline not guarantee a CTR gain online?
+**The question.** How does the problem training solves differ from the one production faces? Why doesn't 0.93 AUC offline guarantee a CTR gain online?
 
-AUC is the chance that the model scores a random clicked video above a random unclicked one. A random model gets 0.5. Retention is the share of users who come back, for example on day 7.
+AUC is the chance that the model scores a random clicked video above a random unclicked one. A random model gets 0.5.
 
 > EXAMPLE: The same model, seen in two settings.
 >
@@ -823,40 +863,42 @@ AUC is the chance that the model scores a random clicked video above a random un
 <figcaption>Top: offline, the new model is trained and scored on a log that the old model wrote. Bottom: online, users react to the new model's choices, and the dashed arrow marks the step that offline evaluation never tests.</figcaption>
 </figure>
 
-Follow one model from training to production:
+**Follow one model**
 
-1. The training pipeline reads a log of past impressions and reactions. The previous model chose every impression in that log.
-2. The trainer fits the new model on part of the log and scores it on a held-out part. Say the result is 0.93 AUC. No user has seen the new model yet.
-3. In production, the new model chooses what each user sees. The users now react to choices that the log never contained.
-4. Their reactions become new rows of the log. So production creates data, while offline evaluation only replays it.
+- The trainer fits the new model on a log of past impressions and scores it on a held-out part: say 0.93 AUC. The previous model chose every impression in that log.
+- In production, the new model chooses what users see. Users now react to choices the log never had.
+- Their reactions become the next log. Production creates data. Offline evaluation only replays it.
 
-The rows of the table name the gaps:
+**The gaps**
 
-- **Frozen data against feedback loops.** Offline, the data does not change while the model is scored. Online, every recommendation changes the next day's data (See 1.4.2).
-- **Position left out against position bias.** The offline problem predicts a click for a user and a video, with no position in it. In production every video is shown at a position, and position alone changes the click rate. For the same video and user, position 1 gets about 50% clicks and position 10 about 10%, a 5x spread (See 3.4.1).
-- **Known labels against delayed labels.** Offline training waits until the labels are complete. Online, the system serves new requests before the watch-time label exists, 5-30 minutes after the impression.
-- **Selection bias.** The log holds labels only for the videos the old system chose to show (See 3.4.2).
-- **Concept drift.** Users change. For example, users who preferred action videos in early August prefer educational videos at the end of August, when school starts. A model trained on early August still serves them (See 3.4.3).
+- **Frozen data vs feedback loops.** Online, every recommendation changes tomorrow's data (See 1.4.2).
+- **No position vs position bias.** For the same video and user, position 1 gets about 50% clicks and position 10 about 10%, a 5x spread (See 3.4.1).
+- **Complete labels vs delayed labels.** Online, new requests are served before the watch-time label exists.
+- **Selection bias.** The log has labels only for videos the old system showed (See 3.4.2).
+- **Concept drift.** Users change. Action fans in early August want educational videos when school starts (See 3.4.3).
 
-**The rule.** An offline score measures how well a model predicts reactions in a log that the previous model wrote. The online result depends on what the new model chooses to show. The log has no reactions to choices that the previous model never made. So 0.93 AUC offline does not guarantee a CTR gain online. The online effect is measured with an A/B test. In an A/B test, users are split at random into two groups. The control group keeps the current model, and the treatment group gets the new one. The two groups are compared on real CTR, watch time and retention, usually over 1-2 weeks (See 7.7).
+**So** an offline score is not an online result. The online effect is measured with an A/B test: users are split at random, the control group keeps the current model, the treatment group gets the new one, and real CTR, watch time and retention are compared, usually over 1-2 weeks (See 7.7).
 
-**What goes wrong.** A model can win offline and lose online. In an illustrative case, Model A scores nDCG 0.75 offline and loses 2% CTR online. Model B scores 0.68 offline and gains 3% CTR. Model A reproduces the old ordering, so it scores well on the old log. Model B shows different videos, and those videos have no labels in the log, so they count as misses. More logged data does not fix this. A log with 1 billion rows still holds labels only for what the old model showed. So the offline error is a bias in one direction, and it does not shrink with more rows (See 7.7.1).
+**What goes wrong.** A model can win offline and lose online. An illustrative case:
 
-> KEY: An offline score is computed on a log that the previous model wrote. Online, the new model chooses what users see, and the log has no reactions to choices the previous model never made. So a better offline AUC must still pass an A/B test.
+| Model | Offline nDCG | Online CTR | Why |
+|---|---|---|---|
+| A | 0.75 | -2% | copies the old ordering, so it looks good on the old log |
+| B | 0.68 | +3% | shows new videos that have no labels in the log, so they count as misses offline |
 
-> WEAK: These two are easy to confuse: noise and bias. Noise is random error, and it shrinks as the test set grows. So a difference measured on many rows can be statistically significant. Bias is error in one direction, and it stays the same size however many rows are added. Offline, the main risk is bias: the log has no labels for what the old model never showed. So a significant offline gain can still be wrong, and only an online test removes the bias.
+More rows don't fix it: a billion rows still only hold what the old model showed. The error is a bias, so it doesn't shrink (See 7.7.1).
+
+> WEAK: These two are easy to confuse: noise and bias. Noise is random error, and it shrinks with more test rows. Bias is error in one direction, and more rows don't shrink it. Offline, the main risk is bias, so a statistically significant offline gain can still be wrong. Only an online test removes it.
 
 #### Check yourself
 
-1. A new model scores 0.93 AUC offline, against 0.91 for the current model. Walk through what the offline number measured, and name three gaps between that test and production.
-2. An online store's new ranker beats the old one on last month's logged clicks. The log only holds products the old ranker showed, at the positions it chose. Give two reasons the store's click rate might not improve, and say how to find out.
-3. A teammate proposes to make the offline result trustworthy by evaluating on ten times more logged rows. Does that work?
+1. A new model scores 0.93 AUC offline, against 0.91 for the current one. What did the offline number measure, and name three gaps between that test and production.
+2. A teammate wants to make the offline result trustworthy by testing on ten times more logged rows. Does that work?
 
 <details><summary>Answers</summary>
 
-1. The 0.93 measures how well the model predicts clicks in a held-out part of the log, and the previous model chose every impression in that log. First gap: production has feedback loops, while the test data is frozen. Second: production has strong position bias, and the offline problem leaves position out. Third: online labels are delayed, while the offline labels are complete. Selection bias and concept drift are two more.
-2. First, products the old ranker never showed have no labels. So the offline test cannot measure shoppers' clicks on the products that only the new ranker would show. Second, the logged clicks were shaped by the old positions. Top slots got more clicks partly because they were on top, so a ranker that copies the old order looks better offline than it is. An A/B test finds out: split shoppers at random and compare the click rates under the two rankers.
-3. No. Ten times more rows from the same old model still have no labels for what it never showed. The error is a bias, so it stays the same size with more data. Only an online test removes it.
+1. How well the model predicts clicks on a held-out log that the previous model chose. Gaps: feedback loops against frozen data, position bias that the offline problem leaves out, delayed labels against complete ones. Selection bias and concept drift are two more.
+2. No. Ten times more rows from the same old model still have no labels for what it never showed. That is a bias, so more data doesn't shrink it. Only an online test removes it.
 
 </details>
 
@@ -866,7 +908,7 @@ The rows of the table name the gaps:
 
 **The question.** How can offline AUC rise at every retrain while the platform gets worse?
 
-Offline AUC can rise at every retrain because each retrain is tested on a log that the model's own choices produced. This is a feedback loop: the model chooses what to show, and what users click becomes the next training set.
+Because each retrain is tested on a log made by the model's own choices. The model picks what to show, and what users click becomes the next training set. That is a **feedback loop**.
 
 > EXAMPLE: A platform with two categories, action and cooking. Each day the model splits 1,000 feed slots between them.
 >
@@ -903,14 +945,12 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 </script>
 </figure>
 
-Follow the loop through its steps:
+**The loop**
 
-1. On day 1 the slots are split 500 to 500. Users click action 1,000 times and cooking 900 times. The gap may be a real preference, or it may be noise.
-2. The next retrain reads the day 1 log, so the ranking model scores action slightly higher.
-3. The serving system follows the scores and gives action more slots on day 2: 550 against 450.
-4. Users click what they are shown, so action collects 1,150 clicks and cooking 800. The logging pipeline writes those clicks into the training log.
-5. The next retrain reads 1,150 against 800 as a stronger preference for action. But action also had 100 more slots.
-6. Steps 2 to 5 repeat at every retrain. By day 10 the split is 800 to 200, and by day 30 it is 950 to 50. Cooking creators get almost no views and stop uploading.
+1. Day 1: 500 / 500 slots. Action gets 1,000 clicks, cooking 900. Maybe a real preference, maybe noise.
+2. The retrain reads that log and scores action a bit higher, so day 2 gives action 550 slots and cooking 450.
+3. Users click what they see: action 1,150, cooking 800. The next retrain reads that as a stronger preference, but action also had 100 more slots.
+4. This repeats: 800 / 200 by day 10, 950 / 50 by day 30. Cooking creators get almost no views and stop uploading.
 
 <figure class="viz" id="viz-1-4-2-cycle">
 <svg viewBox="0 0 720 280" role="img" aria-label="The feedback loop as a cycle of four steps, with offline AUC computed on the log the cycle produces">
@@ -930,9 +970,8 @@ Follow the loop through its steps:
 <figcaption>Steps 2 to 5 of the loop, with the day 2 numbers. No step measures what users would do with the videos they were not shown.</figcaption>
 </figure>
 
-**What the log is missing.** The log never records what cooking would have earned with the 100 slots it lost. So "users like action more" and "the model showed action more" produce the same log.
-
-The loop starts even without a real preference. Take one user who likes cooking and travel equally, and who clicks half of whatever is shown:
+- The log never records what cooking would have earned with the slots it lost. So "users like action more" and "the model showed action more" look the same in the log.
+- It starts even with no real preference. One user likes cooking and travel equally and clicks half of what is shown:
 
 | Round | Model shows | Clicks logged (average) | Next model learns |
 |---|---|---|---|
@@ -940,27 +979,26 @@ The loop starts even without a real preference. Take one user who likes cooking 
 | 2 | 9 cooking, 1 travel | 4.5 cooking, 0.5 travel | "cooking even more dominant" |
 | 3 | 10 cooking, 0 travel | 5 cooking, 0 travel | "only likes cooking" |
 
-The user never preferred cooking. Cooking got more clicks because it got more slots.
+**Why offline AUC rises.** The test log comes from the same loop, so it is mostly action rows, which the model predicts well. Cooking was rarely shown, so it has almost no labels to be wrong about. Online, short-term CTR can even rise, because users click what they are shown. Meanwhile niche creators leave and long-term retention falls.
 
-**Why offline AUC rises.**
+**Selection bias vs feedback loop**
 
-1. The offline test log comes from the same loop. It is mostly action rows, because the model showed mostly action.
-2. The model predicts clicks on action well. So its AUC on that log is high, and it rises as each log holds more action rows.
-3. Cooking was rarely shown, so it has almost no labels. So the test cannot measure whether showing more cooking would do better.
+| | Selection bias | Feedback loop |
+|---|---|---|
+| Scope | one day's log | many retrains in a row |
+| What happens | only shown videos have labels, so "never offered" is read as "not liked" | that bias repeats, and each log is more lopsided than the last |
 
-Online, short-term CTR can even rise, because users click what they are shown. Meanwhile niche creators get no impressions and leave the catalog, and long-term retention falls. Offline AUC keeps rising during all of this.
+**Three fixes**
 
-**Selection bias versus a feedback loop.** Selection bias is about one day's log. Only shown videos have labels, and a missing row is read as "not liked" when the truth is "never offered". A feedback loop is that selection bias repeated across many retrains, with each log more lopsided than the last.
+| Fix | What it does | Why it helps | Cost |
+|---|---|---|---|
+| Exploration traffic | gives a small share of slots, for example 1%, to random videos | the model didn't choose that part of the log, so it shows reactions to videos the model wouldn't pick | some random videos are a poor match, so some engagement is lost |
+| Catalog coverage, tracked across retrains | computes each week the share of the catalog shown to at least one user | a drop week on week means the loop is running; AUC won't show it | - |
+| Retention as an A/B guardrail | checks whether users come back next week, not just whether they clicked today | the loop raises clicks while the product gets worse | - |
 
-**Three fixes**, each with its reason and its cost:
+> PITFALL: Reading day 2 as proof that users prefer action. Action got 350 more clicks, but also 100 more slots. Compare clicks per slot, and trust it only on slots the model didn't choose, such as exploration traffic.
 
-1. **Exploration traffic.** The serving system gives a small share of slots, for example 1%, to randomly chosen videos. The model did not choose that part of the log, so it shows how users react to videos the model would not pick. It costs real engagement, because some random videos are a poor match for the user who sees them.
-2. **Catalog coverage, tracked across retrains.** Catalog coverage is the share of the catalog that was shown to at least one user. A monitoring job computes it every week. A fall week on week means the loop is running, and AUC does not show it.
-3. **Retention as an A/B guardrail.** The A/B test checks whether users come back next week, as well as whether they clicked today. The loop raises clicks while the product gets worse, so clicks alone cannot detect it.
-
-> PITFALL: Reading the day 2 numbers as proof that users prefer action. Action got 350 more clicks, but it also got 100 more slots. Compare click rates per slot instead of click counts, and trust the comparison only on slots that the model did not choose, such as exploration traffic.
-
-**Same pattern elsewhere.** Selection bias, the one-day version of the problem, appears wherever an earlier decision chooses what gets observed:
+**Same idea elsewhere.** Selection bias shows up wherever an earlier decision picks what gets observed:
 
 | Domain | Has data for | Has no data for |
 |---|---|---|
@@ -968,19 +1006,15 @@ Online, short-term CTR can even rise, because users click what they are shown. M
 | Ads | the ad that won the auction | conversions for the ads that lost |
 | Credit scoring | approved loans and their repayment | repayment by rejected applicants |
 
-In any system whose decisions produce its own training data, past choices reappear in the data as if they were user preferences.
-
 #### Check yourself
 
-1. On day 2, action got 1,150 clicks and cooking got 800. Why is that not evidence that users prefer action? Then walk through why offline AUC rises during the loop.
-2. A job site showed mostly large companies at first. A year later its model "knows" that candidates prefer large companies. What would you check before believing it?
-3. Offline AUC improved at each of the last five retrains, while catalog coverage fell from 12% to 4%. What is happening, and what do you add?
+1. On day 2, action got 1,150 clicks and cooking 800. Why is that not proof that users prefer action, and why does offline AUC keep rising?
+2. Offline AUC improved at each of the last five retrains, while catalog coverage fell from 12% to 4%. What is happening, and what do you add?
 
 <details><summary>Answers</summary>
 
-1. Action had 550 slots and cooking had 450. More slots produce more clicks whatever users prefer, and the log does not record what cooking would have earned with equal slots. Offline AUC rises because the test log comes from the same loop. It is mostly action rows, the model predicts clicks on those well, and cooking has almost no labels to be wrong about.
-2. Check whether small companies were ever shown enough to be clicked. Compare click rates per impression, not raw click counts. Then use exploration traffic that shows small companies to some candidates, so that part of the data was not chosen by the model.
-3. A feedback loop. Each retrain is tested on a log of the model's own choices, so AUC rises. Meanwhile the share of the catalog that the system shows falls from 12% to 4%. Add exploration traffic, put coverage on the dashboard next to AUC, and use retention as the A/B guardrail.
+1. Action had 550 slots and cooking 450, and more slots bring more clicks whatever users prefer. The log doesn't say what cooking would have earned with equal slots. AUC rises because the test log comes from the same loop: mostly action rows the model predicts well, and almost no cooking labels.
+2. A feedback loop: each retrain is tested on its own choices, so AUC rises while the system shows less and less of the catalog. Add exploration traffic, put coverage on the dashboard next to AUC, and use retention as an A/B guardrail.
 
 </details>
 
@@ -988,49 +1022,34 @@ In any system whose decisions produce its own training data, past choices reappe
 
 ### 1.4.3 Why watch-time models fail online
 
-**The question.** A model predicts watch time well on the offline test set. Which specific gaps make it fail in production?
+**The question.** A model predicts watch time well on the offline test set. Which gaps make it fail in production?
 
-Watch time is a proxy: a measurable signal used in place of what the platform cares about. The platform cares about satisfaction, which appears later as retention and repeat views. Watch time is also delayed. Each failure below widens the gap between the proxy and real satisfaction.
+Watch time is a proxy for satisfaction, which shows up later as retention and repeat views. Each gap below widens the distance between the proxy and real satisfaction.
 
 > EXAMPLE: A watch-time model is trained on August logs and tested on a held-out part of August. Its offline numbers are excellent. In September it is deployed.
 >
-> | Gap | In the offline data | In production |
-> |---|---|---|
-> | 1. Survivorship bias | only videos that passed moderation and got views | brand-new, unvetted videos |
-> | 2. Label delay | every watch time is already in the log | watch time is known 5-30 minutes later |
-> | 3. User behaviour drift | August preferences | September users |
-> | 4. Feature drift | the old mix of creators | new creators with different features |
-> | 5. Feature leakage | a "trending score" computed from future clicks | the feature does not exist yet |
-> | 6. Sample vs population | mostly urban users aged 20-30 | also rural users aged 50+ |
+> | Gap | In the offline data | In production | Why it hurts |
+> |---|---|---|---|
+> | 1. Survivorship bias (the most dangerous) | only videos that passed moderation and got views | brand-new, unvetted videos | the model never saw the failures it now has to score |
+> | 2. Label delay | every watch time is already in the log | watch time is known 5-30 minutes later | the user has left before the label exists, so the model optimizes a 30-second proxy, not retention and repeat views |
+> | 3. User behaviour drift | August preferences | September users | tastes shift with the seasons, such as short videos in summer and long binges in winter |
+> | 4. Feature drift | the old mix of creators | new creators with different features | creator age, verification rates and upload cadence change, so the learned value ranges no longer fit |
+> | 5. Feature leakage | a "trending score" computed from future clicks | the feature does not exist yet | offline the feature contains the answer; online it is missing, and accuracy collapses |
+> | 6. Sample vs population | mostly urban users aged 20-30 | also rural users aged 50+ | the score describes the users who dominate the logs, not everyone served |
 
-Each gap, with its mechanism:
+**What goes wrong.** Every gap gives the same symptom: good offline, worse online. Leakage can be large: in the random-split example of section 3, AUC is 0.92 offline and 0.65 in production (See 3.5.2). Drift is slower: online metrics fall over weeks, and the fall is often blamed on seasonality (See 9.4).
 
-1. **Survivorship bias, the most dangerous for watch time.** Survivorship bias means the training data holds only the cases that passed a filter. Here moderation removed some videos, and only videos that got views have watch-time labels. So the model learned watch time only for videos that survived both filters. In production it scores brand-new, unvetted videos. It never saw the failure cases that it now has to score.
-2. **Label delay.** Watch time takes 5-30 minutes to observe. The user has already left the session when the system learns "the user watched 30 seconds". So the model optimizes a 30-second proxy, while real satisfaction is retention and repeat views.
-3. **User behaviour drift.** Preferences shift with the seasons: short videos in summer, long binges in winter. A model trained in August scores September traffic with August assumptions.
-4. **Feature drift.** New creators change the feature distribution itself. The average creator age drops, verification rates change, and upload cadence changes. The value ranges that the model learned no longer describe the incoming data.
-5. **Feature leakage.** A "trending score" computed from future clicks contains the label. Offline, prediction looks excellent, because the feature reads the answer. Online, the future clicks do not exist yet, so the feature is not available and accuracy collapses.
-6. **Sample vs population mismatch.** Urban users aged 20-30 dominate the historical logs, so they dominate the test set. Production also serves rural users aged 50 and over. So the offline metric describes a different population from the one the system serves.
-
-**The rule.** Watch time is a delayed proxy for satisfaction. The offline test measures that proxy on logged videos, logged users, logged features and labels that already exist. Production changes all four. The videos are new and unvetted. The users drift, or were rare in the logs. The features are computed without the future. The labels arrive late. Each change widens the gap between the proxy and the satisfaction of the users actually served.
-
-**What goes wrong.** Every gap gives the same symptom: the model scores well offline and worse online. The drop can be large. In the random-split example of section 3, features such as the trending rank were computed over the whole month. AUC there is 0.92 offline and 0.65 in production (See 3.5.2). Drift works more slowly: online metrics fall over weeks, and the fall is often blamed on seasonality (See 9.4).
-
-> PITFALL: Treating an excellent offline watch-time score as a forecast. Offline, the model is graded on videos that survived moderation, on the users who dominate the logs, and with labels that already exist. In production, none of the three holds.
-
-**Same pattern elsewhere.** A fraud model uses the feature "chargebacks per merchant", read on the day the dataset was exported. Early rows then count chargebacks that were filed later, possibly their own label. Offline the model looks excellent, and in production those future chargebacks do not exist yet. The rule is the same in every domain: every input to a row must be computable from data that existed before that row's timestamp.
+**Same idea elsewhere.** A fraud model reads "chargebacks per merchant" on the day the data was exported, so old rows count chargebacks filed later, possibly their own label. The rule everywhere: every input to a row must be computable from data that existed before that row's timestamp.
 
 #### Check yourself
 
-1. Walk through survivorship bias. Why can a model trained only on videos that passed moderation and got views mis-score a video uploaded a minute ago?
+1. Why can a model trained only on videos that passed moderation and got views mis-score a video uploaded a minute ago?
 2. A loan model uses "number of late payments by this borrower", read on the day the training data was exported. Is that a leak, and how do you fix it?
-3. The offline test set is mostly urban users aged 20-30, and the model's offline score is excellent. Production also serves rural users aged 50 and over. What does the offline number tell you about those users, and what would you measure?
 
 <details><summary>Answers</summary>
 
-1. Moderation removed some videos, and only videos that got views have watch-time labels. So every training example is a video that survived both filters. A new upload has passed neither filter. It may be exactly the kind of video the filters remove. The model has never seen such a video, so its prediction has no support in the training data.
-2. Yes, it leaks. A row for an old loan counts late payments that happened after that row's time, possibly on the very loan the row is about. Count only the late payments made before each row's timestamp.
-3. Very little. The older rural users are a small share of the test set, so the overall score is mostly the urban users' score. An overall number can hide a segment where the model fails. So report the metric separately for each segment, such as age group and region, and check the older rural users' number before trusting the average. Read the online A/B result by segment as well.
+1. Every training example survived both filters. A new upload has passed neither, and may be exactly the kind the filters remove. The model has never seen such a video, so its prediction has nothing behind it.
+2. Yes. A row for an old loan counts late payments made after that row's time, possibly on that very loan. Count only late payments made before each row's timestamp.
 
 </details>
 
@@ -1038,11 +1057,8 @@ Each gap, with its mechanism:
 
 #### What to remember
 
-- The offline problem predicts engagement on a held-out log (AUC, Precision@10, nDCG@10). The online problem serves 10 videos in 200-300ms to real users (CTR, watch time, retention).
-- Offline data is frozen, has no position in it and has complete labels. Production has feedback loops, a 5x position effect and delayed labels.
-- 0.93 AUC offline does not guarantee a CTR gain, so every model must pass an A/B test.
-- In a feedback loop the model's choices become its next training data: a 500 / 500 split becomes 950 / 50 by day 30.
-- Offline AUC rises at every retrain in a loop, because the test log holds what the model chose to show.
-- Selection bias is one day's missing labels. A feedback loop is that bias repeated across retrains.
-- Three fixes break the loop: about 1% exploration traffic, catalog coverage tracked across retrains, and retention as an A/B guardrail.
+- Offline: predict engagement on a held-out log (AUC, Precision@10, nDCG@10). Online: serve 10 videos in 200-300ms to real users (CTR, watch time, retention).
+- Offline data is frozen, has no position and has complete labels. Production has feedback loops, a 5x position effect and delayed labels. So every model must pass an A/B test.
+- In a feedback loop the model's choices become its next training data: 500 / 500 becomes 950 / 50 by day 30, while offline AUC keeps rising.
+- Three fixes: about 1% exploration traffic, catalog coverage tracked across retrains, and retention as an A/B guardrail.
 - Watch-time models fail online through survivorship bias, label delay, behaviour drift, feature drift, feature leakage and population mismatch.

@@ -112,7 +112,7 @@ Step 4 reads the served slate, because the user saw the served slate. Step 5 rea
 
 **The question.** A slate of 6 sports, 2 comedy, 1 music and 1 news video has a category entropy of 1.0889 (See 1.3.2). What does that number measure, and how is it computed correctly?
 
-Entropy measures how evenly a slate's videos spread over the categories. It is 0 when one category holds every video. It is largest when every category has the same share. The number is built from one idea: surprise.
+Entropy measures how evenly a slate's videos spread over the categories. Measured over categories, it is also called category coverage (See 1.3.1). It is 0 when one category holds every video. It is largest when every category has the same share. The number is built from one idea: surprise.
 
 > EXAMPLE: Draw one video at random from a slate of 10, and look at its category. How surprised are you?
 >
@@ -241,7 +241,7 @@ A category with no videos adds nothing to the sum. So the all-sports slate has H
 
 </details>
 
-*Source: core 5.3 (Shannon Entropy: What It Measures; Diversity Metrics: Category Coverage); core 5.1 (Selection, Not Sorting); qa Q85; weakness 05 (Shannon entropy: the sum runs over categories, not items; Stopping one step before the number).*
+*Source: core 5.3 (Shannon Entropy: What It Measures; Diversity Metrics: Category Coverage); core 5.1 (Selection, Not Sorting); qa Q85; weakness 05 (Shannon entropy: the sum runs over categories, not items; Stopping one step before the number).; review R02 #26*
 
 ### 6.5.3 Reading an entropy number: ceiling first, then control
 
@@ -491,6 +491,15 @@ Each pair has the same similarity in both directions: sim(i, j) = sim(j, i). The
 
 **The rule.** ILS is the mean cosine similarity over all pairs of the slate: 45 pairs for 10 videos. About 0.9 means redundant, and about 0.3 means varied. It reads embeddings, so it can change while the label-based metrics stay flat (See 6.5.6).
 
+**ILS and ILD are the same measurement, turned around.** Intra-list diversity (ILD) is the average pairwise distance instead of the average similarity. With distance = 1 - similarity, ILD = 1 - ILS.
+
+| | Control | Treatment (alpha = 0.6) | Better when |
+|---|---|---|---|
+| ILS | 0.72 | 0.45 | lower |
+| ILD | 0.28 | 0.55 | higher |
+
+Papers and dashboards report either one. So check which one a number is before comparing it with another.
+
 **What goes wrong.** ILS reads the embeddings, so a problem in the embeddings becomes a problem in ILS.
 
 - **The embedding misses what users see as redundant.** Two near-duplicates can then get a similarity of 0.3. That pair then enters the average as 0.3, the same as a varied pair. A hand check of sim() on two known near-duplicates detects this (See 6.4.1).
@@ -516,7 +525,7 @@ Each pair has the same similarity in both directions: sim(i, j) = sim(j, i). The
 
 </details>
 
-*Source: core 5.3 (Diversity Metrics: Intra-List Similarity; Engagement Metrics: A/B Test; When a Tuned Constant Stops Working; The Metrics in Another Domain); core 5.2 (Example Walkthrough; Why Max and Not Mean; When Diversity Does Not Move: Debugging; The Diagnostic Signature You Will Actually See); core 5.1 (Selection, Not Sorting); qa Q98.*
+*Source: core 5.3 (Diversity Metrics: Intra-List Similarity; Engagement Metrics: A/B Test; When a Tuned Constant Stops Working; The Metrics in Another Domain); core 5.2 (Example Walkthrough; Why Max and Not Mean; When Diversity Does Not Move: Debugging; The Diagnostic Signature You Will Actually See); core 5.1 (Selection, Not Sorting); qa Q98.; core 5.3 (Intra-List Similarity: ILD); review R02 #26*
 
 ### 6.5.6 MMR and entropy: the lever and the gauge
 

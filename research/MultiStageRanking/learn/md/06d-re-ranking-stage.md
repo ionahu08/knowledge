@@ -528,6 +528,8 @@ None of these rules needs retraining. Quotas, filters, reserved slots and alpha 
 
 Each guarantee gets a hard rule: a reserved slot for the ad, a filter for moderation, and a quota for counts. A nudge keeps its score adjustment. A guarantee built from a score adjustment fails in some slates. For moderation, those are the slates that the most people see.
 
+Two kinds of rule here have common names (See 1.3.1). A cap per creator, such as at most 2 of the 10, is a **fairness** rule: it stops one creator from taking the slate. A share of recent videos, such as at least 1 of the 10 under a day old, is a **freshness** rule. Both are counts over the slate, so both are guarantees and get a quota. Ranking can still use a video's age as a feature, but only the slate can guarantee the share.
+
 **Ads: a guarantee, so a hard rule.**
 
 ```
@@ -626,7 +628,7 @@ None of these rules needs retraining. Each one is a config change, so the team c
 
 </details>
 
-*Source: core 5.3 (Business Constraints: ad placement, moderation, new-creator promotion, ordering constraints); core 5.1 (So When Does the Ordering Matter?; Re-Ranking vs Ranking); qa Q93; weakness 05 (correct knowledge missed under a different framing).*
+*Source: core 5.3 (Business Constraints: ad placement, moderation, new-creator promotion, ordering constraints); core 5.1 (So When Does the Ordering Matter?; Re-Ranking vs Ranking); qa Q93; weakness 05 (correct knowledge missed under a different framing).; core 5.1 (Why Re-Ranking Exists: fairness and freshness); review R02 #26*
 
 #### What to remember
 

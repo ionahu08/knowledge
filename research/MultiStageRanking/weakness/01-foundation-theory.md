@@ -26,6 +26,14 @@
 
 **Status:** in-progress, found 2026-12-08 while reviewing page 2 of the learning notes, not from a user question. Core 1.3 "Temperature Parameter", core 1.4 "Temperature Does NOT Balance Tasks" and notes 2.2.6, 2.2.7 and 2.3.7 now state it.
 
+### A label improving is not the goal improving (review R02 #24)
+
+**The confusion:** marked by the user on 2026-12-08 for later review, on the "What goes wrong" passage of notes topic 1.2.2. The point: the three labels (click, watch>30s, engagement) are proxies for the goals (retention, DAU, revenue). A model can raise a label and still lower a goal. In the A/B test of core 4.3, Treatment C raised engagement by 18.8% while DAU fell by 0.5%; read by engagement alone it is a large win, and the DAU guardrail sent it to investigation instead of shipping. The same gap appears in the feedback loop (clicks rise while the product gets worse, core 1.1) and in watch time as a delayed proxy for satisfaction (core 1.1). The specific difficulty has not been discussed yet.
+
+**What helped:** not yet tested. Next session: start from Treatment C's row in the A/B table, ask which tier each number belongs to, then ask why "DAU rarely moves" is a reason to make DAU a guardrail and not a reason to ignore its drop (notes 1.2.2, Check yourself 3).
+
+**Status:** in-progress, flagged by the user 2026-12-08. Core 1.1 "Signals and goals" and core 4.3 "Why DAU and retention are guardrails, not primary" cover it; notes topic 1.2.2 carries a WEAK callout.
+
 ---
 
 **Entry format:**
