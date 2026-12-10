@@ -2,15 +2,23 @@
 
 Every stage of the funnel runs a trained model. This section covers how a network learns, how a contrastive loss trains retrieval, and how one model learns three signals at once.
 
-**How this section fits.** Section 1 fixed the shape of the system. Retrieval cuts 3 billion videos to 100 with a two-tower model. Ranking scores those 100 with DCNv2, a model with three output heads. Re-ranking selects the 10 videos that are served (See 1.3.1). Section 1 also named the three signals that the models learn from: clicks, watch time and engagement (See 1.2.1). This section answers one question: how are those models trained? Module 2.1 takes one training update apart. It covers the loss, backpropagation and the update, and the parts that keep training stable (See 2.1). Module 2.2 explains InfoNCE, the contrastive loss that trains the two-tower model from clicks alone (See 2.2). Module 2.3 explains how one ranking model learns the three signals at once, and how their losses are weighted (See 2.3). Later sections use all three modules. Section 4 trains the retrieval model with InfoNCE (See 4). Section 5 trains the ranker with the training loop of 2.1 and the multi-task loss of 2.3 (See 5).
+**How this section fits.** Section 1 fixed the shape: a two-tower model in retrieval, DCNv2 with three heads in ranking, and the three signals they learn from (See 1.3.1, 1.2.1). This section answers one question: how are those models trained?
+
+- Module 2.1: one training update, taken apart, and the parts that keep training stable (See 2.1).
+- Module 2.2: InfoNCE, the contrastive loss that trains the two-tower model from clicks alone (See 2.2).
+- Module 2.3: how one ranking model learns three signals, and how their losses are weighted (See 2.3).
+- Later use: section 4 trains retrieval with InfoNCE (See 4). Section 5 trains the ranker with the loop of 2.1 and the multi-task loss of 2.3 (See 5).
+- Why this section comes before the stages: retrieval and ranking share these ideas. 2.2 is used mainly by retrieval, and 2.1 and 2.3 mainly by ranking. So each idea is taught once, before the first page that needs it. The three modules are separate topics, so each can be read just before its page.
 
 ## 2.1 Neural network training basics
 
-Section 1 put a trained model in two of the three stages: a two-tower model in retrieval and DCNv2 in ranking. Both are neural networks, and the same training loop trains both. The loop shows the model a batch of logged examples. It measures how wrong the predictions are, and it changes the weights a little. Then it repeats with the next batch. This module takes that loop apart, one part per topic. Topic 2.1.1 separates the three steps of one update. Topic 2.1.2 covers what each layer computes. Topic 2.1.3 explains why gradients vanish or explode in a deep network, and how normalization prevents it. Topic 2.1.4 shows how to detect and prevent memorizing. Topics 2.1.5 and 2.1.6 cover how the optimizer takes a step, and how long that step should be. Module 2.2 and the ranker's training in section 5 reuse every part (See 2.2 and 5.4).
+Both the two-tower model and DCNv2 are neural networks. They are trained separately, each with its own data, loss and schedule, but both use the same kind of training loop. The loop shows the model a batch of logged examples, measures how wrong it is, changes the weights a little, and repeats. This module takes that loop apart, one part per topic.
+
+**Used later by:** mostly the ranker: training it (See 5.4), its architecture (See 5.3) and debugging it (See 5.6). Also embedding sizes (See 3.3), overfitting vs concept drift (See 3.4) and advanced topics (See 10).
 
 ### 2.1.1 Loss, backpropagation and the update
 
-**The question.** What happens in one training update? It has three steps, and each step has a different job. This topic separates them, because they are easy to mix up.
+**The question.** What happens in one training update? It has three steps with three different jobs, and they are easy to mix up.
 
 > EXAMPLE: A model with one weight, w. It predicts a number from one input: prediction = w x input.
 >
@@ -22,11 +30,31 @@ Section 1 put a trained model in two of the three stages: a two-tower model in r
 > | L2 penalty strength, lambda | 0.1 (the ranking model uses 0.001; 0.1 makes the penalty easy to see) |
 > | Learning rate, lr | 0.01 |
 
-First the model runs a forward pass: it computes its prediction from the input. Here the prediction is 1 x 2 = 2. The target is 6, so the prediction is 4 too low. One update then runs three steps.
+First the forward pass computes the prediction: 1 x 2 = 2. The target is 6, so it is 4 too low. Then one update runs three steps:
 
-1. **Step 1, the loss definition, says what "wrong" means.** Here the loss is the squared error plus an L2 penalty: `Total_Loss = (2*w - 6)^2 + 0.1 * w^2`. The squared error is (2 - 6)^2 = 16. With many examples, the loss is the average of the squared errors. That average is called MSE, the mean squared error. The penalty is 0.1 x 1^2 = 0.1. So the total loss is 16.1. This step defines a number. It changes no weight.
-2. **Step 2, backpropagation, computes the gradient.** The gradient, written dTotal_Loss/dw, is how much the loss changes per small increase in w. Backpropagation computes it with the chain rule. The loss depends on w only through the prediction, so the chain rule multiplies two local slopes. The loss changes by 2 x (2 - 6) = -8 per unit of prediction. The prediction changes by 2, the input, per unit of w. So the squared error contributes -8 x 2 = -16. The penalty contributes 2 x 0.1 x 1 = 0.2. The gradient is -16 + 0.2 = -15.8. It is negative, so a larger w would give a smaller loss. This step also changes no weight.
-3. **Step 3, gradient descent, updates the weight.** The update rule is `w = w - lr * gradient`. So w becomes 1 - 0.01 x (-15.8) = 1.158. The new prediction is 2.316, closer to the target. The total loss decreases from 16.1 to 13.71.
+| Step | Job | Formula | Changes a weight? |
+|---|---|---|---|
+| 1. Loss definition | says what "wrong" means | `L(w) = (y_hat - y)^2 + lambda * w^2`, where `y_hat = w * x` | no |
+| 2. Backpropagation | computes the gradient: if w goes up a tiny bit, how much does the loss go up or down? For example, w from 1 to 1.001 moves the loss from 16.1 to about 16.0842, a change of -0.0158, which is -15.8 per unit of w. It uses the chain rule | `dL/dw = 2 * (y_hat - y) * x + 2 * lambda * w`. The first term is the chain rule: `dL/dy_hat = 2 * (y_hat - y)` times `dy_hat/dw = x`. The second term is the penalty's slope | no |
+| 3. Gradient descent | updates the weight | `w_new = w - lr * dL/dw` | yes |
+
+- **MSE** (mean squared error) is the average of the squared errors over many examples.
+- **In the example the gradient is -15.8** (worked in the code below). It is negative, so a larger w gives a smaller loss.
+
+> KEY: The gradient tells each weight which way makes the loss go up fastest, so the update moves each weight a small step the opposite way, so that the loss can decrease in the fastest way. "Fastest" holds only for a small step, because the slope is measured at the current w.
+
+**The same three steps with binary cross-entropy (BCE).** The ranker's click and watch>30s heads use this loss, because their labels are 0 or 1 (See 5.4). Here `y` is 0 or 1, and `sigmoid(z) = 1 / (1 + e^(-z))` turns any number into a probability between 0 and 1.
+
+| Step | Job | Formula | Changes a weight? |
+|---|---|---|---|
+| 1. Loss definition | says what "wrong" means | `L(w) = -[y * log(p) + (1 - y) * log(1 - p)] + lambda * w^2`, where `z = w * x` and `p = sigmoid(z)` | no |
+| 2. Backpropagation | computes the gradient | `dL/dw = (p - y) * x + 2 * lambda * w`. The chain rule: `dL/dz = p - y`, times `dz/dw = x`. The second term is the penalty's slope | no |
+| 3. Gradient descent | updates the weight | `w_new = w - lr * dL/dw` | yes |
+
+- **Only Step 1 changed.** Step 2 runs the same chain rule on a different loss. Step 3 is identical.
+- **The gradient has the same shape:** error times input. For MSE the error is `2 * (y_hat - y)`; for BCE it is `p - y`.
+- **Why it is so short:** the log in the loss and the slope of the sigmoid cancel, so `dL/dz` is just `p - y`.
+- **The error is between -1 and 1.** A click (y = 1) predicted at p = 0.1 gives -0.9, so w goes up. A non-click (y = 0) predicted at 0.1 gives 0.1, so w goes down a little. Negatives also produce a gradient (See 2.3.2).
 
 <figure class="viz" id="viz-2-1-1-steps">
 <svg viewBox="0 0 720 150" role="img" aria-label="One update of the one-weight model: the forward pass, then Step 1 the loss, Step 2 backpropagation and Step 3 the update, then the next batch">
@@ -47,9 +75,40 @@ First the model runs a forward pass: it computes its prediction from the input. 
 <figcaption>One update, left to right. Only Step 3 changes the weight. Steps 1 and 2 compute the numbers that Step 3 uses.</figcaption>
 </figure>
 
-The training loop then repeats the three steps on the next batch, from w = 1.158. Each repetition moves w closer to its best value. Without the penalty, the best weight would be 3, because 3 x 2 = 6. The penalty pulls it toward 0, so the best weight is 2.93. So Step 1 decides which weight is best. Steps 2 and 3 only move toward it.
+- **The loop repeats** the three steps on the next batch, from w = 1.158.
+- **Step 1 decides which weight is best.** Without the penalty the best weight is 3, because 3 x 2 = 6. The penalty pulls it toward 0, so the best weight is 2.93. Steps 2 and 3 only move toward it.
+- **A real model** has millions of weights. The gradient then holds one number per weight. The loss is the average over the batch, so the gradient is the mean gradient over the batch (See 2.1.6).
+- **Each step can change on its own.** Adding an L2 penalty changes only Step 1. Switching from gradient descent to Adam changes only Step 3 (See 2.1.5).
 
-A real model has millions of weights instead of one. The forward pass, the three steps and the loop stay the same. The gradient then holds one number per weight. The loss is the average over the examples in the batch, so the gradient is the mean gradient over the batch (See 2.1.6).
+**The same update in PyTorch.** Each step of the table is one call. This code runs the example above:
+
+```python
+import torch
+
+w = torch.tensor(1.0, requires_grad=True)
+x, y, lam, lr = 2.0, 6.0, 0.1, 0.01
+
+loss = (w * x - y) ** 2 + lam * w ** 2   # Step 1, the loss: 16 + 0.1 = 16.1
+loss.backward()                          # Step 2, backpropagation: w.grad = -16 + 0.2 = -15.8
+with torch.no_grad():
+    w -= lr * w.grad                     # Step 3, the update: 1 - 0.01 x (-15.8) = 1.158
+w.grad.zero_()                           # clear w.grad before the next step
+```
+
+With a real model, an optimizer does Step 3 and the clearing. The loop over batches is:
+
+```python
+for x, y in dataloader:
+    optimizer.zero_grad()      # clear old gradients
+    y_hat = model(x)           # forward pass
+    loss = loss_fn(y_hat, y)   # Step 1
+    loss.backward()            # Step 2
+    optimizer.step()           # Step 3: w = w - lr * gradient
+```
+
+- **Why `zero_grad()`:** PyTorch adds each new gradient onto the stored one. Without clearing, every step also uses the gradients of earlier batches. It can run at the start or the end of the loop, as long as it runs before the next `backward()`.
+- **The update uses the gradient, not the input.** The rule is `w - lr * gradient`. The input 2 enters only through the chain rule: -8 per unit of prediction, times 2 per unit of w, gives -16.
+- **`torch.no_grad()`:** PyTorch records every calculation that uses w, so that `backward()` can compute the gradient. The update is not part of the model, so it must not be recorded; without `no_grad()`, PyTorch raises an error. `optimizer.step()` does this for you.
 
 **The learning rate sets the step length.** The figure repeats the update 10 times on the same example. Move the slider.
 
@@ -91,38 +150,32 @@ r.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-Four behaviours appear as the learning rate grows.
+| Learning rate | What happens in 10 updates |
+|---|---|
+| 0.01 | every step moves toward 2.93, but slowly: w reaches only 2.11, about 57% of the way |
+| 0.06 to 0.12 | w gets within 0.01 of 2.93, with no overshoot |
+| 0.16 to 0.23 | every step overshoots past 2.93 and back. At 0.16 and 0.2 it settles; at 0.23 it is still jumping |
+| 0.26 | every jump ends further away: w = -3.73, loss 182.6 |
 
-- At 0.01 every update moves toward 2.93, but the steps are small. After 10 updates w is 2.11. Progress is slow.
-- From 0.06 to 0.12, w gets within 0.01 of 2.93 in 10 updates, with no overshoot.
-- From 0.16 to 0.23, every update overshoots: w jumps past 2.93 and back. At 0.16 and 0.2 the jumps shrink, and w settles. At 0.23 w is still jumping after 10 updates.
-- At 0.26 every jump ends further from 2.93. After 10 updates w is -3.73, and the loss is 182.6.
+- **In a real model**, a rate too high shows as a loss curve that bounces up and down, and past a limit the loss becomes Inf or NaN (not a number). A rate too low shows as a smooth but slow decrease (See 2.2.7).
 
-**The rule.** One training update has three steps with three jobs. The loss definition says what to minimize. Backpropagation computes the gradient of that loss for every weight, with the chain rule. The optimizer uses the gradient to change the weights. Gradient descent is the simplest optimizer, and 2.1.5 covers the others. Each step can change while the others stay the same. Adding an L2 penalty changes only Step 1, and backpropagation then differentiates the new loss. Switching from gradient descent to Adam changes only Step 3 (See 2.1.5).
+> WEAK: L1 or L2 regularization, backpropagation and gradient descent belong to three different steps. L1 and L2 are terms in the loss (Step 1). Backpropagation computes the gradient of whatever loss Step 1 defines (Step 2). Gradient descent changes the weights (Step 3). Test: remove the L2 term. Step 1 gives 16 instead of 16.1, Step 2 gives -16 instead of -15.8, and Step 3 applies the same rule.
 
-**What goes wrong.** A wrong learning rate breaks Step 3, even when the loss and the gradient are right. A rate that is too low makes training slow: at 0.01, 10 updates cover only about 57% of the distance to 2.93. A rate that is too high overshoots. Past a limit, every update makes the loss larger, until the numbers become Inf or NaN (not a number). In a real model, an overshooting rate shows as a loss curve that bounces up and down. A rate that is too low shows as a smooth but slow decrease (See 2.2.7).
-
-> WEAK: These three are easy to confuse: L1 or L2 regularization, backpropagation, and gradient descent. They belong to three different steps. L1 and L2 are terms added to the loss, so they belong to Step 1. Backpropagation computes the gradient of whatever loss Step 1 defines. That is Step 2. Gradient descent uses the gradient to change the weights. That is Step 3. The test: remove the L2 term from the example and see what changes. Step 1 now gives 16 instead of 16.1. Step 2 runs the same way and gives -16 instead of -15.8. Step 3 applies the same rule to the new gradient.
-
-> KEY: One update is three steps. Step 1 defines the loss. Step 2, backpropagation, computes its gradient with the chain rule. Step 3, the optimizer, changes the weights, for example by lr x gradient. The learning rate sets how far Step 3 moves: too low is slow, and too high overshoots.
-
-**Same pattern elsewhere.** Every neural model in these notes uses the same three steps. The retrieval model's Step 1 is the InfoNCE loss (See 2.2.2). The ranker's Step 1 is a weighted sum of three task losses plus an L2 term (See 5.4.4). Backpropagation and the update are the same machinery in both. So a new training objective means a new Step 1, and Steps 2 and 3 stay as they are.
+**Same pattern elsewhere.** The retrieval model's Step 1 is the InfoNCE loss (See 2.2.2). The ranker's Step 1 is a weighted sum of three task losses plus an L2 term (See 5.4.4). So a new training objective means a new Step 1, and Steps 2 and 3 stay the same.
 
 #### Check yourself
 
-1. Use the one-weight model: w = 1, input 2, target 6, lambda = 0.1 and lr = 0.01. Walk through the three steps. Which step produces 16.1, which produces -15.8, and which produces 1.158?
-2. A search team adds L1 regularization to its ranking model. A teammate says "backprop now uses L1". Which of the three steps changes, and what do the other two steps do differently?
-3. In the figure, the learning rate 0.26 sends the weight further from 2.93 at every update. What would you see in a real training run with a rate that is too high, and which step would you change?
+1. In the one-weight model, which step produces 16.1, which produces -15.8, and which produces 1.158?
+2. A team adds L1 regularization, and a teammate says "backprop now uses L1". Which step changes?
 
 <details><summary>Answers</summary>
 
-1. Step 1, the loss definition, produces 16.1: the squared error (2 - 6)^2 = 16 plus the penalty 0.1 x 1^2 = 0.1. Step 2, backpropagation, produces -15.8. The chain rule multiplies -8, the slope of the loss per unit of prediction, by 2, the slope of the prediction per unit of w. That gives -16, and the penalty adds 0.2. Step 3, the update, produces 1.158: 1 - 0.01 x (-15.8).
-2. Only Step 1 changes: the loss gains the term lambda x sum(|w|). Backpropagation runs the same way, and the gradient it returns now includes the slope of the new term. The update rule is unchanged. So "backprop uses L1" mixes Step 1 with Step 2.
-3. A loss curve that bounces up and down instead of decreasing, and in the worst case a loss of Inf or NaN. The fix is in Step 3: lower the learning rate. The loss definition and backpropagation are not the cause.
+1. Step 1, the loss: 16 + 0.1 = 16.1. Step 2, backpropagation: -8 x 2 = -16, plus 0.2 from the penalty, gives -15.8. Step 3, the update: 1 - 0.01 x (-15.8) = 1.158.
+2. Only Step 1: the loss gains lambda x sum(|w|). Backpropagation runs the same way, and its gradient now includes the new term's slope. The update rule is unchanged.
 
 </details>
 
-*Source: core 1.2 (Layering the Concepts; L1/L2 Regularization; Learning Rate Scheduling; Changing the Batch Size: Check); core 1.3 (Temperature vs Learning Rate); qa Q17.*
+*Source: core 1.2 (Layering the Concepts; L1/L2 Regularization; Learning Rate Scheduling; Changing the Batch Size: Check); core 1.3 (Temperature vs Learning Rate); qa Q17; review R02 #32, #33, #34.*
 
 ### 2.1.2 Activation functions
 
@@ -137,20 +190,20 @@ Four behaviours appear as the learning rate grows.
 > | 1 | 2 | 6 | 6 |
 > | 2 | 4 | 12 | 12 |
 
-Without an activation, the two layers compute output = 6 x input. One layer with weight 6 computes exactly the same thing. More linear layers only multiply more weights together, so the result stays a straight line. A linear layer can only scale its inputs and add a constant. So any stack of linear layers equals one linear layer, and it cannot learn a relationship that bends.
+- **Without an activation, layers collapse.** The two layers compute output = 6 x input, exactly what one layer with weight 6 does. A linear layer only scales and adds a constant, so any stack of linear layers equals one linear layer. It can't learn a relationship that bends.
+- **ReLU makes it bend.** `ReLU(x) = max(0, x)` keeps positive numbers and turns negative ones into 0. Now the output is 0 for negative inputs and 6 x input for positive ones, so it bends at 0. Many ReLU units can bend in many places. That is the job of an activation: make the network non-linear.
+- **In the ranker**, one ReLU unit responds to one combination of inputs, for example ReLU(0.3 x user_age + 0.8 x video_sports + ...). It outputs a positive number only when that sum is positive, as for sports content and older users (See 5.3.6).
 
-ReLU changes that. `ReLU(x) = max(0, x)` keeps a positive number and replaces a negative number by 0. With ReLU after layer 1, the output is 0 for every negative input, and 6 x input for every positive input. So the output bends at 0. A network with many ReLU units can bend in many places, so it can fit relationships that are not straight lines. This is the job of an activation function: it makes the network non-linear.
+**The functions, and where each goes**
 
-In the ranker, one ReLU unit responds to one combination of inputs. For example, a unit computes ReLU(0.3 x user_age + 0.8 x video_sports + ...). It outputs a positive number only when that weighted sum is positive, as it is for sports content and older users (See 5.3.6).
+| Function | Formula | Where | Key fact |
+|---|---|---|---|
+| ReLU | `max(0, x)` | hidden layers (the default) | fast (one comparison) and sparse (many units output exactly 0). Slope 1 for x > 0, 0 for x < 0 |
+| LeakyReLU | `max(0.01*x, x)` | hidden layers, when units die | slope 0.01 for x < 0 instead of 0. Slightly slower, so ReLU stays the default (See 5.3.6) |
+| Sigmoid | `1 / (1 + e^(-x))` | after the output layer, for a binary output such as click | output between 0 and 1. Slope at most 0.25 (at x = 0), and only about 0.007 at x = 5 or -5, so little gradient passes back (See 2.1.3) |
+| Softmax | `e^(x_i) / sum_j e^(x_j)` | after the output layer, for a multi-class output | turns several scores into shares that sum to 1 |
 
-**The functions, and where each one goes.**
-
-1. **ReLU**, `ReLU(x) = max(0, x)`, goes in the hidden layers. It is fast, because it is a single comparison. It is sparse: for any one input, many units output exactly 0. Its slope is 1 for x > 0 and 0 for x < 0.
-2. **LeakyReLU**, `LeakyReLU(x) = max(0.01*x, x)`, fixes ReLU's failure, the dying ReLU described below. For x < 0 its slope is 0.01 instead of 0. It is slightly slower than ReLU, so ReLU stays the default (See 5.3.6).
-3. **Sigmoid**, `sigmoid(x) = 1 / (1 + e^(-x))`, gives an output between 0 and 1, which reads as a probability. It goes after the output layer for a binary output, such as click or no click. Its slope is 0.25 at x = 0, the largest it gets. At x = 5 or -5 the slope is only 0.0066, about 0.007. So at large inputs almost no gradient passes back (See 2.1.3).
-4. **Softmax**, `softmax(x_i) = e^(x_i) / sum_j e^(x_j)`, turns a list of scores into shares that sum to 1. It goes after the output layer for a multi-class output, where exactly one of several classes happens.
-
-The figure plots the first three functions with their slopes. The slope matters, because backpropagation multiplies the gradient by it at every unit (See 2.1.1).
+The slope matters, because backpropagation multiplies the gradient by it at every unit (See 2.1.1).
 
 <figure class="viz" id="viz-2-1-2-act">
 <div class="ctl"><button type="button" id="b212r">ReLU</button><button type="button" id="b212l">LeakyReLU</button><button type="button" id="b212s">sigmoid</button><label for="s212">x</label><input type="range" id="s212" min="0" max="13" step="1" value="4"><output id="o212"></output></div>
@@ -191,11 +244,11 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));r.a
 </script>
 </figure>
 
-**The dying ReLU.** ReLU's zero slope has a cost. A unit whose input is negative outputs 0, and its slope there is 0. So that example sends no gradient through the unit, and it does not update the unit's weights. Now take a unit whose input is negative on every example. No example updates it, so its weights never change, and it outputs 0 from then on. This is a dead unit. LeakyReLU's slope of 0.01 keeps a small gradient for negative inputs, so the weights can still change.
+**The dying ReLU.** A unit with a negative input outputs 0, and its slope there is 0. So that example sends no gradient through the unit. If the input is negative on every example, no example ever updates the unit. It outputs 0 for good: a dead unit. LeakyReLU's slope of 0.01 keeps a small gradient, so the weights can still change.
 
-> WEAK: These two are easy to confuse: a ReLU unit that outputs 0 on some examples, and a dead unit. For one example with a negative input, the output and the gradient are both 0, and that is normal. The unit still learns from the examples where its input is positive. A unit is dead only when its input is negative on every example. The test question: does the unit get any example with a positive input? A higher learning rate does not revive a dead unit, because lr x 0 = 0 for any lr (See 5.6.1).
+> WEAK: A ReLU unit that outputs 0 on some examples is normal. It still learns from the examples where its input is positive. It is dead only when its input is negative on every example. A higher learning rate does not revive it, because lr x 0 = 0 for any lr (See 5.6.1).
 
-**The output layer has no activation.** The output layer is a Dense layer only. A Dense layer computes each output as a weighted sum of all its inputs plus a bias. The output layer's results are raw scores, called logits. A logit can be any number, including a negative one. Sigmoid or softmax then turns the logits into probabilities. With ReLU on the output layer, every negative logit becomes 0. Three videos show what that does to the click head:
+**The output layer has no activation.** It is a Dense layer only: each output is a weighted sum of all inputs plus a bias. Its outputs are raw scores, called logits, and they can be negative. Sigmoid or softmax then turns them into probabilities. ReLU on the output layer would turn every negative logit into 0:
 
 | Video | Logit | sigmoid(logit) | ReLU first, then sigmoid |
 |---|---|---|---|
@@ -203,9 +256,10 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));r.a
 | B | -1 | 0.269 | 0.5 |
 | C | 2 | 0.881 | 0.881 |
 
-ReLU turns both negative logits into 0, and sigmoid(0) = 0.5. So video A and video B get the same click probability. But B is almost 6 times as likely to be clicked as A: 0.269 against 0.047. Also, no video can get a probability below 0.5. So the output layer keeps its raw scores, and sigmoid or softmax interprets them. In training, the loss function applies the sigmoid or softmax to the logits itself, because that is more stable numerically (See 5.4.2).
+- **ReLU erases the difference.** A and B both get 0.5, though B is almost 6 times as likely to be clicked as A. And no video can go below 0.5.
+- **In training**, the loss function applies sigmoid or softmax to the logits itself, because that is more stable numerically (See 5.4.2).
 
-Softmax works the same way on several logits. The ranker's engagement head has 4 classes: none, like, share and rewatch. Its output layer gives 4 logits, and softmax turns them into 4 shares:
+Softmax does the same for several logits. The engagement head has 4 classes:
 
 | Class | Logit | e^logit | Share = e^logit / 12.28 |
 |---|---|---|---|
@@ -215,9 +269,9 @@ Softmax works the same way on several logits. The ranker's engagement head has 4
 | rewatch | -0.5 | 0.61 | 0.05 |
 | sum | | 12.28 | 1.00 |
 
-The shares sum to 1. They match the engagement prediction in the serving example of 5.5.1 (See 5.5.1).
+These match the engagement prediction in the serving example of 5.5.1 (See 5.5.1).
 
-The ranker uses each function in one place:
+**Where the ranker uses each one**
 
 | Step | Input | Output |
 |---|---|---|
@@ -227,25 +281,17 @@ The ranker uses each function in one place:
 | Engagement head: Dense only | the same 428 numbers | 4 logits |
 | softmax | 4 logits | 4 shares that sum to 1 |
 
-**The rule.** Hidden layers use Dense + ReLU. The ReLU makes the network non-linear, so a stack of layers can learn patterns that one linear layer cannot. The output layer is Dense only, so it keeps negative logits. Sigmoid follows it for a binary output, and softmax for a multi-class output.
-
-**What goes wrong.** Each function has one known failure. A ReLU unit can die: a unit with a negative input on every example never updates again. Sigmoid passes back a slope of at most 0.25, and about 0.007 at inputs near 5 or -5. So a deep stack of sigmoid layers shrinks the gradient at every layer (See 2.1.3). And ReLU on the output layer erases every negative logit, as the click table shows.
-
-> KEY: Without activations, any stack of layers is one linear layer. ReLU in the hidden layers makes the network non-linear. The output layer stays Dense only. Sigmoid turns its logit into a binary probability, and softmax turns several logits into shares that sum to 1.
-
-**Same pattern elsewhere.** Every classifier picks its output function by the number of outcomes. A spam filter has two outcomes, so sigmoid follows its output layer. A model that picks one product category out of 20 uses softmax. The InfoNCE loss of module 2.2 is a softmax too. It turns the scores of one positive and many negatives into shares (See 2.2.2).
+**Same pattern elsewhere.** The output function follows the number of outcomes. A spam filter has two, so sigmoid. Picking one product category out of 20 uses softmax. The InfoNCE loss of 2.2 is a softmax too, over one positive and many negatives (See 2.2.2).
 
 #### Check yourself
 
-1. Two stacked layers have no activation: h = 2 x input, and output = 3 x h. Walk through why they equal one layer. Then add ReLU after the first layer, and compute the output for input -1 and for input 2.
-2. A bank's model labels each transaction as legitimate, suspicious or fraud. A mail service's model labels each email as spam or not spam. Which output function goes on each, and what does the layer before it output?
-3. A unit in a hidden layer outputs 0 on 40% of the examples in a batch. Is it dead? What would make it dead, and would a higher learning rate help?
+1. Two layers compute h = 2 x input and output = 3 x h. Why do they equal one layer? With ReLU after layer 1, what are the outputs for input -1 and input 2?
+2. A unit outputs 0 on 40% of the examples in a batch. Is it dead, and would a higher learning rate help a dead unit?
 
 <details><summary>Answers</summary>
 
-1. The two layers compute 3 x (2 x input) = 6 x input. One layer with weight 6 gives the same output for every input, so the second layer adds nothing. With ReLU after layer 1, input -1 gives h = -2, ReLU makes it 0, and the output is 0. Input 2 gives h = 4, ReLU keeps 4, and the output is 12. The output is now 0 for negative inputs and 6 x input for positive ones, so it bends at 0.
-2. The bank's model has three classes, and exactly one is true, so softmax follows its output layer. The mail model has two outcomes, so sigmoid follows its output layer. In both, the output layer is Dense only, and it outputs raw logits that can be negative.
-3. It is not dead. It is active on 60% of the examples, and those examples update its weights. It would be dead only if its input were negative on every example, so that no example updates it. A higher learning rate would not help a dead unit, because the update is lr x 0 = 0 for any lr.
+1. They compute 3 x (2 x input) = 6 x input, which one layer with weight 6 also does. With ReLU, input -1 gives h = -2 -> 0, so the output is 0. Input 2 gives h = 4, so the output is 12.
+2. Not dead: it is active on 60% of the examples, and those update it. It would be dead only if its input were negative on every example. A higher learning rate can't help a dead unit, because lr x 0 = 0.
 
 </details>
 
@@ -255,22 +301,17 @@ The ranker uses each function in one place:
 
 **The question.** Why does the gradient in a deep network shrink to almost 0, or grow to a huge value? And how does normalization stop it?
 
-> EXAMPLE: Backpropagation carries the gradient from the loss back through every layer to the first one. At each layer the chain rule multiplies it by one factor: the slope of the activation times a weight. Two networks with 10 layers each:
+> EXAMPLE: Backpropagation carries the gradient from the loss back to the first layer. At each layer the chain rule multiplies it by one factor: the activation's slope times a weight. Two networks with 10 layers each:
 >
 > | Network | Factor at each layer, from the output back | Gradient that reaches layer 1 |
 > |---|---|---|
 > | Sigmoid layers | at most 0.25 each, and about 0.007 at large inputs | 0.25^10 = 0.00000095 in the best case |
 > | Large weights | 10, 20, 30, ..., 100 | 10 x 20 x ... x 100 = 3.6e16 |
 
-The mechanism has five steps.
-
-1. The loss gives a gradient at the output layer. This is Step 2 of 2.1.1.
-2. Backpropagation passes the gradient back one layer at a time. At each layer, the chain rule multiplies it by that layer's factor.
-3. After 10 layers, the gradient at layer 1 is the product of 10 factors.
-4. Factors below 1 make the product shrink fast. Ten factors of 0.25 give 0.00000095, about one millionth. With plain gradient descent, layer 1's weights then change by about a millionth of what factors of 1 would give. The first layers stop learning. This is a vanishing gradient.
-5. Factors above 1 make the product grow fast. The factors 10, 20, ..., 100 give 3.6e16. One update then moves the weights by a huge amount, and they become Inf or NaN. Training fails in a single step. This is an exploding gradient.
-
-So repeated multiplication is unstable in both directions. The product stays usable only while the factors stay close to 1. The figure lets you set the factor and the number of layers.
+- **The gradient at layer 1 is a product of 10 factors**, one per layer.
+- **Factors below 1: vanishing.** Ten factors of 0.25 give about one millionth. With plain gradient descent, layer 1's weights change about a millionth as much as with factors of 1. The first layers stop learning.
+- **Factors above 1: exploding.** The factors 10 to 100 give 3.6e16. One update moves the weights so far that they become Inf or NaN. Training fails in one step.
+- **So the product is usable only while the factors stay close to 1.** The figure lets you set the factor and the number of layers.
 
 <figure class="viz" id="viz-2-1-3-chain">
 <div class="ctl"><label for="f213">Factor per layer</label><input type="range" id="f213" min="0" max="8" step="1" value="2"><output id="of213"></output><label for="l213">Layers</label><input type="range" id="l213" min="1" max="20" step="1" value="10"><output id="ol213"></output></div>
@@ -297,26 +338,28 @@ rf.addEventListener('input',draw);rl.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-> FIXED: An older note gave the large-weights product as 10^100. Ten factors from 10 to 100 multiply to 3.6e16. The conclusion does not change: the gradient explodes.
+> FIXED: An older note gave the large-weights product as 10^100. Ten factors from 10 to 100 multiply to 3.6e16. It still explodes.
 
-**How to see it in training.** Log the gradient norm of each layer every epoch. The gradient norm is one number per layer. Square each entry of the layer's gradient, add the squares, and take the square root. A layer with gradient entries 0.03 and -0.04 has norm sqrt(0.0009 + 0.0016) = 0.05. Two patterns are the warning signs:
+**How to see it in training.** Log each layer's gradient norm every epoch: square each entry of the layer's gradient, add them, and take the square root. Entries 0.03 and -0.04 give sqrt(0.0009 + 0.0016) = 0.05.
 
-- The early layers' norms trend toward 0 while the late layers stay healthy. This is vanishing.
-- A norm jumps by several powers of ten between two steps, for example from 0.1 to 1,000. This is exploding.
+| Pattern in the norms | Problem |
+|---|---|
+| early layers trend toward 0 while late layers stay healthy | vanishing |
+| a norm jumps by several powers of ten in one step, e.g. 0.1 -> 1,000 | exploding |
 
-**Normalization keeps the values in range.** Normalization rescales a group of numbers to mean 0 and standard deviation 1. The standard deviation is the typical distance of the numbers from their mean. Rescaling keeps the activations in a workable range of roughly 0.1 to 10. This is the standard fix for vanishing and exploding gradients, and it is why normalization layers exist. The range is for activations. Per-layer gradient norms have their own healthy range, 0.01 to 0.1 (See 5.4.5). Two kinds differ in which numbers they group together.
+**Normalization keeps the values in range.** It rescales a group of numbers to mean 0 and standard deviation 1 (the typical distance from the mean). That keeps activations in a workable range of roughly 0.1 to 10. It is the standard fix for vanishing and exploding gradients. Per-layer gradient norms have their own healthy range, 0.01 to 0.1 (See 5.4.5).
 
-- **BatchNorm** normalizes each feature across the samples in the batch: `x_norm = (x - batch_mean) / sqrt(batch_var + eps)`. Then it multiplies by gamma and adds beta. Both are learned weights, one pair per feature.
-- **LayerNorm** normalizes each sample across its features: `x_norm = (x - sample_mean) / sample_std`. Then it applies its own learned gamma and beta.
+| | BatchNorm | LayerNorm |
+|---|---|---|
+| Normalizes | each feature, across the samples in the batch: `(x - batch_mean) / sqrt(batch_var + eps)` | each sample, across its features: `(x - sample_mean) / sample_std` |
+| Batch of 32 samples x 300 features | 300 means and 300 standard deviations | 32 means and 32 standard deviations |
+| Needs large batches | yes, for reliable statistics | no, works at any batch size |
+| At serving | uses the statistics saved in training | computes statistics for each example |
+| Used in | MLPs, including this ranker | Transformers (GPT, BERT), and small or variable batches |
 
-Here eps is a tiny constant that prevents a division by 0. For a batch of 32 samples with 300 features each, the two layers compute different statistics:
+Both then multiply by a learned gamma and add a learned beta. eps is a tiny constant that prevents dividing by 0.
 
-| Layer | Input | Averages over | Statistics it computes |
-|---|---|---|---|
-| BatchNorm | 32 samples x 300 features | the 32 samples, for each feature | 300 means and 300 standard deviations |
-| LayerNorm | 32 samples x 300 features | the 300 features, for each sample | 32 means and 32 standard deviations |
-
-The difference shows clearly on three users with two raw features.
+The figure shows the difference on three users with two raw features.
 
 <figure class="viz" id="viz-2-1-3-norm">
 <div class="ctl"><button type="button" id="b213b">BatchNorm: each column</button><button type="button" id="b213l">LayerNorm: each row</button></div>
@@ -349,44 +392,34 @@ bb.addEventListener('click',()=>{mode='bn';draw()});bl.addEventListener('click',
 </script>
 </figure>
 
-BatchNorm compares each user's age with the other users' ages. So user 3 stays the older, heavier user: [+1.22, +1.22]. LayerNorm compares each user's age with the same user's watch hours. Age is always the larger number, so every row becomes [+1, -1]. So the next layer receives the same numbers for all three users.
+- **BatchNorm compares each user with the other users.** User 3 stays the older, heavier user: [+1.22, +1.22].
+- **LayerNorm compares each user's age with the same user's watch hours.** Age is always larger, so every row becomes [+1, -1], and the next layer sees the same numbers for all three users.
+- **The collapse is total here** only because each row has 2 numbers, and mean 0 plus standard deviation 1 leave only the sign. With 300 features, 298 stay free. LayerNorm still removes each user's overall level and spread, a small but real loss, because "all of this user's numbers are large" can mean a heavy user.
 
-The collapse is total here, because each row has only 2 numbers. LayerNorm forces two conditions on each row: mean 0 and standard deviation 1. With 2 numbers, those conditions leave only the sign. A real hidden layer has 300 features, so 298 of the 300 numbers stay free. Even then, LayerNorm removes two things per user: the overall level of the numbers, and their spread. That is a small but real loss, because "all of this user's numbers are large" can mean a heavy user.
+**The ranker uses BatchNorm.** It trains at batch 256, inside the range of 100 to 1,000 where batch statistics are reliable. LayerNorm solves a problem the ranker doesn't have: working at any batch size (See 5.3.8).
 
-**Which one the ranker uses.** The ranking model uses BatchNorm. It trains at batch 256, inside the range of 100 to 1,000 samples where batch statistics are reliable. So BatchNorm's requirement is met. LayerNorm solves a different problem: it works at any batch size. The ranker does not have that problem (See 5.3.8).
+**BatchNorm's trap: train/test mismatch.** At serving, a batch can be one example, and the mean of one number is that number. So training keeps a running average of the batch statistics, and serving uses the saved values. The ranker's ~100 candidates per request are one user's shortlist, not a random sample, so normalizing over them would shift every score (See 5.3.8).
 
-BatchNorm has one trap, the train/test mismatch. At serving, a batch can be a single example, and the mean of one number is that number. So during training BatchNorm keeps a running average of the batch statistics, and serving uses the saved values. The ranker scores about 100 candidates per request. They are one user's shortlist, not a random sample, so normalizing over them would shift every score (See 5.3.8).
+**L2 normalization works on embeddings.** It divides a vector by its length: `x / ||x||_2`, where `||x||_2 = sqrt(sum(x^2))`. [3, 4] has length 5, so it becomes [0.6, 0.8], with length 1. Then only direction carries information, and the dot product of two length-1 vectors equals their cosine similarity: [0.6, 0.8] and [0.8, 0.6] give 0.48 + 0.48 = 0.96. Retrieval L2-normalizes the two-tower embeddings for four reasons (See 4.5.1):
 
-| | BatchNorm | LayerNorm |
-|---|---|---|
-| Normalizes | each feature, across the samples in the batch | each sample, across its features |
-| Needs large batches | yes, for reliable statistics | no, it works at any batch size |
-| At serving | uses the statistics saved in training | computes statistics for each example |
-| Used in | MLPs, including this ranker | Transformers (GPT, BERT), and small or variable batches |
+- the dot product becomes cosine similarity
+- values stay bounded, so training stays stable
+- the FAISS index is efficient on normalized vectors
+- only direction carries meaning, so the embeddings are easier to analyse
 
-**L2 normalization works on embeddings.** A third kind of normalization rescales a whole vector, such as a two-tower embedding. A vector is a list of numbers. L2 normalization divides it by its length: `x_normalized = x / ||x||_2`, where `||x||_2 = sqrt(sum(x^2))`. The vector [3, 4] has length sqrt(9 + 16) = 5, so it becomes [0.6, 0.8], with length 1. Every embedding then has length 1, and only its direction carries information. For two vectors of length 1, the dot product equals their cosine similarity, the cosine of the angle between them. For example, [0.6, 0.8] and [0.8, 0.6] have dot product 0.48 + 0.48 = 0.96.
+**What goes wrong.** Without normalization, activations explode or vanish even with ReLU. A vanishing gradient leaves the first layers untrained while the late layers look healthy. An exploding gradient turns the weights into NaN in one update. BatchNorm served with each request's own statistics shifts every score.
 
-Retrieval L2-normalizes the two-tower embeddings, for four reasons. The dot product becomes cosine similarity. The values stay bounded, so training stays stable. The FAISS search index is efficient on normalized vectors. And only direction carries meaning, which makes the embeddings easier to analyse (See 4.5.1).
-
-**The rule.** Backpropagation multiplies one factor per layer, so a deep gradient shrinks or grows by the same factor at every layer. Normalization keeps each layer's activations in a workable range, and that is the standard fix for vanishing and exploding gradients. BatchNorm averages each feature over the batch, and LayerNorm averages each sample over its features. Use BatchNorm with large, fixed batches, as in the ranker. Use LayerNorm with small or variable batches, and in Transformers.
-
-**What goes wrong.** Without normalization, activations explode or vanish even with ReLU, and the gradients become 0 or NaN. A vanishing gradient leaves the first layers untrained while the late layers look healthy. An exploding gradient turns the weights into NaN in one update. And BatchNorm served with the statistics of each request, instead of the saved ones, shifts every score.
-
-> KEY: Backpropagation multiplies one factor per layer. Ten factors of 0.25 give about one millionth, and the factors 10 to 100 give 3.6e16. Normalization keeps activations in a workable range of about 0.1 to 10. The ranker uses BatchNorm, because it trains at batch 256.
-
-**Same pattern elsewhere.** Transformers, such as GPT and BERT, use LayerNorm. LayerNorm works for any batch size and any sequence length, and text arrives in sequences of many lengths. The watch-history encoder of section 10 is a Transformer (See 10.1).
+**Same pattern elsewhere.** Transformers such as GPT and BERT use LayerNorm, because text comes in sequences of many lengths and LayerNorm works at any batch size. The watch-history encoder of section 10 is a Transformer (See 10.1).
 
 #### Check yourself
 
-1. Walk through why the first layer of a 10-layer sigmoid network barely learns. Use 0.25, the largest sigmoid slope, as every layer's factor. What reaches layer 1?
-2. A translation model trains on batches of 8 sentences and translates one sentence at a time in production. BatchNorm or LayerNorm, and why?
-3. Training logs show two runs of a 10-layer model. In run A, layer 1's gradient norm goes 0.05, 0.004, 0.0003 over three epochs, while layer 10 stays at 0.05. In run B, one layer's norm jumps from 0.1 to 5,000 in one step, and the next loss is NaN. Name the problem in each run.
+1. Why does the first layer of a 10-layer sigmoid network barely learn? Use 0.25 as every layer's factor.
+2. A translation model trains on batches of 8 sentences and translates one sentence at a time in production. BatchNorm or LayerNorm?
 
 <details><summary>Answers</summary>
 
-1. Backpropagation multiplies the gradient by one factor per layer on the way back. Ten factors of 0.25 give 0.25^10 = 0.00000095, about one millionth. So layer 1's weights change by about a millionth of what factors of 1 would give, and layer 1 practically stops learning. At inputs near 5 or -5 the sigmoid slope is about 0.007, and the product is far smaller still.
-2. LayerNorm. It normalizes each sentence across its own features, so it works the same on one sentence as on a batch. BatchNorm needs a batch whose statistics are reliable. A batch of 8 gives noisy statistics, and for a single sentence the batch mean is the sentence itself.
-3. Run A has a vanishing gradient: the early layer's norm trends toward 0 while the late layer stays healthy. Run B has an exploding gradient: a norm grew by a factor of 50,000 in one step, and the weights became NaN.
+1. Backpropagation multiplies one factor per layer: 0.25^10 = 0.00000095, about one millionth. So layer 1's weights barely change. At inputs near 5 or -5 the slope is about 0.007, so the product is far smaller still.
+2. LayerNorm. It normalizes each sentence across its own features, so one sentence works as well as a batch. BatchNorm's statistics are noisy at batch 8, and for one sentence the batch mean is the sentence itself.
 
 </details>
 
@@ -396,7 +429,7 @@ Retrieval L2-normalizes the two-tower embeddings, for four reasons. The dot prod
 
 **The question.** How do you see that a model memorizes its training data instead of learning a general pattern? And which tools prevent it?
 
-A model overfits when it memorizes its training data, noise included, instead of the general pattern. It then scores well on the data it trained on, and badly on new data. Validation data shows the difference. Validation data is held out: the model never trains on it. An epoch is one full pass over the training data.
+A model **overfits** when it memorizes its training data, noise included. It scores well on the data it trained on and badly on new data. **Validation data** shows this: it is held out, so the model never trains on it. An **epoch** is one full pass over the training data.
 
 > EXAMPLE: One training run. After each epoch, the loss is measured on the training data and on the validation data.
 >
@@ -432,24 +465,33 @@ ${TR.map((v,i)=>`<text x="${px(i+1)}" y="${(py(v)+21).toFixed(1)}" text-anchor="
 </script>
 </figure>
 
-Read the run in three phases.
+| Epochs | What happens |
+|---|---|
+| 1-2 | both losses decrease: the model learns structure that also holds on new data |
+| 3 | training keeps decreasing, validation is almost flat (0.48 -> 0.47): the limit of what generalizes |
+| 4-5 | validation rises to 0.51, then 0.55: the model memorizes noise |
 
-1. Epochs 1 and 2: both losses decrease. The model learns structure that also holds on new data.
-2. Epoch 3: training loss keeps decreasing, but validation loss is almost flat, from 0.48 to 0.47. The model has reached the limit of what generalizes.
-3. Epochs 4 and 5: training loss keeps decreasing, and validation loss rises to 0.51 and then 0.55. The model memorizes noise in the training data.
+- **Keep the epoch 3 checkpoint** (a checkpoint is a saved copy of the weights). The plateau at epoch 3 is the signal. The rise at epoch 4 only confirms training went too far.
+- **The signature of overfitting:** training loss keeps decreasing while validation loss stops decreasing, then rises.
 
-So stop at epoch 3, and keep the epoch 3 checkpoint. A checkpoint is a saved copy of the weights. The plateau at epoch 3 is the signal. The rise at epoch 4 only confirms that training already went too far.
+**Three tools, each acting in a different place**
 
-So overfitting has one signature: training loss keeps decreasing while validation loss stops decreasing, then rises. Three tools reduce it, and each acts at a different place in the training loop.
+| Tool | Where it acts | What it does |
+|---|---|---|
+| L2 | a term in the loss (Step 1, See 2.1.1) | keeps the weights small and smooth. The ranker uses lambda = 0.001 |
+| Dropout | the forward pass, in training only | forces redundant representations. Ranking models typically use p = 0.3 |
+| Early stopping | a decision outside the loss | saves the checkpoint with the best validation loss and stops when it plateaus. Here it keeps epoch 3 |
 
-**Dropout.** During training, dropout sets a random fraction p of a layer's units to 0 at each step. Each step drops a different random set. So no unit can rely on any particular other unit, and the network learns redundant ways to compute the same thing. At test time, every unit is used. Ranking models typically use p = 0.3.
+Because they act in different places, they stack and are used together (See 5.4.8).
+
+**Dropout.** In training, it sets a random fraction p of a layer's units to 0 at each step, a different set each time. So no unit can rely on a particular other unit. At test time every unit is used. The random choice of which units to keep is called a mask.
 
 | Step | Input | Output |
 |---|---|---|
 | Dropout in training, p = 0.3 | 1,024 numbers from a deep layer | 1,024 numbers: about 307 set to 0, the rest divided by 0.7 |
 | Dropout at test time | 1,024 numbers | the same 1,024 numbers, unchanged |
 
-The division by 0.7 fixes a scaling problem. Take 4 units that each output 1.0, and p = 0.5:
+**Why divide by 0.7.** Take 4 units that each output 1.0, with p = 0.5:
 
 | | Training, plain dropout | Training, inverted dropout | Test |
 |---|---|---|---|
@@ -457,12 +499,8 @@ The division by 0.7 fixes a scaling problem. Take 4 units that each output 1.0, 
 | Each kept unit outputs | 1.0 | 1.0 / (1 - 0.5) = 2.0 | 1.0 |
 | Sum passed to the next layer | 2.0 | 4.0 | 4.0 |
 
-With plain dropout, the next layer trains on sums near 2.0. At test time all 4 units are on, so it receives 4.0, twice what it trained on. Two fixes exist.
-
-1. Scale at test time: multiply the test activations by (1 - p) = 0.5, so the test sum is 2.0 again.
-2. Inverted dropout: during training, divide each kept unit by (1 - p). The training sum is then 4.0 on average, and the test code needs no correction.
-
-Use inverted dropout. The test-time code stays clean, so a deployment cannot forget the correction. PyTorch and TensorFlow use inverted dropout by default. `model.eval()` turns dropout off, and no manual scaling is needed. The figure draws random masks. A mask is the random choice of which units to keep on one step.
+- **Plain dropout has a mismatch.** The next layer trains on sums near 2.0, but at test time it gets 4.0, twice as much. The fix would be to multiply test activations by (1 - p) = 0.5.
+- **Inverted dropout fixes it in training instead**: divide each kept unit by (1 - p). Then the test code needs no correction, so a deployment can't forget it. Use inverted dropout. PyTorch and TensorFlow do this by default, and `model.eval()` turns dropout off.
 
 <figure class="viz" id="viz-2-1-4-dropout">
 <div class="ctl"><button type="button" id="b214p">Plain dropout</button><button type="button" id="b214i">Inverted dropout</button><button type="button" id="b214t">Test time</button><button type="button" id="b214n">New training step</button></div>
@@ -497,16 +535,14 @@ setMode('inv')})();
 </script>
 </figure>
 
-> FIXED: An older note divided the test activations by (1 - p) and called it "scale back up". With plain dropout, that turns the test sum of 4.0 into 8.0, four times the 2.0 seen in training. The test-time correction for plain dropout multiplies by (1 - p).
+> FIXED: An older note divided test activations by (1 - p) and called it "scale back up". With plain dropout that turns 4.0 into 8.0, four times the training sum. The correct test-time fix for plain dropout multiplies by (1 - p).
 
-**L2 and L1 regularization.** Both add a penalty on the weights to the loss, so both act in Step 1 (See 2.1.1).
+**L2 vs L1.** Both add a penalty on the weights to the loss.
 
 ```
 L2:  Loss = MSE + lambda * sum(weights^2)
 L1:  Loss = MSE + lambda * sum(|weights|)
 ```
-
-L2 keeps the weights small, which gives a smooth model. The ranking model uses L2 with lambda = 0.001. L1 drives some weights to exactly 0. A weight at 0 removes its input from the model, so L1 also selects features. The slopes of the two penalties show why they differ:
 
 | Weight | Slope of the L2 penalty: 2 x lambda x weight | Slope of the L1 penalty: lambda, with the weight's sign |
 |---|---|---|
@@ -514,37 +550,22 @@ L2 keeps the weights small, which gives a smooth model. The ranking model uses L
 | 0.1 | 0.2 x lambda | lambda |
 | 0.01 | 0.02 x lambda | lambda |
 
-L2's push toward 0 shrinks as the weight shrinks. So a small weight gets a tiny push, and it stays above 0. L1 pushes every non-zero weight toward 0 by the same amount, lambda. So a weight whose gradient from the data is smaller than lambda ends at exactly 0.
+- **L2's push shrinks with the weight**, so small weights stay above 0. Result: a smooth model with small weights.
+- **L1 pushes every non-zero weight by the same lambda**, so a weight whose data gradient is smaller than lambda ends at exactly 0. A weight at 0 removes its input, so L1 also selects features.
 
-**Early stopping.** Early stopping measures the validation loss after each epoch. It saves the checkpoint with the best validation loss, and it stops training when the validation loss plateaus. In the example it keeps epoch 3.
+**What goes wrong.** Keeping the last checkpoint keeps the memorized model: 0.55 at epoch 5 against 0.47 at epoch 3. Forgetting the plain-dropout correction at p = 0.5 doubles the activations at serving. And not every rise in validation loss is overfitting.
 
-**How they combine.**
-
-| Tool | Where it acts | What it does |
-|---|---|---|
-| L2 | a term in the loss | keeps the weights small and smooth |
-| Dropout | the forward pass, in training only | forces redundant representations |
-| Early stopping | a decision outside the loss | stops before the memorizing starts |
-
-They are not three terms of one equation. They act at three different places, and each one reduces overfitting in a different way. So they stack, and they are used together (See 5.4.8).
-
-**What goes wrong.** Keeping the last checkpoint instead of the best one keeps the memorized model: epoch 5 has validation loss 0.55, against 0.47 at epoch 3. Forgetting the dropout correction at p = 0.5 doubles the activations at serving. And not every rise in validation loss is overfitting.
-
-> PITFALL: Adding regularization every time validation loss rises. The same curves can come from concept drift: the model learned its training period correctly, and then users changed. Regularization does not fix drift. It only makes the model fit the old data less closely, and the old data contains nothing from the new period. Retraining on recent data does fix it. To tell the two apart, also score a held-out slice from the training period. An overfit model is bad there too, and a drifted model is not (See 3.4.3).
-
-> KEY: Overfitting shows as training loss decreasing while validation loss stops decreasing, then rises. Keep the checkpoint with the best validation loss. L2 acts in the loss, dropout in the forward pass, and early stopping outside the loss, so the three stack.
+> PITFALL: Adding regularization every time validation loss rises. The same curves can come from concept drift: the model learned its training period, then users changed. Regularization doesn't fix drift; retraining on recent data does. To tell them apart, also score a held-out slice from the training period. An overfit model is bad there too; a drifted model is not (See 3.4.3).
 
 #### Check yourself
 
-1. Use the five epochs above. Walk through which checkpoint you keep, and why epoch 3 and not epoch 4.
-2. A credit-card fraud model trained on January data has training loss 0.20, loss 0.21 on held-out January data, and loss 0.40 on February data. A colleague proposes doubling the L2 strength. What do you answer?
-3. A model is trained with plain dropout at p = 0.3, and the serving code applies no correction. What does the next layer receive at serving, compared with training?
+1. In the five epochs above, which checkpoint do you keep, and why epoch 3 and not epoch 4?
+2. A fraud model trained on January has training loss 0.20, held-out January loss 0.21, and February loss 0.40. A colleague proposes doubling L2. What do you answer?
 
 <details><summary>Answers</summary>
 
-1. Keep epoch 3, because its validation loss, 0.47, is the lowest. At epoch 3 the validation loss is already almost flat, while the training loss keeps decreasing. So the model has reached the limit of what generalizes. Epoch 4's rise to 0.51 only confirms that training already went too far.
-2. This looks like drift. The model does well on held-out January data, 0.21 against 0.20 in training, so it learned January's pattern. It fails only on February. More L2 would only make it fit January less closely. Its training data would still contain nothing from February. Retrain on recent data, more often (See 3.4.3).
-3. In training, each unit is kept with probability 0.7, so the next layer receives about 0.7 of the full sum. At serving all units are on, so it receives the full sum: about 1.43 times what it trained on, because 1 / 0.7 = 1.43. Fix it by multiplying by 0.7 at serving, or better, by switching to inverted dropout.
+1. Epoch 3: its validation loss, 0.47, is the lowest, and it is where validation stops improving while training keeps improving. Epoch 4's rise to 0.51 only confirms that training already went too far.
+2. It looks like drift, not overfitting: held-out January (0.21) is close to training (0.20), so the model learned January. More L2 only fits January less closely, and the training data still has nothing from February. Retrain on recent data, more often (See 3.4.3).
 
 </details>
 
@@ -554,7 +575,7 @@ They are not three terms of one equation. They act at three different places, an
 
 **The question.** Backpropagation gives every weight a gradient. How does each optimizer turn that gradient into an actual step?
 
-An optimizer is the rule of Step 3 (See 2.1.1). Three optimizers matter here: plain gradient descent, SGD with momentum, and Adam. The figure below feeds the same gradients to all three, so their steps can be compared.
+An optimizer is the rule of Step 3 (See 2.1.1). The figure feeds the same gradients to three optimizers so their steps can be compared.
 
 > EXAMPLE: Three gradient patterns for one weight, each over 8 steps.
 >
@@ -564,23 +585,24 @@ An optimizer is the rule of Step 3 (See 2.1.1). Three optimizers matter here: pl
 > | Same direction, smaller | 0.1, 0.1, 0.1, ... |
 > | Direction flips | 1, -1, 1, -1, ... |
 
-**1. Plain gradient descent.** `weights = weights - lr * gradient`. The step is lr times the gradient. A gradient of 1 gives a step of 1 lr, and a gradient of 0.1 gives 0.1 lr. A flipping gradient moves the weight back and forth by a full step each time. Plain gradient descent is simple, but it is slow, it oscillates, and it can stop making progress. Modern systems rarely use it.
+**1. Plain gradient descent:** `weights = weights - lr * gradient`.
 
-**2. SGD with momentum.** Momentum keeps a velocity for each weight.
+- The step is lr x gradient: 1 lr for gradient 1, 0.1 lr for gradient 0.1.
+- A flipping gradient moves the weight back and forth by a full step each time.
+- Simple, but slow, it oscillates, and it can stop making progress. Modern systems rarely use it.
+
+**2. SGD with momentum:** keeps a velocity per weight, a running sum of past gradients.
 
 ```
 velocity = 0.9 * velocity + gradient     # momentum 0.9 is typical
 weights  = weights - lr * velocity
 ```
 
-The velocity is a running sum of past gradients, and each step multiplies the older ones by 0.9. Two cases show what that does.
+- **Agreeing gradients add up.** The velocity grows 1, 1.9, 2.71, 3.44, toward 10, because 1 / (1 - 0.9) = 10. So it speeds up where gradients agree.
+- **Flipping gradients cancel.** The velocity goes 1, -0.1, 0.91, -0.18, and steps settle at about +0.53 and -0.53, about half of plain gradient descent's. So it damps oscillation.
+- Faster and smoother than plain gradient descent, but needs more tuning. Traditional production systems used it.
 
-1. Same direction. The velocity grows: 1, 1.9, 2.71, 3.44. It approaches 10, because 1 / (1 - 0.9) = 10. So momentum speeds up along a direction where the gradients agree.
-2. Direction flips. Each new gradient cancels most of the old velocity: 1, -0.1, 0.91, -0.18. The steps settle at about +0.53 and -0.53, about half the size of plain gradient descent's. So momentum damps oscillation.
-
-Momentum is faster and smoother than plain gradient descent, and it needs more tuning. Traditional production systems used it.
-
-**3. Adam.** Adam keeps two running averages per weight.
+**3. Adam:** keeps two running averages per weight.
 
 ```
 Initialize: m = 0, v = 0, beta1 = 0.9, beta2 = 0.999
@@ -592,11 +614,8 @@ For each batch t = 1, 2, 3, ...:
   weights = weights - lr * m_hat / (sqrt(v_hat) + eps)
 ```
 
-m works like momentum's velocity, but it averages the gradients instead of adding them up. v measures how large this weight's gradients have been recently. Adam divides m_hat by sqrt(v_hat). So each step is the weight's recent gradient divided by its own recent gradient size.
-
-1. Same direction, gradient 1: m_hat = 1 and sqrt(v_hat) = 1, so the step is 1 lr.
-2. Same direction, gradient 0.1: m_hat = 0.1 and sqrt(v_hat) = 0.1, so the step is again 1 lr. Plain gradient descent and momentum take steps 10 times smaller here. Adam does not.
-3. Direction flips: the running mean m stays close to 0, so the steps become small.
+- m is like momentum's velocity, but an average instead of a sum. v measures how large this weight's gradients have been recently.
+- **Each step is the weight's recent gradient divided by its own recent gradient size.** Gradient 1 gives a step of 1 lr. Gradient 0.1 also gives 1 lr, while plain gradient descent and momentum step 10 times less. A flipping gradient keeps m near 0, so steps become small.
 
 <figure class="viz" id="viz-2-1-5-steps">
 <div class="ctl"><button type="button" id="b215a">Same direction, gradient 1</button><button type="button" id="b215b">Same direction, gradient 0.1</button><button type="button" id="b215c">Direction flips, gradient 1</button></div>
@@ -625,24 +644,24 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));dra
 </script>
 </figure>
 
-So Adam gives every weight its own step size. That suits a recommender. A popular video's embedding row gets a gradient in almost every batch. A rare video's row gets one only now and then. With one learning rate for all weights, a rate that suits one row is wrong for the other. Adam scales each row's step by that row's own gradients, so both rows keep learning (See 5.4.6).
+- **Why this suits a recommender.** A popular video's embedding row gets a gradient in almost every batch; a rare video's row only now and then. One learning rate can't suit both. Adam scales each row's step by its own gradients, so both keep learning (See 5.4.6).
 
-**Bias correction.** m and v both start at 0, so in the first steps both are too small. The two errors do not cancel. Take the first step, t = 1, with a gradient g.
+**Bias correction.** m and v start at 0, so early on both are too small, by different amounts. At t = 1 with gradient g:
 
-1. m = 0.1 x g. That is 0.1 of the true average, g.
-2. v = 0.001 x g^2, so sqrt(v) = 0.0316 x |g|. That is only 0.0316 of the true size, |g|.
-3. Without correction, the step is m / sqrt(v) = 0.1 / 0.0316 = 3.16, in the direction of g.
-4. With correction, m_hat = m / 0.1 = g and v_hat = v / 0.001 = g^2. The step is g / |g| = 1.00, in the direction of g.
+| | m | sqrt(v) | Step m / sqrt(v) |
+|---|---|---|---|
+| Without correction | 0.1 x g (0.1 of the true value) | 0.0316 x abs(g) (0.0316 of the true value) | 0.1 / 0.0316 = 3.16, too large |
+| With correction (divide by 1 - beta^t) | g | abs(g) | 1.00 |
 
-So without correction the first step is 3.16 times too large. Dividing by (1 - beta^t) rescales both averages to their unbiased values. The correction fades as t grows, because 0.9^t and 0.999^t approach 0.
+The correction fades as t grows, because 0.9^t and 0.999^t approach 0.
 
-> PITFALL: Assuming that averages which start at 0 make the first steps too small. m alone is too small, by a factor of 0.1. But sqrt(v) is smaller still, by a factor of 0.0316. So their ratio, the step, is too large.
+> PITFALL: Assuming the zero start makes the first steps too small. m is too small by 0.1, but sqrt(v) is smaller still, by 0.0316. So the step, their ratio, is too large.
 
-**Epsilon.** eps is a tiny constant, 1e-8 by default, and it goes outside the square root: sqrt(v_hat) + eps. There it sets a floor on the denominator. A weight whose recent gradients are all 0 has v_hat = 0, and eps keeps its step from dividing by 0.
+**Epsilon.** eps is 1e-8 by default and goes outside the square root: sqrt(v_hat) + eps. It sets a floor, so a weight with v_hat = 0 doesn't divide by 0.
 
-> PITFALL: Writing the denominator as sqrt(v_hat + eps), with eps inside the root. This is a different formula. Inside the root the floor becomes sqrt(1e-8) = 1e-4, which is 10,000 times larger. Take a weight whose gradients are about 0.000001. With eps outside, its step is about 1 lr. With eps inside, its step is about 0.01 lr. So an eps value works as intended only in the placement it was chosen for.
+> PITFALL: Writing sqrt(v_hat + eps), with eps inside the root. The floor becomes sqrt(1e-8) = 1e-4, 10,000 times larger. For a weight whose gradients are about 0.000001, the step drops from about 1 lr to about 0.01 lr.
 
-**Which one to use.** The ranking model uses Adam, in its AdamW form (See 5.4.6). Adam works well with little tuning, and it converges fast. Its cost is memory. Adam stores two extra numbers per weight, m and v, while SGD with momentum stores one, the velocity. For a 128 GB embedding table, Adam's two numbers per weight need about 256 GB. The ranker uses AdamW: Adam with the weight decay applied outside the division by sqrt(v_hat) (See 5.4.6).
+**Which one to use**
 
 | Optimizer | Step for one weight | Numbers stored per weight |
 |---|---|---|
@@ -650,23 +669,18 @@ So without correction the first step is 3.16 times too large. Dividing by (1 - b
 | SGD with momentum | lr x velocity | 1: the velocity |
 | Adam | lr x m_hat / (sqrt(v_hat) + eps) | 2: m and v |
 
-**The rule.** Plain gradient descent steps by lr x gradient. Momentum steps by a running sum of gradients, so agreeing gradients add up, to as much as 10 times, and flipping gradients cancel. Adam steps by a running mean of the gradient divided by the gradient's recent size, so each weight gets its own step size. Its bias correction removes the error of the zero start.
-
-**What goes wrong.** Plain gradient descent oscillates where the gradient flips, and it moves slowly where the gradient is small. Adam without bias correction takes a first step 3.16 times too large. Adam with eps inside the root takes much smaller steps on weights with tiny gradients. And Adam needs twice the optimizer memory of momentum.
-
-> KEY: Momentum adds up gradients that agree, up to 10 times, and cancels gradients that flip. Adam divides each weight's mean gradient by its recent gradient size. So a weight with gradients of 0.1 steps as far as one with gradients of 1. Bias correction fixes the first step, which would otherwise be 3.16 times too large.
+- **The ranker uses Adam, in its AdamW form**: Adam with weight decay applied outside the division by sqrt(v_hat) (See 5.4.6). Adam works with little tuning and converges fast.
+- **Its cost is memory.** Two extra numbers per weight: for a 128 GB embedding table, about 256 GB.
 
 #### Check yourself
 
-1. Walk through Adam's first step for a weight whose gradient is 0.5. Compute m, v, the uncorrected step and the corrected step.
-2. In a language model, a common word's embedding gets a gradient of 10 at every step. A rare word's embedding gets 0.01 at every step. With SGD at one learning rate, how do their steps compare? With Adam?
-3. A weight's gradient flips sign at every step: +1, -1, +1, -1. What does plain gradient descent do with this weight, and what does momentum's velocity do over the first steps?
+1. Walk through Adam's first step for a weight with gradient 0.5: m, v, the uncorrected step and the corrected step.
+2. A common word's embedding gets gradient 10 at every step, a rare word's gets 0.01. Compare their steps under SGD at one learning rate, and under Adam.
 
 <details><summary>Answers</summary>
 
-1. m = 0.1 x 0.5 = 0.05, and v = 0.001 x 0.25 = 0.00025. Without correction, the step is 0.05 / sqrt(0.00025) = 0.05 / 0.0158 = 3.16 lr. With correction, m_hat = 0.05 / 0.1 = 0.5, and v_hat = 0.00025 / 0.001 = 0.25, whose square root is 0.5. The step is 0.5 / 0.5 = 1.00 lr. The 3.16 does not depend on the size of the gradient.
-2. With SGD the steps are 10 lr and 0.01 lr, 1,000 times apart. With Adam, m_hat / sqrt(v_hat) is 1 for both, so both weights step about 1 lr. Adam gives each weight its own step size, which suits embeddings with very different gradient sizes.
-3. Plain gradient descent moves the weight +1 lr, -1 lr, +1 lr: it oscillates at full size. Momentum's velocity goes 1, -0.1, 0.91, -0.18, 0.84. Each new gradient cancels most of the old velocity, so the steps settle at about 0.53 lr in each direction. Momentum damps the oscillation.
+1. m = 0.1 x 0.5 = 0.05, v = 0.001 x 0.25 = 0.00025. Uncorrected: 0.05 / 0.0158 = 3.16 lr. Corrected: m_hat = 0.5, v_hat = 0.25, sqrt 0.5, so 0.5 / 0.5 = 1.00 lr. The 3.16 doesn't depend on the gradient's size.
+2. SGD: 10 lr and 0.01 lr, 1,000 times apart. Adam: m_hat / sqrt(v_hat) is 1 for both, so both step about 1 lr.
 
 </details>
 
@@ -674,23 +688,26 @@ So without correction the first step is 3.16 times too large. Dividing by (1 - b
 
 ### 2.1.6 Learning rate schedule and batch size
 
-**The question.** Should the learning rate stay the same for the whole training run? And when the batch size changes, how should the learning rate change with it?
+**The question.** Should the learning rate stay the same for the whole run? And when the batch size changes, how should the learning rate change?
 
-A fixed learning rate fails at one end of training. The figure in 2.1.1 showed both failures (See 2.1.1). A small rate is stable but slow. A large rate makes fast progress early, while the weights are far from good values. Late in training, the same large rate overshoots. So the rate should start high and end low. A rule that changes the learning rate during training is called a schedule.
+**A fixed rate fails at one end of training** (See 2.1.1). A small rate is stable but slow. A large rate helps early, when the weights are far from good, but overshoots late. So the rate should start high and end low. A rule that changes it during training is a **schedule**.
 
-Three schedules are common. Step decay cuts the rate at fixed intervals. Exponential decay lowers it along a smooth curve. Cosine annealing follows a cosine curve. Cosine annealing is the default, and the ranking model uses it. Use the other two only when a paper specifies them.
+- **Three common schedules:** step decay (cut at fixed intervals), exponential decay (smooth curve), and cosine annealing (cosine curve).
+- **Cosine annealing is the default**, and the ranker uses it. Use the other two only when a paper specifies them.
 
 > EXAMPLE: Cosine annealing over T = 100 epochs, from lr_max = 0.001 down to lr_min = 0.00001.
 
 `lr(t) = lr_min + 0.5 * (lr_max - lr_min) * (1 + cos(pi * t / T))`
 
-1. At t = 0, cos(0) = 1, so (1 + cos) = 2. The rate is lr_min + (lr_max - lr_min) = lr_max = 0.001. Training starts with big steps, while the weights are far from good values.
-2. At t = 50, cos(pi / 2) = 0, so (1 + cos) = 1. The rate is 0.00001 + 0.5 x 0.00099 = 0.000505, the middle.
-3. At t = 100, cos(pi) = -1, so (1 + cos) = 0. The rate is lr_min = 0.00001. Training ends with tiny steps that fine-tune the weights.
+| Epoch t | cos(pi * t / T) | Learning rate |
+|---|---|---|
+| 0 | 1 | lr_max = 0.001: big steps while the weights are far from good |
+| 50 | 0 | 0.00001 + 0.5 x 0.00099 = 0.000505, the middle |
+| 100 | -1 | lr_min = 0.00001: tiny steps that fine-tune |
 
-So the cosine only moves the rate down, from lr_max to lr_min. The rate decreases slowly at first, fastest in the middle, and slowly again at the end.
+The rate only moves down: slowly at first, fastest in the middle, slowly at the end.
 
-**Warmup.** Warmup adds a short ramp before the decay. The rate rises linearly from 0 to lr_max over the first epochs, and then the cosine decay starts. Early gradients are large and inconsistent, so a full-size rate on the first steps makes training unstable. In the ranker's schedule the ramp covers epochs 0 to 10, the decay runs to epoch 100, and the rate then stays at lr_min (See 5.4.7).
+**Warmup** adds a ramp before the decay: the rate rises linearly from 0 to lr_max over the first epochs. Early gradients are large and inconsistent, so a full-size rate on the first steps is unstable. In the ranker, the ramp covers epochs 0 to 10, the decay runs to epoch 100, and the rate then stays at lr_min (See 5.4.7).
 
 <figure class="viz" id="viz-2-1-6-schedule">
 <div class="ctl"><button type="button" id="b216c">Cosine only</button><button type="button" id="b216w">Warmup, then cosine</button><label for="e216">Epoch</label><input type="range" id="e216" min="0" max="120" step="1" value="50"><output id="o216"></output></div>
@@ -723,7 +740,7 @@ bc.addEventListener('click',()=>{wu=false;draw()});bw.addEventListener('click',(
 </script>
 </figure>
 
-**Changing the batch size.** The second half of the question needs one fact from 2.1.1: the update uses the mean gradient over the batch.
+**Changing the batch size.** The update uses the mean gradient over the batch (See 2.1.1).
 
 > EXAMPLE: One epoch over 10 million training rows, at a fixed learning rate.
 >
@@ -732,24 +749,17 @@ bc.addEventListener('click',()=>{wu=false;draw()});bw.addEventListener('click',(
 > | 32 | 312,500 | about the same |
 > | 256 | 39,062 | about the same |
 
-The mechanism has five steps.
-
-1. Each update uses the mean gradient over its batch. A mean over 256 examples has about the same size as a mean over 32. It only has less noise.
-2. So at a fixed learning rate, a step has about the same length at batch 32 and at batch 256.
-3. Batch 256 takes 8 times fewer steps per epoch: 39,062 against 312,500.
-4. So one epoch moves the weights about 8 times less far in total. In the same number of epochs, the model learns less.
-5. So when the batch grows by a factor k, the learning rate must grow too. That keeps the distance the weights move per epoch.
-
-Two rules say how much:
+- **A mean over 256 is about as large as a mean over 32**, only less noisy. So at a fixed rate, steps keep the same length.
+- **Batch 256 takes 8 times fewer steps per epoch**, so it moves the weights about 8 times less far, and the model learns less in the same epochs.
+- **So when the batch grows by k, the learning rate must grow too:**
 
 | Optimizer | Rule when the batch grows by k | Why |
 |---|---|---|
 | SGD with momentum | lr x k, called linear scaling | Goyal et al. 2017 used it to train an ImageNet model at batch 8192 in one hour |
 | Adam or AdamW | lr x sqrt(k), or less | Adam already divides each step by the weight's recent gradient size (See 2.1.5) |
 
-The two rules differ by a factor of sqrt(k), which is 2.8 at k = 8. So treat either rule as a starting point, and then measure. For example, the ranker trains at batch 256 with AdamW at lr 0.001. Moving to batch 1024 is k = 4. The square-root rule gives 0.001 x sqrt(4) = 0.002. Keep the warmup.
-
-**Warmup is required once the rate is scaled up.** A scaled-up rate multiplies the large, inconsistent early gradients. Without warmup, the loss spikes or becomes NaN in the first few hundred steps.
+- **Treat either rule as a starting point, then measure.** They differ by sqrt(k), 2.8 at k = 8. Example: the ranker trains at batch 256 with AdamW at lr 0.001. Batch 1024 is k = 4, so the square-root rule gives 0.001 x sqrt(4) = 0.002. Keep the warmup.
+- **Warmup is required once the rate is scaled up.** A scaled-up rate multiplies the large early gradients, so without warmup the loss spikes or becomes NaN in the first few hundred steps.
 
 <figure class="viz" id="viz-2-1-6-batch">
 <div class="ctl"><label for="s216b">Batch size</label><input type="range" id="s216b" min="0" max="8" step="1" value="5"><output id="o216b"></output></div>
@@ -779,35 +789,31 @@ r.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-**The InfoNCE exception.** Both rules assume that a bigger batch measures the same loss with less noise. That holds for the ranker's loss. It does not hold for InfoNCE, the loss that trains the retrieval model. InfoNCE uses the other examples in the batch as negatives, so a bigger batch adds negatives. That changes the loss itself and makes the task harder. So neither rule transfers. Re-tune the learning rate and the temperature together, and measure (See 2.2.3). Retrieval's batch band of 128-256 is set by GPU memory, false negatives, and the cost of each gain (See 2.2.3).
+**The InfoNCE exception.** Both rules assume a bigger batch measures the same loss with less noise. That holds for the ranker. It does not hold for InfoNCE, which uses the other examples in the batch as negatives: a bigger batch adds negatives, so the loss itself changes and gets harder. Re-tune the learning rate and the temperature together, and measure. Retrieval's batch band of 128-256 is set by GPU memory, false negatives, and the cost of each gain (See 2.2.3).
 
-**The rule.** A bigger batch gives fewer steps of the same length. So raise the learning rate with the batch: by k for SGD with momentum, and by sqrt(k) or less for Adam. Add warmup in both cases. Check the result on the loss curve. Oscillation means the rate is too high. For the ranker, a smooth but slow decrease means it is too low. Under InfoNCE, the same curve can also mean the temperature is too high (See 2.2.7).
+**Reading the loss curve.** Oscillation means the rate is too high. For the ranker, a smooth but slow decrease means it is too low. Under InfoNCE the same curve can also mean the temperature is too high (See 2.2.7).
 
-**What goes wrong.** A model underfits when it has not yet learned the patterns in its training data, so both its training and validation losses stay high. Three mistakes recur:
+**What goes wrong.** A model **underfits** when it hasn't learned the training patterns yet, so both training and validation losses stay high.
 
 | Mistake | Result |
 |---|---|
-| Raise the batch and leave the learning rate | The model underfits in the same epoch budget. This explains most of the old finding that "large batches generalize worse" |
-| Linear scaling with no warmup | The loss spikes or becomes NaN in the first few hundred steps |
-| Linear scaling past the critical batch size | Linear scaling stops working past a batch size that depends on the problem, about 8k for ImageNet. Past it, LARS or LAMB is used |
+| Raise the batch and leave the learning rate | the model underfits in the same epoch budget. This explains most of the old finding that "large batches generalize worse" |
+| Linear scaling with no warmup | the loss spikes or becomes NaN in the first few hundred steps |
+| Linear scaling past the critical batch size | linear scaling stops working past a problem-dependent batch size, about 8k for ImageNet. Past it, LARS or LAMB is used |
 
-> FIXED: Earlier notes said a bigger batch takes "fewer, larger steps", and they gave no rule for the learning rate. The steps are fewer, but at a fixed learning rate they keep the same length, because the update uses the mean gradient. So the learning rate must rise with the batch. It rises by k for SGD with momentum, and by sqrt(k) or less for Adam, with warmup in both cases.
+> FIXED: Earlier notes said a bigger batch takes "fewer, larger steps", with no rule for the learning rate. The steps are fewer but the same length, because the update uses the mean gradient. So the rate must rise with the batch: by k for SGD with momentum, by sqrt(k) or less for Adam, with warmup.
 
-> KEY: A bigger batch gives fewer steps of the same length, so the learning rate rises with it. Use x k for SGD with momentum, and x sqrt(k) or less for Adam, with warmup. InfoNCE is the exception, because a bigger batch changes its loss.
-
-**Same pattern elsewhere.** Image models follow the same rules. Goyal et al. 2017 used linear scaling to train an ImageNet model at batch 8192 in one hour. SimCLR, a contrastive image model, trained at batch 4096-8192, and it needed LARS and warmup at that size (See 2.2.3). In every domain, a change of batch size is also a change of learning rate.
+**Same pattern elsewhere.** SimCLR, a contrastive image model, trained at batch 4096-8192 and needed LARS and warmup at that size (See 2.2.3). In every domain, a change of batch size is also a change of learning rate.
 
 #### Check yourself
 
-1. Walk through one epoch over 10 million rows when the batch goes from 32 to 256 at a fixed learning rate. What happens to the number of steps, their length, and the total distance? What should the learning rate become under each rule?
-2. An image classifier trained with SGD and momentum at batch 512 and learning rate 0.2 moves to batch 4096. What learning rate does linear scaling give, what must be added, and what happens if the batch keeps growing?
-3. A team moves the two-tower retrieval model from batch 256 to 1024, and it doubles the learning rate by the square-root rule. What is wrong with this reasoning?
+1. The batch goes from 32 to 256 at a fixed learning rate, over 10 million rows. What happens to the number of steps, their length, and the total distance? What should the rate become under each rule?
+2. A team moves the two-tower model from batch 256 to 1024 and doubles the learning rate by the square-root rule. What is wrong?
 
 <details><summary>Answers</summary>
 
-1. The steps fall from 312,500 to 39,062, 8 times fewer. Each update uses the mean gradient, so each step keeps about the same length. So the epoch moves the weights about 8 times less far. With SGD and momentum, multiply the learning rate by 8. With Adam, multiply it by sqrt(8) = 2.83, or less. Add warmup in both cases.
-2. k = 4096 / 512 = 8, so linear scaling gives 0.2 x 8 = 1.6. Warmup must be added. Without it, the scaled-up rate multiplies the large early gradients, so the loss spikes or becomes NaN in the first few hundred steps. Past a critical batch size, about 8k for ImageNet, linear scaling stops working, and LARS or LAMB is used instead.
-3. The square-root rule assumes that a bigger batch measures the same loss with less noise. InfoNCE uses the other rows of the batch as negatives, so batch 1024 gives each row 1,023 negatives instead of 255. The loss itself changed, and it became harder. The team should re-tune the learning rate and the temperature together, and measure recall (See 2.2.3).
+1. Steps fall from 312,500 to 39,062, 8 times fewer, and keep about the same length, so the epoch moves the weights about 8 times less. SGD with momentum: rate x 8. Adam: x sqrt(8) = 2.83, or less. Add warmup in both.
+2. The rule assumes the same loss with less noise. InfoNCE uses the batch as negatives, so batch 1024 gives each row 1,023 negatives instead of 255: the loss changed and got harder. Re-tune the rate and temperature together, and measure recall (See 2.2.3).
 
 </details>
 
@@ -815,11 +821,9 @@ r.addEventListener('input',draw);draw()})();
 
 #### What to remember
 
-- One update has three steps. Step 1 defines the loss, and L1 or L2 terms belong there. Step 2, backpropagation, computes the gradient with the chain rule. Step 3, the optimizer, changes the weights.
-- Any stack of linear layers is one linear layer, so hidden layers use ReLU. The output layer is Dense only and outputs logits. Sigmoid turns a logit into a binary probability, and softmax turns several logits into shares.
-- Backpropagation multiplies one factor per layer. Ten factors of 0.25 give about one millionth, which is vanishing. The factors 10 to 100 give 3.6e16, which is exploding.
-- Normalization keeps activations in a workable range of about 0.1 to 10. BatchNorm normalizes each feature across the batch, and LayerNorm each sample across its features. The ranker uses BatchNorm at batch 256, with the training statistics saved for serving.
-- Overfitting: training loss keeps decreasing while validation loss stops decreasing, then rises. Keep the best checkpoint, epoch 3 at 0.47 in the example. L2 (lambda 0.001 in the ranker), inverted dropout (p = 0.3) and early stopping act in different places, so they stack.
-- Momentum adds up agreeing gradients, up to 10 times, and cancels flipping ones. Adam gives every weight its own step size, and its bias correction prevents a first step 3.16 times too large. The ranker uses AdamW.
-- Cosine annealing moves the learning rate from lr_max down to lr_min. Warmup ramps the rate up first, and it is required once the rate is scaled up.
-- A bigger batch gives fewer steps of the same length. Raise the learning rate by k for SGD with momentum, and by sqrt(k) or less for Adam. InfoNCE is the exception, because a bigger batch changes its loss.
+- One update has three steps: Step 1 defines the loss (L1 and L2 belong here), Step 2 backpropagation computes the gradient, Step 3 the optimizer changes the weights.
+- Stacked linear layers equal one layer, so hidden layers use ReLU. The output layer is Dense only and outputs logits; sigmoid gives a binary probability, softmax gives shares.
+- Backpropagation multiplies one factor per layer: ten factors of 0.25 give about one millionth (vanishing), 10 to 100 give 3.6e16 (exploding). Normalization keeps activations in about 0.1 to 10; the ranker uses BatchNorm at batch 256, with training statistics saved for serving.
+- Overfitting: training loss keeps decreasing while validation loss stops, then rises. Keep the best checkpoint. L2 (lambda 0.001), inverted dropout (p = 0.3) and early stopping act in different places, so they stack.
+- Momentum adds up agreeing gradients, up to 10 times, and cancels flipping ones. Adam gives every weight its own step size, and bias correction prevents a first step 3.16 times too large. The ranker uses AdamW with cosine annealing and warmup.
+- A bigger batch gives fewer steps of the same length, so raise the rate by k (SGD with momentum) or sqrt(k) or less (Adam), with warmup. InfoNCE is the exception, because a bigger batch changes its loss.

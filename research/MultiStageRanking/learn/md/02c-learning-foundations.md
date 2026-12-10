@@ -1,14 +1,16 @@
 ## 2.3 Multi-task learning and signal combination
 
-Module 1.2 showed that click, watch time and engagement each fail as the only training signal (See 1.2.1). So the ranking model must learn all three. Module 2.2 trained the retrieval model on one signal with one loss. This module asks how one model learns three signals at once. It comes after 2.1 and 2.2 because the answer is about gradients: how much each task's loss changes the parameters that the tasks share. The module first compares three ways to combine the signals. Next it shows when tasks help or hurt each other, and how to detect a conflict. Then it sets the loss weights and shows what a weight set too high does. It ends with a fix that does not work: temperature. Section 5 applies all of this to the ranker's own heads (See 5.2).
+Click, watch time and engagement each fail as the only training signal (See 1.2.1), so the ranking model must learn all three. This module covers how one model learns three signals at once: the three designs, when tasks help or hurt each other, how to set the loss weights, and one fix that does not work, temperature. Section 5 applies it to the ranker's own heads (See 5.2).
+
+**Builds on:** the three signals and why each fails alone (See 1.2).
+
+**Used later by:** the ranker's objectives and loss weights (See 5.2) and its serving blend (See 5.5). Page 1 previews the trade-off (See 1.2.3), and labels and sampling build on it (See 3.1, 3.2).
 
 ### 2.3.1 The combination problem and three approaches
 
-**The question.** The ranking model must learn from three signals: click, watch time and engagement. What are the ways to turn three signals into one model, and which one does this system use?
+**The question.** How do three signals become one model, and which design does this system use?
 
-There are three ways: one model with three heads, one model with one combined label, or three separate models. This system uses the first. All three approaches start from the same labels.
-
-Each training row is one impression: one video shown to one user. The label pipeline records three facts about it.
+**The labels.** Each training row is one impression: one video shown to one user. All three designs start from the same three labels.
 
 > EXAMPLE: The three labels of one impression, and how often each is positive in the training set.
 >
@@ -18,13 +20,15 @@ Each training row is one impression: one video shown to one user. The label pipe
 > | Watch time | watched more than 30 seconds (watch>30s) or not | 30% of impressions, which is 60% of clicks |
 > | Engagement | none, like, share or rewatch | 2-5% have any engagement |
 >
-> The 50% is the click rate after negative downsampling, which keeps one non-click per click. The product's real click rate is 8.5% (See 3.1.2). Watch time and engagement need a click first, so their rates cannot exceed the click rate.
+> The 50% is after negative downsampling, which keeps one non-click per click. The product's real click rate is 8.5% (See 3.1.2). Watch time and engagement need a click first, so their rates cannot exceed the click rate.
 
-Now follow one impression through each approach. The user clicked, watched 45 seconds, and did not like, share or rewatch.
+**The three designs.** Follow one impression: the user clicked, watched 45 seconds, and did not like, share or rewatch.
 
-1. **Multi-task learning.** The label pipeline keeps all three labels: click 1, watch>30s 1, engagement none. One model reads the features through shared layers. Three output heads read the shared layers. A head is a small final layer that turns the shared numbers into one task's prediction. Each head has its own loss, and the trainer adds the three losses with explicit loss weights.
-2. **Composite label.** The label pipeline combines the three signals into one bit with a hand-written rule: `positive = (click AND watch>30s) OR engagement`. Here (1 AND 1) OR 0 = 1, so the impression is a positive. The model has one head and one loss, binary cross-entropy (BCE).
-3. **Ensemble at inference.** Three separate models train on the three labels, each on its own. At serving, a weighted sum turns their three predictions into one score, for example `0.5 x P(click) + 0.3 x P(watch>30s) + 0.2 x P(any engagement)`.
+| Design | What it stores and trains | This impression |
+|---|---|---|
+| 1. Multi-task | 3 labels. One model: shared layers, then 3 output heads (a head is a small final layer that makes one task's prediction). Each head has its own loss; the trainer adds them with loss weights | click 1, watch>30s 1, engagement none |
+| 2. Composite label | 1 bit from a rule: `positive = (click AND watch>30s) OR engagement`. One head, one loss, binary cross-entropy (BCE) | (1 AND 1) OR 0 = 1, a positive |
+| 3. Ensemble at inference | 3 labels, 3 separate models. At serving, a weighted sum such as `0.5 x P(click) + 0.3 x P(watch>30s) + 0.2 x P(any engagement)` | each model gets its own label |
 
 <figure class="viz" id="viz-2-3-1-approaches">
 <svg viewBox="0 0 720 296" role="img" aria-label="Three ways to combine three signals: one model with shared layers and three heads, one model trained on a composite label, and three separate models blended at serving">
@@ -61,7 +65,7 @@ Now follow one impression through each approach. The user clicked, watched 45 se
 <figcaption>Approaches 1 and 3 both blend three predictions at serving. They differ in training: one model with shared layers, against three separate models. Approach 2 turns the three signals into one label before training.</figcaption>
 </figure>
 
-**The shared model and its shapes.** Approach 1 is the design this system uses. Its ranking model is DCNv2, a network with two paths that model feature interactions (See 5.3.2). Here only the shapes matter.
+**The shared model and its shapes.** This system uses design 1. Its model is DCNv2, a network with two paths that model feature interactions (See 5.3.2). Here only the shapes matter.
 
 | Step | Input | Output |
 |---|---|---|
@@ -72,11 +76,24 @@ Now follow one impression through each approach. The user clicked, watched 45 se
 | Engagement head | the 428 shared numbers | 4 scores -> softmax -> P(none), P(like), P(share), P(rewatch) |
 | Training loss | the 3 head losses | 1 number: `2.0 x L_click + 3.3 x L_watch + 50.0 x L_eng` |
 
-A sigmoid turns one score into a probability between 0 and 1. A softmax turns several scores into probabilities that add up to 1 (See 2.1.2). The engagement head predicts four classes. So its probability of any engagement is `P(any engagement) = 1 - P(none)` (See 5.5.1).
+- **Sigmoid and softmax.** A sigmoid turns one score into a probability between 0 and 1. A softmax turns several scores into probabilities that add up to 1 (See 2.1.2). So `P(any engagement) = 1 - P(none)` (See 5.5.1).
+- **Heads are cheap.** The three heads have 428 + 428 + 428 x 4 = 2,568 parameters in total. A separate 428 -> 1024 -> 128 tower per task would need about 569,000 parameters each.
+- **Unlike two-tower.** The retrieval model has two towers that meet only in a dot product (See 4.3.1). The ranker has one shared body and three small heads.
 
-Compare this with the two-tower model of retrieval (See 4.3.1). That model has two separate towers that meet only in a dot product. The ranking model has one shared body and three small heads. The heads are cheap: 428 + 428 + 428 x 4 = 2,568 parameters in total. A separate 428 -> 1024 -> 128 tower for each task would need about 569,000 parameters per task.
+**Pros of multi-task (design 1)**
 
-**What each approach gives and costs.**
+- **A metric per signal.** Each head keeps its own metric, so a conflict between signals shows early.
+- **Tunable per task.** Each head has its own loss weight.
+- **Tasks help each other.** Shared layers let one task help train another, as click and watch time do (See 2.3.2).
+- **Keeps the serving blend.** The outputs are still blended at serving, with 0.5 / 0.3 / 0.2 (See 5.5.1). The balance can change by config, with no retrain.
+
+**Cons of the other two**
+
+- **Composite label loses information.** A click with 45 seconds and no engagement, and a click with 10 minutes and a share, get the same label. So the model can't learn that the second was worth more. A click watched for 5 seconds leaves no record at all. With one output there is no per-signal metric, and changing the rule means relabelling and retraining.
+- **Ensemble trains apart.** The three models miss the links between the signals, and nothing enforces a trade-off during training.
+- **Multi-task's own cost:** more complexity and more hyperparameters.
+
+**At a glance**
 
 | | 1. Multi-task | 2. Composite label | 3. Ensemble at inference |
 |---|---|---|---|
@@ -87,34 +104,22 @@ Compare this with the two-tower model of retrieval (See 4.3.1). That model has t
 | Main strength | per-task metrics show conflicts early; weights can be tuned | simplest: one loss, one head, domain logic in the label | each signal is optimized on its own |
 | Main cost | more complexity and more hyperparameters | three signals become one bit | the models train apart and miss the relationships between signals |
 
-**What goes wrong with the composite label.** Three signals become one bit, so information is lost. Two impressions show it.
+- The blend weights 0.5 / 0.3 / 0.2 are a different set from the loss weights 2.0 / 3.3 / 50.0 (See 2.3.4).
+- A fourth design, learning-to-rank, trains on a ranking metric directly (See 5.2.2). The label side of the same choice is in section 3 (See 3.2.2).
 
-- Impression A: clicked, watched 45 seconds, no engagement. The rule gives a positive.
-- Impression B: clicked, watched 10 minutes, and shared. The rule also gives a positive.
+> PITFALL: Writing the composite rule as `watch>30%`. Earlier versions did. The threshold is 30 seconds, the same as the watch head's label. 30% would be a completion rate, which this system only monitors (See 3.2.3).
 
-The model gets the same label for both. So it cannot learn that B was worth more. A third impression, clicked and watched for 5 seconds, is not a positive, so the label keeps no record of that click. The composite also hides the task-level metrics. With one output, the team cannot tell whether the model learns engagement, or whether it has stopped learning watch time. Changing the rule later means relabelling the data and retraining.
-
-**What goes wrong with the ensemble.** The three models train apart, so they miss the relationships between the signals. In a shared model, one task can help train another, as click and watch time do (See 2.3.2). The ensemble also has no way to enforce a trade-off between the signals during training.
-
-**The rule.** This system uses multi-task learning. Its three benefits outweigh its extra complexity. Each signal keeps its own metric. A conflict between signals shows early. The weights can be tuned per task. The three outputs are still blended at serving, with weights 0.5 / 0.3 / 0.2 (See 5.5.1). So approach 1 keeps the serving blend of approach 3 and adds the shared layers. The blend weights are a different set from the loss weights 2.0 / 3.3 / 50.0 (See 2.3.4). A fourth approach, learning-to-rank, trains on a ranking metric directly (See 5.2.2). The label side of the same choice is in section 3 (See 3.2.2).
-
-> PITFALL: Writing the composite rule as `watch>30%`. Earlier versions of this knowledge base did. The threshold is 30 seconds of watching, the same as the watch head's label. A 30% threshold would be a completion rate, which this system tracks only as a monitoring metric (See 3.2.3).
-
-> KEY: This system trains one model with shared layers and three heads, one per signal. Each head keeps its own metric, and the serving blend combines the three outputs later.
-
-**Same pattern elsewhere.** An online store's ranker can keep one head each for click, add-to-cart and purchase on one shared model. At serving it blends the three by the value of each event (See 5.5.3). In general, when several signals measure different steps toward value, one head per signal keeps a metric for each step.
+**Same idea elsewhere.** A store's ranker can keep one head each for click, add-to-cart and purchase, and blend them at serving by the value of each event (See 5.5.3).
 
 #### Check yourself
 
-1. Follow one impression through the three approaches: the user clicked, watched 45 seconds, and did not engage. What labels does each approach store, how many outputs does it produce, and how many losses does it compute?
-2. A job site has three signals: "applied", "shortlisted" and "hired". A teammate proposes one label: positive = hired OR (applied AND shortlisted). What does the site gain, and what can it no longer see?
-3. Next quarter the business wants engagement to count more in the final ranking. What must change under each approach?
+1. Follow the impression (clicked, watched 45 seconds, no engagement) through the three designs. What labels, outputs and losses does each have?
+2. Next quarter, engagement should count more in the final ranking. What must change under each design?
 
 <details><summary>Answers</summary>
 
-1. Multi-task stores three labels: click 1, watch>30s 1, engagement none. One model computes the shared layers once, three heads produce three outputs, and three weighted losses are added. The composite label stores one bit: (1 AND 1) OR 0 = 1, a positive. One head produces one output, with one loss. The ensemble stores three labels, and three separate models each produce one output with one loss.
-2. The site gains simplicity: one head, one loss, and its idea of a good match is written into the label. It loses information, because a hire and a shortlisted application get the same label. It also loses the per-signal metrics, so it cannot tell which signal the model fails on. Changing the rule later needs relabelled data and a retrain.
-3. Multi-task: raise the engagement weight in the serving blend. That is a config change with no retrain, and the loss weights stay as they are. Composite label: write a new rule, relabel the data and retrain. Ensemble: raise the engagement blend weight, which is also a config change.
+1. Multi-task: three labels (1, 1, none), one model, three outputs, three weighted losses added. Composite: one bit, (1 AND 1) OR 0 = 1, one output, one loss. Ensemble: three labels, three models, each with one output and one loss.
+2. Multi-task: raise the engagement blend weight, a config change with no retrain. Composite: write a new rule, relabel and retrain. Ensemble: raise the engagement blend weight, also a config change.
 
 </details>
 
@@ -122,13 +127,11 @@ The model gets the same label for both. So it cannot learn that B was worth more
 
 ### 2.3.2 Positive and negative transfer
 
-**The question.** One model learns three tasks through shared layers. When does learning one task help another, and when do two tasks work against each other?
+**The question.** When does learning one task help another, and when do two tasks work against each other?
 
-Tasks help each other when their labels agree on the same videos. They work against each other when their labels disagree. Both happen because every task changes the same shared numbers.
+**Every task changes the same shared numbers.** Each task's gradient gives a change for the shared layers, and the update adds the changes of all tasks (See 2.1.1). So the question is whether the changes point the same way.
 
-The shared layers are numbers that every head reads. Each task's gradient gives a change for those numbers, and the update adds the changes of all tasks (See 2.1.1). So the question is whether the changes point the same way.
-
-> EXAMPLE: A shared layer with only two numbers. The table shows the change each task's gradient gives them on two kinds of batch. The numbers are an illustration.
+> EXAMPLE: A shared layer with only two numbers. The change each task's gradient gives them on two kinds of batch. The numbers are an illustration.
 >
 > | Batch | Task | Change to number 1 | Change to number 2 |
 > |---|---|---|---|
@@ -139,12 +142,9 @@ The shared layers are numbers that every head reads. Each task's gradient gives 
 > | | engagement | -0.4 | -0.2 |
 > | | sum | 0.0 | +0.1 |
 
-The two batches give two outcomes.
-
-1. **Interest batch.** Users who are interested click more and watch longer. So the click loss and the watch loss both decrease when the shared numbers encode "this user likes this kind of video". Their changes point the same way, and the sum, +0.7 and +0.7, is larger than either change. Each task's update moves the shared numbers in a direction that also lowers the other task's loss. This is positive transfer: both losses improve together, and faster than either would alone.
-2. **Promo batch.** A short promo video gets clicks from curiosity and little engagement, because users leave early. The click gradient changes the shared numbers so that videos like this score higher. The engagement gradient changes them so that videos like this score lower. On number 1 the two changes cancel, and on number 2 only +0.1 is left. This is negative transfer: the two tasks' gradients point in opposite directions.
-
-The figure draws each change as an arrow.
+- **Positive transfer (interest batch).** Interested users click more and watch longer. So both losses decrease when the shared numbers encode "this user likes this kind of video". The changes add up to +0.7 and +0.7, larger than either alone, so both tasks learn faster together.
+- **Negative transfer (promo batch).** A short promo gets clicks from curiosity, but users leave early and don't engage. Click pushes such videos up, engagement pushes them down. On number 1 the changes cancel; on number 2 only +0.1 is left.
+- **The cosine measures it.** The angle between two tasks' change arrows shows whether they agree. Its cosine is +1 for the same direction, 0 at a right angle, -1 for opposite. Here click and watch have 0.96, click and engagement -0.98. It works the same with many numbers (See 2.3.3).
 
 <figure class="viz" id="viz-2-3-2-angle">
 <div class="ctl"><label for="s232">Angle between the two tasks' steps</label><input type="range" id="s232" min="30" max="180" step="15" value="30"><output id="o232"></output></div>
@@ -176,13 +176,9 @@ r.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-The angle between two arrows shows whether two tasks agree. Its cosine puts that into one number: +1 when the arrows point the same way, 0 at a right angle, and -1 when they point in opposite directions. In the table, click and watch have a cosine of 0.96, and click and engagement have -0.98. Real shared layers hold far more numbers than two, and the cosine works the same way (See 2.3.3).
+**Class imbalance decides who wins a conflict.** For a head with BCE, the gradient on one row's score is `p - y` (p the prediction, y the label). Call its size the push. A positive row pushes up by 1 - p. A negative row pushes down by p.
 
-**Class imbalance makes the conflict worse.** The two tasks in the promo conflict are not equal in size. In the training set, 50% of rows are click positives and 2% are engagement positives. The 50% is the training-set rate after negative downsampling, and the product's rate is 8.5% (See 3.1.2).
-
-One fact about the gradient is needed to count the effect. Take a head that outputs a probability p and is trained with BCE. For one row, the gradient of the loss with respect to the head's score is `p - y`, where y is the label. Call the size of this gradient the push. A positive row (y = 1) has a push of 1 - p, and the update raises its score. A negative row (y = 0) has a push of p, and the update lowers its score.
-
-> EXAMPLE: One batch of 128 rows. Suppose both heads predict p = 0.5 for every row. Engagement is treated here as one yes or no label: any engagement, or none.
+> EXAMPLE: One batch of 128 rows. Both heads predict p = 0.5 for every row. Engagement is treated as one yes or no label here.
 >
 > | | Click head | Engagement head |
 > |---|---|---|
@@ -192,30 +188,23 @@ One fact about the gradient is needed to count the effect. Take a head that outp
 > | Push down from the negatives, p = 0.5 each | 32 | 62.72 |
 > | Total push | 64 | 64 |
 
-Read the table in two steps.
+- **The total push is the same, 64.** The total gradient doesn't shrink with the positive rate, because negatives push too.
+- **The push toward positives is 25 times weaker** for engagement: 1.28 against 32, the same ratio as 2.56 positives against 64.
+- **So on promo videos the update follows click.** With equal weights, the model learns little about what an engagement positive looks like. Loss weights fix this (See 2.3.4).
 
-1. The total push is 64 for both heads. So the total gradient does not shrink with the positive rate, because negatives push too.
-2. The push toward predicting a positive is 32 for click and 1.28 for engagement. That is 25 times weaker, the same ratio as 64 positives against 2.56. Class imbalance shrinks this part.
+**The pair is not fixed.** Click and engagement conflict on curiosity clicks. In data where the users who click are mostly the users who engage, the same pair shares the interest signal and helps each other.
 
-Now combine the two facts. With equal loss weights, the click head's push toward its positives is 25 times stronger than the engagement head's push toward its own. So on promo videos, where the two tasks disagree, the update follows click. The model learns little about what an engagement positive looks like. Loss weights fix this (See 2.3.4).
-
-**The rule.** Tasks whose labels agree on the same videos share a signal, so a shared model helps both. Click and watch time share the interest signal. Tasks whose labels disagree on the same videos have gradients in opposite directions. Click and engagement disagree on videos that people click from curiosity. The same pair can transfer positively in other data. Suppose the users who click a video are mostly the users who engage with it. Then click and engagement share the interest signal too. Class imbalance decides which task a conflict favours. Without weighting, the rare task's push toward its positives is about 25 times weaker.
-
-**What goes wrong.** With equal weights, the model learns click and watch time and learns almost nothing about engagement. The click head's metrics improve, while the engagement head's stay flat or get worse. The next topic shows how to detect this (See 2.3.3).
-
-> KEY: Two tasks help each other when their labels agree on the same videos, and work against each other when the labels disagree. With equal weights, the push toward engagement positives is 25 times weaker than toward click positives, so the update follows click in every conflict. The total gradient is not 25 times smaller.
+**What goes wrong.** With equal weights, the click head's metrics improve while the engagement head's stay flat or get worse (See 2.3.3).
 
 #### Check yourself
 
-1. Walk through what happens to the shared numbers on a batch of short promo videos. Then explain why class imbalance makes it worse, using the counts for a batch of 128.
-2. An online store's model has a click head with 50% positives in its training set and a purchase head with 1%. In a batch of 200 rows, both heads predict 0.5 for every row. Compute each head's push up, push down and total push. Which push is weaker, and by how much?
-3. A teammate says that negative transfer needs one common task and one rare task. What is wrong with the claim, and what does class imbalance add?
+1. Walk through what a batch of promo videos does to the shared numbers, and why class imbalance makes it worse, using a batch of 128.
+2. A teammate says negative transfer needs one common task and one rare task. What is wrong, and what does imbalance add?
 
 <details><summary>Answers</summary>
 
-1. The click gradient changes the shared numbers so that promo videos score higher, because users clicked them. The engagement gradient changes them so that promo videos score lower, because users did not engage. In the example the changes are (+0.4, +0.3) and (-0.4, -0.2), and their sum is only (0.0, +0.1). A batch of 128 has 64 click positives and 2.56 engagement positives. So the click head's push toward its positives is 25 times stronger, and with equal weights the update mostly follows click.
-2. Click: 100 positives push up 100 x 0.5 = 50, and 100 negatives push down 50, for a total of 100. Purchase: 2 positives push up 2 x 0.5 = 1, and 198 negatives push down 99, for a total of 100. The totals are equal. The push toward predicting a purchase is 1 against 50 for click, so it is 50 times weaker.
-3. Negative transfer comes from labels that disagree on the same videos, such as clicks without engagement on promo videos. So two tasks with equal positive rates can still conflict. Class imbalance decides which side the conflict favours. The rare task's push toward its positives is smaller, so the update follows the common task.
+1. Click pushes promo videos up (+0.4, +0.3), engagement pushes them down (-0.4, -0.2), so the sum is only (0.0, +0.1). The batch has 64 click positives and 2.56 engagement positives, so click's push toward its positives is 25 times stronger, and the update mostly follows click.
+2. Negative transfer comes from labels that disagree on the same videos, so two tasks with equal rates can still conflict. Imbalance decides which side wins: the rare task's push toward its positives is smaller.
 
 </details>
 
@@ -223,11 +212,9 @@ Now combine the two facts. With equal loss weights, the click head's push toward
 
 ### 2.3.3 Detecting negative transfer
 
-**The question.** A multi-task model has trained for 10 epochs. Which measurements show that two tasks conflict, and how do you name the conflict correctly?
+**The question.** After 10 epochs, which measurements show that two tasks conflict, and how do you name the conflict?
 
-Three measurements show it: the losses, recall per task, and the count of positives per head. Name the conflict by the pair of tasks whose labels disagree.
-
-> EXAMPLE: A model trained with equal loss weights. After 10 epochs the training dashboard shows:
+> EXAMPLE: A model trained with equal loss weights. After 10 epochs the dashboard shows:
 >
 > | Sign | Click | Engagement |
 > |---|---|---|
@@ -255,40 +242,37 @@ Three measurements show it: the losses, recall per task, and the count of positi
 <figcaption>The three warning signs after 10 epochs with equal loss weights. Panel 1 draws only epochs 1 and 10, the two values the example gives.</figcaption>
 </figure>
 
-Read the signs one at a time.
+**Three signs**
 
-1. **The losses diverge.** The training job logs each head's loss every epoch. Both losses start high. The click loss decreased by 0.20, which is 40% of its start. The engagement loss decreased by 0.05, about 6%. So the click task learns, and the engagement task has stalled.
-2. **Recall per task diverges.** The evaluation job computes recall separately on each task's labels. Click reaches 0.85 and engagement 0.50. So the model ranks well for click and poorly for engagement.
-3. **The gradients are imbalanced.** Count the positive rows per batch for each head: 64 for click and about 2.56 for engagement. The ratio is 25. So the push toward engagement positives is about 25 times weaker (See 2.3.2). The signal that shows the shared layers what an engagement positive looks like is too weak to change them much.
+- **The losses diverge.** Click decreased by 0.20, 40% of its start. Engagement decreased by 0.05, about 6%. So click learns and engagement has stalled.
+- **Recall per task diverges.** 0.85 for click, 0.50 for engagement. So the model ranks well for click only.
+- **The gradients are imbalanced.** 64 against about 2.56 positives per batch, a ratio of 25. So the push toward engagement positives is about 25 times weaker (See 2.3.2).
 
-**Name the root cause precisely.** A third head makes the reading harder. Suppose the dashboard shows that click improves, watch time stays flat, and engagement gets worse. Watch time looks like a problem. But watch time shares the interest signal with click, so its labels agree with click's labels. Watch time does not conflict with click. Its flat loss is a symptom of click dominance. The cause is the conflict between click and engagement, made worse by the 25x imbalance. The correct diagnosis is "click and engagement conflict". "Watch time conflicts" names a symptom.
+**Name the pair, not the symptom.** Suppose click improves, watch time stays flat, and engagement gets worse. Watch time agrees with click (both carry the interest signal), so it is not in conflict. Its flat loss is a symptom of click dominance. The diagnosis is "click and engagement conflict".
 
-The fix follows from the diagnosis.
+**The fix follows the diagnosis**
 
-1. Raise the weight on engagement, the rare task in the conflict, and lower the weight on click.
-2. Keep watch time at a medium weight, because it does not conflict with click.
-3. Do not raise the watch weight. Watch time's changes point the same way as click's, so a larger watch weight adds to the side that already dominates. The conflict gets worse.
+- Raise the engagement weight and lower the click weight.
+- Keep watch time at a medium weight.
+- Don't raise the watch weight: its changes point the same way as click's, so it adds to the side that already dominates.
+- Then watch the engagement loss. Oscillation means the weight is too high; a stall means too low (See 2.3.5).
 
-Then watch the engagement loss. Oscillation means the new weight is too high, and a stall means it is too low (See 2.3.5).
+> WEAK: Easy to confuse: the head that shows a symptom, and the pair of tasks that conflict. A flat or worse head is where a problem shows. The conflict is between the two tasks whose labels disagree on the same videos. Ask: which two tasks disagree, and which head has the largest push? Raising the symptom head's weight, here watch time, makes it worse.
 
-> WEAK: These two are easy to confuse: the head that shows a symptom, and the pair of tasks that conflict. A head whose loss is flat or worse is where a problem shows. The conflict is between the two tasks whose labels disagree on the same videos, here click and engagement. The test questions: which two tasks disagree on the same videos, and which head has the largest push? Raising the weight on the symptom head, here watch time, makes the conflict worse.
+**Without reading curves.** Three curves can be read by eye; a hundred can't (See 5.2.4).
 
-**Detecting it without reading curves.** Three loss curves can be read by eye, and a hundred cannot. Two checks then replace the curves (See 5.2.4).
-
-1. Train a single-task model for each head once. Flag any head whose AUC in the multi-task model is below its own single-task AUC. AUC is the chance that a head scores a random positive above a random negative (See 7.4.2).
-2. A cheaper check computes the cosine between two tasks' gradients at the shared layer, as in the figure of 2.3.2. A negative value means the two tasks change the shared layer in opposite directions.
+- **Single-task baseline:** train each head alone once, and flag any head whose multi-task AUC is below its single-task AUC. AUC is the chance a head scores a random positive above a random negative (See 7.4.2).
+- **Gradient cosine:** cheaper. A negative cosine between two tasks' gradients at the shared layer means they change it in opposite directions.
 
 #### Check yourself
 
-1. Walk through the three signs with the numbers. What does each one measure, and what does it show here?
-2. A job site trains three heads: "applied" (common), "shortlisted" (less common) and "hired" (rare). After training, applied improves, shortlisted stays flat, and hired gets worse. Which pair of tasks do you investigate first, and which weight do you raise?
-3. A ranker's click loss improves, its watch loss stays flat, and its engagement loss gets worse. A teammate concludes that watch time conflicts with the other tasks, and raises the watch weight. What is wrong, and what should happen instead?
+1. Walk through the three signs with the numbers. What does each one show?
+2. A job site trains "applied" (common), "shortlisted" (less common) and "hired" (rare). Applied improves, shortlisted stays flat, hired gets worse. Which pair do you investigate, and which weight do you raise?
 
 <details><summary>Answers</summary>
 
-1. Sign 1 compares the losses over training. Click decreased from 0.50 to 0.30, which is 40%, while engagement decreased from 0.80 to 0.75, about 6%. So only click is learning. Sign 2 compares recall on each task's labels: 0.85 for click against 0.50 for engagement, so the model ranks for click. Sign 3 counts positive rows per batch of 128: 64 against about 2.56, a ratio of 25. So the push toward engagement positives is about 25 times weaker.
-2. Applied and hired, the common task and the rare task. The pattern matches click and engagement: the common task improves, the rare task gets worse, and the middle task stays flat as a symptom. Raise the weight on hired, lower the weight on applied, and keep shortlisted at a medium weight. The gradient cosine between applied and hired at the shared layer confirms the conflict if it is negative.
-3. Watch time shows the symptom. Its labels agree with click's, so it does not conflict with click. The conflict is between click and engagement, and click's push is 25 times stronger. Raising the watch weight adds to the click side and makes the conflict worse. Raise the engagement weight and lower the click weight instead.
+1. Losses: click fell 40%, engagement about 6%, so only click learns. Recall: 0.85 against 0.50, so the model ranks for click. Positives per batch: 64 against 2.56, so engagement's push toward its positives is 25 times weaker.
+2. Applied and hired. Shortlisted is the symptom, like watch time. Raise the hired weight, lower the applied weight, keep shortlisted medium. A negative gradient cosine between applied and hired confirms it.
 
 </details>
 
@@ -296,9 +280,7 @@ Then watch the engagement loss. Oscillation means the new weight is too high, an
 
 ### 2.3.4 Task weighting strategies
 
-**The question.** The total loss adds the three head losses, each multiplied by a loss weight. How should the weights be set? And which part of the model should correct for the rare engagement positives?
-
-Set the weights by inverse frequency, one over each head's positive rate: 2.0, 3.3 and 50.0. Correct the rare positives once, with these task weights or with pos_weight inside the heads, and never with both.
+**The question.** How should the three loss weights be set, and which part of the model should correct for the rare engagement positives?
 
 > EXAMPLE: One batch of 128 rows at the training-set positive rates.
 >
@@ -308,27 +290,16 @@ Set the weights by inverse frequency, one over each head's positive rate: 2.0, 3
 > | Watch>30s | 30% | 38.4 |
 > | Engagement | 2% | 2.56 |
 
-**Strategy 1: equal weights.** The total loss is `L_total = L_click + L_watch + L_eng`. The batch has 64 + 38.4 + 2.56 = 104.96 positive rows. Engagement has 2.56 of them, which is 2.4%. Against click alone it is 2.56 of 66.56, or 3.8%. So with equal weights, engagement positives are only about 2-4% of the positive rows. The push toward each head's positives grows with these counts (See 2.3.2). So the model learns click and watch time, and learns almost nothing about engagement. Equal weights fail under class imbalance.
+**Three strategies**
 
-**Strategy 2: inverse frequency.** Each weight is one over the head's positive rate.
+| Strategy | Weights | Effect on the batch | Cost |
+|---|---|---|---|
+| 1. Equal | 1 / 1 / 1 | engagement has 2.56 of 104.96 positives, 2.4% (3.8% against click alone), so the model barely learns it | fails under class imbalance |
+| 2. Inverse frequency | 1 / positive rate: 1 / 0.50 = 2.0, 1 / 0.30 = 3.3, 1 / 0.02 = 50.0 | positives count 2.0 x 64 = 128, 3.3 x 38.4 = 126.7, 50.0 x 2.56 = 128, so engagement's share rises from 2.4% to about 33% | fixed: doesn't adapt as tasks converge at different speeds |
+| 3. Loss-weighted (dynamic) | proportional to each head's current loss: 0.5 : 0.4 : 0.8 at epoch 1, 0.3 : 0.25 : 0.7 at epoch 5 | a head still behind gets more weight; engagement keeps the highest | a weight that grows too large makes its task oscillate (See 2.3.5) |
 
-```
-weight = 1 / positive_rate
-
-click        1 / 0.50 = 2.0
-watch        1 / 0.30 = 3.3
-engagement   1 / 0.02 = 50.0
-
-L_total = 2.0 x L_click + 3.3 x L_watch + 50.0 x L_eng
-```
-
-Follow the weights through the batch.
-
-1. The trainer multiplies each head's loss by its weight. So every row of that head, positive or negative, counts weight times.
-2. The click positives now count 2.0 x 64 = 128. The watch positives count 3.3 x 38.4 = 126.7. The engagement positives count 50.0 x 2.56 = 128.
-3. So each head's positives count about as much as a whole batch of 128. Engagement's share rises from 2.4% to about 33%.
-
-The figure shows both settings. The slider moves the engagement rate across its 2-5% range.
+- **Why inverse frequency works from step 1.** It needs only the positive rates, which are known before training.
+- **Where 50.0 comes from.** The 2% rate of any engagement, `P(any engagement) = 1 - P(none)`. At the 5% end of the range the weight would be 1 / 0.05 = 20.0 (See 2.3.5).
 
 <figure class="viz" id="viz-2-3-4-inverse">
 <div class="ctl"><button type="button" id="b234e">Equal weights</button><button type="button" id="b234i">Inverse-frequency weights</button></div>
@@ -358,27 +329,13 @@ be.addEventListener('click',()=>{inv=false;draw()});bi.addEventListener('click',
 </script>
 </figure>
 
-Inverse frequency needs only the positive rates. These are known from the data before training, so the weights correct the imbalance from the first step. Their cost: the weights are fixed, so they do not adapt as the tasks converge at different speeds.
+> PITFALL: Writing the loss-weighted rule as weight = 1 / loss. An earlier lesson did. It is backwards: the slowest task would get the smallest weight. The rule is weight = loss. Uncertainty weighting ends at 1 / loss on purpose, for a different reason (See 2.3.6).
 
-The 50.0 comes from the 2% rate of any engagement. The engagement head predicts four classes, and the 2% counts every row whose class is not none: `P(any engagement) = 1 - P(none)`. At the 5% end of the engagement range, the weight would be 1 / 0.05 = 20.0 (See 2.3.5).
+**One correction for rare positives, not two.** pos_weight is one number passed to a head's BCE loss. It counts every positive row of that head N times (See 5.4.3).
 
-**Strategy 3: loss-weighted (dynamic).** Each weight is proportional to the head's current loss. A head whose loss is still high gets more weight, so the updates do more to bring that loss down.
-
-| | Click loss | Watch loss | Engagement loss | Weights |
-|---|---|---|---|---|
-| Epoch 1 | 0.5 | 0.4 | 0.8 | 0.5 : 0.4 : 0.8 |
-| Epoch 5 | 0.3 | 0.25 | 0.7 | 0.3 : 0.25 : 0.7 |
-
-From epoch 1 to epoch 5, the click loss decreased the most, so the click weight decreased the most. Engagement still has the highest loss, so it keeps the highest weight. The weights adapt without manual tuning. Their cost: a weight that grows too large makes its task oscillate (See 2.3.5).
-
-> PITFALL: Writing the loss-weighted rule as weight = 1 / loss. An earlier lesson in this knowledge base did. It is backwards: a head with a high loss would get a low weight, so the slowest task would get the smallest share of each update. The loss-weighted rule is weight = loss. A different method, uncertainty weighting, ends at 1 / loss on purpose (See 2.3.6).
-
-**One correction for rare positives, not two.** A second tool also targets rare positives: pos_weight. It is one number passed to a head's BCE loss, and it counts every positive row of that head N times (See 5.4.3). The two tools act at different levels.
-
-- A task weight multiplies a head's whole loss, positives and negatives alike. It works between heads.
-- pos_weight multiplies only the positive rows inside one head. It works within that head.
-
-Both tools exist to correct the same rare-positive problem. So using both corrects it twice. The usual pos_weight is negatives / positives, which is 98 / 2 = 49 at 2% positives. With the task weight of 50 on top, one engagement positive counts about 50 x 49 = 2,450 times.
+- **Task weight:** multiplies a head's whole loss, positives and negatives. Works between heads.
+- **pos_weight:** multiplies only the positive rows inside one head. Works within it.
+- **Both fix the same problem, so using both fixes it twice.** The usual pos_weight at 2% is 98 / 2 = 49. With the task weight of 50 on top, one engagement positive counts about 50 x 49 = 2,450 times.
 
 <figure class="viz" id="viz-2-3-4-twice">
 <svg viewBox="0 0 720 262" role="img" aria-label="How many times one engagement positive and one engagement negative count in the total loss under four configurations, on a scale where each grid step is ten times the one before">
@@ -401,18 +358,16 @@ Both tools exist to correct the same rare-positive problem. So using both correc
 <figcaption>How many times one engagement row counts in the total loss. Each grid step is ten times the one before. A task weight multiplies positives and negatives alike, pos_weight multiplies only positives, and both together count a positive 2,450 times.</figcaption>
 </figure>
 
-So pick one configuration:
-
 | Configuration | Task weights | pos_weight |
 |---|---|---|
 | Running example | 2.0 / 3.3 / 50.0, by inverse frequency | none, in any head |
 | Alternative | set by priority only | inside each head |
 
-pos_weight belongs to BCE, and the engagement head is a softmax. So in the alternative, the engagement head uses a per-class weight in its cross-entropy loss instead.
+pos_weight belongs to BCE. The engagement head is a softmax, so in the alternative it uses a per-class weight in its cross-entropy loss instead.
 
-> FIXED: Earlier versions of this knowledge base taught inverse-frequency task weights and pos_weight as two separate fixes for rare positives, and never said which one to use. Used together, they count an engagement positive about 2,450 times instead of about 50. The running example now uses task weights only, and pos_weight belongs to the alternative.
+> FIXED: Earlier versions taught inverse-frequency task weights and pos_weight as two separate fixes and never said which to use. Together they count an engagement positive about 2,450 times instead of about 50. The running example now uses task weights only.
 
-**Loss weights are not serving weights.** The ranking model has a second set of weights. At serving, a blend turns the three predictions into one score, with weights 0.5 / 0.3 / 0.2 (See 5.5.1). The two sets do different jobs.
+**Loss weights are not serving weights.**
 
 | | Loss weights (training) | Blend weights (serving) |
 |---|---|---|
@@ -422,23 +377,17 @@ pos_weight belongs to BCE, and the engagement head is a softmax. So in the alter
 | Changing one | needs a retrain | is a config change |
 | Needs first | nothing | calibrated head outputs (See 5.5.2) |
 
-> PITFALL: Using 0.5 / 0.3 / 0.2 as the loss weights too. Earlier versions of this knowledge base did. As loss weights they give the rare engagement head the smallest weight, 0.2 against 0.5 for click. That makes the equal-weights failure worse.
-
-**The rule.** Start from inverse frequency, so the rarest head gets the largest weight. Correct rare positives once: by task weights or by pos_weight, never both. Keep the loss weights separate from the serving blend weights.
-
-> KEY: The loss weights 2.0 / 3.3 / 50.0 are 1 / positive rate. They already correct the rare positives, so no pos_weight is added on top. They are a different set from the serving blend 0.5 / 0.3 / 0.2.
+> PITFALL: Using 0.5 / 0.3 / 0.2 as the loss weights too. Earlier versions did. The rare engagement head would get the smallest weight, 0.2 against 0.5 for click, which makes the equal-weights failure worse.
 
 #### Check yourself
 
-1. Walk through why equal weights leave engagement almost unlearned, using the positive rows in a batch of 128. Then show what the weights 2.0 / 3.3 / 50.0 change.
-2. An online store trains a click head and a purchase head. Purchases are 1% of its training rows. What inverse-frequency weight does the purchase head get? The team also sets the default pos_weight inside the purchase head. How many times does one purchase positive count?
-3. A teammate copies the serving blend 0.5 / 0.3 / 0.2 into the training loss. How much weaker is the push toward engagement positives than toward click positives, compared with equal weights?
+1. Using a batch of 128, why do equal weights leave engagement almost unlearned, and what do 2.0 / 3.3 / 50.0 change?
+2. A store's purchase head has 1% positives. What is its inverse-frequency weight? If the team also sets the default pos_weight, how many times does one purchase positive count?
 
 <details><summary>Answers</summary>
 
-1. A batch of 128 has 64 click positives, 38.4 watch positives and 2.56 engagement positives. With equal weights, engagement has 2.56 of the 104.96 positives, which is 2.4%. So the update mostly follows click and watch time. With inverse-frequency weights, the counts become 2.0 x 64 = 128, 3.3 x 38.4 = 126.7 and 50.0 x 2.56 = 128. Each head's positives now count about the same, and engagement's share rises to about one third.
-2. The task weight is 1 / 0.01 = 100. The default pos_weight is negatives / positives = 99 / 1 = 99. With both, one purchase positive counts 100 x 99 = 9,900 times. Pick one: the task weight of 100 with no pos_weight, or pos_weight 99 with a task weight set by priority only.
-3. With the blend as loss weights, click positives count 0.5 x 64 = 32, and engagement positives count 0.2 x 2.56 = 0.512. That is 62.5 times weaker. With equal weights it was 64 against 2.56, which is 25 times weaker. So the blend weights make the imbalance worse, because the rarest head gets the smallest weight.
+1. Engagement has 2.56 of 104.96 positives, 2.4%, so the update follows click and watch. With the weights, positives count 128, 126.7 and 128, about equal, and engagement's share rises to about one third.
+2. 1 / 0.01 = 100. The default pos_weight is 99 / 1 = 99, so one positive counts 100 x 99 = 9,900 times. Pick one of the two.
 
 </details>
 
@@ -446,11 +395,9 @@ pos_weight belongs to BCE, and the engagement head is a softmax. So in the alter
 
 ### 2.3.5 Over-weighting, and the order to try strategies
 
-**The question.** What does a task weight that is too high look like in training? How do you tell it from a learning rate that is too high? And in which order should the three weighting strategies be tried?
+**The question.** What does a task weight that is too high look like, how is it different from a learning rate that is too high, and in which order should the strategies be tried?
 
-A weight that is too high makes that one task's loss oscillate, while the other tasks stay smooth. A learning rate that is too high makes every task oscillate. Try inverse frequency first, and loss-weighting only when it fails.
-
-> EXAMPLE: The engagement weight is raised to 100, twice its inverse-frequency value of 50. The training log shows:
+> EXAMPLE: The engagement weight is raised to 100, twice its inverse-frequency value of 50.
 >
 > | Epoch | Engagement loss | Click loss |
 > |---|---|---|
@@ -458,14 +405,11 @@ A weight that is too high makes that one task's loss oscillate, while the other 
 > | 19 | increases, because the next step goes back past the minimum | smooth |
 > | 20 | decreases again, and the cycle repeats | smooth |
 
-The mechanism, step by step:
+**Why only engagement oscillates**
 
-1. The optimizer moves each parameter by learning rate x gradient (See 2.1.1). The total loss multiplies the engagement head's loss by 100. So the engagement part of each step is `lr x 100 x dL_eng`, twice its size at a weight of 50.
-2. A step that is too large passes the minimum. The parameters end up on the far side, where the engagement loss is higher again.
-3. The next step points back and again goes too far. So the engagement loss increases and decreases from epoch to epoch: it oscillates.
-4. The click part of each step is `lr x 2.0 x dL_click`, which did not change. So the click loss stays smooth.
-
-This is the failure of a learning rate that is too high, for one task only. The figure shows it on a simple bowl-shaped loss. Start at weight 100, then lower the weight, then raise the learning rate.
+- The optimizer moves each parameter by learning rate x gradient (See 2.1.1). So the engagement part of each step is `lr x 100 x dL_eng`, twice its size at weight 50.
+- A step that big passes the minimum. The next step points back and passes it again. So the engagement loss goes up and down.
+- The click part is `lr x 2.0 x dL_click`, unchanged, so the click loss stays smooth.
 
 <figure class="viz" id="viz-2-3-5-bowl">
 <div class="ctl"><label for="w235">Engagement weight</label><input type="range" id="w235" min="0" max="2" step="1" value="2"><output id="ow235"></output></div>
@@ -498,40 +442,36 @@ rl.addEventListener('input',draw);rw.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-**Telling the two causes apart.** The learning rate multiplies every task's step. A task weight multiplies one task's step. So the symptom points to the cause.
+**Telling the two causes apart.** The learning rate scales every task's step. A task weight scales one task's step.
 
 | What oscillates | Cause | Fix |
 |---|---|---|
 | one task's loss, while the others stay smooth | that task's weight is too high | lower that weight, for example 100 -> 50 -> 30 |
 | every task's loss | the learning rate is too high | lower the learning rate |
 
-With dynamic weights, cap the largest weight instead. Lowering the learning rate also stops a one-task oscillation, but it slows every task to fix one. The opposite error exists too. An engagement loss that still stalls after a change has a weight that is too low, so raise it, for example from 30 to 50.
+- With dynamic weights, cap the largest weight instead.
+- Lowering the learning rate also stops a one-task oscillation, but it slows every task to fix one.
+- The opposite error: a loss that still stalls after a change has a weight too low. Raise it, for example from 30 to 50.
 
-> WEAK: These two are easy to confuse: a task weight that is too high and a learning rate that is too high. Both show up as "the loss oscillates". The test is how many tasks oscillate. In one recorded case, the engagement weight was 20.0 and only the engagement loss oscillated after epoch 15, and the first diagnosis blamed the learning rate. One task oscillating points to that task's weight. Every task oscillating points to the learning rate.
+> WEAK: Easy to confuse: a task weight too high and a learning rate too high. Both look like "the loss oscillates". Count the oscillating tasks. In one recorded case the engagement weight was 20.0, only the engagement loss oscillated after epoch 15, and the first diagnosis wrongly blamed the learning rate.
 
-**The order to try strategies.** Loss-weighting cannot run at step 0, because before training starts there are no loss values. So the workflow starts with inverse frequency, in three steps.
+**The order to try strategies.** Loss-weighting can't run at step 0, because there are no loss values yet.
 
-1. **Before training: inverse frequency.** The positive rates are known from the data, and the losses are not known yet. The weights are static, easy to script, and correct the imbalance from the first step.
-2. **During training: watch each task's loss.** Keep inverse frequency while the losses stay stable, and add nothing. Switch to loss-weighting when one task's loss gets worse while the others improve. Loss-weighting adapts every epoch.
-3. **Weekly batch retrain: inverse frequency again.** It is simpler and reproducible, and it works when no tasks conflict.
+1. **Before training: inverse frequency.** The positive rates are known. Static, easy to script, correct from the first step.
+2. **During training: watch each task's loss.** Keep inverse frequency while the losses are stable. Switch to loss-weighting only when one task gets worse while the others improve.
+3. **Weekly batch retrain: inverse frequency again.** Simpler, reproducible, and fine when no tasks conflict.
 
-> EXAMPLE: The team sets the engagement weight by inverse frequency at the 5% end of the range: 1 / 0.05 = 20.0. After training, the engagement loss oscillates. The first fix stays with inverse frequency and lowers the weight from 20.0 to 10.0. The team switches to loss-weighting only if engagement is still bad.
-
-**The rule.** Escalate only when the simpler strategy has failed. Dynamic weighting adds a failure of its own, the oscillation above. So loss-weighting is held in reserve, and inverse frequency ships.
-
-> KEY: The learning rate scales every task's step, and a task weight scales one task's step. So one oscillating task points to its weight, and all tasks oscillating point to the learning rate.
+Example: the engagement weight is set at the 5% end, 1 / 0.05 = 20.0, and its loss oscillates. The first fix stays with inverse frequency and lowers it to 10.0. Loss-weighting comes only if engagement is still bad. Escalate only when the simpler strategy fails, because dynamic weighting adds its own failure, the oscillation.
 
 #### Check yourself
 
-1. Walk through what the weight 100 does to the engagement head's steps between epochs 18 and 20. Why does the click loss stay smooth?
-2. A store's ranker has a click head and a purchase head. After a change, the purchase loss oscillates while the click loss converges. A teammate proposes halving the learning rate. What do you do instead, and why?
-3. A new ranking model is about to be trained for the first time. A teammate wants loss-weighting from the start. What is the problem, and what should the first run use?
+1. With the engagement weight at 100, walk through epochs 18 to 20. Why does the click loss stay smooth?
+2. A store's purchase loss oscillates while its click loss converges. A teammate proposes halving the learning rate. What do you do instead?
 
 <details><summary>Answers</summary>
 
-1. The engagement part of each step is learning rate x 100 x the engagement gradient, twice its size at weight 50. At epoch 18 a step passes the minimum, so the loss decreases fast and the parameters end up on the far side. At epoch 19 the step points back and passes the minimum again, so the loss increases. At epoch 20 the same happens in the first direction, and the oscillation continues. The click part of each step is learning rate x 2.0 x the click gradient, which did not change. So the click loss stays smooth.
-2. Only one task oscillates, so the cause is the purchase head's task weight. Lower that weight, for example by half, and retrain. Halving the learning rate would also stop the oscillation, but it would slow the click head too, and the click head was training fine.
-3. At step 0 there are no loss values, so loss-weighting has nothing to compute the weights from. The first run uses inverse frequency, 1 / positive rate, because the positive rates are known from the data. Switch to loss-weighting only if the per-task losses diverge during training.
+1. Each engagement step is lr x 100 x its gradient, twice its size at 50. At 18 the step passes the minimum, at 19 it comes back past it, at 20 it passes again. The click step, lr x 2.0 x its gradient, didn't change, so click stays smooth.
+2. Only one task oscillates, so lower the purchase head's weight, for example by half. Halving the learning rate would also slow the click head, which was training fine.
 
 </details>
 
@@ -539,17 +479,17 @@ With dynamic weights, cap the largest weight instead. Lowering the learning rate
 
 ### 2.3.6 Weighting at scale: many heads
 
-**The question.** The recipe so far sets three loss weights by hand. What changes when one model has about a hundred heads?
+**The question.** The recipe so far sets three weights by hand. What changes at about a hundred heads?
 
-The three-task recipe stops working at about a hundred heads. Normalization, weight tiers, automatic methods and architecture take over from hand-set weights. The full treatment is in the ranking stage, where the heads live (See 5.2.4). This topic gives the reasons and a map.
+The full treatment is in the ranking stage (See 5.2.4). This topic gives the reasons and a map.
 
-The recipe breaks for three countable reasons.
+**Why the recipe breaks**
 
-1. A hundred weights cannot be set by hand or swept by A/B tests. A loss weight takes effect only in training, so every A/B arm would need its own trained model. A/B tests tune blend weights instead.
-2. A hundred loss curves cannot be read by eye. So the monitoring step of 2.3.5 does not scale.
-3. A hundred heads form 100 x 99 / 2 = 4,950 pairs. So about 5,000 pairs of tasks might conflict.
+- **Too many weights.** A hundred weights can't be set by hand or swept by A/B tests. A loss weight acts only in training, so each A/B arm would need its own trained model. A/B tests tune blend weights instead.
+- **Too many curves.** A hundred loss curves can't be read by eye, so the monitoring of 2.3.5 doesn't scale.
+- **Too many pairs.** 100 x 99 / 2 = 4,950 pairs of tasks might conflict.
 
-Each job that one weight used to do gets its own tool.
+**Each job of a weight gets its own tool**
 
 | Problem | Tool |
 |---|---|
@@ -559,21 +499,19 @@ Each job that one weight used to do gets its own tool.
 | Two heads with gradients in opposite directions | architecture: MMoE, PLE, or gradient surgery |
 | Business trade-off | the serving blend, a config change with no retrain |
 
-The table holds the main point. A weight can fix a difference in scale between losses. It cannot fix a conflict. A weight only decides which task's gradient is the larger part of each update to the shared layers. MMoE is a design with several expert networks and a gate for each task. The gates route conflicting tasks to different experts. So the two tasks no longer update the same parameters.
-
-One number shows the units problem. Suppose the watch head predicted raw seconds with mean squared error (MSE), instead of the yes or no watch>30s label. The three losses would read 0.31, 156 and 0.49. So the watch head would be 99.5% of the total, only because of its units (See 5.2.4).
-
-One automatic method connects back to 2.3.4. Uncertainty weighting learns one weight per head, and each weight ends at about 1 / loss. So a head whose loss stays high gets less weight. That is the opposite direction of the loss-weighted strategy, where weight = loss. The two methods treat a high loss in opposite ways. Under loss-weighting, a high loss marks a task that is behind, so it gets more weight. Under uncertainty weighting, a high loss marks a task that the model cannot predict, so it gets less weight.
+- **Weights fix scale, not conflict.** A weight only decides which task's gradient is the bigger part of each update. MMoE gives each task its own gate over several expert networks, so conflicting tasks use different experts and stop updating the same parameters.
+- **The units problem in one number.** If the watch head predicted raw seconds with mean squared error (MSE), the three losses would read 0.31, 156 and 0.49. The watch head would be 99.5% of the total, only because of its units (See 5.2.4).
+- **Uncertainty weighting goes the other way.** It learns one weight per head, ending at about 1 / loss. Loss-weighting reads a high loss as "behind, give more weight". Uncertainty weighting reads it as "hard to predict, give less weight".
 
 #### Check yourself
 
-1. Walk through why the three-task recipe breaks at a hundred heads. Count the pairs, and say why loss weights cannot be tuned by A/B test.
-2. A store's ranker has 60 heads. The gradients of two heads have a negative cosine at the shared layer. A teammate proposes raising one of the two weights. What does that change, and which kind of tool removes the conflict?
+1. Why does the three-task recipe break at a hundred heads? Count the pairs, and say why loss weights can't be tuned by A/B test.
+2. In a 60-head ranker, two heads' gradients have a negative cosine. A teammate proposes raising one weight. What does that change, and what removes the conflict?
 
 <details><summary>Answers</summary>
 
-1. A hundred weights are too many to set by hand. Each A/B arm for a loss weight needs its own trained model, because a loss weight acts only in training. A hundred loss curves are too many to read. And a hundred heads form 100 x 99 / 2 = 4,950 pairs that might conflict. So normalization, weight tiers, automatic methods and architecture replace hand-set weights.
-2. A higher weight only makes that head's gradient the larger part of each update to the shared layers. One task gains at the other's cost, and the conflict stays. An architecture such as MMoE removes it, because the two heads can use different experts and stop updating the same parameters.
+1. Too many weights to set by hand; each A/B arm would need its own trained model, since a loss weight acts only in training; too many curves to read; and 4,950 pairs that might conflict.
+2. It only makes that head's gradient the bigger part of each update, so one task gains at the other's cost and the conflict stays. An architecture such as MMoE removes it, because the heads can use different experts.
 
 </details>
 
@@ -581,9 +519,9 @@ One automatic method connects back to 2.3.4. Uncertainty weighting learns one we
 
 ### 2.3.7 Temperature does not balance tasks
 
-**The question.** Engagement is rare, and a lower temperature makes a softmax sharper. Can a lower temperature fix the imbalance between the engagement task and the click task?
+**The question.** A lower temperature makes a softmax sharper. Can it fix the imbalance between engagement and click?
 
-No. Temperature works inside one task, and the imbalance is between tasks. Also, the ranking heads have no temperature parameter to turn.
+No. Temperature works inside one task, and the imbalance is between tasks. Also, the ranking heads have no temperature to turn.
 
 > EXAMPLE: The two knobs side by side.
 >
@@ -623,30 +561,26 @@ No. Temperature works inside one task, and the imbalance is between tasks. Also,
 <figcaption>Where each knob acts. Temperature divides the scores inside one task's softmax, and only retrieval has it. Task weights multiply whole head losses before the three are added.</figcaption>
 </figure>
 
-Follow the tempting fix step by step.
+**Follow the tempting fix**
 
-1. **Where temperature lives.** In retrieval, InfoNCE divides each similarity score by T before one softmax (See 2.2.6). In the example of 2.2.6, lowering T from 1.0 to 0.07 raised the positive's share from 35% to 54%. That softmax belongs to one task.
-2. **What the ranking heads compute.** The click and watch heads use a sigmoid with BCE. The engagement head uses a softmax over four classes: none, like, share and rewatch. Its four scores come straight from a trained dense layer, with no temperature parameter. So there is nothing to lower.
-3. **Suppose a knob existed anyway.** Grant a change inside the engagement task that doubles its gradient. The total still adds this head as `w_eng x gradient_eng`. Use the batch of 2.3.2, with equal weights. Engagement's push toward its positives grows from 1.28 to 2.56, against 32 for click. Click is still 12.5 times stronger.
-4. **What the task weight does.** The weights 2.0 and 50.0 multiply the same pushes: 2.0 x 32 = 64 for click and 50.0 x 1.28 = 64 for engagement. Now the two are equal. So the task weight is the multiplier that sets each task's share of the total.
+1. **Where temperature lives.** InfoNCE divides each similarity by T before one softmax (See 2.2.6). Lowering T from 1.0 to 0.07 raised the positive's share from 35% to 54%. That softmax belongs to one task.
+2. **The ranking heads have none.** Click and watch use a sigmoid with BCE. The engagement head's softmax takes its four scores straight from a dense layer, with no temperature parameter.
+3. **Even a knob inside the task wouldn't help.** Suppose something doubled the engagement gradient. With equal weights, its push toward positives grows from 1.28 to 2.56, against 32 for click (See 2.3.2). Click is still 12.5 times stronger.
+4. **The task weight does fix it.** 2.0 x 32 = 64 for click and 50.0 x 1.28 = 64 for engagement. Now they are equal.
 
-**The rule.** Use temperature when one task's softmax is too flat to separate the positive from close negatives. Use task weights when one task dominates the others. Reaching for the wrong one wastes a tuning cycle: the team trains a new model, and the problem is still there.
+Reaching for the wrong knob wastes a tuning cycle: a new model is trained, and the problem is still there.
 
-> WEAK: These two are easy to confuse: temperature and task weight. Both change the size of a gradient, so both can look like a fix for a weak task. They act at different levels. Temperature changes how the scores inside one softmax compare with each other. A task weight changes how much one task's loss counts against the other tasks' losses. The test question: at which level is the problem? A softmax that cannot separate a positive from its negatives points to temperature. A loss that barely changes while another task's loss improves points to the task weights.
-
-> KEY: Temperature acts inside one softmax, and only retrieval's InfoNCE has one. A task weight is the multiplier that one head's loss carries into the total. Task imbalance is between tasks, so only task weights fix it.
+> WEAK: Easy to confuse: temperature and task weight. Both change a gradient's size. Temperature changes how the scores inside one softmax compare. A task weight changes how much one task's loss counts against the others. Ask: at which level is the problem? A softmax that can't separate a positive from its negatives -> temperature. A loss that barely moves while another task improves -> task weights.
 
 #### Check yourself
 
-1. Walk through why lowering a temperature cannot give the engagement task a larger share of the total update. Use the pushes 32 and 1.28 from the batch in 2.3.2.
-2. Name the knob for each problem. (a) A retrieval model's softmax gives the clicked video only 35%, because its score is barely above the negatives' scores. (b) In a store's ranker, the purchase head's loss barely changes while the click head's loss improves.
-3. The engagement head ends in a softmax. A teammate proposes lowering its temperature to help the rare engagement classes. What is wrong with the proposal?
+1. Using the pushes 32 and 1.28, why can't a lower temperature give engagement a bigger share of the update?
+2. Name the knob. (a) A retrieval softmax gives the clicked video only 35%, because its score is barely above the negatives'. (b) A store's purchase loss barely moves while its click loss improves.
 
 <details><summary>Answers</summary>
 
-1. The total adds each task as task weight x gradient. With equal weights, engagement's push toward its positives is 1.28 against 32 for click. A change inside the engagement task that doubled its gradient would give 2.56 against 32. So click would still be 12.5 times stronger. Only the multiplier between tasks changes the ratio: with weights 2.0 and 50.0, both pushes become 64.
-2. (a) Temperature. The problem is inside one softmax, where the scores sit too close together. Lowering T, for example from 1.0 to 0.07, raises the clicked video's share, as in 2.2.6. (b) Task weights. The problem is between two tasks. Raise the purchase head's weight, for example by inverse frequency.
-3. The head has no temperature to lower. Its four scores come straight from a trained dense layer, and its softmax has no temperature parameter. Even a change inside the head that doubled its gradient would leave click 12.5 times stronger, as in question 1. The knob that changes this head's share of the total is its task weight.
+1. The total adds each task as weight x gradient. Even doubling engagement's gradient inside the task gives 2.56 against 32, still 12.5 times weaker. Only the weights between tasks change the ratio: 2.0 and 50.0 make both 64.
+2. (a) Temperature: the problem is inside one softmax. (b) Task weights: the problem is between two tasks.
 
 </details>
 
@@ -654,11 +588,9 @@ Follow the tempting fix step by step.
 
 #### What to remember
 
-- Three designs combine three signals: one model with shared layers and three heads (multi-task), one model on a composite label `positive = (click AND watch>30s) OR engagement`, or three separate models blended at serving. This system uses multi-task.
-- Tasks whose labels agree on the same videos help each other, such as click and watch time. Tasks whose labels disagree, such as click and engagement on promo videos, change the shared layers in opposite directions.
-- The training-set positive rates are 50% / 30% / 2%. With equal weights, the push toward engagement positives is about 25x weaker than toward click positives: 2.56 against 64 per batch of 128. The total gradient is not 25x smaller.
-- Name a conflict by its pair of tasks: "click and engagement conflict". A flat or worse head, such as watch time, can be a symptom.
-- The inverse-frequency loss weights are 2.0 / 3.3 / 50.0. They are not the serving blend weights 0.5 / 0.3 / 0.2.
-- Correct rare positives once: task weights or pos_weight, never both. Both together would count an engagement positive about 2,450 times.
-- One task oscillating means its weight is too high (100 -> 50 -> 30). Every task oscillating means the learning rate is too high. Start with inverse frequency, and switch to loss-weighting only when the losses diverge.
-- Temperature acts inside one softmax and does not exist in the ranking heads, so it cannot balance tasks. At about 100 heads, normalization, tiers, automatic methods and architecture replace hand-set weights (See 5.2.4).
+- Three designs: multi-task (shared layers, three heads), a composite label, or three models blended at serving. This system uses multi-task, so each signal keeps its own metric.
+- Tasks whose labels agree help each other (click and watch). Tasks whose labels disagree, like click and engagement on promo videos, push the shared layers in opposite directions.
+- With equal weights, the push toward engagement positives is about 25x weaker than toward click: 2.56 against 64 positives per batch of 128. Name a conflict by its pair; a flat head like watch time can be a symptom.
+- Loss weights 2.0 / 3.3 / 50.0 are 1 / positive rate. They are not the serving blend 0.5 / 0.3 / 0.2. Correct rare positives once: task weights or pos_weight, never both (about 2,450x).
+- One task oscillating means its weight is too high; every task oscillating means the learning rate. Start with inverse frequency.
+- Temperature can't balance tasks. At about 100 heads, normalization, tiers, automatic methods and architecture replace hand-set weights; weights fix scale, not conflict.

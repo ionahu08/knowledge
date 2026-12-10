@@ -2,6 +2,8 @@
 
 A training row has two halves. The labels record what the user did after the impression (See 3.2). The features record the user, the video and the moment, as they were before the impression. This module covers the features. A feature is one input value of a row, such as a user's age group or a video's view count. Topic 3.3.1 lists the features of this system and ranks them by how much signal they carry. Topics 3.3.2 to 3.3.5 show how each kind of feature becomes numbers that a model can read. An ID out of 50 million, a view count of 100 million and a video title each need a different method. The labels come first, because they define what the features must predict.
 
+**Builds on:** regularization and overfitting, for choosing embedding sizes (See 2.1).
+
 ### 3.3.1 Feature categories and importance
 
 **The question.** Which inputs describe a user, a video and the moment of a request? And which of them carry the most signal?
@@ -502,7 +504,9 @@ The whole path, with its shapes:
 
 ## 3.4 Bias and drift in the data
 
-Modules 3.2 and 3.3 built correct labels and correct features. The data can still misrepresent what users want. This module shows three ways it does, each with its mechanism and its fix. Position bias: the slot where a video was shown changes its click rate, whatever the video. Selection bias: the log holds labels only for what the old system chose to show. Concept drift: users change, so a pattern learned in one period stops holding in the next. Section 1 named all three as gaps between offline and online results (See 1.4.1). This module shows how each one enters the training data, and why the three fixes differ.
+Modules 3.2 and 3.3 built correct labels and correct features. The data can still misrepresent what users want. This module shows three ways it does, each with its mechanism and its fix. Position bias: the slot where a video was shown changes its click rate, whatever the video. Selection bias: the log holds labels only for what the old system chose to show. Concept drift: users change, so a pattern learned in one period stops holding in the next. Section 1 named all three as gaps between offline and online results (See 1.4.2; see also 1.4.3). This module shows how each one enters the training data, and why the three fixes differ.
+
+**Builds on:** why offline gains fail online: position bias, selection bias, the feedback loop and drift (See 1.4), and overfitting, which concept drift is easy to confuse with (See 2.1).
 
 ### 3.4.1 Position bias
 
@@ -556,7 +560,22 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 1. Each retrain learns the old ordering as if it were user preference. So every new model is trained to agree with the model before it.
 2. An offline test cannot show that a different ordering is better. A model that ranks Y first disagrees with the labels of this log, so it scores lower, whatever its real quality (See 7.2.2).
 
-**The fix.** The fix is propensity weighting. It needs probabilities that the serving system records at decision time, and some randomness in serving. So it is taught with the other remedies for missing labels (See 7.2.3).
+**The fixes.** There are two.
+
+1. **Inverse propensity weighting (IPW).** Each click is weighted by 1 / the chance it was seen. It needs probabilities that the serving system records at decision time, and some randomness in serving. So it is taught with the other remedies for missing labels (See 7.2.3).
+2. **Position as a training feature, fixed at serving.** Step by step:
+   1. **Log the slot.** The logging pipeline writes the slot of every impression next to its click label.
+   2. **Train with it.** The slot is one more input feature. Suppose X and Y each appear at slot 1 for some users and at slot 10 for others. The model sees 50% clicks at slot 1 and 10% at slot 10 for both videos. So it learns that the slot causes the gap, and that X and Y are equally good.
+   3. **Serve with a fixed value.** At serving the slot is not known yet, because the ranker is deciding it. So every candidate gets the same value, for example slot 1. Both X and Y are then predicted at 50%, and the slot no longer decides their order.
+
+| Watch out | Why |
+|---|---|
+| The same video must appear at different slots | in the five-step log above, X is always at slot 1, so the model cannot tell X's quality from slot 1's effect |
+| Keep the slot out of interactions | if the slot mixes with user and video features, the fixed value can change the order. The usual design gives the slot a small separate part of the model whose output is added to the score |
+| The scores are "click rate at slot 1" | they are higher than real click rates, so recalibrate before the probabilities are used |
+| It fixes position only | a video the old model never showed still has no label (See 3.4.2) |
+
+This fix needs no logged probabilities and no randomness in serving, so it is the simpler of the two.
 
 > NOTE: The 50% at position 1 is a click rate for one position. It is unrelated to two other click rates in this section. The training set's click rate is 50% after negative downsampling, and the product's real click rate is 8.5% (See 3.1.2).
 
@@ -576,7 +595,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 </details>
 
-*Source: core 2.5 (Position Bias); core 6.1 (What Is Central and What Is Peripheral; Why Offline Numbers Do Not Transfer: The Missing-Label Problem); core 7.2 (The Stages Are Coupled Through Data, Not Only Through Requests).*
+*Source: core 2.5 (Position Bias); core 6.1 (What Is Central and What Is Peripheral; Why Offline Numbers Do Not Transfer: The Missing-Label Problem); core 7.2 (The Stages Are Coupled Through Data, Not Only Through Requests); review R02 #36.*
 
 ### 3.4.2 Selection bias
 
@@ -635,7 +654,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 **The rule.** Training data records the old system's choices as well as the users' preferences. "Users like action" and "the old model showed action" produce the same log. Only rows that the model did not choose can tell the two apart.
 
-**What goes wrong.** The new model learns "action is good" and ignores other genres. Then it shows even more action, and the next log is more lopsided. Each retrain repeats this selection bias, and the repeated bias is the feedback loop of 1.4.2. In that example, cooking's share of the feed decreased from 500 of 1,000 slots to 50 by day 30 (See 1.4.2).
+**What goes wrong.** The new model learns "action is good" and ignores other genres. Then it shows even more action, and the next log is more lopsided. Each retrain repeats this selection bias, and the repeated bias is the feedback loop of 1.4.3. In that example, cooking's share of the feed decreased from 500 of 1,000 slots to 50 by day 30 (See 1.4.3).
 
 > PITFALL: Treating a missing row as a 0. A 0 says the user saw the video and did not click. A missing row says only that the old model did not show the video. Counting it as a 0 records the old model's choice as the user's dislike.
 
@@ -770,13 +789,15 @@ svg.innerHTML=s})();
 - The 50% at position 1 is unrelated to the training set's 50% click rate after downsampling, and to the product's 8.5%.
 - The fix for position bias is propensity weighting, which needs probabilities logged at serving time (See 7.2.3).
 - The log has rows only for what the old model showed. "No row" means "never shown", so a new model learns the old model's choices, such as "action is good".
-- Exploration fills a small random slice of impressions with videos the model did not choose. Those impressions get fewer clicks and less watch time. Selection bias repeated across retrains is the feedback loop of 1.4.2.
+- Exploration fills a small random slice of impressions with videos the model did not choose. Those impressions get fewer clicks and less watch time. Selection bias repeated across retrains is the feedback loop of 1.4.3.
 - Overfitting and concept drift give the same curve and need opposite fixes: regularize, or retrain more often.
 - A held-out slice from the training period separates them. Overfitting: 0.20, 0.45, 0.47. Drift: 0.30, 0.31, 0.45.
 
 ## 3.5 Splitting without leakage
 
 Module 3.4 showed how the data can misrepresent what users want. This module asks how to split the data, so that an offline score predicts production. Production always predicts the future from the past. So the evaluation must do the same, in two ways. First, 3.5.1 splits the rows by date. Second, 3.5.2 shows that a correct split of the rows is not enough. Features and upstream models can still carry information from after the split date. This is called leakage. Its cost has been measured: one leaking setup scored AUC 0.92 offline and 0.65 in production.
+
+**Builds on:** feature leakage as a reason offline scores fail online (See 1.4).
 
 ### 3.5.1 Temporal split
 
@@ -933,7 +954,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 > KEY: Leakage enters in three ways: through the split, through features computed late and through upstream models trained late. One test covers all three. Every input must be computable from data before the row's timestamp.
 
-**Same pattern elsewhere.** Section 1 showed the same mechanism in a fraud model. Its feature "chargebacks per merchant", read on the export day, counts chargebacks filed after each row's time (See 1.4.3). The test is the same in every domain.
+**Same pattern elsewhere.** Section 1 showed the same mechanism in a fraud model. Its feature "chargebacks per merchant", read on the export day, counts chargebacks filed after each row's time (See 1.4.4). The test is the same in every domain.
 
 #### Check yourself
 

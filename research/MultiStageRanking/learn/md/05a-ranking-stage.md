@@ -2,6 +2,8 @@
 
 Ranking scores the 100 candidates from retrieval and forwards the best 50 to re-ranking, within about 100ms. This section covers what the ranker predicts, how one network learns three signals, how it is trained, and how its outputs become one score.
 
+**Builds on:** the funnel: ranking's job, budget and metric (See 1.3).
+
 **How this section fits.** Section 1 split the work into three stages and gave ranking the job of precision (See 1.3.1). It also named the three signals the system learns from: click, watch time and engagement (See 1.2.1). Section 2 taught how one model learns several signals at once (See 2.3). Section 3 defined the ranker's three labels and when each one is final (See 3.2). Section 4 produced the 100 candidates (See 4). This section answers one question: how does the ranker order those 100 well enough to pick the best 50? Module 5.1 states the ranker's job and what it predicts. Module 5.2 decides how one model learns three signals, and how much each one counts in training. Module 5.3 describes the network, DCNv2 (See 5.3). Module 5.4 follows one training step from the inputs to the update (See 5.4). Module 5.5 turns the three predictions into one score and fits the stage into its time budget (See 5.5). Module 5.6 debugs the ranker (See 5.6). Re-ranking then selects 10 of the 50 (See 6). Section 7 measures the ranker offline and online (See 7), and section 8 runs it in production (See 8).
 
 ## 5.1 The ranking problem
@@ -181,6 +183,8 @@ Now train the ranker on each signal alone, and follow what rises to the top of i
 ## 5.2 Objectives: how to combine the signals
 
 Module 5.1 gave the ranker three signals to learn. This module decides how one training run learns them. The signals could become one label, three separate models, or one model with three heads. This system uses the third. The module comes after 5.1, because the choice depends on what each signal measures and how rare it is. Topic 5.2.1 follows one training row through the three heads. Topic 5.2.2 compares the alternatives, including learning-to-rank. Topic 5.2.3 sets how much each head counts in the training loss. Topic 5.2.4 shows what changes when a ranker has about a hundred heads. Section 2 taught the general mechanism of multi-task learning (See 2.3). This module applies it to the ranker.
+
+**Builds on:** the three signals (See 1.2) and multi-task learning: designs, transfer and loss weights (See 2.3).
 
 ### 5.2.1 Multi-task learning: one model, three heads
 

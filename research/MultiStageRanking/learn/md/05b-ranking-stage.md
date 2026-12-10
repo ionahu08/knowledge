@@ -2,6 +2,8 @@
 
 Module 5.2 fixed what the ranker predicts: three heads for click, watch>30s and engagement, trained with one weighted loss. This module builds the network under those heads. Retrieval already has a model that scores a user against a video, so the module first asks why the ranker cannot reuse it. The answer is feature interactions. A feature interaction is a combination of features that predicts more than each feature alone. The ranker scores only about 100 candidates, so it can afford a network that multiplies its inputs together. That network is DCNv2. Its cross path builds products of features explicitly, and its deep path learns combinations in ReLU units. The module then shows how the two paths are joined, which normalization keeps training stable, and when a simpler architecture is enough.
 
+**Builds on:** training basics: activations, normalization and regularization (See 2.1).
+
 ### 5.3.1 Why the two-tower model is not the ranker
 
 **The question.** Retrieval already has a model that scores a user against a video. Why can the ranker not reuse it?

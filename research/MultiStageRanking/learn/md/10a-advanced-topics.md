@@ -2,6 +2,8 @@
 
 This section covers three topics. Two are designs beyond the shipped system: a Transformer that reads the watch history in order, and Wukong, a ranker built to scale with compute. The third is the content encoder that the shipped system uses to describe new videos, CLIP, and the encoders it was chosen over.
 
+**Builds on:** training basics: the update, activations and normalization (See 2.1), and InfoNCE with in-batch negatives (See 2.2).
+
 **How this section fits.** Sections 4 to 6 built the funnel. Sections 7 to 9 measured it, served it and collected its design rules (See 4, 7 and 9). Each module here returns to one part of that system. First, the watch history enters the models as an average, so the order of the videos is lost (See 4.3.2). Module 10.1 covers a Transformer design that keeps the order. The design is locked, and it has not shipped, because an A/B test must first show a gain. Second, a new video has no watches, so its embedding must come from its title and thumbnail (See 4.8). Module 10.2 compares BERT, ResNet-50 and CLIP, and explains why CLIP was chosen for cold start. Third, each DCNv2 cross layer raises the interaction order by one (See 5.3.4). Module 10.3 reads the Wukong paper. Wukong stacks factorization machines, so each layer doubles the interaction order, and its quality keeps improving as compute grows. This is the last section, so no later section depends on it.
 
 ## 10.1 Sequence features with a transformer

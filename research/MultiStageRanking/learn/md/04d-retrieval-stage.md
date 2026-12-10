@@ -2,6 +2,8 @@
 
 Sections 4.6 and 4.7 introduced the five retrieval sources. Each source needs some evidence before it can return anything (See 4.6.2). This module asks what happens before that evidence exists. Three cases matter: a user who signed up a minute ago, a video uploaded an hour ago, and a creator with no audience yet. These are called cold-start cases. In cold start, several sources return nothing at all, and the two-tower model's score rests on metadata. So the module answers four questions in order. Which sources still work? What does a weak embedding mean? How does the system move weight to the two-tower model as clicks arrive? And how does a new creator get any traffic?
 
+**Builds on:** embeddings for new items (See 2.2).
+
 ### 4.8.1 Which sources are alive
 
 **The question.** A new user opens the app for the first time, and a video went up an hour ago. Which of the five retrieval sources can return anything for each of them? And what changes after the user watches a first video?
@@ -299,7 +301,7 @@ CTR, watch time and engagement all count reactions to a video. This video has no
 
 **The rule.** Content with no history needs a path to traffic that does not depend on history. Popularity, content matching, explore/exploit and the reputation boost each give one. The allocation among them is a traffic policy, separate from the retrieval blend.
 
-**What goes wrong.** Without these mechanisms, a new creator gets no impressions. Then the videos never collect the clicks that would teach the model about them. Section 1 shows where this ends: niche creators get no impressions and disappear from the catalog (See 1.4.2). A second failure sits in re-ranking. Re-ranking has its own new-creator boost, added to the relevance term. Its effect is an average, such as 1-2 slots per slate. So it cannot guarantee any slot. A rule such as "at least one new creator in every slate" needs a quota (See 6.7.2).
+**What goes wrong.** Without these mechanisms, a new creator gets no impressions. Then the videos never collect the clicks that would teach the model about them. Section 1 shows where this ends: niche creators get no impressions and disappear from the catalog (See 1.4.3). A second failure sits in re-ranking. Re-ranking has its own new-creator boost, added to the relevance term. Its effect is an average, such as 1-2 slots per slate. So it cannot guarantee any slot. A rule such as "at least one new creator in every slate" needs a quota (See 6.7.2).
 
 > PITFALL: Trying to reconcile 30 / 40 / 20 / 10 with the blend's 35 / 25 / 15 / 15 / 10. The first is a traffic policy for new-creator content, and two of its four parts are not retrieval sources. The second splits each request's candidate slots among five sources. They describe different things, so they need not agree.
 

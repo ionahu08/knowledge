@@ -2,6 +2,8 @@
 
 The ranking network is now fixed: a cross path, a deep path and three heads (See 5.3.2). This module trains it, and it answers one question. How does one batch go from raw features to updated weights, and which choices keep that process stable? It comes after 5.3 because every step here acts on the layers and shapes that 5.3 built. The module follows one batch of 256 rows through the training loop. First the forward pass turns the batch into logits. Then the losses turn the logits into one number, inside each head and across the three heads. Then the backward pass carries the gradient to every weight, and AdamW updates the weights. Finally a schedule sets the learning rate, and regularization keeps the model from memorizing its training data. Each step applies a tool from section 2 to this model.
 
+**Builds on:** training basics: the update, optimizers and the learning-rate schedule (See 2.1).
+
 ### 5.4.1 Inputs and the forward pass
 
 **The question.** What goes into one training batch? And what shape comes out of each step of the forward pass, the computation from the input features to the head outputs?

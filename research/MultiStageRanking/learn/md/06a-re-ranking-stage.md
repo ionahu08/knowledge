@@ -2,6 +2,8 @@
 
 Ranking scores each candidate on its own, so it cannot see a problem that exists only in the whole list. This section explains the stage that selects and orders the 10 served videos, and how its effect is measured and tuned.
 
+**Builds on:** the funnel: why ranking forwards 50 and what re-ranking selects (See 1.3).
+
 **How this section fits.** Section 1 set up the three-stage funnel and showed why ranking forwards 50 candidates and not 10 (See 1.3.2). Section 5 built the ranking model. It scores each (user, video) pair, blends three predictions into one ranking score, and forwards its top 50 (See 5.5.1). This section covers the stage that turns those 50 into the 10 served videos. Module 6.1 explains why a separate stage is needed at all. Module 6.2 describes what the stage does: it selects 10 of the 50, then orders them. Modules 6.3 and 6.4 teach the algorithm the stage runs, called MMR, and how to debug it (See 6.3). Module 6.5 defines the three diversity metrics that report the stage's effect (See 6.5). Module 6.6 reads the A/B test and tunes MMR's one parameter, alpha (See 6.6). Module 6.7 separates rules that must hold every time from preferences that only shift averages (See 6.7). Module 6.8 finds the same problem in search, jobs, e-commerce and RAG (See 6.8). Later sections use two results from here. Section 7 sorts metrics by whether they read the scores, the order or only the set (See 7.3.1). Section 9 compares MMR with a learned re-ranker (See 9.2.4).
 
 ## 6.1 Why a re-ranking stage exists

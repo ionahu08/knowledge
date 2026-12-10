@@ -4,7 +4,7 @@ A video recommender must pick about 10 videos for one user out of 3 billion, in 
 
 **How this section fits.** Every later section explains one part of the shape built here:
 
-- Section 2: the training ideas the stages reuse (See 2).
+- Section 2: the training ideas the stages reuse (See 2). It comes before the stages because several stages share it: 2.2 trains the retrieval model, and 2.1 and 2.3 train the ranker. So each idea is taught once, before it is needed.
 - Section 3: data, labels, features, and splitting data without leaking the future (See 3).
 - Sections 4 to 6: the funnel in order. Retrieval cuts 3 billion videos to 100 (See 4). Ranking scores the 100 and forwards 50 (See 5). Re-ranking picks the 10 that are served (See 6).
 - Section 7: offline and online evaluation (See 7). Section 8: production and the latency budget (See 8). Section 9: design lessons (See 9). Section 10: advanced topics (See 10).
@@ -14,6 +14,8 @@ Two facts from this section come back everywhere: the catalog is too big to scor
 ## 1.1 The scale problem
 
 Can the system just score every video for every request? This module does the math. The size of the gap decides the shape of the whole system (See 1.3).
+
+**Used later by:** retrieval, which exists because of this gap (See 4.1), and the latency budget (See 8.1).
 
 ### 1.1.1 Why naive scoring is impossible
 
@@ -85,6 +87,8 @@ r.addEventListener('input',draw);draw()})();
 ## 1.2 What the system optimizes
 
 What counts as a good recommendation? A model can only learn from what the platform can measure, and that is user actions. This module covers the three signals the ranker trains on, how they differ from the business goals, and why one model learns all three.
+
+**Used later by:** multi-task learning (See 2.3), labels (See 3.2), the ranker's heads and objectives (See 5.2), and the A/B test tiers (See 5.5).
 
 ### 1.2.1 Three signals, not one
 
@@ -230,7 +234,7 @@ The labels are **proxies**: signals used in place of the goals. The model only s
 | Data | a held-out log | live traffic: the new model for one group, the current model for a control group |
 | Answers | "is this model obviously broken?" | "is this model better?" |
 
-AUC is the chance that a head scores a random positive above a random negative. Log loss measures how close its probabilities are to the labels. A model can win offline and lose online (See 1.4.1), so the A/B test decides.
+AUC is the chance that a head scores a random positive above a random negative. Log loss measures how close its probabilities are to the labels. A model can win offline and lose online (See 1.4.2), so the A/B test decides.
 
 **4. Why each goal can't be a label.** Add a column "came back on Tuesday?" to the example. The answer is yes, but it is one answer for the user's whole day.
 
@@ -273,9 +277,10 @@ AUC is the chance that a head scores a random positive above a random negative. 
 |---|---|---|
 | Primary | CTR, watch time, engagement rate | what the change targets; must improve |
 | Guardrail | DAU, session length, D7 retention, churn | not the target; must not get worse |
-| Business | revenue (ads, subscriptions), creator satisfaction | reported, so money and creators count |
+| Business | revenue (ads, subscriptions), creator satisfaction | not the target; must not get worse |
 
-- A model ships only if a primary metric improves, the guardrails are stable or up, and the business metrics are positive.
+- A model ships only if a primary metric improves, and the guardrails and business metrics are stable or up. A primary gain with a real business drop does not ship (See 5.5.4).
+- **Business goals vs the business tier.** DAU and retention are business goals (step 2). But in a ranking A/B test they sit in the guardrail tier, because the change does not target them. The business tier holds the goals left over: revenue and creator satisfaction.
 - DAU is a guardrail, not the target. One ranking change rarely moves DAU measurably in two weeks, because most users come back out of habit. As a guardrail it still catches damage the labels miss.
 - This system doesn't track ROI. A company that does reads it in the business tier.
 
@@ -297,7 +302,7 @@ AUC is the chance that a head scores a random positive above a random negative. 
 - **Completion rate** favours short videos, because they are easier to finish. A user who leaves after 15 seconds gives a 30-second video 15 / 30 = 50% and a 10-minute video 15 / 600 = 2.5% (See 3.2.3).
 - **Ratings** are not collected here. A short-video feed learns from what users do, and the like is its explicit signal. A site with star ratings can train on them, but only some users rate, so the labels are sparse.
 
-**What goes wrong.** A label can improve while a goal gets worse. In one A/B test, Treatment C raised engagement by 18.8% while DAU fell by 0.5% (See 5.5.4). By engagement alone it is a big win. The DAU guardrail sent it to investigation instead of shipping. The same gap shows up in the feedback loop (See 1.4.2) and in watch time as a delayed proxy (See 1.4.3).
+**What goes wrong.** A label can improve while a goal gets worse. In one A/B test, Treatment C raised engagement by 18.8% while DAU fell by 0.5% (See 5.5.4). By engagement alone it is a big win. The DAU guardrail sent it to investigation instead of shipping. The same gap shows up in the feedback loop (See 1.4.3) and in watch time as a delayed proxy (See 1.4.5).
 
 > WEAK: These two are easy to confuse: a label getting better, and the goal getting better. The model only sees the labels, so it can raise a label and lower a goal, as Treatment C did. To tell them apart, read the guardrails as well as the primary metrics. Check yourself question 2 tests this.
 
@@ -317,7 +322,7 @@ AUC is the chance that a head scores a random positive above a random negative. 
 
 </details>
 
-*Source: core 1.1 (Business Objectives and Metrics: Signals and goals); core 4.2 (Per-signal metrics); core 6.1 (Terminology: Offline, Online, Production); core 4.3 (Step 4: Measure metrics; Why DAU and retention are guardrails, not primary; Treatment C); core 2.4 (Raw Duration vs Completion Rate); core 5.3 (Ad placement); review R02 #24, R01 #20.*
+*Source: core 1.1 (Business Objectives and Metrics: Signals and goals); core 4.2 (Per-signal metrics); core 6.1 (Terminology: Offline, Online, Production); core 4.3 (Step 4: Measure metrics; Why DAU and retention are guardrails, not primary; Treatment C); core 2.4 (Raw Duration vs Completion Rate); core 5.3 (Ad placement); review R02 #24, #35, R01 #20.*
 
 ### 1.2.3 Why one model for three signals
 
@@ -464,6 +469,8 @@ AUC is the chance that a head scores a random positive above a random negative. 
 
 1.1 showed that no single model is fast enough. 1.2 named the signals. This module splits the work into three stages, each with its own time budget, model and metric. It also explains two odd-looking choices: ranking hands on 50 videos although the user sees 10, and retrieval uses five sources.
 
+**Used later by:** one page per stage: retrieval (See 4), ranking (See 5), re-ranking (See 6), and the latency budget (See 8.1).
+
 ### 1.3.1 Jobs, candidate counts and latency per stage
 
 **The question.** What does each stage do, on how many videos, in how much time, and why does each use a different metric?
@@ -601,23 +608,15 @@ At 60% retrieval recall, the system can find at most 60% of the videos the user 
 
 ### 1.3.2 Why ranking forwards 50 and not 10
 
-**The question.** The user sees 10 videos. Why does ranking hand re-ranking 50 instead of its top 10?
+**The question.** The user sees only 10 videos. Why does ranking hand re-ranking 50?
 
-So that re-ranking can **choose** which 10 to show. Ranking scores each video on its own (pointwise scoring). So it can't see that its top 10 repeat each other. "Six of the 10 are sports" is a fact about the list, not about any one video.
+- **Spares to pick from.** Ranking scores 100 videos but sends 50 to re-ranking, so re-ranking has spare videos to pick from.
+- **Rules on the whole list.** Re-ranking applies rules on the whole list: diversity, ad slots, and moderation. Ranking can't, because it scores each video on its own.
+- **10 would only allow reordering.** With only 10 videos, re-ranking can only reorder them. Reordering doesn't change diversity, because the three diversity metrics here (category entropy, creator diversity, intra-list similarity) only look at which videos are in the list, not their order. Picking 10 out of 50 is what lets re-ranking make a real change (See 6.2.2).
+- **Moderation needs backups.** If a flagged video is removed, re-ranking needs a backup to fill its slot. An ad slot needs no spare, because the ad comes from the ad system (See 6.7.2).
+- **Why not all 100.** Ranks 51 to 100 are the videos ranking scored lowest. 50 gives enough choice without bringing those back (See 6.2.3).
 
-> EXAMPLE: The top of ranking's 50-video pool.
->
-> | Rank | Video | Score | Category | Creator |
-> |---|---|---|---|---|
-> | 1 | Video_A | 0.92 | sports | creator_1 |
-> | 2 | Video_B | 0.91 | sports | creator_1 |
-> | 3 | Video_C | 0.88 | comedy | creator_4 |
-> | 4 | Video_D | 0.87 | sports | creator_9 |
-> | 5 | Video_E | 0.85 | music | creator_7 |
-
-- Re-ranking serves Video_A, then Video_C, then Video_E. Video_B is second by score, but it nearly duplicates Video_A (same creator, same category), so it is left out of the top three. A stage that could only reorder the top 10 would have to keep it.
-
-**Diversity needs a different set, not a different order.** Take a slate (the 10 videos served together) with 6 sports, 2 comedy, 1 music and 1 news. One button reorders the 10. The other swaps 2 sports videos for 2 news videos from the pool.
+Try it: "Reorder" never changes the counts or the entropy. "Swap" brings in videos from the pool, so it does.
 
 <figure class="viz" id="viz-1-3-2-slate">
 <div class="ctl"><button type="button" id="b132r">Reorder the 10</button><button type="button" id="b132s">Swap 2 sports for 2 news from the pool</button><button type="button" id="b132x">Start again</button></div>
@@ -654,64 +653,31 @@ f.querySelector('#b132x').addEventListener('click',reset);reset()})();
 </script>
 </figure>
 
-- **Category entropy** is a diversity score that is higher when the videos spread evenly over categories. How to compute it comes in 6.5.2. Here, only the result matters:
-
-| Slate | Sports videos | Category entropy |
-|---|---|---|
-| Start | 6 | 1.0889 |
-| Reorder the 10 | 6 | 1.0889, unchanged |
-| Swap 2 sports for 2 news | 4 | 1.2799, 17.5% higher |
-
-The system has three diversity metrics, and all three depend only on which videos are in the slate. So only selecting from a bigger pool can change them (See 6.2.2).
-
-| Diversity metric | What it measures |
-|---|---|
-| Category entropy | how evenly the 10 spread over categories |
-| Creator diversity | distinct creators / 10 |
-| Intra-list similarity | average similarity over all pairs of videos |
-
-Re-ranking also applies other rules about the whole list, such as exactly 1 ad in the top 10, and moderation. Moderation also needs spares: if a flagged video is removed, re-ranking needs a backup to fill its slot. An ad slot does not: the ad comes from the ad system, and MMR fills the other 9 slots from the pool (See 6.7.2).
-
-**Why 50 and not all 100.** Ranks 51 to 100 are the videos ranking scored lowest. 50 gives enough choice without bringing those back (See 6.2.3).
-
-> PITFALL: Calling re-ranking "reordering the top 10". Older notes did. A stage that only reorders cannot change any of the three diversity metrics, so it could not do its job.
-
-> WEAK: These two are easy to confuse: which stage selects, and which stage orders. Ranking orders 100 by score and cuts at 50, judging each video alone. Re-ranking picks 10 of the 50 and orders them, and its pick for slot 4 depends on slots 1 to 3. Quick rule: DCNv2 is ranking, MMR is re-ranking.
-
-**Same idea elsewhere.** A RAG system (retrieval-augmented generation) passes the top 10 text chunks to a language model. If 6 of them repeat the other 4, the model gets 4 facts, and the chunk with the missing fact sits at rank 11. Picking a varied 10 from a bigger pool with MMR makes room for it (See 6.8.2). Job sites (10 openings at one employer) and stores (ten near-identical black sneakers) have the same problem.
+> WEAK: Easy to mix up: ranking orders 100 by score and cuts at 50, judging each video alone. Re-ranking picks 10 of the 50 and orders them, and each pick depends on the ones before it. Quick rule: DCNv2 is ranking, MMR is re-ranking.
 
 #### Check yourself
 
-1. The slate has 6 sports, 2 comedy, 1 music and 1 news. What happens to the sports count and the entropy if re-ranking (a) only reorders, (b) swaps 2 sports for 2 news?
+1. Why can't re-ranking improve diversity if it only gets 10 videos?
 2. A colleague says: "Ranking does the selection, and re-ranking does the ordering." What is wrong?
 
 <details><summary>Answers</summary>
 
-1. (a) Nothing: sports stays at 6, and entropy stays at 1.0889. (b) Sports drops to 4, and entropy rises to 1.2799, 17.5% higher.
-2. Both halves. Ranking produces an order: it sorts 100 by score and cuts at 50. Re-ranking does both: it picks 10 of the 50 and orders them. The real difference: re-ranking's pick for each slot depends on what it already picked. Ranking's never does.
+1. It can only reorder them, and the diversity metrics look only at which videos are in the list. Reordering keeps the same 10, so every diversity number stays the same.
+2. Both halves. Ranking sorts 100 by score and cuts at 50. Re-ranking picks 10 of the 50 and orders them, and each pick depends on what it already picked.
 
 </details>
 
-*Source: core 1.1 (Why Three Stages: why ranking passes 50 and not 10); core 5.1 (Why Re-Ranking Exists; Which Stage Does What; The Re-Ranking Problem; Selection, Not Sorting; How Big Should the Pool Be?; Re-Ranking vs Ranking; The Same Pattern in Other Domains); core 5.2 (The Same Algorithm in Other Domains); core 5.3 (Shannon Entropy: What It Measures); qa Q85, Q86, Q91; weakness 05 (stage attribution).; review R02 #29*
+*Source: core 1.1 (Why Three Stages: why ranking passes 50 and not 10); core 5.1 (Why Re-Ranking Exists; Which Stage Does What; The Re-Ranking Problem; Selection, Not Sorting; How Big Should the Pool Be?; Re-Ranking vs Ranking; The Same Pattern in Other Domains); core 5.2 (The Same Algorithm in Other Domains); core 5.3 (Shannon Entropy: What It Measures); qa Q85, Q86, Q91; weakness 05 (stage attribution); review R02 #29*
 
 ### 1.3.3 Retrieval uses several sources, and CF is a principle, not a model
 
 **The question.** Where do retrieval's 100 candidates come from? And how does collaborative filtering (CF) relate to the two-tower model?
 
-**Why one source is not enough.** The two-tower model learns from clicks. A video uploaded an hour ago has no clicks, and a new user has no history. Both are **cold-start** cases. For new users, two-tower recall is about 15%, against about 70% for warm users (users with a long history). So retrieval blends five sources.
-
-> EXAMPLE: The blend for 100 candidates. TTNN is short for two-tower neural network.
->
-> | Source | Slots | What it uses | What it adds |
-> |---|---|---|---|
-> | Two-tower (TTNN) | 35 | embeddings learned from clicks | personalization |
-> | Content-based | 25 | the video's own description: title, category, creator | videos similar to the user's past ones; works for new videos |
-> | Item-based CF | 15 | counts of which videos were watched together | needs no user embedding, only one watched video |
-> | Popularity | 15 | what is trending | discovery of new content |
-> | Social | 10 | the creators the user follows | trusted creators |
-
-- Each source fills its own share of slots, set by how reliable it is for this user's segment (warm users, new users, and so on).
-- The merge step removes duplicates and keeps a spread of creators and categories. Then ranking scores the merged list.
+- **One source is not enough.** Two-tower learns from clicks. A new user or a new video has no clicks yet (cold start), so two-tower does badly on them.
+- **So retrieval blends five sources:** two-tower, content-based, item-based CF, popularity and social. Each fills its own share of the 100 slots, and duplicates are removed before ranking (See 4.6).
+- **The blend helps where two-tower is weak:** new users and new videos. Average recall goes from about 50% with two-tower alone to about 65% with all five (See 4.6).
+- **CF is a principle, not a model:** learn from who interacted with what, as in "users who liked X also like Y". Two-tower, matrix factorization and item-based CF are three ways to do it (See 4.3.3, 4.7).
+- **Never say "two-tower vs CF".** That compares a model with a principle. Compare two-tower with matrix factorization or item-based CF instead.
 
 <figure class="viz" id="viz-1-3-3-blend">
 <svg viewBox="0 0 720 300" role="img" aria-label="The 100 candidate slots by source, and Recall@100 by user segment for the two-tower model alone and for all five sources">
@@ -735,73 +701,15 @@ Re-ranking also applies other rules about the whole list, such as exactly 1 ad i
 <figcaption>Top: how many of the 100 slots each source fills. Bottom: Recall@100 by segment, where the blend adds 5 points for warm users and 30 points for new users.</figcaption>
 </figure>
 
-**What the blend buys**
-
-| Segment | Two-tower alone | All five sources |
-|---|---|---|
-| Warm users | 70% | 75% |
-| New users | 15% | 45% |
-| New videos | 30-40% | 40-50% |
-| Average | about 50% | about 65% (See 4.6) |
-
-The other sources don't make the two-tower better. They cover the users and videos it has no history for.
-
-> PITFALL: Quoting the blend as "65-75% recall". That mixes the all-user average (about 65%) with the warm-user figure (75%). Always name the segment.
-
-**CF is a principle, not a model.** CF means learning from who interacted with what: users who liked X also like Y.
-
-**Item-based CF** does it with counts and no model at all:
-
-> EXAMPLE: Which videos were watched together with "5-min pasta".
->
-> | Video | Also watched by | Count |
-> |---|---|---|
-> | recipe channel | User_A, User_B, User_C | 3 |
-> | cooking tips | User_A, User_C | 2 |
-> | 10-min risotto | User_B | 1 |
-> | diet recipes | User_C | 1 |
-
-A nightly job counts, for each pair of videos, how many users watched both. User_D watches "5-min pasta", so item-based CF looks up that row and returns the top 2: recipe channel and cooking tips. Nothing looked at what the videos are about.
-
-**The two-tower model** does it with a network. One tower turns the user into 64 numbers, the other turns a video into 64 numbers, and the score is their dot product: multiply position by position, then add. A tiny 3-number version:
-
-| Position | User | Cooking video | Sports video |
-|---|---|---|---|
-| 1 | 2 | 3 | 0 |
-| 2 | 0 | 0 | 3 |
-| 3 | 1 | 1 | 1 |
-| Dot product with the user | | 2x3 + 0x0 + 1x1 = 7 | 2x0 + 0x3 + 1x1 = 1 |
-
-Training on clicks raises the dot product for clicked pairs and lowers it for the rest. So users with similar click histories get similar embeddings: the same co-watch pattern the counts record.
-
-| Concept | What it is | Examples |
-|---|---|---|
-| Collaborative filtering (CF) | a principle: learn from user-video interactions | matrix factorization, item-based CF, two-tower, graph-based CF |
-| Two-tower neural network (TTNN) | an architecture: user tower + video tower + dot product | one way to implement CF |
-
-**How the implementations differ**
-
-| Method | Strengths | Limits |
-|---|---|---|
-| Matrix factorization | the older, linear version of two-tower; simple and proven | can't use side features (anything beyond IDs, such as age or category); needs a full retrain for new users or videos |
-| Two-tower | trains fast in parallel on GPUs; can use real-time features such as the user's latest watches | more complex |
-| Item-based CF | stable: co-watch pairs change slowly, so a table rebuilt nightly stays valid; needs no user embedding | needs at least one watched video (note below) |
-
-> NOTE: Item-based CF is often said to work for cold users. It needs no user embedding, but it needs at least one watched video to look up. So it returns nothing for a user with zero interactions, and works from the first watched video on (See 4.8.1).
-
-> PITFALL: Saying "two-tower vs CF". That compares an architecture with a principle. Compare two-tower (neural CF) with matrix factorization (traditional CF) or item-based CF: all three are CF. A two-tower model trained on clicks is CF. One that also takes content features is a CF and content hybrid (See 4.7).
-
-**Same idea elsewhere.** A store's "bought together" list is CF. It finds products that go together but share no metadata, because buyers put them in the same basket. So stores, like video apps, keep both: CF for behaviour patterns, content for new items.
-
 #### Check yourself
 
-1. Walk through how item-based CF picks videos for User_D, who just watched "5-min pasta". Which step uses the content of any video?
-2. A brand-new user with zero interactions opens the app. Which of the five sources return anything, and what changes after the first watched video?
+1. Why can't two-tower alone serve a brand-new user well, and what does the blend add?
+2. A colleague says: "We use two-tower, not collaborative filtering." What is wrong?
 
 <details><summary>Answers</summary>
 
-1. A nightly job already counted co-watches. For "5-min pasta" the row is recipe channel 3, cooking tips 2, 10-min risotto 1, diet recipes 1. Item-based CF looks it up and returns the top entries. No step uses video content, only the counts.
-2. Popularity works fully, since it needs nothing about the user. Content-based works only from signup context such as country or language, so it is thin. Two-tower returns weak candidates, at about 15% recall. Item-based CF and social return nothing: no watched video to look up, and no followed creators. Item-based CF starts working from the first watched video.
+1. Two-tower learns from clicks, and a new user has none. The other sources need less: popularity needs nothing about the user, and content-based uses the videos' own descriptions. So the blend still returns useful candidates.
+2. A two-tower model trained on clicks is CF. CF is the principle of learning from interactions, and two-tower is one way to do it.
 
 </details>
 
@@ -813,12 +721,14 @@ Training on clicks raises the dot product for clicked pairs and lowers it for th
 - The budgets add up to 160ms for the models and 290ms with the network (50ms) and rendering (80ms). Only about 10ms of the 300ms is spare.
 - Retrieval goes for recall, because a missed video can't come back. Ranking goes for precision, because the user sees only 10.
 - Ranking forwards 50 so re-ranking can select. Reordering a fixed 10 can't change the diversity metrics, which depend only on the set.
-- Retrieval blends five sources (35 / 25 / 15 / 15 / 10 slots). Two-tower alone reaches about 50% recall, the blend about 65%.
+- Retrieval blends five sources, so new users and new videos still get candidates. Two-tower alone reaches about 50% recall, the blend about 65%.
 - CF is a principle: learn from interactions. Two-tower, matrix factorization and item-based CF are ways to do it.
 
 ## 1.4 The offline problem is not the online problem
 
-A model is trained and scored on old data before any user sees it. This module asks why a good score there does not guarantee good results with real users. It comes last, because the answer depends on the funnel: the system chooses what users see, and what they see becomes its next training data.
+A model is trained and scored on old data before any user sees it. This module asks why a good score there does not guarantee good results with real users. It first sets up the two problems (1.4.1), then gives the reasons in three groups (1.4.2 to 1.4.4), then puts them into one checklist (1.4.5).
+
+**Used later by:** bias and drift in the data (See 3.4), splitting without leakage (See 3.5), evaluation offline and online (See 7), and drift in production (See 9.4).
 
 ### 1.4.1 Two different problems
 
@@ -828,14 +738,24 @@ AUC is the chance that the model scores a random clicked video above a random un
 
 > EXAMPLE: The same model, seen in two settings.
 >
-> | | Offline problem (what training solves) | Online problem (what production faces) |
-> |---|---|---|
-> | Given | 100M+ historical interactions | a real user and a live request |
-> | Find | a model that predicts engagement on a held-out test set | the top 10 videos, served in 200-300ms |
-> | Measured by | AUC, Precision@10, nDCG@10 | real CTR, watch time, retention |
-> | Data | frozen, and preferences assumed stable | changing, with feedback loops active |
-> | Position | not part of the problem | strong position bias: top slots get clicks |
-> | Labels | complete | delayed: watch time takes 5-30 minutes |
+> | | Offline problem (what training solves) | Online problem (what production faces) | Reason it can fail |
+> |---|---|---|---|
+> | Given | 100M+ historical interactions | a real user and a live request | - |
+> | Find | a model that predicts engagement on a held-out test set | the top 10 videos, served in 200-300ms | - |
+> | **A. The offline test measures the wrong thing** | | | See 1.4.2 |
+> | Which videos have labels | only the videos the old model showed | any video the new model picks | missing labels (selection bias) |
+> | Position | hidden in the labels: the old top slots' clicks count as if the video earned them; the test treats every slot the same | strong position bias: slot 1 gets about 50% clicks, slot 10 about 10% | position bias |
+> | Measured by | only the labels (click, watch>30s, engagement), scored with AUC, Precision@10, nDCG@10 | the same labels live, **plus the business goals: retention, DAU** | label is not the goal: offline never sees the goals |
+> | **B. The world changes after the model ships** | | | See 1.4.3 |
+> | Data over time | frozen log | today's choices become tomorrow's training data | feedback loop |
+> | User preferences | assumed stable | change: action fans want educational videos when school starts | concept drift |
+> | Feature values | the old mix of creators | new creators with different features | feature drift |
+> | Positive rate | the rate in the training window | can change | base-rate drift |
+> | Labels | already arrived | delayed: watch time takes 5-30 minutes | label delay |
+> | **C. The training data was not like serving** | | | See 1.4.4 |
+> | Which features exist | can include future data, such as a "trending score" from future clicks | only past data exists | feature leakage |
+> | Which users | mostly urban users aged 20-30 | also rural users aged 50+ | sample vs population |
+> | How a feature is computed | one pipeline, such as a nightly batch job | another pipeline, such as a real-time counter | training-serving skew |
 
 <figure class="viz" id="viz-1-4-1-two-problems">
 <svg viewBox="0 0 720 262" role="img" aria-label="Offline problem: train and score on a log written by the old model. Online problem: the new model chooses, the user reacts, and the reactions become the next log">
@@ -869,46 +789,103 @@ AUC is the chance that the model scores a random clicked video above a random un
 - In production, the new model chooses what users see. Users now react to choices the log never had.
 - Their reactions become the next log. Production creates data. Offline evaluation only replays it.
 
-**The gaps**
-
-- **Frozen data vs feedback loops.** Online, every recommendation changes tomorrow's data (See 1.4.2).
-- **No position vs position bias.** For the same video and user, position 1 gets about 50% clicks and position 10 about 10%, a 5x spread (See 3.4.1).
-- **Complete labels vs delayed labels.** Online, new requests are served before the watch-time label exists.
-- **Selection bias.** The log has labels only for videos the old system showed (See 3.4.2).
-- **Concept drift.** Users change. Action fans in early August want educational videos when school starts (See 3.4.3).
+**The gaps fall into three groups.** The offline test measures the wrong thing (See 1.4.2). The world changes after the model ships (See 1.4.3). The training data was not like serving (See 1.4.4).
 
 **So** an offline score is not an online result. The online effect is measured with an A/B test: users are split at random, the control group keeps the current model, the treatment group gets the new one, and real CTR, watch time and retention are compared, usually over 1-2 weeks (See 7.7).
 
-**What goes wrong.** A model can win offline and lose online. An illustrative case:
+#### Check yourself
+
+1. A new model scores 0.93 AUC offline, against 0.91 for the current one. What did the offline number measure, and name three gaps between that test and production.
+2. Who chose the impressions in the offline test log, and why does that matter for a new model?
+
+<details><summary>Answers</summary>
+
+1. How well the model predicts clicks on a held-out log that the previous model chose. Gaps: feedback loops against frozen data, position bias that the offline problem leaves out, delayed labels against complete ones. Selection bias and concept drift are two more.
+2. The previous model chose every impression. So the log only shows how users reacted to the old model's choices. A new model that chooses differently is scored on reactions to videos it would not have shown.
+
+</details>
+
+*Source: core 1.1 (Offline Problem != Online Problem); core 6.1 (Terminology: Offline, Online, Production); core 6.2 (Why Online Testing is Required; Experiment Design); core 7.2 (Lesson 1: Offline Metrics Don't Guarantee Online Success); qa Q8, Q115.*
+
+### 1.4.2 Group A: the offline test measures the wrong thing
+
+**The question.** Which reasons make the offline score itself misleading, even before anything changes in the world?
+
+**1. Missing labels (selection bias)**
+
+- **What it is:** the log only has labels for videos the old model showed (See 3.4.2). A new model's different picks have no label, so they count as misses.
+- **Example:** a model can win offline and lose online. An illustrative case:
 
 | Model | Offline nDCG | Online CTR | Why |
 |---|---|---|---|
 | A | 0.75 | -2% | copies the old ordering, so it looks good on the old log |
 | B | 0.68 | +3% | shows new videos that have no labels in the log, so they count as misses offline |
 
-More rows don't fix it: a billion rows still only hold what the old model showed. The error is a bias, so it doesn't shrink (See 7.7.1).
+- **Detect:** missing labels can't be seen directly, so look for three signs.
+  1. **A popularity baseline scores close to the model.** The baseline recommends the most popular videos to everyone. Popular videos have the most labels, so the metric rewards them. *How to compare:* compute the same metric, such as nDCG@10, on the same held-out log for the baseline and for the model. *How to read:* if the model is only slightly above the baseline, or below it, the metric is mostly rewarding agreement with the log. The size of the gap can't tell you how much better the model is, so offline can't settle it.
+  2. **Catalog coverage is low.** Coverage is the share of the catalog that appears in anyone's top-K. A model can score nDCG 0.72 with coverage 0.3%: it shows the same few videos to everyone, and the metric still calls it good.
+  3. **The offline gain disappears in the A/B test.** This is the final sign (See 7.2.2).
+- **Fix,** cheapest first:
+  1. **Use offline only to catch obvious failures,** and let the A/B test judge gains.
+  2. **Inverse propensity weighting (IPW):** weight each logged row by 1 / P(shown), so rarely shown videos count as much as often shown ones. It can't fix videos that were never shown (See 3.4.1).
+  3. **Exploration traffic:** show random videos to a small slice of users, so every video can get labels. It costs some real clicks and watch time (See 3.4.2).
+  - The full treatment, with the limits of IPW, is in 7.2.3.
+- **Watch out:** more rows don't fix it. A billion rows still only hold what the old model showed. The error is a bias, so it doesn't shrink (See 7.7.1).
 
 > WEAK: These two are easy to confuse: noise and bias. Noise is random error, and it shrinks with more test rows. Bias is error in one direction, and more rows don't shrink it. Offline, the main risk is bias, so a statistically significant offline gain can still be wrong. Only an online test removes it.
 
+**Same idea elsewhere.** Selection bias shows up wherever an earlier decision picks what gets observed:
+
+| Domain | Has data for | Has no data for |
+|---|---|---|
+| Web search | results on page 1 | everything on page 2 and later |
+| Ads | the ad that won the auction | conversions for the ads that lost |
+| Credit scoring | approved loans and their repayment | repayment by rejected applicants |
+
+**2. Position ignored**
+
+Offline does have position bias. It is hidden in the labels, and the test does not know it is there. Step by step:
+
+1. **The clicks in the log already carry the effect of position.** The old model put video X in slot 1, and X got 50% clicks. Video Y, just as good, sat in slot 10 and got only 10%. For the same video and user, that is a 5x spread (See 3.4.1). These clicks are the labels.
+2. **The offline test treats a label as a property of the video.** It only asks: which videos does the new model put on top, and are their labels 1? It does not know that X would also lose clicks in slot 10. So it treats every slot the same.
+3. **Result:** the old top videos carry clicks that their slots earned. A new model that copies the old order gets all those clicks credited to it, so its offline score is high.
+4. **Online is different.** When the new model goes live, the videos it puts in slot 1 really get more clicks, and the videos in slot 10 really get fewer. The position effect really happens.
+
+- **Detect:** core has no separate detector. The 5x figure compares the same video and user at different positions.
+- **Fix,** two options (See 3.4.1):
+  1. **Inverse propensity weighting (IPW),** the same fix as for missing labels: each click is weighted by 1 / the chance it was seen.
+  2. **Position as a training feature:** train with each impression's slot as a feature, then set the slot to the same value, such as 1, for every candidate at serving. The model learns how much of a click came from the slot, and the fixed value removes it from the order.
+- **Watch out:** the weight needs the chance each video was shown, logged when it was shown. It cannot be recovered later.
+
+**3. Label is not the goal**
+
+- **What it is:** offline scores the labels (click, watch, engagement). The goals, such as DAU and retention, are checked only online.
+- **Example:** Treatment C raised engagement by 18.8% while DAU fell by 0.5% (See 1.2.2).
+- **Detect:** guardrail metrics in the A/B test.
+- **Fix:** ship only if a primary metric improves and the guardrails hold. A falling guardrail sends the change to investigation (See 5.5.4).
+- **Watch out:** "DAU rarely moves" is why DAU is a guardrail. It is not a reason to ignore a drop.
+
 #### Check yourself
 
-1. A new model scores 0.93 AUC offline, against 0.91 for the current one. What did the offline number measure, and name three gaps between that test and production.
-2. A teammate wants to make the offline result trustworthy by testing on ten times more logged rows. Does that work?
+1. A teammate wants to make the offline result trustworthy by testing on ten times more logged rows. Does that work?
+2. Why does a model that keeps the old ordering look good offline, for two different reasons in this group?
 
 <details><summary>Answers</summary>
 
-1. How well the model predicts clicks on a held-out log that the previous model chose. Gaps: feedback loops against frozen data, position bias that the offline problem leaves out, delayed labels against complete ones. Selection bias and concept drift are two more.
-2. No. Ten times more rows from the same old model still have no labels for what it never showed. That is a bias, so more data doesn't shrink it. Only an online test removes it.
+1. No. Ten times more rows from the same old model still have no labels for what it never showed. That is a bias, so more data doesn't shrink it. Only an online test removes it.
+2. Missing labels: the old ordering's videos are the ones with labels, so its picks match the log. Position ignored: its videos sat in the old top slots, so the clicks those slots earned are credited to it.
 
 </details>
 
-*Source: core 1.1 (Offline Problem != Online Problem); core 2.5 (Position Bias; Feedback Delay; Concept Drift); core 6.1 (Terminology: Offline, Online, Production; Why Offline Numbers Do Not Transfer: The Missing-Label Problem); core 6.2 (Why Online Testing is Required; Experiment Design); core 7.2 (Lesson 1: Offline Metrics Don't Guarantee Online Success); qa Q8, Q115; weakness 06 (offline significance addresses the wrong risk).*
+*Source: core 1.1 (Why Offline Gains Fail Online: The Full List); core 6.1 (Why Offline Numbers Do Not Transfer: The Missing-Label Problem; Compare Against a Popularity Baseline); core 2.5 (Position Bias); core 4.3 (Treatment C; Why DAU and retention are guardrails); qa Q115; weakness 06 (offline significance addresses the wrong risk); review R02 #30, #36.*
 
-### 1.4.2 The feedback loop trap
+### 1.4.3 Group B: the world changes after the model ships
 
-**The question.** How can offline AUC rise at every retrain while the platform gets worse?
+**The question.** How can offline AUC rise at every retrain while the platform gets worse? And what else changes once the model is live?
 
-Because each retrain is tested on a log made by the model's own choices. The model picks what to show, and what users click becomes the next training set. That is a **feedback loop**.
+**1. Feedback loop**
+
+- **What it is:** each retrain is tested on a log made by the model's own choices. The model picks what to show, and what users click becomes the next training set. Online, every recommendation changes tomorrow's data.
 
 > EXAMPLE: A platform with two categories, action and cooking. Each day the model splits 1,000 feed slots between them.
 >
@@ -921,12 +898,12 @@ Because each retrain is tested on a log made by the model's own choices. The mod
 >
 > Each slot is seen by many users over the day, so one slot can collect several clicks.
 
-<figure class="viz" id="viz-1-4-2-days">
+<figure class="viz" id="viz-1-4-3-days">
 <div class="ctl"><button type="button" data-day="1">Day 1</button><button type="button" data-day="2">Day 2</button><button type="button" data-day="10">Day 10</button><button type="button" data-day="30">Day 30</button></div>
 <svg viewBox="0 0 720 190" role="img" aria-label="How the model splits 1,000 feed slots between action and cooking on the chosen day, with the clicks logged where the example gives them"></svg>
 <figcaption>The model sets each day's split from the previous day's clicks, and those clicks depended on the previous split. The log never shows what cooking would have earned with more slots.</figcaption>
 <script>
-(()=>{const f=document.getElementById('viz-1-4-2-days'),svg=f.querySelector('svg');
+(()=>{const f=document.getElementById('viz-1-4-3-days'),svg=f.querySelector('svg');
 const D={1:{a:500,c:500,ka:1000,kc:900,n:['Action looks slightly better: 1,000 clicks against 900.','The gap may be a real preference, or it may be noise.']},
 2:{a:550,c:450,ka:1150,kc:800,n:['Action got 100 more slots, so it collected more clicks.','The log does not record what cooking would have earned with those slots.']},
 10:{a:800,c:200,n:['Each retrain read the bigger click gap as a stronger preference,','so the model gave action even more slots.']},
@@ -952,9 +929,9 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 3. Users click what they see: action 1,150, cooking 800. The next retrain reads that as a stronger preference, but action also had 100 more slots.
 4. This repeats: 800 / 200 by day 10, 950 / 50 by day 30. Cooking creators get almost no views and stop uploading.
 
-<figure class="viz" id="viz-1-4-2-cycle">
+<figure class="viz" id="viz-1-4-3-cycle">
 <svg viewBox="0 0 720 280" role="img" aria-label="The feedback loop as a cycle of four steps, with offline AUC computed on the log the cycle produces">
-<defs><marker id="arr-1-4-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<defs><marker id="arr-1-4-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
 <g stroke="var(--line)" fill="var(--soft)">
 <rect x="30" y="16" width="270" height="64" rx="8"/><rect x="420" y="16" width="270" height="64" rx="8"/><rect x="420" y="196" width="270" height="64" rx="8"/><rect x="30" y="196" width="270" height="64" rx="8"/>
 </g>
@@ -964,7 +941,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 <text x="555" y="222">Users click what they see:</text><text x="555" y="242">1,150 against 800 clicks</text>
 <text x="165" y="222">The next retrain reads the</text><text x="165" y="242">gap as a stronger preference</text>
 </g>
-<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-1-4-2)"><path d="M302 48 H416"/><path d="M555 82 V192"/><path d="M418 228 H304"/><path d="M165 194 V84"/></g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-1-4-3)"><path d="M302 48 H416"/><path d="M555 82 V192"/><path d="M418 228 H304"/><path d="M165 194 V84"/></g>
 <g font-size="14" text-anchor="middle"><text x="360" y="124" fill="var(--ink)">Each pass makes the log more lopsided.</text><text x="360" y="150" fill="var(--c2)">Offline AUC is computed on this log,</text><text x="360" y="170" fill="var(--c2)">so it rises at every retrain.</text></g>
 </svg>
 <figcaption>Steps 2 to 5 of the loop, with the day 2 numbers. No step measures what users would do with the videos they were not shown.</figcaption>
@@ -988,7 +965,12 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 | Scope | one day's log | many retrains in a row |
 | What happens | only shown videos have labels, so "never offered" is read as "not liked" | that bias repeats, and each log is more lopsided than the last |
 
-**Three fixes**
+- **Detect:** watch two platform-wide numbers across retrains. AUC will not show the problem, because it rises at every retrain.
+  - **Catalog coverage:** how many different videos get shown at all.
+  - **Exposure diversity:** how evenly impressions are spread across videos or creators. Example (illustrative): two models both show the same 1,000 videos. One spreads impressions evenly. The other gives 90% of them to 10 videos. Coverage is the same; exposure diversity is much lower for the second. Common measures: the share of impressions taken by the top 1% of videos, or the entropy of the impression distribution.
+  - **Why both:** the loop first concentrates impressions on fewer videos, and only later stops showing videos entirely. So exposure diversity falls first, and coverage falls later.
+  - **Not the same as page 6's diversity:** ILS and category entropy look at one user's 10 videos. These two look at the whole platform (See 6.5).
+- **Fix:** the three fixes below.
 
 | Fix | What it does | Why it helps | Cost |
 |---|---|---|---|
@@ -998,13 +980,29 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 > PITFALL: Reading day 2 as proof that users prefer action. Action got 350 more clicks, but also 100 more slots. Compare clicks per slot, and trust it only on slots the model didn't choose, such as exploration traffic.
 
-**Same idea elsewhere.** Selection bias shows up wherever an earlier decision picks what gets observed:
+**2. Temporal drift**
 
-| Domain | Has data for | Has no data for |
-|---|---|---|
-| Web search | results on page 1 | everything on page 2 and later |
-| Ads | the ad that won the auction | conversions for the ads that lost |
-| Credit scoring | approved loans and their repayment | repayment by rejected applicants |
+Temporal drift: user interests, item popularity and the data itself change over time.
+
+- **Detect, by kind:**
+  - **Concept drift** (interests change): accuracy on recent labels drops while inputs are stable.
+  - **Feature drift** (inputs change): feature histograms vs the training window, e.g. PSI. No labels needed, so it is fast.
+  - **Base-rate drift** (overall click rate changes): actual rate vs mean predicted rate.
+- **Handle it:**
+  - **Time-aware features:** time of day, season, recency of the user's interactions.
+  - **Freshness and trending scores,** as features or as a boost at re-ranking.
+  - **Recency-weighted training:** weight each sample's loss by exp(-lambda * dt).
+  - **Sequence models** (RNN, Transformer) for short-term interest.
+  - **Retrain often** (retrieval every 6-12 hours, ranking weekly), or online learning.
+  - **Recalibrate** when only the base rate moved; no retraining needed.
+
+**3. Label delay**
+
+- **What it is:** watch time takes 5-30 minutes to arrive, and engagement an hour or more. Online, new requests are served before the label exists.
+- **Example:** an impression from 10 minutes ago is recorded as "no like", but the user may still like it (See 3.2.4).
+- **Detect:** core has no separate detector. Each label's delay is known in advance.
+- **Fix:** offline training waits for complete labels. Online training uses clicks only. Evaluation leaves a gap before the test period.
+- **Watch out:** the risk is in the 0 labels. A 1 is final when it happens. A 0 is final only after the window closes.
 
 #### Check yourself
 
@@ -1018,47 +1016,121 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 </details>
 
-*Source: core 1.1 (The Feedback Loop Trap); core 6.1 (Why Offline Numbers Do Not Transfer: The Missing-Label Problem); qa Q8; review R02 #2, R01 #13.*
+*Source: core 1.1 (The Feedback Loop Trap; Why Offline Gains Fail Online: The Full List); core 2.5 (Feedback Delay; Concept Drift); core 6.1 (Why Offline Numbers Do Not Transfer: The Missing-Label Problem; Temporal Evaluation); core 7.2 (The Stages Are Coupled Through Data; Drift: Kinds and Detection); qa Q8; review R02 #2, #30, #31, #37, #38, R01 #11, #13.*
 
-### 1.4.3 Why watch-time models fail online
+### 1.4.4 Group C: the training data was not like serving
 
-**The question.** A model predicts watch time well on the offline test set. Which gaps make it fail in production?
+**The question.** Which reasons come from training data that does not match what the model sees at serving?
 
-Watch time is a proxy for satisfaction, which shows up later as retention and repeat views. Each gap below widens the distance between the proxy and real satisfaction.
+**1. Feature leakage**
+
+- **What it is:** a training feature uses data from after the row's timestamp. At serving, that data does not exist yet.
+- **Example:** with a random split, AUC is 0.92 offline and 0.65 in production (See 3.5.2).
+- **Detect:** an offline score far above production. Check that every feature can be computed from data before its row's timestamp.
+- **Fix:** a temporal split, plus point-in-time feature computation, which feature stores provide (See 3.5.1).
+- **Watch out:** the computation time decides whether a feature leaks, not the feature type. Recompute the feature at the right moment; do not drop it.
+
+**Same idea elsewhere.** A fraud model reads "chargebacks per merchant" on the day the data was exported, so old rows count chargebacks filed later, possibly their own label. The rule everywhere: every input to a row must be computable from data that existed before that row's timestamp.
+
+**2. Sample vs population**
+
+- **What it is:** the test set is mostly one group of users, so the score describes them, not everyone served.
+- **Example:** the logs are dominated by urban users aged 20-30, and production also serves rural users aged 50+.
+- **Detect:** report metrics by segment. At 20% warm, 70% regular and 10% new users, both 75 / 65 / 45 and 90 / 66 / 10 report about 65% overall (See 7.3.2).
+- **Fix:** report and fix by segment.
+- **Watch out:** a gain in a small segment is hard to see in the overall number.
+
+**3. Training-serving skew**
+
+- **What it is:** the same feature is computed one way in training and another way at serving.
+- **Example:** training reads "views in the last 7 days" from a nightly batch job, which is up to one day old. Serving reads a real-time counter. The model learned one meaning and gets another.
+- **Detect:** log the features at serving, and compare them with the training values for the same rows (See 9.4.1).
+- **Fix:** fix the pipeline. A feature store helps, because training and serving read the same stored values.
+- **Watch out:** do not retrain. The new model would learn from the same mismatched values.
+- **Why offline can't see it:** the offline test uses the training pipeline, so offline everything matches and the score looks good. The other pipeline appears only at serving, so the drop shows up online only.
+
+#### Check yourself
+
+1. Overall recall is 65% for both an old and a new model. Users are 20% warm, 70% regular and 10% new. Why is "no change" not yet a safe conclusion, and what do you report?
+2. A loan model uses "number of late payments by this borrower", read on the day the training data was exported. Is that a leak, and how do you fix it?
+
+<details><summary>Answers</summary>
+
+1. The overall number is a weighted mix of the segments, so very different models can give the same total. Segment recalls of 75 / 65 / 45 and 90 / 66 / 10 both give about 65% overall, but the second one fails new users. Report recall by segment.
+2. Yes. A row for an old loan counts late payments made after that row's time, possibly on that very loan. Count only late payments made before each row's timestamp.
+
+</details>
+
+*Source: core 1.1 (Why Watch-Time Models Fail Online Specifically; Why Offline Gains Fail Online: The Full List); core 2.6 (Random Split (Wrong for Recommendation)); core 6.1 (Core Metrics: report recall by segment; Temporal Evaluation); core 3.6 (New Videos); core 7.2 (Drift: Kinds and Detection); qa Q9; review R01 #1, R02 #30.*
+
+### 1.4.5 Putting it together: the checklist
+
+**The question.** A model improves offline, and the A/B test shows no gain or a loss. What are all the possible reasons, and how do you find and fix each one?
+
+**Core idea:** the reasons fall into three groups, by where the gap starts.
+
+| Reason | Group | Detect | Fix |
+|---|---|---|---|
+| Missing labels | A | popularity baseline, catalog coverage | offline as a filter; IPW; exploration |
+| Position ignored | A | (no separate detector) | IPW, or position as a training feature |
+| Label is not the goal | A | A/B guardrails | ship only if guardrails hold |
+| Feedback loop | B | coverage falling across retrains | exploration, coverage, retention guardrail |
+| Concept drift | B | recent accuracy drops, inputs stable | retrain more often |
+| Feature drift | B | feature histograms (PSI) | retrain on recent data |
+| Base-rate drift | B | actual rate vs mean predicted rate | recalibrate |
+| Label delay | B | (delay known in advance) | wait for complete labels; clicks online |
+| Feature leakage | C | offline far above production | temporal split, point-in-time features |
+| Sample vs population | C | metrics by segment | report and fix by segment |
+| Training-serving skew | C | compare logged serving features with training | fix the pipeline, not retrain |
+
+**Which reasons are training-serving consistency problems**
+
+- **Why sort them:** the fix depends on it. A consistency problem is a bug: you find it by comparing logged serving values with training values, and you fix the pipeline. The other reasons happen even with a perfect pipeline.
+- **The common mistake:** calling every offline/online gap "training-serving skew". Only skew and leakage really are consistency problems.
+
+| Reason | Consistency problem? | Why |
+|---|---|---|
+| Training-serving skew | yes | this is the definition: the same feature, two pipelines. The offline test uses the training pipeline, so it can't see the mismatch (See 1.4.4) |
+| Feature leakage | yes, closely related | training rows hold values that serving can never have, because they come from the future. Skew is two pipelines; leakage is one pipeline reading the wrong time. Both are fixed the same way: build each feature only from data that existed at the row's time |
+| Sample vs population | partly | the features are computed correctly and the same way. But training covers different users than serving. The mismatch is in which rows, not in how values are computed, so a pipeline fix doesn't help. Report and fix by segment |
+| Missing labels, position ignored, label is not the goal | no | training and serving data match. The problem is in what the offline test counts (See 1.4.2) |
+| Feedback loop, concept drift, feature drift, base-rate drift, label delay | no | training and serving matched on the day the model shipped. Then the world moved. Fix it by monitoring and retraining (See 1.4.3) |
+
+Skew is a bug you find by comparing logged feature values. The other reasons need an A/B test, exploration traffic, drift monitoring or retraining.
+
+**Worked case: one watch-time model hits five reasons at once.** Watch time is a proxy for satisfaction, which shows up later as retention and repeat views. Each gap below widens the distance between the proxy and real satisfaction.
 
 > EXAMPLE: A watch-time model is trained on August logs and tested on a held-out part of August. Its offline numbers are excellent. In September it is deployed.
 >
 > | Gap | In the offline data | In production | Why it hurts |
 > |---|---|---|---|
-> | 1. Survivorship bias (the most dangerous) | only videos that passed moderation and got views | brand-new, unvetted videos | the model never saw the failures it now has to score |
-> | 2. Label delay | every watch time is already in the log | watch time is known 5-30 minutes later | the user has left before the label exists, so the model optimizes a 30-second proxy, not retention and repeat views |
-> | 3. User behaviour drift | August preferences | September users | tastes shift with the seasons, such as short videos in summer and long binges in winter |
-> | 4. Feature drift | the old mix of creators | new creators with different features | creator age, verification rates and upload cadence change, so the learned value ranges no longer fit |
-> | 5. Feature leakage | a "trending score" computed from future clicks | the feature does not exist yet | offline the feature contains the answer; online it is missing, and accuracy collapses |
-> | 6. Sample vs population | mostly urban users aged 20-30 | also rural users aged 50+ | the score describes the users who dominate the logs, not everyone served |
+> | 1. Label delay | every watch time is already in the log | watch time is known 5-30 minutes later | the user has left before the label exists, so the model optimizes a 30-second proxy, not retention and repeat views |
+> | 2. User behaviour drift | August preferences | September users | tastes shift with the seasons, such as short videos in summer and long binges in winter |
+> | 3. Feature drift | the old mix of creators | new creators with different features | creator age, verification rates and upload cadence change, so the learned value ranges no longer fit |
+> | 4. Feature leakage | a "trending score" computed from future clicks | the feature does not exist yet | offline the feature contains the answer; online it is missing, and accuracy collapses |
+> | 5. Sample vs population | mostly urban users aged 20-30 | also rural users aged 50+ | the score describes the users who dominate the logs, not everyone served |
 
 **What goes wrong.** Every gap gives the same symptom: good offline, worse online. Leakage can be large: in the random-split example of section 3, AUC is 0.92 offline and 0.65 in production (See 3.5.2). Drift is slower: online metrics fall over weeks, and the fall is often blamed on seasonality (See 9.4).
 
-**Same idea elsewhere.** A fraud model reads "chargebacks per merchant" on the day the data was exported, so old rows count chargebacks filed later, possibly their own label. The rule everywhere: every input to a row must be computable from data that existed before that row's timestamp.
-
 #### Check yourself
 
-1. Why can a model trained only on videos that passed moderation and got views mis-score a video uploaded a minute ago?
-2. A loan model uses "number of late payments by this borrower", read on the day the training data was exported. Is that a leak, and how do you fix it?
+1. A new model gains offline and loses online. Feature histograms match the training window, and logged serving features match the training values. Which group of reasons is left, and what do you check next?
+2. A team sees online accuracy fall after launch and plans to retrain. For which two reasons in the list does retraining not help?
 
 <details><summary>Answers</summary>
 
-1. Every training example survived both filters. A new upload has passed neither, and may be exactly the kind the filters remove. The model has never seen such a video, so its prediction has nothing behind it.
-2. Yes. A row for an old loan counts late payments made after that row's time, possibly on that very loan. Count only late payments made before each row's timestamp.
+1. Group C's skew is ruled out, and so is feature drift. Group A is left, plus concept drift, the feedback loop and label delay. Next, check the A/B guardrails for "label is not the goal", compare against a popularity baseline and catalog coverage for missing labels, and check accuracy on recent labeled data for concept drift.
+2. Training-serving skew: the new model learns from the same mismatched values, so fix the pipeline. Feature leakage: the leaked feature is still in the training data, so recompute it point-in-time.
 
 </details>
 
-*Source: core 1.1 (Why Watch-Time Models Fail Online Specifically); core 2.6 (Random Split (Wrong for Recommendation)); core 6.1 (Core Metrics: report recall by segment); core 7.2 (Drift: Kinds and Detection; Continuous Improvement Cycle); qa Q9; review R01 #1, R01 #11.*
+*Source: core 1.1 (Why Offline Gains Fail Online: The Full List; Why Watch-Time Models Fail Online Specifically); core 2.5 (Feedback Delay; Position Bias; Concept Drift); core 2.6 (Random Split); core 6.1 (Missing-Label Problem; Compare Against a Popularity Baseline; Temporal Evaluation; Core Metrics: report recall by segment); core 4.3 (Treatment C; Why DAU and retention are guardrails); core 3.6 (New Videos); core 7.2 (Drift: Kinds and Detection; Continuous Improvement Cycle); qa Q9; review R01 #1, R01 #11, R02 #30.*
 
 #### What to remember
 
-- Offline: predict engagement on a held-out log (AUC, Precision@10, nDCG@10). Online: serve 10 videos in 200-300ms to real users (CTR, watch time, retention).
-- Offline data is frozen, has no position and has complete labels. Production has feedback loops, a 5x position effect and delayed labels. So every model must pass an A/B test.
-- In a feedback loop the model's choices become its next training data: 500 / 500 becomes 950 / 50 by day 30, while offline AUC keeps rising.
-- Three fixes: about 1% exploration traffic, catalog coverage tracked across retrains, and retention as an A/B guardrail.
-- Watch-time models fail online through survivorship bias, label delay, behaviour drift, feature drift, feature leakage and population mismatch.
+- Offline: predict engagement on a held-out log (AUC, Precision@10, nDCG@10). Online: serve 10 videos in 200-300ms to real users (CTR, watch time, retention). Only an A/B test measures the online effect.
+- Group A, the offline test measures the wrong thing: missing labels (Model A 0.75 offline, -2% online), position ignored (5x from slot 1 to slot 10), and labels that are not the goal (Treatment C).
+- Group B, the world changes: in a feedback loop 500 / 500 becomes 950 / 50 by day 30 while offline AUC keeps rising. Fix it with about 1% exploration traffic, catalog coverage tracked across retrains, and retention as an A/B guardrail. Concept drift, feature drift and label delay are the other three.
+- Group C, the training data was not like serving: feature leakage, sample vs population, and training-serving skew.
+- Only training-serving skew and feature leakage are consistency problems. Skew is fixed in the pipeline, not by retraining.
+- A watch-time model can hit five reasons at once: label delay, behaviour drift, feature drift, feature leakage and population mismatch.

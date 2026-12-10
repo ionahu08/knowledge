@@ -87,36 +87,46 @@
 > How do the training problem and the production problem differ?
 - The offline problem: given 100M+ historical interactions, predict engagement on a held-out set, measured by AUC, Precision@10 and nDCG@10.
 - The online problem: given a real user and a live request, serve the top 10 in 200-300ms, measured by real CTR, watch time and retention.
-- Offline training assumes frozen data and stable preferences, while production has active feedback loops.
-- Offline training ignores position bias, while production has strong position bias (top items get clicks).
-- Offline training has known labels, while production has delayed labels.
-- Production also has selection bias (data shaped by the old system) and concept drift (users change).
+- The previous model chose every impression in the offline log; in production the new model chooses, and its choices become the next log.
+- The gaps fall into three groups: the offline test measures the wrong thing (1.4.2), the world changes after shipping (1.4.3), the training data was not like serving (1.4.4).
 - So 0.93 AUC offline does not guarantee a CTR gain online, and an A/B test is required. See 7.7.
 
-### 1.4.2 The feedback loop trap
-> How can offline AUC rise while the platform gets worse?
+### 1.4.2 Group A: the offline test measures the wrong thing
+> Which reasons make the offline score itself misleading?
+- Missing labels (selection bias): the log only has labels for what the old model showed, so a new model's different picks count as misses.
+  - Model A copies the old ordering: nDCG 0.75 offline, -2% CTR online. Model B: 0.68 offline, +3% online.
+  - More rows do not help, because the error is a bias, not noise. See 7.7.1.
+  - The same pattern: web search (page 2), ads (auction losers), credit scoring (rejected applicants).
+- Position ignored: the same video gets about 50% clicks at position 1 and about 10% at position 10, a 5x spread; fixed with propensity weighting. See 3.4.1.
+- Label is not the goal: Treatment C raised engagement by 18.8% while DAU fell by 0.5%; the A/B guardrails catch it.
+- Each reason is taught with what it is, an example, how to detect it, how to fix it, and what to watch out for.
+
+### 1.4.3 Group B: the world changes after the model ships
+> How can offline AUC rise while the platform gets worse, and what else changes once the model is live?
 - A feedback loop means the model chooses what to show, and what users click becomes the next training set.
 - Example: day 1 gives action 500 slots (1,000 clicks) and cooking 500 slots (900 clicks); day 2 gives action 550 slots (1,150 clicks) and cooking 450 (800 clicks).
   - Action now looks much better, but it also got 100 more slots.
   - By day 10 the split is 800 / 200, and by day 30 it is 950 / 50, so cooking creators get almost no views and stop uploading.
-- The log cannot separate "the user likes this" from "the model showed this more", because it never records what an unshown item would have earned.
-- Offline AUC rises at every retrain, because the test log is made of what the model chose to show, and it predicts clicks on that well.
-- Short-term CTR can rise while long-term retention falls, so the offline metric never warns you.
-- Selection bias is missing labels in one day's log: only shown items have labels, and "never offered" is read as "not liked".
-- A feedback loop is that selection bias repeated across many retrains, with each log more lopsided than the last.
-- Fix 1: exploration traffic (for example 1% of slots to randomly chosen videos), because that slice of the log was not chosen by the model; it costs real engagement.
-- Fix 2: catalog coverage tracked across retrains, because a week-on-week fall in distinct videos shown means the loop is running and AUC will not show it.
-- Fix 3: retention as an A/B guardrail, because the loop raises clicks while the product gets worse.
+- Offline AUC rises at every retrain, because the test log is made of what the model chose to show. Short-term CTR can rise while long-term retention falls.
+- A feedback loop is selection bias repeated across many retrains, with each log more lopsided than the last.
+- Three fixes: exploration traffic (for example 1% of slots to random videos), catalog coverage tracked across retrains, and retention as an A/B guardrail.
+- Temporal drift: user interests, item popularity and the data change over time. Detect by kind (concept drift: recent accuracy drops, inputs stable; feature drift: feature histograms, PSI, no labels needed; base-rate drift: actual vs mean predicted rate). Handle it with time-aware features, freshness and trending scores, recency-weighted training, sequence models, frequent retraining or online learning, and recalibration when only the base rate moved.
+- Label delay: watch time takes 5-30 minutes, engagement an hour or more.
 
-### 1.4.3 Why watch-time models fail online
-> Which specific gaps make a good offline watch-time model fail online?
-- Watch time is a delayed proxy for satisfaction, and each failure below widens the gap between the proxy and satisfaction.
-- Survivorship bias (the most dangerous): training data holds only videos that passed moderation and got views, while production serves new, unvetted videos.
-- Label delay: watch time takes 5-30 minutes to observe, so the user has left the session before the label exists.
-- User behavior drift: preferences shift seasonally, so a model trained in August scores September with August assumptions.
-- Feature drift: new creators shift the feature distribution (creator age, verification rate, upload cadence).
-- Feature leakage: a "trending score" computed from future clicks reads the label, so offline looks excellent and online collapses. See 3.5.
-- Sample vs population mismatch: the test set is dominated by 20-30 year old urban users, while production also serves 50+ rural users.
+### 1.4.4 Group C: the training data was not like serving
+> Which reasons come from training data that does not match serving?
+- Feature leakage: a training feature uses data from after the row's timestamp (AUC 0.92 offline, 0.65 in production). Fix with a temporal split and point-in-time features. See 3.5.
+  - The same pattern: a fraud model's "chargebacks per merchant" read on the export day counts chargebacks filed later.
+- Sample vs population: the test set is dominated by 20-30 year old urban users, while production also serves 50+ rural users. Report metrics by segment.
+- Training-serving skew: the same feature computed differently at serving. Detect by logging serving features and comparing with training values; fix the pipeline, do not retrain.
+
+### 1.4.5 Putting it together: the checklist
+> A model improves offline and not online: how do you find and fix the reason?
+- One table of all 11 reasons: group, how to detect, how to fix.
+- Only skew and leakage are training-serving consistency problems. The others need an A/B test, exploration, drift monitoring or retraining.
+- Worked case: a watch-time model trained on August logs and deployed in September hits five reasons at once.
+  - Label delay, user behavior drift (seasonal), feature drift (creator age, verification rate, upload cadence), feature leakage (a "trending score" from future clicks), sample vs population.
+- Every gap gives the same symptom: good offline, worse online. Leakage is large and immediate; drift is slow and often blamed on seasonality.
 
 # 2 Learning foundations
 > The funnel needs trained models; what training machinery do retrieval and ranking both rely on?

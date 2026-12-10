@@ -2,6 +2,8 @@
 
 The ranking model scores 100 candidates for each request. For every candidate it outputs three predictions. They are the chance of a click, the chance of a watch past 30 seconds, and four engagement probabilities. Re-ranking needs one ordered list, so the three predictions must become one number per candidate. This module follows that step at serving time. First it shows the blend formula, and the one term that is easy to get backwards. Then it explains why each head is calibrated before the blend. After that it shows where the blend weights come from, and how a quarterly A/B test keeps them current. Last, it shows how the ranker spends its 100ms budget.
 
+**Builds on:** the three signals and the A/B test tiers (See 1.2), and why loss weights are not blend weights (See 2.3).
+
 ### 5.5.1 Score compositing
 
 **The question.** At serving time, the ranking model gives three predictions for each of the 100 candidates. How do the three predictions become one score per candidate, and then one order?
@@ -334,7 +336,7 @@ The test runs in five steps.
 1. **The team chooses the arms.** Each arm states one hypothesis, as in the table.
 2. **The serving system sends each user to one arm.** All four arms call the same model, so nothing is retrained. Only the blend weights in the config differ.
 3. **The test runs two whole weeks.** The reasons are below.
-4. **The analysis reads three tiers of metrics.** Primary metrics decide, guardrails block, and business metrics inform.
+4. **The analysis reads three tiers of metrics.** Primary metrics decide. Guardrails and business metrics block.
 5. **The team decides by fixed rules,** and repeats the test next quarter.
 
 **Why the blend and not the loss weights.** A loss weight acts in training. So an arm with different loss weights needs its own trained model, and its own calibration. A blend weight is a config value on one model, so one model serves all four arms. This cost difference is the reason loss weights are set from class balance and the quarterly test tunes the blend.
@@ -351,7 +353,7 @@ The test runs in five steps.
 |---|---|---|
 | Primary | CTR, watch time, engagement rate | what the change targets, and what can move within the test |
 | Guardrail | DAU, session length, D7 retention, churn | what the change does not target but must not damage; checked for harm only |
-| Business | revenue, creator satisfaction | reported, so the decision accounts for money and for creators |
+| Business | revenue, creator satisfaction | the goals left over, after DAU and retention became guardrails (See 1.2.2); must not drop |
 
 DAU is a guardrail for a ranking change, for three reasons. First, it catches damage the primary metrics miss: watch time per user can rise while fewer users come back. Second, one ranking change rarely moves DAU measurably in two weeks, because most users return out of habit. As a primary metric, almost every test would read "no effect". Third, DAU moves slowly, like D7 retention. The tier belongs to the experiment, not to the metric. For a change meant to bring users back, DAU or retention is the primary metric.
 
@@ -360,9 +362,17 @@ DAU is a guardrail for a ranking change, for three reasons. First, it catches da
 - A primary metric improves.
 - The guardrails are stable or up.
 - The result is significant at p < 0.05.
-- The business metrics are positive.
+- The business metrics are stable or up.
 
 The p-value is the chance of seeing a difference this large if the change had no effect. Significant at p < 0.05 means that chance is below 5%. An arm does not ship if a primary metric improves while a guardrail gets worse, or if the trade-off is unclear. A large gain on the rare engagement signal that comes with a guardrail loss is investigated further.
+
+**Primary up, business metric down.** For example, watch time rises but revenue falls. The arm does not ship automatically. Check three things in order:
+
+1. **Is the drop significant** at p < 0.05? A small move without significance is noise.
+2. **Did the test run its full two weeks,** past the novelty response?
+3. **Which segment drops:** new or returning users, large or small creators?
+
+If the drop is real, the arm does not ship. The primary metric is a proxy, and the business metric is closer to the goal. So the team changes the blend weights and tests again.
 
 | Metric | Control | A | B | C |
 |---|---|---|---|---|
@@ -458,7 +468,7 @@ The three treatments end differently.
 
 </details>
 
-*Source: core 4.3 (A/B Test Structure; Example Outcome Analysis; Quarterly Iteration); core 4.8 (Statistical Concepts: Minimum Detectable Effect); core 6.2 (Experiment Phases; Decision Framework); qa Q64; review R01 #8, R01 #20.*
+*Source: core 4.3 (A/B Test Structure; Example Outcome Analysis; Quarterly Iteration); core 4.8 (Statistical Concepts: Minimum Detectable Effect); core 6.2 (Experiment Phases; Decision Framework); qa Q64; review R01 #8, R01 #20; review R02 #35.*
 
 ### 5.5.5 Latency budget
 
@@ -593,6 +603,8 @@ After loading features (10ms) and the forward pass (50ms), 100 - 10 - 50 = 40ms 
 ## 5.6 Debugging the ranker
 
 A ranker can fail in two ways: its quality drops, or it becomes slow. Either way, the symptom is one number for the whole model, and many different causes produce the same number. This module gives a measurement for each suspect, so the cause is found before anything is fixed. It starts with ReLU zeros, because the dead-unit rate is one of the first checks after a bad retrain. Then it shows how ablation finds which of the two paths broke, and how profiling finds the slow part. It ends with the checklist that catches most of these problems before a release.
+
+**Builds on:** training basics: gradients, normalization and overfitting (See 2.1).
 
 ### 5.6.1 ReLU sparsity vs dead neurons
 

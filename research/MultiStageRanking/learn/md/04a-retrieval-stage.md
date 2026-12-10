@@ -2,11 +2,15 @@
 
 Retrieval cuts 3 billion videos down to about 100 candidates in about 50ms. This section explains the two-tower model, the index that searches its vectors, the other sources, and how to measure and debug recall.
 
+**Builds on:** the funnel: retrieval's job, budget and metric (See 1.3).
+
 **How this section fits.** Section 1 showed that no model can score 3 billion videos for every request (See 1.1.1). So a cheap first stage must cut the catalog to a short list (See 1.3.1). Section 2 taught the loss that trains this stage: InfoNCE with in-batch negatives, the logQ correction and temperature (See 2.2). Section 3 described the labels, their delays and the features (See 3.2, 3.3). This section answers one question: how does retrieval find about 100 good candidates among 3 billion videos in about 50ms? Modules 4.1 to 4.4 cover the budget, the training data, the two-tower model and its training. Module 4.5 covers the index that searches the video vectors. Modules 4.6 to 4.8 add the other retrieval sources, the family of collaborative filtering methods, and cold start. Module 4.9 shows designs beyond the two-tower model. Module 4.10 measures retrieval, and 4.11 debugs low recall. Ranking receives the 100 candidates, and it can only score what retrieval returns (See 5). So a good video that retrieval misses is lost for that request. Section 7 measures recall offline (See 7.3.2), and section 8 serves retrieval inside the latency budget (See 8).
 
 ## 4.1 Why retrieval exists and its budget
 
 Section 1 showed that the full catalog cannot be scored for every request. This module makes that concrete for retrieval itself. Retrieval holds one vector for the user and 3 billion vectors for the videos, and it has about 50ms. The first topic computes the cost of comparing the user with every video. It then shows the approximate search that replaces this comparison. The second topic splits the 50ms into its parts and finds the part that uses most of it. The module comes first, because later choices in this section are made to fit this budget. Examples are the index type and its settings.
+
+**Builds on:** the scale problem: why the full catalog cannot be scored per request (See 1.1).
 
 ### 4.1.1 The scale problem
 
@@ -733,6 +737,8 @@ Now fold W into the user side first. Column 1 gives 1x2 + 2x1 = 4, and column 2 
 ## 4.4 Training the two-tower model
 
 Module 4.3 built the two towers. This module trains them. The loss is InfoNCE, from section 2 (See 2.2.2). For each training row, it raises the user's score with the clicked video and lowers it against the other videos in the batch. Two choices then need care. The temperature must be tuned again whenever the negatives change. And the negatives can be extended beyond the batch with mined hard negatives. The first topic explains the loss and its temperature in this setting. The second decides how many hard negatives retrieval should use, and the third shows how to add them.
+
+**Builds on:** InfoNCE, in-batch negatives, the logQ correction and temperature (See 2.2).
 
 ### 4.4.1 InfoNCE objective and temperature
 

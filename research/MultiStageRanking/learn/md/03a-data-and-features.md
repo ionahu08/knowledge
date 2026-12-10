@@ -8,6 +8,8 @@ The models of section 2 learn from logged user actions. This section turns those
 
 Section 2 assumed that training rows already exist. This module starts one step earlier, with what production records. The logging system writes an event every time a user acts on a video. The platform produces more than 100 million interactions a day. The module first follows one event through the pipeline stages that turn it into a training row. Then it shows how the pipeline cuts the daily volume in two steps. A 10% sample keeps the log's click rate, and a second step removes most of the non-clicks. That second step is why this knowledge base quotes two click rates, 8.5% and 50%. The module comes first, because the later modules compute every label, feature and split on these rows.
 
+**Builds on:** loss weights for the three heads (See 2.3).
+
 ### 3.1.1 Sources and pipeline
 
 **The question.** What raw data does production record, and which stages turn it into training rows?
@@ -231,6 +233,8 @@ Watch and engagement can only follow a click. So the watched rows and the engage
 ## 3.2 Labels
 
 Module 3.1 produced the training rows. This module asks what label each row has, and when that label can be trusted. Retrieval and ranking train on different labels. The ranker also keeps three separate labels instead of one combined label. Watch time needs a choice of unit, because raw seconds favour long videos. Then the module turns to time. A click label is final within minutes, watch time within half an hour, and engagement after an hour or more. That timing explains why the system retrains on two schedules. It also explains why watch time is the alarm between them.
+
+**Builds on:** the three signals and why labels belong to one impression (See 1.2), how one model learns several labels (See 2.3), and InfoNCE, which trains on the click label (See 2.2).
 
 ### 3.2.1 Different labels per stage
 
