@@ -194,6 +194,8 @@ The softmax depends only on the differences between logits. So adding 100 to eve
 
 **Sigmoid and softmax return at serving.** At serving, the blend adds real probabilities: `score = 0.5 x p_ctr + 0.3 x p_watch + 0.2 x (1 - p_eng[none])` (See 5.5.1). So the serving code applies sigmoid and softmax after the heads. Training applies them only inside the loss.
 
+**Why BCE at all, rather than MSE on the probability:** with BCE the gradient is p - y, so a confidently wrong row still gets a large update (See 2.1.1).
+
 **The rule.** The heads output raw logits, and the loss function owns the activation. The click and watch heads use BCEWithLogitsLoss, and the engagement head uses CrossEntropyLoss. Sigmoid and softmax appear outside the loss only at serving, where the blend needs a probability.
 
 **What goes wrong.** One saturated row is enough to stop training. Its NaN gradient enters the batch gradient, which is an average over the rows. Any average that contains NaN is NaN. So the saturated head and the shared layers become NaN in one update, and from the next step every output is NaN.
@@ -218,7 +220,7 @@ The softmax depends only on the differences between logits. So adding 100 to eve
 
 </details>
 
-*Source: core 4.7 (Loss Computation: Predictions -> Loss Values); core 4.5 (Scoring at Serving Time); core 1.2 (Sigmoid; Softmax (multi-class); Output Layer Rule); core 1.3 (InfoNCE); qa Q78.*
+*Source: core 4.7 (Loss Computation: Predictions -> Loss Values); core 4.5 (Scoring at Serving Time); core 1.2 (Sigmoid; Softmax (multi-class); Output Layer Rule); core 1.3 (InfoNCE); qa Q78; review R02 #41.*
 
 ### 5.4.3 Class imbalance inside one head: pos_weight
 

@@ -152,10 +152,12 @@
 
 ### 2.1.3 Vanishing and exploding gradients, and normalization
 > Why do deep gradients vanish or explode, and how does normalization stop it?
+- Each weight gets its own gradient: (gradient at the unit it feeds) x (the input it multiplied). The gradient at a unit is passed back as (gradient at the next unit) x weight x activation slope (review R02 entry 42).
 - Backprop multiplies one gradient term per layer, and repeated multiplication is unstable in both directions.
 - Vanishing: sigmoid's derivative at its extremes is about 0.007, so after 10 layers the gradient is about 0 and early layers stop learning.
 - Exploding: large weights multiply up (to about 3.6e16 after 10 layers in the example), so weights become NaN or Inf and training dies in one step.
 - Detect it by logging the gradient norm per layer: early-layer norms trending to 0 means vanishing; a norm jumping orders of magnitude between steps means exploding.
+- Fixes, each aimed at one factor: ReLU (slope), normalization (value size), few layers (number of factors), residual connections (a path that skips the product), good initialization and a lower learning rate (weight size), gradient clipping (caps exploding gradients only) (review R02 entry 43).
 - Normalization keeps activations, and so gradients, in a workable range of roughly 0.1 to 10.
 - BatchNorm normalizes each feature across the samples in the batch, then rescales with learned gamma and beta.
 - LayerNorm normalizes each sample across its features; it has no train/test mismatch and works with any batch size, which is why Transformers use it.

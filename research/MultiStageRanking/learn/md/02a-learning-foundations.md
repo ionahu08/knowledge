@@ -12,9 +12,20 @@ Every stage of the funnel runs a trained model. This section covers how a networ
 
 ## 2.1 Neural network training basics
 
-Both the two-tower model and DCNv2 are neural networks. They are trained separately, each with its own data, loss and schedule, but both use the same kind of training loop. The loop shows the model a batch of logged examples, measures how wrong it is, changes the weights a little, and repeats. This module takes that loop apart, one part per topic.
+Both the two-tower model and DCNv2 are neural networks. They are trained separately, each with its own data, loss and schedule, but both use the same kind of training loop. The loop shows the model a batch of logged examples, measures how wrong it is, changes the weights a little, and repeats.
 
 **Used later by:** mostly the ranker: training it (See 5.4), its architecture (See 5.3) and debugging it (See 5.6). Also embedding sizes (See 3.3), overfitting vs concept drift (See 3.4) and advanced topics (See 10).
+
+**The module in six points.** Each point is taught in the topic named after it.
+
+1. **One training step** (See 2.1.1). Compute the loss, then backpropagation computes the gradients, then the update changes the weights: `w = w - lr * gradient`. The loss says how wrong the model is, the gradient says which way to change, and only the update changes a weight.
+2. **What a gradient is** (See 2.1.1). It is how much the loss changes when w changes a little. A gradient of -15.8 means a larger w gives a smaller loss, so the update raises w. The gradient points where the loss rises fastest, and the update takes a small step the other way.
+3. **Backpropagation, the chain rule** (See 2.1.3). The gradient starts at the output and goes back one layer at a time. At each layer it is multiplied by a weight and an activation slope. A weight's gradient = the gradient at the unit it feeds x the input it multiplied, so an input of 0 means no update.
+4. **Vanishing and exploding gradients** (See 2.1.3). Earlier layers get a product of more factors. Factors below 1 make it vanish, and factors above 1 make it explode. Sigmoid's slope is at most 0.25, and 0.25^10 is about one millionth. Fixes: ReLU, normalization, gradient clipping, a lower learning rate.
+5. **Dead ReLU** (See 2.1.2). A unit that outputs 0 for every input gets a gradient of 0 forever, so it never updates. The usual cause is too high a learning rate. Fix it with a lower learning rate or LeakyReLU. A higher learning rate does not help, because 0 times anything is 0.
+6. **A sigmoid output takes BCE, not MSE** (See 2.1.1). The BCE gradient is p - y, because the log cancels the sigmoid's slope. The MSE gradient keeps that slope, so a confidently wrong prediction barely learns. At p = 0.0067 and y = 1, BCE gives -0.99 and MSE only -0.013.
+
+The other topics cover regularization (See 2.1.4), optimizers (See 2.1.5), and the learning rate and batch size (See 2.1.6).
 
 ### 2.1.1 Loss, backpropagation and the update
 
@@ -52,9 +63,36 @@ First the forward pass computes the prediction: 1 x 2 = 2. The target is 6, so i
 | 3. Gradient descent | updates the weight | `w_new = w - lr * dL/dw` | yes |
 
 - **Only Step 1 changed.** Step 2 runs the same chain rule on a different loss. Step 3 is identical.
-- **The gradient has the same shape:** error times input. For MSE the error is `2 * (y_hat - y)`; for BCE it is `p - y`.
-- **Why it is so short:** the log in the loss and the slope of the sigmoid cancel, so `dL/dz` is just `p - y`.
-- **The error is between -1 and 1.** A click (y = 1) predicted at p = 0.1 gives -0.9, so w goes up. A non-click (y = 0) predicted at 0.1 gives 0.1, so w goes down a little. Negatives also produce a gradient (See 2.3.2).
+- **The gradient has the same shape:** (the gradient at the output) times input. At the output it is `2 * (y_hat - y)` for MSE and `p - y` for BCE.
+- **`p - y` is between -1 and 1.** A click (y = 1) predicted at p = 0.1 gives -0.9, so w goes up. A non-click (y = 0) predicted at 0.1 gives 0.1, so w goes down a little. Negatives also produce a gradient (See 2.3.2).
+
+**Why BCE and not MSE on a sigmoid output.** This is the loss of logistic regression, and of the ranker's click and watch heads. Take one row with label y = 1, where the model is confidently wrong: z = -5, so p = sigmoid(-5) = 0.0067.
+
+| Loss | dL/dz | Why |
+|---|---|---|
+| MSE, `(p - y)^2` | `2 * (p - y) * p * (1 - p)` = -0.0132 | the sigmoid's slope, 0.0066 here, multiplies `2 * (p - y)` |
+| BCE | `p - y` = -0.9933 | the log cancels the sigmoid's slope |
+
+1. **The gradient stays large when the model is confidently wrong, because the log cancels the sigmoid's slope.** The gradient dL/dz is two slopes multiplied: how fast the loss changes with p, times how fast p changes with z (the sigmoid's slope, p(1 - p)).
+   - **With MSE**, the loss's slope is 2(p - y), at most 2 in size. The sigmoid's slope is near 0 when p is near 0 or 1. So the product is near 0, and the worst predictions learn the slowest: -0.0132 here.
+   - **With BCE**, for y = 1 the loss is -log(p), and its slope is -1/p. It is large exactly where the sigmoid's slope is small. Multiplied: -1/p x p(1 - p) = -(1 - p) = p - y. The p cancels, so the gradient is just p - y: -0.9933 here. A big mistake gives a big update.
+2. **BCE is the negative log-likelihood of a 0/1 label.** So minimizing it is maximum likelihood: the standard way to fit a predicted probability.
+3. **For logistic regression, BCE is convex in the weights.** It has one minimum, which gradient descent finds. MSE through a sigmoid is not convex.
+
+Calibration is not a reason: both log loss and MSE on probabilities (the Brier score) are minimized by the true probability (See 7.5).
+
+**The same three steps with cross-entropy (CE), for K classes.** The ranker's engagement head uses this loss: one softmax over 4 classes, none / like / share / rewatch (See 5.2). Here the label y is one-hot: y_k = 1 for the true class and 0 for the others. The one-weight model now has one weight per class, w_k.
+
+| Step | Job | Formula | Changes a weight? |
+|---|---|---|---|
+| 1. Loss definition | says what "wrong" means | `L = -sum_k y_k * log(p_k) + lambda * sum_k w_k^2`, where `z_k = w_k * x` and `p_k = exp(z_k) / sum_j exp(z_j)` (softmax). With a one-hot y, the first term is just `-log(p_c)` for the true class c | no |
+| 2. Backpropagation | computes the gradient, one per class | `dL/dw_k = (p_k - y_k) * x + 2 * lambda * w_k`. The chain rule: `dL/dz_k = p_k - y_k`, times `dz_k/dw_k = x` | no |
+| 3. Gradient descent | updates every class's weight | `w_k_new = w_k - lr * dL/dw_k`, for every k | yes |
+
+- **Only Step 1 changed again.** The gradient keeps the same shape: (the gradient at the output) times input, now one per class: `p_k - y_k`.
+- **Every class gets a gradient.** The true class gets `p_c - 1`, which is negative, so its score goes up. Every other class gets `p_k`, which is positive, so its score goes down, more for the classes the model wrongly favoured.
+- **BCE is the 2-class case.** With classes "click" and "no click", the sum has two terms, `-[y log p + (1 - y) log(1 - p)]`, which is BCE.
+- **InfoNCE is this loss too.** The classes are the candidate videos in the batch, and the scores are divided by a temperature, so the gradient becomes `(p - y) / tau` (See 2.2.2).
 
 <figure class="viz" id="viz-2-1-1-steps">
 <svg viewBox="0 0 720 150" role="img" aria-label="One update of the one-weight model: the forward pass, then Step 1 the loss, Step 2 backpropagation and Step 3 the update, then the next batch">
@@ -77,8 +115,7 @@ First the forward pass computes the prediction: 1 x 2 = 2. The target is 6, so i
 
 - **The loop repeats** the three steps on the next batch, from w = 1.158.
 - **Step 1 decides which weight is best.** Without the penalty the best weight is 3, because 3 x 2 = 6. The penalty pulls it toward 0, so the best weight is 2.93. Steps 2 and 3 only move toward it.
-- **A real model** has millions of weights. The gradient then holds one number per weight. The loss is the average over the batch, so the gradient is the mean gradient over the batch (See 2.1.6).
-- **Each step can change on its own.** Adding an L2 penalty changes only Step 1. Switching from gradient descent to Adam changes only Step 3 (See 2.1.5).
+- **In a real model** the loss is the average over the batch, so the gradient is the mean gradient over the batch (See 2.1.6).
 
 **The same update in PyTorch.** Each step of the table is one call. This code runs the example above:
 
@@ -157,11 +194,11 @@ r.addEventListener('input',draw);draw()})();
 | 0.16 to 0.23 | every step overshoots past 2.93 and back. At 0.16 and 0.2 it settles; at 0.23 it is still jumping |
 | 0.26 | every jump ends further away: w = -3.73, loss 182.6 |
 
-- **In a real model**, a rate too high shows as a loss curve that bounces up and down, and past a limit the loss becomes Inf or NaN (not a number). A rate too low shows as a smooth but slow decrease (See 2.2.7).
+- **In a real model**, a rate too high shows as a loss curve that bounces up and down, and past a limit the loss becomes Inf or NaN (not a number). A rate too low shows as a smooth but slow decrease. Under InfoNCE that curve can also mean the temperature is too high (See 2.2.7).
 
-> WEAK: L1 or L2 regularization, backpropagation and gradient descent belong to three different steps. L1 and L2 are terms in the loss (Step 1). Backpropagation computes the gradient of whatever loss Step 1 defines (Step 2). Gradient descent changes the weights (Step 3). Test: remove the L2 term. Step 1 gives 16 instead of 16.1, Step 2 gives -16 instead of -15.8, and Step 3 applies the same rule.
+> WEAK: L1 and L2 are terms in the loss (Step 1), not part of backpropagation (Step 2) or of the update (Step 3). Test: remove the L2 term. Step 1 gives 16 instead of 16.1, Step 2 gives -16 instead of -15.8, and Step 3 is unchanged.
 
-**Same pattern elsewhere.** The retrieval model's Step 1 is the InfoNCE loss (See 2.2.2). The ranker's Step 1 is a weighted sum of three task losses plus an L2 term (See 5.4.4). So a new training objective means a new Step 1, and Steps 2 and 3 stay the same.
+**Same pattern elsewhere.** The retrieval model's Step 1 is the InfoNCE loss (See 2.2.2). The ranker's Step 1 is a weighted sum of three task losses plus an L2 term (See 5.4.4). So a new training objective means a new Step 1, and a new optimizer means a new Step 3 (See 2.1.5).
 
 #### Check yourself
 
@@ -175,7 +212,7 @@ r.addEventListener('input',draw);draw()})();
 
 </details>
 
-*Source: core 1.2 (Layering the Concepts; L1/L2 Regularization; Learning Rate Scheduling; Changing the Batch Size: Check); core 1.3 (Temperature vs Learning Rate); qa Q17; review R02 #32, #33, #34.*
+*Source: core 1.2 (Layering the Concepts; L1/L2 Regularization; Learning Rate Scheduling; Changing the Batch Size: Check); core 1.3 (Temperature vs Learning Rate); qa Q17; review R02 #32, #33, #34, #39, #41.*
 
 ### 2.1.2 Activation functions
 
@@ -194,36 +231,44 @@ r.addEventListener('input',draw);draw()})();
 - **ReLU makes it bend.** `ReLU(x) = max(0, x)` keeps positive numbers and turns negative ones into 0. Now the output is 0 for negative inputs and 6 x input for positive ones, so it bends at 0. Many ReLU units can bend in many places. That is the job of an activation: make the network non-linear.
 - **In the ranker**, one ReLU unit responds to one combination of inputs, for example ReLU(0.3 x user_age + 0.8 x video_sports + ...). It outputs a positive number only when that sum is positive, as for sports content and older users (See 5.3.6).
 
+**What a unit is.** A unit is a neuron: one output number of a layer. A hidden layer with 256 units outputs 256 numbers for each input, one number per unit. Each unit does two steps:
+
+1. **Weighted sum.** It multiplies the layer's inputs by its own weights, adds them up, and adds a bias. The result is one number.
+2. **Activation.** It passes that number through the activation, here ReLU: a negative number becomes 0, and a positive number stays as it is.
+
 **The functions, and where each goes**
 
 | Function | Formula | Where | Key fact |
 |---|---|---|---|
 | ReLU | `max(0, x)` | hidden layers (the default) | fast (one comparison) and sparse (many units output exactly 0). Slope 1 for x > 0, 0 for x < 0 |
 | LeakyReLU | `max(0.01*x, x)` | hidden layers, when units die | slope 0.01 for x < 0 instead of 0. Slightly slower, so ReLU stays the default (See 5.3.6) |
+| GELU | `x * Phi(x)`, about `x * sigmoid(1.702 * x)`; Phi is the standard normal CDF | hidden layers of Transformers | a smooth ReLU: near x for large x, near 0 for very negative x, slightly negative just below 0 (lowest about -0.17). About 2x slower than ReLU, so this ranker keeps ReLU (See 5.3.6) |
 | Sigmoid | `1 / (1 + e^(-x))` | after the output layer, for a binary output such as click | output between 0 and 1. Slope at most 0.25 (at x = 0), and only about 0.007 at x = 5 or -5, so little gradient passes back (See 2.1.3) |
 | Softmax | `e^(x_i) / sum_j e^(x_j)` | after the output layer, for a multi-class output | turns several scores into shares that sum to 1 |
 
-The slope matters, because backpropagation multiplies the gradient by it at every unit (See 2.1.1).
+The slope matters, because backpropagation multiplies the gradient by it at every unit (See 2.1.3).
 
 <figure class="viz" id="viz-2-1-2-act">
-<div class="ctl"><button type="button" id="b212r">ReLU</button><button type="button" id="b212l">LeakyReLU</button><button type="button" id="b212s">sigmoid</button><label for="s212">x</label><input type="range" id="s212" min="0" max="13" step="1" value="4"><output id="o212"></output></div>
-<svg viewBox="0 0 700 285" role="img" aria-label="The chosen activation function and its slope, with the value and the slope at the chosen input x"></svg>
-<figcaption>Solid: the function. Dashed: its slope, the factor that backpropagation multiplies by at this unit. The sigmoid slope peaks at 0.25 at x = 0. The LeakyReLU slope of 0.01 for x below 0 is too small to see, so read it on the right.</figcaption>
+<div class="ctl"><button type="button" id="b212r">ReLU</button><button type="button" id="b212l">LeakyReLU</button><button type="button" id="b212g">GELU</button><button type="button" id="b212s">sigmoid</button><label for="s212">x</label><input type="range" id="s212" min="0" max="13" step="1" value="4"><output id="o212"></output></div>
+<svg viewBox="0 0 700 285" role="img" aria-label="The chosen activation function (ReLU, LeakyReLU, GELU or sigmoid) and its slope, with the value and the slope at the chosen input x"></svg>
+<figcaption>Solid: the function. Dashed: its slope, the factor that backpropagation multiplies by at this unit. The sigmoid slope peaks at 0.25 at x = 0. The LeakyReLU slope of 0.01 for x below 0 is too small to see, so read it on the right. GELU is smooth: it dips slightly below 0 just left of 0 (lowest about -0.17), and has no sharp corner at 0.</figcaption>
 <script>
 (()=>{const f=document.getElementById('viz-2-1-2-act'),svg=f.querySelector('svg'),r=f.querySelector('#s212'),o=f.querySelector('#o212');
-const XS=[-6,-5,-4,-3,-2,-1,-0.5,0.5,1,2,3,4,5,6],sg=x=>1/(1+Math.exp(-x));
+const XS=[-6,-5,-4,-3,-2,-1,-0.5,0.5,1,2,3,4,5,6],sg=x=>1/(1+Math.exp(-x)),ge=x=>0.5*x*(1+Math.tanh(0.7978845608*(x+0.044715*x*x*x)));
 const F={relu:{n:'ReLU',f:x=>Math.max(0,x),d:x=>x>0?1:0,lo:-1,hi:6,ty:[0,2,4,6]},
 leaky:{n:'LeakyReLU',f:x=>x>0?x:0.01*x,d:x=>x>0?1:0.01,lo:-1,hi:6,ty:[0,2,4,6]},
-sig:{n:'sigmoid',f:sg,d:x=>sg(x)*(1-sg(x)),lo:-0.1,hi:1.1,ty:[0,0.25,0.5,1]}};
-const B={relu:f.querySelector('#b212r'),leaky:f.querySelector('#b212l'),sig:f.querySelector('#b212s')};
+gelu:{n:'GELU',f:ge,d:x=>(ge(x+1e-4)-ge(x-1e-4))/2e-4,lo:-1,hi:6,ty:[0,2,4,6],sm:1},
+sig:{n:'sigmoid',f:sg,d:x=>sg(x)*(1-sg(x)),lo:-0.1,hi:1.1,ty:[0,0.25,0.5,1],sm:1}};
+const B={relu:f.querySelector('#b212r'),leaky:f.querySelector('#b212l'),gelu:f.querySelector('#b212g'),sig:f.querySelector('#b212s')};
 let cur='relu';
 const X0=50,X1=410,Y0=255,Y1=50,px=x=>X0+(x+6)*(X1-X0)/12;
 const draw=()=>{const g=F[cur],x=XS[+r.value],py=v=>Y0-(v-g.lo)*(Y0-Y1)/(g.hi-g.lo);o.textContent=x;
 let fp='',dp='',side=null;
 for(let i=0;i<=240;i++){const t=(i-120)/20;fp+=(i?' L':'M')+px(t).toFixed(1)+' '+py(g.f(t)).toFixed(1);
-if(cur!=='sig'&&t===0)continue;const s=t<0?-1:1;dp+=(s===side?' L':'M')+px(t).toFixed(1)+' '+py(g.d(t)).toFixed(1);side=s}
-const val=cur==='sig'?g.f(x).toFixed(4):g.f(x).toFixed(2),sl=cur==='sig'?g.d(x).toFixed(4):String(g.d(x));
+if(!g.sm&&t===0)continue;const s=t<0?-1:1;dp+=(s===side?' L':'M')+px(t).toFixed(1)+' '+py(g.d(t)).toFixed(1);side=s}
+const val=cur==='sig'?g.f(x).toFixed(4):cur==='gelu'?g.f(x).toFixed(3):g.f(x).toFixed(2),sl=cur==='sig'?g.d(x).toFixed(4):cur==='gelu'?g.d(x).toFixed(3):String(g.d(x));
 let m;if(cur==='sig')m=g.d(x)<0.02?['Slope below 0.02: almost no gradient','passes back through this unit.']:['The sigmoid slope is never above 0.25,','so each sigmoid unit multiplies the','gradient by 0.25 or less.'];
+else if(cur==='gelu')m=x>=1?['Close to x, with a slope near 1: the','gradient passes back almost unchanged.']:x>0?['Below x but rising: a smooth bend','instead of the sharp corner of ReLU.']:x>=-3?['A small negative output and a small','slope, so a little gradient still','passes back. No unit is stuck at 0.']:['Output and slope are both almost 0,','as with ReLU.'];
 else if(x>0)m=['Slope 1: the gradient passes back','unchanged.'];
 else if(cur==='relu')m=['Output 0 and slope 0. This example','sends no gradient back, so it does','not update the weights of this unit.'];
 else m=['Slope 0.01: a small gradient still','passes back, so the weights of this','unit can still change.'];
@@ -244,9 +289,30 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));r.a
 </script>
 </figure>
 
-**The dying ReLU.** A unit with a negative input outputs 0, and its slope there is 0. So that example sends no gradient through the unit. If the input is negative on every example, no example ever updates the unit. It outputs 0 for good: a dead unit. LeakyReLU's slope of 0.01 keeps a small gradient, so the weights can still change.
+**The dying ReLU.** A unit dies when it outputs 0 for every input, and it can never recover.
 
-> WEAK: A ReLU unit that outputs 0 on some examples is normal. It still learns from the examples where its input is positive. It is dead only when its input is negative on every example. A higher learning rate does not revive it, because lr x 0 = 0 for any lr (See 5.6.1).
+| | Normal sparsity | A dead unit |
+|---|---|---|
+| Outputs 0 | on some inputs | on every input |
+| Can it learn? | yes: it gets a gradient from the inputs where it is active | no: the gradient is 0 on every input |
+| Normal? | yes: in a batch, about half of a layer's ReLU outputs are 0 | no: training went wrong |
+
+How a unit dies, step by step:
+
+1. **A healthy unit.** It computes z = 0.5 x x1 + 0.3 x x2 + b, with b = 0.1 and inputs x1, x2 between 0 and 1. z is sometimes positive, so the unit sometimes works.
+2. **One update that is too large.** A high learning rate pushes b from 0.1 to -5 in one step.
+3. **Now z is negative for every input.** Even at x1 = x2 = 1, z is at most 0.5 + 0.3 - 5 = -4.2. So ReLU outputs 0 for every input.
+4. **Now the gradient is 0 for every input.** ReLU's slope is 0 for negative inputs, so w and b get no gradient.
+5. **So it never recovers.** The update is w - lr x 0 = w, and b stays at -5. The unit holds parameters but does nothing.
+
+- **Detect:** count the units that output 0 on every example in a batch. A healthy run has under 5% dead units (See 5.4.5).
+- **Fix:**
+  - **Do not raise the learning rate.** The gradient is 0, and lr x 0 = 0 for any lr. A high learning rate is also the usual cause.
+  - **Prevent it** with a lower learning rate or a better initialization.
+  - **L2 regularization** still shrinks a dead unit's weights, because its gradient does not depend on the input.
+  - **LeakyReLU** keeps a slope of 0.01 for negative inputs, so a small gradient still passes and the unit can recover.
+
+> WEAK: Outputting 0 on some examples is normal; dead means 0 on every example. A higher learning rate does not revive a dead unit (See 5.6.1).
 
 **The output layer has no activation.** It is a Dense layer only: each output is a weighted sum of all inputs plus a bias. Its outputs are raw scores, called logits, and they can be negative. Sigmoid or softmax then turns them into probabilities. ReLU on the output layer would turn every negative logit into 0:
 
@@ -259,29 +325,7 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));r.a
 - **ReLU erases the difference.** A and B both get 0.5, though B is almost 6 times as likely to be clicked as A. And no video can go below 0.5.
 - **In training**, the loss function applies sigmoid or softmax to the logits itself, because that is more stable numerically (See 5.4.2).
 
-Softmax does the same for several logits. The engagement head has 4 classes:
-
-| Class | Logit | e^logit | Share = e^logit / 12.28 |
-|---|---|---|---|
-| none | 2.0 | 7.39 | 0.60 |
-| like | 0.9 | 2.46 | 0.20 |
-| share | 0.6 | 1.82 | 0.15 |
-| rewatch | -0.5 | 0.61 | 0.05 |
-| sum | | 12.28 | 1.00 |
-
-These match the engagement prediction in the serving example of 5.5.1 (See 5.5.1).
-
-**Where the ranker uses each one**
-
-| Step | Input | Output |
-|---|---|---|
-| First deep layer: Dense + ReLU | 300 numbers per example | 1,024 numbers, many of them 0 |
-| Click head: Dense only | 428 numbers: 300 from the cross path and 128 from the deep path | 1 logit |
-| sigmoid | 1 logit | P(click), between 0 and 1 |
-| Engagement head: Dense only | the same 428 numbers | 4 logits |
-| softmax | 4 logits | 4 shares that sum to 1 |
-
-**Same pattern elsewhere.** The output function follows the number of outcomes. A spam filter has two, so sigmoid. Picking one product category out of 20 uses softmax. The InfoNCE loss of 2.2 is a softmax too, over one positive and many negatives (See 2.2.2).
+- **Softmax does the same for several logits.** The engagement head's logits 2.0, 0.9, 0.6 and -0.5 (none, like, share, rewatch) become shares 0.60, 0.20, 0.15 and 0.05, which sum to 1 (See 5.5.1).
 
 #### Check yourself
 
@@ -295,20 +339,91 @@ These match the engagement prediction in the serving example of 5.5.1 (See 5.5.1
 
 </details>
 
-*Source: core 1.2 (Activation Functions; Output Layer Rule); core 4.5 (Task Heads; Scoring at Serving Time); core 4.6 (Activation Functions: ReLU Choice; How Implicit Interactions Emerge; Strategic Sparsity vs Dead Neurons); core 4.7 (Forward Pass; Loss Computation); qa Q10, Q11.*
+*Source: core 1.2 (Activation Functions; Output Layer Rule); core 4.5 (Task Heads; Scoring at Serving Time); core 4.6 (Activation Functions: ReLU Choice; How Implicit Interactions Emerge; Strategic Sparsity vs Dead Neurons); core 4.7 (Forward Pass; Loss Computation; dead-unit check); qa Q10, Q11; review R02 #40.*
 
 ### 2.1.3 Vanishing and exploding gradients, and normalization
 
 **The question.** Why does the gradient in a deep network shrink to almost 0, or grow to a huge value? And how does normalization stop it?
 
-> EXAMPLE: Backpropagation carries the gradient from the loss back to the first layer. At each layer the chain rule multiplies it by one factor: the activation's slope times a weight. Two networks with 10 layers each:
+The logic in one line: the gradient is multiplied back one layer at a time, so earlier layers get a product of more factors. Factors below 1 make it vanish and factors above 1 make it explode, so every fix keeps the factors near 1.
+
+**Step 1. How the gradient gets back.** There are two kinds of gradient:
+
+- **The gradient at a unit:** how much the loss changes when that unit's weighted sum z changes a little (dL/dz).
+- **The gradient of a weight:** how much the loss changes when that weight changes a little (dL/dw). The update uses this one.
+
+Three rules connect them:
+
+1. **Start:** the gradient at the output unit is p - y, for BCE (See 2.1.1).
+2. **Pass back:** the gradient at a unit = the gradient at the unit after it x the weight between them x this unit's activation slope.
+3. **Weight gradient:** the gradient of a weight = the gradient at the unit it feeds x the input it multiplied.
+
+> EXAMPLE: Input x = 1 -> weight w1 = 2 -> unit A (ReLU) -> weight w2 = 0.5 -> output (sigmoid), label y = 1.
+>
+> | Step | Calculation | Value |
+> |---|---|---|
+> | Forward | A's z = 2 x 1 = 2, so h_A = 2. The output's z = 0.5 x 2 = 1, so p = sigmoid(1) | p = 0.731 |
+> | Gradient at the output (rule 1) | p - y = 0.731 - 1 | -0.269 |
+> | Gradient of w2 (rule 3) | -0.269 x h_A, which is 2 | -0.538 |
+> | Gradient at A (rule 2) | -0.269 x w2, which is 0.5, x A's slope, which is 1 because z = 2 > 0 | -0.1345 |
+> | Gradient of w1 (rule 3) | -0.1345 x x, which is 1 | -0.1345 |
+>
+> If A's z were negative, A's slope would be 0. Then the gradient at A and the gradient of w1 would both be 0, so w1 would not update (See 2.1.2).
+
+The same rules run on a real network. The figure uses an example network, not the ranker: 300 inputs -> 1,024 -> 512 -> 256 ReLU units -> 1 sigmoid output.
+
+- **Each weight gets its own gradient:** 964,609 numbers here, one per parameter, in the same shape as the weights.
+- **The gradient at a unit is shared** by every weight that feeds that unit. Two such weights still get different gradients, because their inputs differ.
+
+<figure class="viz" id="viz-2-1-3-net">
+<div class="ctl"><button type="button" data-k="0">All layers</button><button type="button" data-k="4">W4</button><button type="button" data-k="3">W3</button><button type="button" data-k="2">W2</button><button type="button" data-k="1">W1</button></div>
+<svg viewBox="0 0 700 500" role="img" aria-label="An example network with layers of 300, 1,024, 512, 256 and 1 units. Activations flow forward, the gradient flows backward, and each weight block gets its own gradient"></svg>
+<figcaption>An example network, not the ranker: 300 inputs, three ReLU hidden layers of 1,024, 512 and 256 units, and one sigmoid output. W1 to W4 are the weight blocks between layers, each with its bias. One loss and one backward pass give one gradient number for each of the 964,609 parameters. The formulas use a batch of B rows; with the loss averaged over the batch, each gradient is also divided by B.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-2-1-3-net'),svg=f.querySelector('svg');
+const L=[{n:'input',u:'300',h:90,x:70},{n:'ReLU',u:'1,024',h:200,x:215},{n:'ReLU',u:'512',h:150,x:360},{n:'ReLU',u:'256',h:110,x:505},{n:'sigmoid',u:'1',h:30,x:640}];
+const W=[null,{p:'300 x 1,024 + 1,024 = 308,224',e:'gradient at layer 1 = gradient at layer 2 x W2 x ReLU slope',b:3},{p:'1,024 x 512 + 512 = 524,800',e:'gradient at layer 2 = gradient at layer 3 x W3 x ReLU slope',b:2},{p:'512 x 256 + 256 = 131,328',e:'gradient at layer 3 = (p - y) x W4 x ReLU slope',b:1},{p:'256 x 1 + 1 = 257',e:'gradient at the output = p - y (BCE)',b:0}];
+const CY=170;let k=0;
+const draw=()=>{let g=`<defs><marker id="arr-2-1-3-net" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>`;
+g+=`<line x1="60" y1="24" x2="660" y2="24" stroke="var(--c1)" stroke-width="2" marker-end="url(#arr-2-1-3-net)"/><text x="360" y="16" text-anchor="middle" font-size="13" fill="var(--c1)">Forward: each layer's outputs (activations) feed the next layer</text>`;
+g+=`<line x1="660" y1="306" x2="60" y2="306" stroke="var(--c2)" stroke-width="2" marker-end="url(#arr-2-1-3-net)"/><text x="360" y="324" text-anchor="middle" font-size="13" fill="var(--c2)">Backward: the gradient starts at p - y at the output and is passed back one layer at a time</text>`;
+for(let i=1;i<=4;i++){const a=L[i-1],b=L[i],on=k===0||k===i,x1=a.x+22,x2=b.x-22;
+for(let j=0;j<7;j++){const y1=CY-a.h/2+8+j*(a.h-16)/6;for(let m=0;m<5;m++){const y2=CY-b.h/2+6+m*(b.h-12)/4;g+=`<line x1="${x1}" y1="${y1.toFixed(1)}" x2="${x2}" y2="${y2.toFixed(1)}" stroke="${k===i?'var(--c2)':'var(--mute)'}" stroke-opacity="${on?(k===i?0.55:0.22):0.07}"/>`}}
+g+=`<text x="${(x1+x2)/2}" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="${k===i?'var(--c2)':'var(--ink)'}">W${i}</text>`;
+g+=`<text x="${(x1+x2)/2}" y="68" text-anchor="middle" font-size="12" fill="${k===i?'var(--c2)':'var(--mute)'}">${W[i].p.split('= ')[1]}</text>`}
+L.forEach((l,i)=>{g+=`<rect x="${l.x-22}" y="${CY-l.h/2}" width="44" height="${l.h}" rx="8" fill="var(--soft)" stroke="var(--ink)"/>`;
+g+=i===4?`<text x="${l.x}" y="${CY+5}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${l.u}</text>`:`<text x="${l.x}" y="${CY+4}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" transform="rotate(-90 ${l.x} ${CY})">${l.u}</text>`;
+g+=`<text x="${l.x}" y="288" text-anchor="middle" font-size="12" fill="var(--mute)">${l.n}</text>`});
+const D=[300,1024,512,256,1],F=n=>n.toLocaleString('en-US'),M=s=>`<tspan font-family="ui-monospace,Menlo,monospace" font-size="12">${s}</tspan>`;
+let T;if(k===0){T=['Forward, for a batch of B rows (@ = matrix multiply, * = element by element):'];
+for(let i=1;i<=4;i++){const o=i<4?'h'+i:'p',a=i<4?'ReLU':'sigmoid';T.push(M(`${o} = ${a}(h${i-1} @ W${i} + b${i})`.padEnd(32,' ')+`[B x ${F(D[i-1])}] @ [${F(D[i-1])} x ${F(D[i])}] -> [B x ${F(D[i])}]`))}
+T.push('h0 is the input batch, and d_k is the gradient at layer k\'s units.');T.push('Click W4, then W3, W2 and W1 to follow the gradient back.');}
+else{const a=D[k-1],b=D[k],o=k<4?'h'+k:'p',act=k<4?'ReLU':'sigmoid';
+T=[`W${k}: ${F(a)} x ${F(b)} + ${F(b)} = ${F(a*b+b)} parameters, so ${F(a*b+b)} gradient numbers.`,
+M(`Forward:  ${o} = ${act}(h${k-1} @ W${k} + b${k})`.padEnd(46,' ')+`[B x ${F(a)}] @ [${F(a)} x ${F(b)}] -> [B x ${F(b)}]`),
+k===4?M('Units:    d4 = p - y'.padEnd(46,' ')+'[B x 1], from the BCE loss'):M(`Units:    d${k} = (d${k+1} @ W${k+1}^T) * ReLU'(z${k})`.padEnd(46,' ')+`[B x ${F(D[k+1])}] @ [${F(D[k+1])} x ${F(b)}] -> [B x ${F(b)}]`),
+M(`Weights:  grad W${k} = h${k-1}^T @ d${k}`.padEnd(46,' ')+`[${F(a)} x B] @ [B x ${F(b)}] -> [${F(a)} x ${F(b)}]`),
+M(`          grad b${k} = d${k} summed over the B rows`.padEnd(46,' ')+`-> [1 x ${F(b)}]`),
+`grad W${k} has the same shape as W${k}: one number per weight.`,
+k===4?'This gradient comes straight from the loss, so W4 gets its gradient first.':`d${k} passed back through ${4-k} layer${4-k>1?'s':''} of (W^T @, then * ReLU slope).`].concat(k===1?['That is the longest chain, so W1 is the most exposed to vanishing or exploding.']:[]);}
+T.forEach((s,i)=>{g+=`<text x="16" y="${352+i*20}" font-size="13.5" fill="var(--ink)" xml:space="preserve">${s}</text>`});
+svg.innerHTML=g;f.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.k===k)))};
+f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{k=+b.dataset.k;draw()}));draw()})();
+</script>
+</figure>
+
+
+**Step 2. So earlier layers get a product of more factors.** By rule 2, each layer back multiplies the gradient by one more factor: a weight times an activation slope. In the figure, the gradient at hidden layer 1 has been multiplied by W4, W3, W2 and three ReLU slopes.
+
+> EXAMPLE: Two networks with 10 layers each:
 >
 > | Network | Factor at each layer, from the output back | Gradient that reaches layer 1 |
 > |---|---|---|
 > | Sigmoid layers | at most 0.25 each, and about 0.007 at large inputs | 0.25^10 = 0.00000095 in the best case |
 > | Large weights | 10, 20, 30, ..., 100 | 10 x 20 x ... x 100 = 3.6e16 |
 
-- **The gradient at layer 1 is a product of 10 factors**, one per layer.
+**Step 3. So the gradient vanishes or explodes.**
+
 - **Factors below 1: vanishing.** Ten factors of 0.25 give about one millionth. With plain gradient descent, layer 1's weights change about a millionth as much as with factors of 1. The first layers stop learning.
 - **Factors above 1: exploding.** The factors 10 to 100 give 3.6e16. One update moves the weights so far that they become Inf or NaN. Training fails in one step.
 - **So the product is usable only while the factors stay close to 1.** The figure lets you set the factor and the number of layers.
@@ -338,16 +453,31 @@ rf.addEventListener('input',draw);rl.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-> FIXED: An older note gave the large-weights product as 10^100. Ten factors from 10 to 100 multiply to 3.6e16. It still explodes.
+> FIXED: An older note said 10^100. The product is 3.6e16, which still explodes.
 
-**How to see it in training.** Log each layer's gradient norm every epoch: square each entry of the layer's gradient, add them, and take the square root. Entries 0.03 and -0.04 give sqrt(0.0009 + 0.0016) = 0.05.
+**Step 4. How to see it in training.** Log each layer's gradient norm every epoch: square each entry of the layer's gradient, add them, and take the square root. Entries 0.03 and -0.04 give sqrt(0.0009 + 0.0016) = 0.05.
 
 | Pattern in the norms | Problem |
 |---|---|
 | early layers trend toward 0 while late layers stay healthy | vanishing |
 | a norm jumps by several powers of ten in one step, e.g. 0.1 -> 1,000 | exploding |
 
-**Normalization keeps the values in range.** It rescales a group of numbers to mean 0 and standard deviation 1 (the typical distance from the mean). That keeps activations in a workable range of roughly 0.1 to 10. It is the standard fix for vanishing and exploding gradients. Per-layer gradient norms have their own healthy range, 0.01 to 0.1 (See 5.4.5).
+Healthy per-layer gradient norms are about 0.01 to 0.1 (See 5.4.5).
+
+**Step 5. How to fix it: keep each factor near 1.** Each fix controls one part of the product.
+
+| Fix | What it controls | How |
+|---|---|---|
+| ReLU in hidden layers | the activation's slope | slope 1 for positive inputs, instead of sigmoid's 0.25 at most (See 2.1.2) |
+| Normalization (BatchNorm, LayerNorm) | the size of each layer's values | rescales them to mean 0 and standard deviation 1 at every layer (below) |
+| Few layers | the number of factors | the ranker's deep path has 4 layers (See 5.3.6) |
+| Residual connection | a path that skips the product | the cross network's `+ x_l` term (See 5.3.3) |
+| Good initialization, lower learning rate | the size of the weights | weights start small and don't jump |
+| Gradient clipping | caps a gradient that is too large, for exploding only | if the gradient's norm is above a limit c, scale it down to c before the update. In PyTorch, `torch.nn.utils.clip_grad_norm_(model.parameters(), c)` runs between `backward()` and `step()` |
+
+Clipping does not help vanishing, because it only shrinks large gradients.
+
+**Normalization keeps the values in range.** It rescales a group of numbers to mean 0 and standard deviation 1 (the typical distance from the mean). That keeps activations in a workable range of roughly 0.1 to 10.
 
 | | BatchNorm | LayerNorm |
 |---|---|---|
@@ -400,16 +530,14 @@ bb.addEventListener('click',()=>{mode='bn';draw()});bl.addEventListener('click',
 
 **BatchNorm's trap: train/test mismatch.** At serving, a batch can be one example, and the mean of one number is that number. So training keeps a running average of the batch statistics, and serving uses the saved values. The ranker's ~100 candidates per request are one user's shortlist, not a random sample, so normalizing over them would shift every score (See 5.3.8).
 
-**L2 normalization works on embeddings.** It divides a vector by its length: `x / ||x||_2`, where `||x||_2 = sqrt(sum(x^2))`. [3, 4] has length 5, so it becomes [0.6, 0.8], with length 1. Then only direction carries information, and the dot product of two length-1 vectors equals their cosine similarity: [0.6, 0.8] and [0.8, 0.6] give 0.48 + 0.48 = 0.96. Retrieval L2-normalizes the two-tower embeddings for four reasons (See 4.5.1):
+**A different normalization: L2 on embeddings.** This one is not a fix for gradients; it only shares the name. It divides a vector by its length: `x / ||x||_2`, where `||x||_2 = sqrt(sum(x^2))`. [3, 4] has length 5, so it becomes [0.6, 0.8], with length 1. Then only direction carries information, and the dot product of two length-1 vectors equals their cosine similarity: [0.6, 0.8] and [0.8, 0.6] give 0.48 + 0.48 = 0.96. Retrieval L2-normalizes the two-tower embeddings for four reasons (See 4.5.1):
 
 - the dot product becomes cosine similarity
 - values stay bounded, so training stays stable
 - the FAISS index is efficient on normalized vectors
 - only direction carries meaning, so the embeddings are easier to analyse
 
-**What goes wrong.** Without normalization, activations explode or vanish even with ReLU. A vanishing gradient leaves the first layers untrained while the late layers look healthy. An exploding gradient turns the weights into NaN in one update. BatchNorm served with each request's own statistics shifts every score.
-
-**Same pattern elsewhere.** Transformers such as GPT and BERT use LayerNorm, because text comes in sequences of many lengths and LayerNorm works at any batch size. The watch-history encoder of section 10 is a Transformer (See 10.1).
+**Same pattern elsewhere.** The watch-history encoder of section 10 is a Transformer, so it uses LayerNorm (See 10.1).
 
 #### Check yourself
 
@@ -423,7 +551,7 @@ bb.addEventListener('click',()=>{mode='bn';draw()});bl.addEventListener('click',
 
 </details>
 
-*Source: core 1.2 (Normalization: Why Gradients Vanish or Explode; The Normalization Layers; L2 Normalization); core 4.6 (Gradient Flow; BatchNorm or LayerNorm for ranking); core 4.7 (Backward Pass: Where Gradients Vanish/Explode); qa Q12, Q13, Q14; review R02 #3, R01 #14.*
+*Source: core 1.2 (Normalization: Why Gradients Vanish or Explode; The Normalization Layers; L2 Normalization); core 4.6 (Gradient Flow; BatchNorm or LayerNorm for ranking); core 4.7 (Backward Pass: Where Gradients Vanish/Explode); qa Q12, Q13, Q14; review R02 #3, R01 #14; review R02 #42, #43.*
 
 ### 2.1.4 Regularization and overfitting
 
@@ -484,12 +612,7 @@ ${TR.map((v,i)=>`<text x="${px(i+1)}" y="${(py(v)+21).toFixed(1)}" text-anchor="
 
 Because they act in different places, they stack and are used together (See 5.4.8).
 
-**Dropout.** In training, it sets a random fraction p of a layer's units to 0 at each step, a different set each time. So no unit can rely on a particular other unit. At test time every unit is used. The random choice of which units to keep is called a mask.
-
-| Step | Input | Output |
-|---|---|---|
-| Dropout in training, p = 0.3 | 1,024 numbers from a deep layer | 1,024 numbers: about 307 set to 0, the rest divided by 0.7 |
-| Dropout at test time | 1,024 numbers | the same 1,024 numbers, unchanged |
+**Dropout.** In training, it sets a random fraction p of a layer's units to 0 at each step, a different set each time. So no unit can rely on a particular other unit. At test time every unit is used, unchanged. With p = 0.3, about 307 of 1,024 units are set to 0 in training, and the rest are divided by 0.7.
 
 **Why divide by 0.7.** Take 4 units that each output 1.0, with p = 0.5:
 
@@ -535,7 +658,7 @@ setMode('inv')})();
 </script>
 </figure>
 
-> FIXED: An older note divided test activations by (1 - p) and called it "scale back up". With plain dropout that turns 4.0 into 8.0, four times the training sum. The correct test-time fix for plain dropout multiplies by (1 - p).
+> FIXED: An older note divided test activations by (1 - p). That turns 4.0 into 8.0; plain dropout needs a multiply.
 
 **L2 vs L1.** Both add a penalty on the weights to the loss.
 
@@ -552,8 +675,6 @@ L1:  Loss = MSE + lambda * sum(|weights|)
 
 - **L2's push shrinks with the weight**, so small weights stay above 0. Result: a smooth model with small weights.
 - **L1 pushes every non-zero weight by the same lambda**, so a weight whose data gradient is smaller than lambda ends at exactly 0. A weight at 0 removes its input, so L1 also selects features.
-
-**What goes wrong.** Keeping the last checkpoint keeps the memorized model: 0.55 at epoch 5 against 0.47 at epoch 3. Forgetting the plain-dropout correction at p = 0.5 doubles the activations at serving. And not every rise in validation loss is overfitting.
 
 > PITFALL: Adding regularization every time validation loss rises. The same curves can come from concept drift: the model learned its training period, then users changed. Regularization doesn't fix drift; retraining on recent data does. To tell them apart, also score a held-out slice from the training period. An overfit model is bad there too; a drifted model is not (See 3.4.3).
 
@@ -653,9 +774,7 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));dra
 | Without correction | 0.1 x g (0.1 of the true value) | 0.0316 x abs(g) (0.0316 of the true value) | 0.1 / 0.0316 = 3.16, too large |
 | With correction (divide by 1 - beta^t) | g | abs(g) | 1.00 |
 
-The correction fades as t grows, because 0.9^t and 0.999^t approach 0.
-
-> PITFALL: Assuming the zero start makes the first steps too small. m is too small by 0.1, but sqrt(v) is smaller still, by 0.0316. So the step, their ratio, is too large.
+So the zero start makes the first step too large, not too small. The correction fades as t grows, because 0.9^t and 0.999^t approach 0.
 
 **Epsilon.** eps is 1e-8 by default and goes outside the square root: sqrt(v_hat) + eps. It sets a floor, so a weight with v_hat = 0 doesn't divide by 0.
 
@@ -663,11 +782,11 @@ The correction fades as t grows, because 0.9^t and 0.999^t approach 0.
 
 **Which one to use**
 
-| Optimizer | Step for one weight | Numbers stored per weight |
-|---|---|---|
-| Plain gradient descent | lr x gradient | none |
-| SGD with momentum | lr x velocity | 1: the velocity |
-| Adam | lr x m_hat / (sqrt(v_hat) + eps) | 2: m and v |
+| Optimizer | Numbers stored per weight |
+|---|---|
+| Plain gradient descent | none |
+| SGD with momentum | 1: the velocity |
+| Adam | 2: m and v |
 
 - **The ranker uses Adam, in its AdamW form**: Adam with weight decay applied outside the division by sqrt(v_hat) (See 5.4.6). Adam works with little tuning and converges fast.
 - **Its cost is memory.** Two extra numbers per weight: for a 128 GB embedding table, about 256 GB.
@@ -791,17 +910,14 @@ r.addEventListener('input',draw);draw()})();
 
 **The InfoNCE exception.** Both rules assume a bigger batch measures the same loss with less noise. That holds for the ranker. It does not hold for InfoNCE, which uses the other examples in the batch as negatives: a bigger batch adds negatives, so the loss itself changes and gets harder. Re-tune the learning rate and the temperature together, and measure. Retrieval's batch band of 128-256 is set by GPU memory, false negatives, and the cost of each gain (See 2.2.3).
 
-**Reading the loss curve.** Oscillation means the rate is too high. For the ranker, a smooth but slow decrease means it is too low. Under InfoNCE the same curve can also mean the temperature is too high (See 2.2.7).
-
 **What goes wrong.** A model **underfits** when it hasn't learned the training patterns yet, so both training and validation losses stay high.
 
 | Mistake | Result |
 |---|---|
 | Raise the batch and leave the learning rate | the model underfits in the same epoch budget. This explains most of the old finding that "large batches generalize worse" |
-| Linear scaling with no warmup | the loss spikes or becomes NaN in the first few hundred steps |
 | Linear scaling past the critical batch size | linear scaling stops working past a problem-dependent batch size, about 8k for ImageNet. Past it, LARS or LAMB is used |
 
-> FIXED: Earlier notes said a bigger batch takes "fewer, larger steps", with no rule for the learning rate. The steps are fewer but the same length, because the update uses the mean gradient. So the rate must rise with the batch: by k for SGD with momentum, by sqrt(k) or less for Adam, with warmup.
+> FIXED: Earlier notes said a bigger batch takes "fewer, larger steps". The steps are fewer but the same length, so the rate must rise with the batch.
 
 **Same pattern elsewhere.** SimCLR, a contrastive image model, trained at batch 4096-8192 and needed LARS and warmup at that size (See 2.2.3). In every domain, a change of batch size is also a change of learning rate.
 
