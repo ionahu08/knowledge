@@ -6,7 +6,7 @@ The models of this system learn from logged user actions. This section turns tho
 
 ## A2.1 Raw data, collection and sampling
 
-What arrives from production, and how does it become a dataset that training can handle? A1 named the signals the system learns from. This module starts with what production records. The logging system writes an event every time a user acts on a video, more than 100 million interactions a day. The module first follows one event through the pipeline stages that turn it into a training row. Then it shows when each label of that row is final, because a label read too early is wrong. Finally it shows how the pipeline cuts the daily volume in two steps. A 10% sample keeps the log's click rate, and a second step removes most of the non-clicks. That second step is why this knowledge base quotes two click rates, 8.5% and 50%. The module comes first, because the later modules compute every label, feature and split on these rows.
+What arrives from production, and how does it become a dataset that training can handle? A1 named the signals the system learns from. This module starts with what production records. The logging system writes an event every time a user acts on a video, more than 100 million interactions a day. The module first follows one event through the pipeline stages that turn it into a training row. Then it shows when each label of that row is final, because a label read too early is wrong. Finally it shows how the pipeline cuts the daily volume in two steps. A 10% sample keeps the log's click rate, and a second step removes most of the non-clicks. That second step is why this knowledge base quotes two click rates, 8.5% and 50%. In between, it shows what each impression record must hold, how actions are joined onto it, and how long the join stays open. The module comes first, because the later modules compute every label, feature and split on these rows.
 
 **Builds on:** the three signals and their labels (See A1.2.1).
 
@@ -120,7 +120,137 @@ Leakage has a measured cost. In the random-split example, the features were also
 
 ### A2.1.3 Data collection: what to log, and how labels are joined
 
-> NOTE: Not in the notes yet. Core A2.1 and the outline cover this topic (overview.html).
+
+**The question.** Which events must production log before a model can train on them? What does one impression record hold? And how do the actions that come later become the labels of that record?
+
+Logging comes before modeling. An event that is not logged today cannot become a label or a feature for a model trained next month. So the first step for a new model is a list of the data it needs, checked against what the system logs today.
+
+> EXAMPLE: User_A's request, followed to two training rows.
+>
+> At 12:00 on Aug 10, User_A opens the home feed. This is the impression of A2.1.1. The server answers request req_81 with a slate of videos. Two of them are the cooking video V7 in slot 1 and a travel video V9 in slot 2. User_A taps V7 after 4 seconds, watches 4 minutes and likes it. User_A never taps V9.
+
+**The impression record.** The serving system writes one record for each video it shows, at the moment it shows it. The table shows V7's record. V9's record has the same fields, with slot 2 and the retrieval source item-CF.
+
+| Field | V7's value | Why it is logged |
+|---|---|---|
+| request ID, user ID, video ID, timestamp | req_81, User_A, V7, Aug 10 12:00:00 | the join key for the actions, and the time for the split by date (See A2.6.1) |
+| slot and surface | slot 1, home feed | position bias (See A2.4.1) |
+| model version of each stage | the retrieval, ranking and re-ranking versions that served req_81 | which model produced this log |
+| retrieval source | TTNN, the two-tower model | recall and coverage per source (See A4.7.1) |
+| P(shown) | empty, because slot 1 is an ordinary slot | for a slot filled by exploration traffic: the propensity that IPW needs (See A7.2.3) |
+| feature snapshot, or a pointer to it | the feature values the ranker read at 12:00 | training uses the served values ("log and wait", below) |
+
+Two terms in the table need a definition. A propensity is the probability that the system showed this video in this slot. Inverse propensity weighting (IPW) weights each logged row by 1 / P(shown), to correct for what the old system chose to show.
+
+**The impression is the base record.** Every training row starts from an impression, not from a click. V9 shows why. V9 has no click, so a log of clicks alone has no row for V9. But V9 is the negative the ranking model needs: shown, and not clicked (See A2.3.2).
+
+**The join, step by step.**
+
+1. At 12:00 the serving system writes the impression records of V7 and V9.
+2. The app sends each of User_A's actions as an event. Every event carries the request ID and the video ID. Here there are three events, all on V7: the click at 12:00:04, the watch progress while it plays, and the like at 12:04:10.
+3. A join job matches events to impressions on the pair (request ID, video ID). This pair is the join key. The request ID separates two showings of the same video to the same user.
+4. The join is a left join. A left join keeps every row of the left table, here the impressions, whether or not an event matches it. So V9 keeps its row. A row with no match gets empty action columns.
+5. V7's row gets click = 1, watch>30s = 1 and engagement = like. Each 1 is final the moment its event arrives.
+6. V9's row has no match. At 12:02 its click column is empty, and empty does not yet mean 0, because User_A could still tap V9. The join stays open for a fixed time after the impression, called the collection window. The click window closes after about 5 minutes. Only then does the join job write click = 0, and V9 becomes a negative.
+
+The figure shows the two logs and the joined rows at three times. Choose a time.
+
+<figure class="viz" id="viz-A2-1-3-join">
+<div class="ctl"><button type="button" data-t="120">12:02</button><button type="button" data-t="360">12:06</button><button type="button" data-t="86400">next day 12:00</button></div>
+<svg viewBox="0 0 720 404" role="img" aria-label="The impression log and the action events of request req_81, and the training rows a left join produces at the chosen time, with open labels shown dashed"></svg>
+<figcaption>Top left: the two impression records, written at 12:00. Top right: the action events received by the chosen time. Bottom: the training rows after the left join. A dashed box is a label whose window is still open, so it is not a 0 yet.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-1-3-join'),svg=f.querySelector('svg');
+const ev=[['click',4,'12:00:04'],['watch reaches 30 s',34,'12:00:34'],['like',250,'12:04:10']];
+const lab=['click','watch&gt;30s','engagement'],cx=[300,450,600];
+const v7=[[1,4],[1,34],['like',250]];const win=[300,86400,86400];
+const when={120:'12:02, 2 minutes after the impressions',360:'12:06, 6 minutes after the impressions',86400:'12:00 the next day, 24 hours later'};
+const msg={120:['V9 has no matching event yet. Its click label is open, not 0.','User_A could still tap V9 within the click window of about 5 minutes.'],
+360:['The click window has closed, so V9 now has click = 0: shown and not clicked.','Its watch and engagement windows are longer, so those labels are still open.'],
+86400:['Every window has closed. V9 is a negative on all three labels.','V7 keeps the three positives it received in the first 5 minutes.']};
+const cell=(x,y,st,txt)=>{const dash=st==='open'?' stroke-dasharray="4 3"':'',stroke=st==='open'?'var(--mute)':st==='zero'?'var(--c2)':'var(--line)';
+return `<rect x="${x-62}" y="${y-19}" width="124" height="28" rx="5" fill="var(--soft)" stroke="${stroke}"${dash}/><text x="${x}" y="${y}" text-anchor="middle" fill="${st==='open'?'var(--mute)':'var(--ink)'}" font-size="14">${txt}</text>`};
+const draw=T=>{let s=`<text x="8" y="22" fill="var(--ink)" font-size="15">The join job reads both logs at ${when[T]}.</text>`;
+s+=`<text x="8" y="54" fill="var(--ink)" font-size="14" font-weight="700">Impression log (server, 12:00)</text>`;
+s+=`<g font-size="13" fill="var(--mute)"><text x="8" y="78">request</text><text x="88" y="78">video</text><text x="150" y="78">slot</text><text x="200" y="78">source</text></g>`;
+[['V7','1','TTNN'],['V9','2','item-CF']].forEach((r,i)=>{const y=102+i*24;s+=`<g font-size="14" fill="${r[0]==='V9'?'var(--c2)':'var(--ink)'}"><text x="8" y="${y}">req_81</text><text x="88" y="${y}">${r[0]}</text><text x="150" y="${y}">${r[1]}</text><text x="200" y="${y}">${r[2]}</text></g>`});
+s+=`<line x1="350" y1="40" x2="350" y2="176" stroke="var(--line)"/>`;
+s+=`<text x="366" y="54" fill="var(--ink)" font-size="14" font-weight="700">Action events received (app)</text>`;
+s+=`<g font-size="13" fill="var(--mute)"><text x="366" y="78">request</text><text x="440" y="78">video</text><text x="490" y="78">event</text><text x="640" y="78">time</text></g>`;
+const got=ev.filter(e=>e[1]<=T);got.forEach((e,i)=>{const y=102+i*24;s+=`<g font-size="14" fill="var(--ink)"><text x="366" y="${y}">req_81</text><text x="440" y="${y}">V7</text><text x="490" y="${y}">${e[0]}</text><text x="640" y="${y}">${e[2]}</text></g>`});
+s+=`<text x="366" y="${102+got.length*24}" fill="var(--mute)" font-size="13">no event for V9</text>`;
+s+=`<defs><marker id="arr-A2-1-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>`;
+s+=`<path d="M350 190 V218" stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-A2-1-3)"/><text x="366" y="210" fill="var(--mute)" font-size="13">left join on request ID and video ID</text>`;
+s+=`<text x="8" y="248" fill="var(--ink)" font-size="14" font-weight="700">Training rows</text>`;
+lab.forEach((l,j)=>{s+=`<text x="${cx[j]}" y="248" text-anchor="middle" fill="var(--mute)" font-size="13">${l}</text>`});
+[['V7',v7.map(c=>c[1]<=T?['final',c[0]]:['open','open'])],['V9',win.map(w=>w<=T?['zero','0']:['open','open'])]].forEach((r,i)=>{const y=284+i*40;
+s+=`<text x="8" y="${y}" fill="${r[0]==='V9'?'var(--c2)':'var(--ink)'}" font-size="14" font-weight="700">req_81, ${r[0]}</text>`;
+r[1].forEach((c,j)=>{s+=cell(cx[j],y,c[0],c[1])})});
+s+=`<text x="8" y="366" fill="var(--ink)" font-size="14">${msg[T][0]}</text><text x="8" y="390" fill="var(--mute)" font-size="13">${msg[T][1]}</text>`;
+svg.innerHTML=s;
+f.querySelectorAll('button').forEach(b=>{const on=+b.dataset.t===T;b.setAttribute('aria-pressed',String(on));b.style.borderColor=on?'var(--c2)':'';b.style.color=on?'var(--c2)':''})};
+f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.dataset.t)));draw(120)})();
+</script>
+</figure>
+
+Read the figure at the three times.
+
+- **12:02.** V7's click and watch labels are final. Its like comes at 12:04:10, so its engagement label is still open. V9 has no event, and all three of its labels are open.
+- **12:06.** The click window has closed. So V9's click label is now 0, a final negative. V7's like has arrived.
+- **The next day at 12:00.** The offline training run waits about 24 hours, until every label is final. V9 is 0 on all three labels, because watching and engagement can only follow a click.
+
+A join job that writes 0 into every empty column at once turns each late action into a false 0. A2.1.4 shows the cost, and how long each window should be.
+
+**What each model needs.** Before modeling, the team lists what each model needs, the event that supplies it, and whether that event is logged today. Each row of the table has its failure attached.
+
+| The model needs | Supplied by | If it is missing |
+|---|---|---|
+| Negatives for ranking: shown and not clicked | the impression log | only clicks exist, so P(click given shown) cannot be trained (See A2.3.2) |
+| Click, watch>30s and engagement labels | action events: click, watch progress, like, share, rewatch | the head for that signal cannot be trained (See A2.2.1) |
+| Position, for position bias | the slot in the impression record | position cannot be a feature, and IPW has no propensity (See A2.4.1) |
+| Which model chose the impression | the model version in the impression record | logs from two models mix, and the feedback loop cannot be traced (See A2.4.2) |
+| The features the model saw | a feature snapshot at serving | training recomputes them later, which risks leakage and skew (below) |
+| Users, videos, creators | profile and metadata tables | cold-start sources have nothing to use (See A4.8.1) |
+
+**Feature logging at serving ("log and wait").** The serving system saves the feature values the model used, together with the impression. Then the pipeline waits for the labels. Training reads the saved values and does not recompute them from today's tables. Take one feature of V7: its views in the last 7 days, read by the ranker at 12:00 on Aug 10.
+
+1. **Recomputing later causes leakage.** A training job on Aug 25 reads today's tables, so it gets V7's views up to Aug 25. That count includes views after the impression. So the row holds information from its own future, which the model will not have at serving. This is feature leakage (See A2.6.3).
+2. **Recomputing with other code causes skew.** A training job can compute the feature with its own code, separate from the serving code. Then it can produce a different value from the one serving used. The model then trains on one value and is served another. This is training-serving skew (See A2.6.5).
+3. **The cost.** The snapshots need storage. A new feature also has no logged history. Its past values must then be computed point-in-time: from data before each row's timestamp only (See A2.6.4).
+
+**Log quality.** Each of these five failures changes the labels before any model sees them.
+
+- **Duplicates.** A client retry sends the same click event twice. The pipeline deduplicates by event ID. Without that step, one click counts as two.
+- **Served is not seen.** The server logs what it sent. The client logs what the screen displayed. Suppose the server sent a video for slot 10, and User_A never scrolled down to it. The server log records it as shown and not clicked, which is a false negative (See A2.3.2). So the pipeline prefers the client's view events for impressions, when they exist.
+- **Lost events.** An app that closes before it sends its events drops the actions. A dropped like turns a positive into a negative.
+- **Bots and invalid traffic.** The cleaning job removes them before labeling (See A2.1.1). Otherwise bot clicks become click labels.
+- **Volume per event type.** A monitoring job tracks the count of each event type. Clicks that fall while impressions stay flat point at the logging, not at the model (See A7.7.3).
+
+**Privacy and retention.** The system logs only what users consented to. It also deletes a user's data on request. Raw logs are kept only for a limited time, and this retention limit also limits the training period. A model cannot train on months of history that were not kept.
+
+**The rule.** Every training row starts from an impression record, written at serving with the feature values the model used. Actions join onto it by request ID and video ID, in a left join. A missing action becomes a 0 only after its collection window closes.
+
+> KEY: The impression is the base record. A shown video with no action is a negative, but only after its window closes. Training reads the features that serving logged, not a later recomputation.
+
+**Same pattern elsewhere.** An online store logs one impression for each product on a search results page, with the request, the slot and the model version. Add-to-cart and purchase events carry the request ID and the product ID. A left join gives each impression its labels. Purchases can arrive up to 7 days after the click, so a purchase 0 is final only after 7 days. In every ranking system, the training row is the impression, and the outcome is joined onto it later.
+
+#### Check yourself
+
+1. Walk V9 from 12:00 to its training row. What is in its click column at 12:02 and at 12:06, and which component writes the 0?
+2. A job site logs every application with the user, the job and the time. The team wants a model of P(apply given shown). What record is missing, which fields must it hold, and how do applications become labels?
+3. A teammate wants to drop the feature snapshot to save storage, and recompute the features at training time instead. Which two failures does this risk? Use V7's 7-day view count.
+4. One morning the daily click count is much lower, while impressions are flat and no model shipped. Where do you look first, and which log failures turn positives into negatives?
+
+<details><summary>Answers</summary>
+
+1. At 12:00 the serving system writes V9's impression record, with req_81, slot 2 and the source item-CF. The app sends no event for V9. At 12:02 the left join keeps V9's row with an empty click column, because the click window is still open. Empty is not 0 yet: User_A could still tap V9. The click window closes after about 5 minutes. So at 12:06 the join job writes click = 0, and V9 is a negative for the click head. Its watch and engagement labels become 0 when their longer windows close.
+2. The impression log is missing. With applications only, every row is a positive, so P(apply given shown) cannot be trained. Each impression record must hold the request ID, user ID, job ID and timestamp, the slot and surface, the model version of each stage, the retrieval source, P(shown) for exploration slots, and the feature snapshot. Each application event carries the request ID and the job ID. A left join from impressions to applications labels each impression. An impression with no application becomes a 0 only after its collection window closes.
+3. First, leakage. A job that recomputes on a later date reads V7's views after Aug 10, so the row contains its own future. Second, skew. A job with its own code can compute a different 7-day count from the one the ranker read at 12:00. Then the model trains on one value and is served another. The snapshot prevents both, at the cost of storage.
+4. Look at the logging first, because clicks fell while impressions stayed flat. A monitoring job on the volume of each event type shows this split. Lost events turn positives into negatives: an app that closes before sending drops the click. A consumer that stops reading the action events has the same effect, because the impressions then get no actions and become false negatives (See A2.1.2).
+
+</details>
+
+*Source: core A2.1 (Data Collection: What to Log and How Labels Are Joined; Feature logging at serving ("log and wait"); Log quality; Privacy and retention; Streaming Data Pipeline: Failures attached; Key challenge: Scale, Note on the label rates); core A2.6 (Training-serving skew; point-in-time correctness); core A7.2 (IPW); review R02 #45.*
 
 ### A2.1.4 Label delay and the collection window
 
@@ -189,6 +319,27 @@ Read the figure at three times.
 
 **The rule.** A label is final only after the user has had time to act. A 1 is final when the action happens, and a 0 only when the action window closes. Training or evaluating before the window closes turns late positives into false 0s.
 
+**Choosing the window.** The collection window is how long the label join stays open after an impression (See A2.1.3). It is also called the attribution window or the label window. When it closes, the row's labels are fixed. The 5-minute wait for clicks above is one such window. The three labels become final at different speeds, so the window decides which late actions count.
+
+> EXAMPLE: V2 in the figure shares the video 2 hours after the impression. Suppose the engagement window closes after 30 minutes. Then the join closes V2's row at 12:30 with engagement = 0. The share arrives at 14:00, after the row has closed, so it is never counted.
+
+A window can fail in two directions. The usual answer is a separate window for each label.
+
+| Window | What happens | Example |
+|---|---|---|
+| Too short | late actions arrive after the row closed, so they are recorded as 0. These false negatives make the slow signals look rarer than they are, and the model learns to under-predict them. Engagement suffers most, because it arrives last | a 30-minute engagement window records V2's share as 0 |
+| Too long | rows wait longer before training can use them, so the model learns trends later. The online retrain every 6-12 hours cannot wait for a long window | a click window as long as the engagement window would hold back click rows that are final after about 5 minutes |
+| One window per label | the click head uses a short window, so the online retrain uses clicks only. Watch time and engagement wait for the long window. The offline training run waits 24 hours for all labels | the 6-12 hour online run reads click rows; the weekly offline run reads rows that are at least 24 hours old |
+
+**Six rules for the window.** Each rule comes with what goes wrong when it is broken.
+
+1. **Set the window from the measured delay of each action.** The team measures, from the logs, how long after the impression each action arrives. The window closes after nearly all of them have arrived. A window chosen without that measurement turns the slowest positives into negatives, and no error message appears.
+2. **Use rows only after their window closes.** A row with an open window looks like a negative. Training on the newest impressions while their windows are open is the false-0 problem shown in the figure above.
+3. **Use the same window in training and evaluation.** Suppose training uses a 24-hour window and evaluation a 1-hour window. The evaluation set then misses every action after the first hour, so its positive rate is lower than the rate training saw. The model's predicted rates look too high, so calibration looks wrong and PR-AUC changes. The model did not change (See A7.4.2 and A7.5.1).
+4. **Leave a gap before the test period.** The rows near the end of the training period need their windows to close before the test period starts. So the split by date leaves a gap between training end and test start (See A2.6.1). The last row of the table below shows the gap day.
+5. **Record the window with the dataset**, as the downsampling rate w is recorded (See A2.3.2). A retrain with a different window gets different label rates. The loss weights are the inverses of the label rates (See A5.4.4), and calibration depends on the label rates too. So both change with the window. A label join that starts to catch more delayed labels also changes an offline metric with no model change (See A7.7.3).
+6. **Decide what happens to actions after the window.** The pipeline either drops them, or the next full retrain re-labels those rows. A dropped late like is lost for good, so its row keeps a false 0. A re-label in the next full retrain corrects that row. A third option models the delay directly. This is the delayed-feedback approach (See A1.2.3).
+
 **What follows from it.** Label delay is the cause of the retraining schedule, the clickbait alarm and the evaluation gap. The rows run in order: each one follows from the rows above it. Each row is taught in full in the topic named in the last column.
 
 | Consequence | What happens | Example | Taught in |
@@ -218,6 +369,8 @@ Read the figure at three times.
 2. A loan model labels a loan "defaulted" after 90 days of missed payments. The team retrains every night on loans issued in the past week. What default rate do those rows show, and what would you change?
 3. An offline test set is exported with its last day's rows included, before their engagement labels are final. What happens to the measured engagement rate, and how do you fix the export?
 4. A teammate asks why the system needs a watch-time alarm at all. Start from label delay and walk the chain to the alarm.
+5. A team closes the engagement window after 30 minutes, to get fresher rows. Walk through what happens to V2's row and to the engagement head. Which rule did the team break?
+6. An online store's conversion model trains with a long purchase window. A colleague builds the test set with a much shorter window, to get results sooner. The model is unchanged. What happens to the test set's purchase rate, to calibration and to PR-AUC, and which rule was broken?
 
 <details><summary>Answers</summary>
 
@@ -225,10 +378,12 @@ Read the figure at three times.
 2. No loan issued in the past week can have 90 days of missed payments. So every one of those rows is labelled "not defaulted", and the rows show a default rate of zero. All the future defaults among them are false 0s. Train the default label only on loans older than 90 days. For frequent retraining, use a signal that is known sooner.
 3. Late positives in those rows are recorded as 0. So the measured engagement rate is too low, and the model looks worse on those rows than it is. Drop the rows whose label window has not closed, or leave a gap before the export time.
 4. Click labels are final after about 5 minutes, and the watch and engagement labels take minutes to hours. So a run on fresh logs can trust only clicks, and the retrieval model retrains every 6-12 hours on clicks only. A click label cannot record that the user left after a few seconds. So each online run ranks clickbait a little higher, and the click rate rises. The weekly run on complete labels corrects the drift, but only once a week. Between weekly runs, watch time per click shows the drift, because it falls while clicks rise. So the alarm watches watch time per click.
+5. V2 shares 2 hours after the impression. The join closes V2's row at 12:30 with engagement = 0, so the share is never counted. Every engagement that comes after 30 minutes is lost in the same way. So the engagement rate in training is lower than the true rate, and the engagement head learns to under-predict engagement. The team broke rule 1: the window was not set from the measured delay. Engagement takes an hour or more, so its window must stay open longer. Fresh rows can come from the click label instead, with its short window.
+6. The short window misses every purchase that comes after it closes. So the test set's purchase rate is lower than the rate the model was trained on. The model's predicted rates then look too high, so calibration looks wrong, and PR-AUC changes too. Nothing in the model changed. The colleague broke rule 3: use the same window in training and evaluation.
 
 </details>
 
-*Source: core A2.1 (Feedback Delay); core A8.5 (Feedback Delay and Online Training; Retraining Schedule; FAISS Rebuild Frequency and Model Retraining Coupling); core A2.2 (Which Metric Is the Clickbait Canary); core A2.5 (Concept Drift (Temporal Overfitting)); core A5.1 (Three Engagement Signals: Signal 1); core A2.6 (Temporal Evaluation; Leave a gap where labels are delayed); qa Q38; review R01 #2, #15, R02 #10.*
+*Source: core A2.1 (Feedback Delay); core A8.5 (Feedback Delay and Online Training; Retraining Schedule; FAISS Rebuild Frequency and Model Retraining Coupling); core A2.2 (Which Metric Is the Clickbait Canary); core A2.5 (Concept Drift (Temporal Overfitting)); core A5.1 (Three Engagement Signals: Signal 1); core A2.6 (Temporal Evaluation; Leave a gap where labels are delayed); core A2.1 (The collection window); core A7.7 (metric moved with no model change); qa Q38; review R01 #2, #15, R02 #10, #45.*
 
 ### A2.1.5 Stratified sampling and two click rates
 
@@ -342,10 +497,10 @@ Watch and engagement can only follow a click. So the watched rows and the engage
 - Production has 500 million users, 50 million creators, 3 billion videos and more than 100 million interactions a day.
 - The pipeline runs raw events -> filter and clean -> feature engineering -> labeling -> temporal split -> training. Each training row is valid, with features computed as of its own time. Its labels are final, and its date decides its set.
 - A click label is final after about 5 minutes, watch>30s after 5-30 minutes, and engagement after an hour or more. A 1 is final when the action happens, and a 0 only when the window closes.
-- So online training uses clicks only, and evaluation leaves a gap day between training and the evaluated period. Reading labels early turns late positives into false 0s.
+- Every training row starts from an impression record, logged at serving with the feature values the model used. Actions join onto it by request ID and video ID in a left join, and a missing action becomes a 0 only after its collection window closes.
+- So online training uses clicks only, and evaluation leaves a gap day between training and the evaluated period. Reading labels early turns late positives into false 0s. Each label gets its own window, set from the measured delay and kept the same in training and evaluation.
 - The pipeline keeps a 10% stratified sample, 10 million rows, chosen with a fixed random seed. Stratifying by label keeps the 8.5% click rate. Stratifying by creator, inside each label group, keeps every creator's share.
-- Negative downsampling then keeps one non-click per click, so the training set is 50% clicks.
-- 8.5% is the product click rate and 50% is the training-set rate. Name the dataset every time.
+- Negative downsampling then keeps one non-click per click, so the training set is 50% clicks. 8.5% is the product click rate and 50% is the training-set rate, so name the dataset every time.
 - A click head trained at 50% outputs probabilities that are too high, so it is calibrated before the blend (See A7.5.3).
 
 ## A2.2 Labels
