@@ -26,10 +26,13 @@ MLCoding /
 ├── 08_sparse/            notes.md only
 ├── 09_linreg/            notes.md only
 ├── 10_mlp/               notes.md only
-└── 11_transformer/       head.py, test_head.py. Drill D6 of the build ladder in
-                          research/gpt-from-scratch/drills/00-BUILD-LADDER.md, which
-                          holds the contract and traps. No notes.md by design: the
-                          concepts already live in research/gpt-from-scratch/core/.
+├── 11_transformer/       notes.md, head.py, test_head.py. Drill D6 of the build ladder
+                          in research/gpt-from-scratch/drills/00-BUILD-LADDER.md, which
+                          holds the contract and traps. notes.md is only the architecture
+                          map and verified shapes; the curriculum stays in
+                          research/gpt-from-scratch/core/ and is not duplicated here.
+└── 12_norm/              notes.md only. LayerNorm, RMSNorm and BatchNorm, with the
+                          measured differences between them.
 ```
 
 | Folder | Stub functions | Tests |
