@@ -228,24 +228,33 @@ Rules R1 to R10 apply, with these additions.
 
 **The order of the branches is the order of the answer.** The root (C?.1 The prompt) states the
 question, the numbers to assume and a 45-minute time plan. Then come Problem navigation (the clarifying
-questions, each with the answer to assume if the interviewer leaves it open), the Baseline (end to end,
-in about 10 to 15 minutes, ending with the topic "Follow-up questions after the baseline"), Training data
-and labels, Features, Modeling, Evaluation and deployment, and one branch that only this problem needs
-(Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3, Objective and
-pricing in C4). A branch that a later branch uses comes first (R3). The last module is Connections and
-summary, as on every page.
+questions, each with the answer to assume if the interviewer leaves it open; then what the system
+maximizes, and the scale with the stages it forces), Training data and labels, Features, Modeling,
+Evaluation and deployment, and one branch that only this problem needs (Auction and pacing in C1,
+Re-ranking and exploration in C2, Geographic retrieval in C3, Objective and pricing in C4). A branch that
+a later branch uses comes first (R3). The last module is Connections and summary, as on every page.
 
-**Two lines in every topic.** After the question box, "When to raise it." says In the baseline, If time
-allows, or If the interviewer asks. Before the Source line, "Interviewer follow-ups" asks two or three
-questions, with the answers in a closed details block.
+**No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
+separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
+because the page as a whole is already the full solution). The end-to-end pass is the second row of the
+time plan: state the objective and the stages, then walk the topics marked "In every answer" once, a
+minute or two each, and go deep after that. What a Baseline branch held goes to the first topic that
+needs it: the objective and the stages to Problem navigation, the training row and its labels to the
+first data topic, the models to the stages topic and the opening of Modeling, the metric definitions to
+the objective, and the upgrade path to the Modeling topic on scaling the ranker. C1 follows this rule;
+C2 to C4 to follow.
+
+**Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
+allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, about nine per
+page. Before the Source line, "Interviewer follow-ups" asks two or three questions, with the answers in
+a closed details block.
 
 **Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
-for scaling the ranker. The baseline is the two-tower model and DCNv2: no popularity, rule or logistic
-regression step comes before them (set by the reader on 2026-12-12; C1 done, C2 to C4 to follow). The
-first Baseline topic names the models and the upgrade path, which replaces DCNv2 with Wukong or
-InterFormer, one part at a time, each shipped only if it wins an A/B test. Any definition that the old
-ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide & Deep is left out
-of Part C on purpose; the A5 page teaches it.
+for scaling the ranker. No popularity, rule or logistic regression step comes before them (set by the
+reader on 2026-12-12). The Modeling branch names the models and the upgrade path, which replaces DCNv2
+with Wukong or InterFormer, one part at a time, each shipped only if it wins an A/B test. Any definition
+that an old ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide &
+Deep is left out of Part C on purpose; the A5 page teaches it.
 
 **Each page stands alone.** A Part C page links to no other page, so a renumbering of Parts A and B never
 breaks it. Its Source lines cite core.

@@ -11,23 +11,26 @@ Listed 2026-12-11.
 
 ## C1 Interview design: ads recommendation (15)
 
+C1 was renumbered on 2026-12-12, when its Baseline branch was removed; `tree-moves.md` maps the old
+numbers to the new ones.
+
 | Topic | Claim |
 |---|---|
 | C1.1 | the 45-minute time plan for the session |
 | C1.2.1 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
 | C1.2.1 | the names CPC and CPM (core says "per click" and "per impression") |
-| C1.3.1 | InterFormer as an upgrade of the ranker (core A3.4 has InterFormer only as a fusion design, marked "check against the paper") |
-| C1.3.4 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
-| C1.3.6, C1.7.2 | split each campaign's budget between the A/B arms by traffic share |
-| C1.7.2, C1.8.2 | each arm paces its own share of the budget |
-| C1.4.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
-| C1.4.5 | serving passes the reserved ad slot's real position as the position feature |
-| C1.5.1, C1.3.3 | campaign and advertiser feature groups |
-| C1.5.1, C1.3.3, C1.5.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
-| C1.5.2, C1.5.4 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
-| C1.7.3 | spend-rate monitoring |
-| C1.7.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
-| C1.8.3 | a user-value term in the auction score: eCPM plus an exchange rate times a predicted user value |
+| C1.2.3 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
+| C1.3.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
+| C1.3.5 | serving passes the reserved ad slot's real position as the position feature |
+| C1.4.1 | campaign and advertiser feature groups |
+| C1.4.1, C1.4.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
+| C1.4.2, C1.4.4 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
+| C1.5.4 | InterFormer as an upgrade of the ranker (core A3.4 has InterFormer only as a fusion design, marked "check against the paper") |
+| C1.6.2 | split each campaign's budget between the A/B arms by traffic share |
+| C1.6.2, C1.7.2 | each arm paces its own share of the budget |
+| C1.6.3 | spend-rate monitoring |
+| C1.6.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
+| C1.7.3 | a user-value term in the auction score: eCPM plus an exchange rate times a predicted user value |
 
 ## C2 Interview design: short-video recommendation (4)
 

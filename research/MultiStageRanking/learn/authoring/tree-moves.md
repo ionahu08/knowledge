@@ -15,6 +15,8 @@ module or topic was split, it maps to the new place of its first part, and the n
 names the other part. A number that no old number maps to is new. Every page has a new root (module 1)
 and a new last module, which holds the graph and the section in five sentences.
 
+Part C pages renumbered later have their own tables at the end of this file.
+
 Figure ids: A1's figure ids moved with their topics. The pages A2 to B2 kept their old figure ids, so
 `viz-A2-1-5-downsample` sits in topic A2.5.1.
 
@@ -509,3 +511,53 @@ summary B2.6.
 | B2.4 | Pitfalls: peeking and multiple comparisons | B2.5 | Peeking and multiple comparisons |
 | B2.4.1 | Peeking | B2.5.1 | Peeking |
 | B2.4.2 | Multiple comparisons | B2.5.2 | Multiple comparisons |
+
+## C1 Interview design: ads recommendation (Part C)
+
+Renumbered on 2026-12-12, when the Baseline branch (old C1.3) was removed at the collaborator's request.
+The page is now one full design: the first pass through the other branches does the work the Baseline
+branch did. Old C1.3.2 moved up to become C1.2.2, and old C1.3.4 merged into C1.2.3. The rows marked "-"
+have no new topic; the last column says where their content went. Figure ids: `viz-C1-3-4-funnel` is now
+`viz-C1-2-3-funnel`, `viz-C1-4-4-auction` is `viz-C1-3-4-auction`, and `viz-C1-9-graph` is
+`viz-C1-8-graph`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.1 | The prompt: pick 1 of 5 million ads for each ad slot | C1.1 | The prompt: pick 1 of 5 million ads for each ad slot |
+| C1.2 | Problem navigation | C1.2 | Problem navigation |
+| C1.2.1 | Clarifying questions | C1.2.1 | Clarifying questions |
+| C1.2.2 | Scale and stages | C1.2.3 | Scale, stages and latency |
+| C1.3 | Baseline | - | removed: the branch became the first pass through the other branches (C1.1 time plan) |
+| C1.3.1 | Baseline and upgrade path | - | removed: the models moved to C1.2.3 and the C1.5 opening, the upgrade path to C1.5.4 |
+| C1.3.2 | Objective and auction | C1.2.2 | Objective and auction |
+| C1.3.3 | Rows, labels and features | - | removed: the row and labels moved to C1.3.1, the smoothed CTR to C1.4.2 |
+| C1.3.4 | Stages and latency | - | merged into C1.2.3; the targeting placements moved to C1.5.1 |
+| C1.3.5 | Evaluation and launch | - | removed: log loss and AUC moved to C1.2.2, the two-week test to C1.6.1 |
+| C1.3.6 | Follow-up questions after the baseline | - | removed: picking the part to upgrade by segment gaps moved to C1.5.4 |
+| C1.4 | Training data and labels | C1.3 | Training data and labels |
+| C1.4.1 | Impression logs | C1.3.1 | Impression logs and labels |
+| C1.4.2 | Conversion labels | C1.3.2 | Conversion labels |
+| C1.4.3 | Negative downsampling | C1.3.3 | Negative downsampling |
+| C1.4.4 | Calibration | C1.3.4 | Calibration |
+| C1.4.5 | Position bias and exploration | C1.3.5 | Position bias and exploration |
+| C1.4.6 | Leakage and time splits | C1.3.6 | Leakage and time splits |
+| C1.5 | Features | C1.4 | Features |
+| C1.5.1 | Feature groups | C1.4.1 | Feature groups |
+| C1.5.2 | Counters and freshness | C1.4.2 | Counters and freshness |
+| C1.5.3 | Embeddings | C1.4.3 | Embeddings |
+| C1.5.4 | Cold start | C1.4.4 | Cold start |
+| C1.5.5 | Training-serving consistency | C1.4.5 | Training-serving consistency |
+| C1.6 | Modeling | C1.5 | Modeling |
+| C1.6.1 | Two-tower retrieval | C1.5.1 | Two-tower retrieval |
+| C1.6.2 | The DCNv2 ranker | C1.5.2 | The DCNv2 ranker |
+| C1.6.3 | Multi-task heads | C1.5.3 | Multi-task heads |
+| C1.6.4 | Scaling with Wukong | C1.5.4 | Upgrading the ranker to Wukong |
+| C1.6.5 | Trade-offs across stages | C1.5.5 | Trade-offs across stages |
+| C1.7 | Evaluation and deployment | C1.6 | Evaluation and deployment |
+| C1.7.1 | Offline and online metrics | C1.6.1 | Offline and online metrics |
+| C1.7.2 | A/B tests with shared budgets | C1.6.2 | A/B tests with shared budgets |
+| C1.7.3 | Rollout and rollback | C1.6.3 | Rollout and rollback |
+| C1.8 | Auction and pacing | C1.7 | Auction and pacing |
+| C1.8.1 | Ranking and pricing | C1.7.1 | Ranking and pricing |
+| C1.8.2 | Budget pacing | C1.7.2 | Budget pacing |
+| C1.8.3 | Ad load | C1.7.3 | Ad load |
