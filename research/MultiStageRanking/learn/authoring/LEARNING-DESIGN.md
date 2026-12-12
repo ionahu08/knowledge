@@ -240,7 +240,11 @@ allows, or If the interviewer asks. Before the Source line, "Interviewer follow-
 questions, with the answers in a closed details block.
 
 **Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
-for scaling the ranker. A popularity or rule baseline may come first (A1.5.1). Wide & Deep is left out
+for scaling the ranker. The baseline is the two-tower model and DCNv2: no popularity, rule or logistic
+regression step comes before them (set by the reader on 2026-12-12; C1 done, C2 to C4 to follow). The
+first Baseline topic names the models and the upgrade path, which replaces DCNv2 with Wukong or
+InterFormer, one part at a time, each shipped only if it wins an A/B test. Any definition that the old
+ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide & Deep is left out
 of Part C on purpose; the A5 page teaches it.
 
 **Each page stands alone.** A Part C page links to no other page, so a renumbering of Parts A and B never

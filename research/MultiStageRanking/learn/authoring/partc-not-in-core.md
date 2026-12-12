@@ -9,13 +9,14 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (14)
+## C1 Interview design: ads recommendation (15)
 
 | Topic | Claim |
 |---|---|
 | C1.1 | the 45-minute time plan for the session |
 | C1.2.1 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
 | C1.2.1 | the names CPC and CPM (core says "per click" and "per impression") |
+| C1.3.1 | InterFormer as an upgrade of the ranker (core A3.4 has InterFormer only as a fusion design, marked "check against the paper") |
 | C1.3.4 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
 | C1.3.6, C1.7.2 | split each campaign's budget between the A/B arms by traffic share |
 | C1.7.2, C1.8.2 | each arm paces its own share of the budget |
