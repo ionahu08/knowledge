@@ -1,0 +1,16 @@
+# section-5-reranking-stage/5.3-reranking-results.md  (block level h3)
+1 2 (preamble) => DROP
+3 16 Measuring Re-Ranking Impact => A6.4.1
+19 50 Shannon Entropy: What It Measures => A6.4.2
+69 91 Diversity Metrics => A6.4.3
+111 CUT Creator diversity => A6.4.4
+146 CUT Intra-list similarity => A6.4.5
+160 56 Engagement Metrics => A6.5.1
+185 CUT Metric hierarchy: defending a CTR drop => A6.5.2
+208 CUT Decision: SHIP => A6.5.1
+216 36 Tuning alpha for Optimal Trade-Off => A6.5.3
+252 14 Diversity Is an Instrument, Not a Goal => A6.5.4
+266 33 When a Tuned Constant Stops Working => A6.7.3
+299 59 Business Constraints: What MMR Can and Cannot Guarantee => A6.6.1
+315 CUT Ad placement, moderation, new creators and ordering constraints => A6.6.2
+358 36 The Metrics in Another Domain: E-Commerce Search => A6.8.3

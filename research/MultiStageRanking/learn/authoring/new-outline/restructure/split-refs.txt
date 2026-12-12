@@ -1,0 +1,15 @@
+A5.2 -> A5.2 {'A5.2': 6, 'A5.4': 4, 'A5.5': 1} | - How the three signals are combined in one model is covered in A5.2; how they are blended at serving is in A5.5.3 (core 4.3).
+A5.3 -> A5.3 {'A5.1': 1, 'A5.3': 10} | - This MLP is illustrative only; the shipped ranker is the 428-dim DCNv2. See A5.3.
+A4.6 -> A4.7 {'A4.7': 5, 'A4.8': 4} | - A brand-new video has no interactions, so the item tower has nothing behavioural to embed. See A4.6 (cold start).
+A4.6 -> A4.7 {'A4.7': 5, 'A4.8': 4} | - So do not rely on embeddings alone for cold items: new items need content features (duration, category, hashtags) and other retrieval sources (popularity, con
+A5.2 -> A5.2 {'A5.2': 6, 'A5.4': 4, 'A5.5': 1} | - FIXED(R02 #48) LTR can train on a graded label built from the same signals; it was not chosen because the serving blend needs calibrated per-head probabilitie
+A4.6 -> A4.7 {'A4.7': 5, 'A4.8': 4} | - Always report recall by user segment, because an overall number is a traffic-weighted average (segment table: see A4.6, core 6.4).
+A7.6 -> A7.7 {'A7.7': 3, 'A7.11': 1} | - So A7.2-A7.6 is mostly about bias, and online work is mostly about variance and validity.
+A4.6 -> A4.7 {'A4.7': 5, 'A4.8': 4} | - Content and popularity sources carry the request until interactions build up. See A4.6 (cold start).
+A7.3 -> A7.3 {'A7.3': 5, 'A7.6': 2} | - 1. Offline validation: nDCG, recall, and per-head AUC and log loss on the test set (A7.3-A7.5).
+A8.5 -> A8.5 {'A8.5': 4, 'A8.6': 2} | - Ongoing in production: alert above 120ms, monitor CTR, watch time and engagement, keep a rollback plan, and run weekly ranking retraining (A8.5), quarterly bl
+A6.6 -> A6.5 {'A6.5': 4, 'A6.7': 1} | - Re-ranking parameters (diversity weights) change quarterly, and this is config only, with no retraining. See A6.6.
+A5.2 -> A5.2 {'A5.2': 6, 'A5.4': 4, 'A5.5': 1} | - Ranking and task weights retrain with the ranker. See A5.2.
+A7.3 -> A7.3 {'A7.3': 5, 'A7.6': 2} | - Full metric definitions are in A7.3 to A7.5.
+A4.6 -> A4.7 {'A4.7': 5, 'A4.8': 4} | - NOT IN CORE (weakness/06 audit note only; teach it only after core gains it): WEAK The fallback ladder is the retrieval source table read as a reliability ord
+A4.6 -> A4.7 {'A4.7': 5, 'A4.8': 4} | - For a new choice, ask "what does each option require, and do I have it?". This is the same question as the retrieval-source table. See A4.6.

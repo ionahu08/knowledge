@@ -1,0 +1,10 @@
+# section-3-retrieval-stage/3.2-two-tower-neural-network.md  (block level h3)
+1 2 (preamble) => DROP
+3 19 Architecture => A4.3.2
+22 14 Training => A4.4.2
+36 24 Why Temperature Matters Here But Not in Classification => A4.4.6
+60 29 Representing Sequence Features in the User Tower => A4.3.3
+89 24 What Can Be Crossed Inside a Two-Tower Model => A4.3.4
+113 24 Why New Items Get Weak Embeddings (Out-of-Distribution) => A4.8.2
+137 7 Training Cadence => A8.5.1
+144 29 Splitting the Item Tower into Content and Social Sub-Towers => A4.3.5

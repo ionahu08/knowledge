@@ -1,0 +1,10 @@
+# section-2-data-pipeline/2.2-feature-taxonomy.md  (block level h3)
+1 2 (preamble)
+3 23 2.1 Three Feature Categories
+26 18 2.2 Feature Importance Hierarchy
+44 22 2.3 Sparse vs Dense Representation
+66 37 2.4 Freshness Features
+103 35 2.5 Real-Time Counters and Trend Features
+138 26 2.6 Account, User x Item, Tag, Social and Model-Output Features
+164 30 2.7 Three Layers of Personalization
+194 23 2.8 Measuring Feature Importance

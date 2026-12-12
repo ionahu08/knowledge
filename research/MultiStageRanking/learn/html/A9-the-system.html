@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A9 The system as a whole - Multi-stage ranking</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Multi-stage ranking: learning notes</a>
+<nav class="pn"><a href="A8-deployment.html">&larr; A8 Deployment and operations</a><a href="B1-training.html">B1 Training a neural network &rarr;</a></nav></header>
+<div class="layout">
+<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sA9-1">A9.1 How the stages work together</a><a class="l3" href="#sA9-1-1">A9.1.1 Information flow through the pipeline</a><a class="l3" href="#sA9-1-2">A9.1.2 Retrieval sets the ceiling</a><a class="l3" href="#sA9-1-3">A9.1.3 Coupling through data: feedback loop and shared representations</a><a class="l3" href="#sA9-1-4">A9.1.4 Cross-stage consistency and retraining schedules</a><a class="l2" href="#sA9-2">A9.2 Choosing a design for the situation</a><a class="l3" href="#sA9-2-1">A9.2.1 Choose the option whose prerequisites exist</a><a class="l3" href="#sA9-2-2">A9.2.2 Scaling by platform size</a><a class="l2" href="#sA9-3">A9.3 Lessons and the improvement cycle</a><a class="l3" href="#sA9-3-1">A9.3.1 Four lessons</a><a class="l3" href="#sA9-3-2">A9.3.2 Continuous improvement cycle</a></aside>
+<main class="doc">
+<h1 id="sA9">A9 The system as a whole</h1>
+<p>Sections A4 to A6 built the three stages one at a time, but the stages depend on each other. This section shows how they pass information and limit each other, which design fits which situation, and which lessons carry over to other systems.</p>
+<p><strong>How this section fits.</strong> A1 set the shape of the system: a funnel of retrieval, ranking and re-ranking (See <a class="ref" href="A1-problem.html#sA1-3">A1.3</a>). A2 and A3 built the training data and the features (See <a class="ref" href="A2-data-and-labels.html#sA2">A2</a>, <a class="ref" href="A3-features.html#sA3">A3</a>). A4 to A6 built each stage, A7 measured the stages, and A8 served them (See <a class="ref" href="A4-retrieval.html#sA4">A4</a>, <a class="ref" href="A7-evaluation.html#sA7">A7</a>, <a class="ref" href="A8-deployment.html#sA8">A8</a>). Each of those sections looked at one part at a time. This section answers one question: how do the parts behave as one system? Module A9.1 follows information through the pipeline, and shows why retrieval sets the ceiling for every later stage. It also covers how the stages are coupled through data, and how retraining schedules keep each model matched to its users. Module A9.2 shows that every design choice went to the option whose prerequisites exist, and how the design changes with platform size. Module A9.3 collects four lessons and the cycle for choosing the next improvement. Part B then holds the general training and statistics material that Part A uses (See <a class="ref" href="B1-training.html#sB1">B1</a>, <a class="ref" href="B2-statistics.html#sB2">B2</a>).</p>
+<h2 id="sA9-1">A9.1 How the stages work together</h2>
+<p>How does information pass between stages, and how does one stage limit the others?</p>
+<h3 id="sA9-1-1">A9.1.1 Information flow through the pipeline</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sA9-1-2">A9.1.2 Retrieval sets the ceiling</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sA9-1-3">A9.1.3 Coupling through data: feedback loop and shared representations</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sA9-1-4">A9.1.4 Cross-stage consistency and retraining schedules</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h2 id="sA9-2">A9.2 Choosing a design for the situation</h2>
+<p>Which option fits which situation, and how does the design change with platform size?</p>
+<h3 id="sA9-2-1">A9.2.1 Choose the option whose prerequisites exist</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.2 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sA9-2-2">A9.2.2 Scaling by platform size</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.2 and the outline cover this topic (overview.html).</p>
+</aside>
+<h2 id="sA9-3">A9.3 Lessons and the improvement cycle</h2>
+<p>What did building this system teach that transfers to other systems?</p>
+<h3 id="sA9-3-1">A9.3.1 Four lessons</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.3 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sA9-3-2">A9.3.2 Continuous improvement cycle</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A9.3 and the outline cover this topic (overview.html).</p>
+</aside>
+
+<nav class="pn bottom"><a href="A8-deployment.html">&larr; A8 Deployment and operations</a><a href="B1-training.html">B1 Training a neural network &rarr;</a></nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

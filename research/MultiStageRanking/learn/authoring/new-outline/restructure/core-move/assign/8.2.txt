@@ -1,0 +1,13 @@
+# section-8-special-topics/8.2-text-image-encoders.md  (block level h2)
+1 4 (preamble) => A3.5
+5 8 Why This Matters Here => A3.5.1
+13 41 The Four Encoders => A3.5.2
+54 16 Comparison => A3.5.2
+70 36 The Core Argument: Why CLIP for Cold-Start => A3.5.3
+106 58 When to Use Each => A3.5.4
+149 CUT Encoder sizes => A3.5.6
+164 77 Integration at Scale => A3.5.5
+197 CUT Costs to plan for => A3.5.6
+213 CUT Video Content: Frames Over Time => A3.5.7
+241 25 Decision Record => A3.5.6
+266 21 What to Measure => A3.5.6

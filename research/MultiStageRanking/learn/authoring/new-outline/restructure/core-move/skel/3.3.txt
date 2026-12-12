@@ -1,0 +1,9 @@
+# section-3-retrieval-stage/3.3-vector-search-faiss.md  (block level h3)
+1 2 (preamble)
+3 61 Choosing a Similarity Metric
+64 6 How It Works
+70 65 Algorithm Selection
+135 69 Index Sizing and Parameter Tuning
+204 31 Troubleshooting (CTR drops after rebuild)
+235 51 FAISS Rebuild Frequency & Model Retraining Coupling
+286 15 Recompute vs Retrain

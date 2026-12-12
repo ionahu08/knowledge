@@ -1,0 +1,11 @@
+# section-6-evaluation-production/6.3-production-latency.md  (block level h3)
+1 2 (preamble)
+3 27 The Four Ways to Make Anything Faster
+30 25 Optimizing the Tail, Not the Average
+55 18 At the Tail, Degrade Rather Than Optimize
+73 19 Latency Budget & Breakdown
+92 25 Measuring Latency
+117 143 Latency Optimization
+260 22 Monitoring Latency
+282 18 Latency for Different User Segments
+300 35 Training Model vs Inference Model

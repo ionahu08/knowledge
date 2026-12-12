@@ -81,7 +81,7 @@ CORE_RULES = [
   r"TTNN.{0,60}(65-70%|15-20%)|(65-70%|15-20%).{0,40}TTNN"),
  ("index rebuild takes about 1 hour (core 3.3)",
   r"[Rr]ebuild.{0,60}30-60 min|30-60 min.{0,60}rebuild"),
- ("split is train Aug 1-25, validate 26-28, test 29-31 (core 2.5, 2.6)",
+ ("split is train Aug 1-24, gap Aug 25, validate 26-28, test 29-31 (A2.6, A2.5)",
   r"[Pp]redict Aug 28-31|[Tt]est:?\s*Aug 26-31"),
  ("content-based retrieval needs a query, not nothing (core 3.6, 6.4, R02 #13)",
   r"[Nn]othing from the user"),
@@ -249,6 +249,41 @@ CORE_RULES = [
   r'(?<!")[Ee]ngagement[^.\n]{0,60}(brings|drives|direct) revenue'),
  ("no established direction for T as negatives grow (core 3.2)",
   r'(?<!")[Mm]ore negatives -> sharper softmax needed'),
+ # added 2026-12-11 (R02 entry 48): the 2% engagement rate is a TRAINING-SET rate (4% of plays);
+ # 2-5% is per play (a view). The old core 1.4 table put the 2-5% in the training-rate column.
+ ("engagement: 2% of training rows, 2-5% of plays; not one undefined 2-5% rate (core 1.1, 1.4, 2.1)",
+  r"\|\s*Engagement\s*\|\s*2-5%\s*\|"),
+ # added 2026-12-11 (R02 entry 48, Phase 4 of REORG-PLAN.md): the corrections core made that day.
+ # Each rule was replayed against the archived pre-fix notes (archive/learn-md-2026-12-11), where
+ # it fires, and against the current files, where it must not.
+ ("ranker loss has no L2 term: batch total 539.874, watch term 95% (A5.4)",
+  r"544\.874|94\.5%"),
+ ("per-layer gradient norms: 0.01-0.1 is one model's observed range, not a rule (A5.6, B1.3)",
+  r"0\.01 ?(-|to) ?0\.1 band|(healthy|should be|should sit)[^.\n]{0,40}0\.01 ?(-|to) ?0\.1"),
+ ("ranker schedule runs in steps over one pass, not epochs 0-10 then decay to epoch 100 (A5.4)",
+  r"epochs 0-10 +lr|[Ww]arms? up from 0 to 0\.001[^.\n]{0,40}epochs? 0 to 10|cosine to 0\.00001 by epoch 100"),
+ ("ranker optimizer: AdamW on dense layers, row-wise Adagrad on embedding tables (A5.4, B1.5)",
+  r"AdamW everywhere|AdamW for (the )?(whole|entire) (ranker|model)"),
+ ("ranker regularization is AdamW weight decay, not an L2 term in the loss (A5.4, B1.4)",
+  r"L2 ?= ?0\.001|[Ii]ncrease L2 to|[Dd]ecrease L2|batch 256 and lambda 0\.001"),
+ ("a smaller deep network cuts about 30% of ranking time, not 63% (A8.2)",
+  r"63% (latency|lower|faster|reduction|cut)|(latency|cut)[^.\n]{0,30}by 63%"),
+ ("cutting K to 50 saves at most ~4% of a sub-1ms index compute, not 1.6% (A4.1, A8.2)",
+  r"(save|saves|saving)[^.\n]{0,30}1\.6%|1\.6% of (the )?search"),
+ ("about 40ms is the vector-search call budget; the index compute is under 1ms (A4.1, A4.6)",
+  r"(FAISS|IVF)( search)? (searches|takes)[^.\n]{0,70}about 40 ?ms|[Tt]he search takes about 40 ?ms|search already takes about 40"),
+ ("retrieval retrains every 6-12 hours, not every 6 hours (A8.5)",
+  r"^(?!.*(6-12|6 to 12|news app)).*((retrieval|FAISS|index|[Oo]nline retrain|batch)[^.\n]{0,40}[Ee]very 6 hours|[Ee]very 6 hours[^.\n]{0,40}(retrain|rebuild))"),
+ ("diversity A/B: DAU +0.5% alone shows no significance; the ship needs watch time at p < 0.05 (A6.5)",
+  r"shows no harm to retention|DAU did not fall, so"),
+ ("clickbait positives are not filtered out by the ranking stage (A2.2)",
+  r"filters out (low-quality|clickbait)"),
+ ("watch label rate is 30% of training rows, not of impressions (A5.2)",
+  r"30% of impressions"),
+ ("position click rates are relative (1.0 / 0.6 / 0.2), not 50% and 10% (A2.4)",
+  r"position 1 rate, 50%|50% against 10%"),
+ ("blend A/B: Treatment A does not ship as tested, CTR -3.5% breaches the 3% guardrail (A5.5)",
+  r"\bA ships\b|this trade is accepted because"),
 ]
 # learn/md callouts that quote an old or wrong claim on purpose. Other callouts (KEY,
 # EXAMPLE, WHY, NOTE) teach, so their lines are checked like prose.
@@ -287,17 +322,27 @@ fail = False
 # learn/authoring outlines guide the page writers, so a stale claim there reappears in a
 # page. Their FIXED(...) markers quote the old claim on purpose, so those lines are skipped.
 SCAN = (("core", "*.md"), ("qa", "*.md"), ("review", "*.md"), ("learn/md", "*.md"),
-        ("learn/authoring", "outline-*.md"))
+        ("learn/authoring/new-outline", "[AB][0-9].md"))   # the outline the notes follow since 2026-12-11
+FIXNOTE = re.compile(r"\((Fixed|Clarified|Aligned|Revised) 20\d\d-\d\d-\d\d|^\s*\*(Fixed|Aligned|Clarified) 20\d\d-")
 for d, glob in SCAN:   # learn/md and the outlines are derived from core, so they get CORE_RULES too
-    for f in sorted(pathlib.Path(d).rglob(glob)):
+    files = pathlib.Path(d).glob(glob) if d.startswith("learn/authoring") else pathlib.Path(d).rglob(glob)
+    for f in sorted(files):
         lines = f.read_text().splitlines()
         skip = quoted(d, lines)
-        if d == "learn/authoring":
+        if d.startswith("learn/authoring"):
             skip |= {i for i, ln in enumerate(lines) if "FIXED(" in ln}
+        # a dated correction note in core quotes the old claim on purpose (added 2026-12-11)
+        # a hard-wrapped note continues on the next line, so that line is skipped too
+        for i, ln in enumerate(lines):
+            m = FIXNOTE.search(ln)
+            if m:
+                skip.add(i)
+                if ")" not in ln[m.start():] and i + 1 < len(lines):
+                    skip.add(i + 1)
         for i, ln in enumerate(lines):
             if i in skip:                              # a correction note or a quoted wrong claim
                 continue
-            for what, pat in RULES + (CORE_RULES if d in ("core", "learn/md", "learn/authoring") else []):
+            for what, pat in RULES + (CORE_RULES if d in ("core", "learn/md") or d.startswith("learn/authoring") else []):
                 if re.search(pat, ln):
                     window = "\n".join(lines[i:i+25])
                     # an annotated original is allowed: a correction note, or a

@@ -1,0 +1,9 @@
+# section-8-special-topics/8.3-wukong-scaling-law.md  (block level h2)
+1 8 (preamble)
+9 26 Scaling Laws
+35 20 Sparse Scaling vs Dense Scaling
+55 29 Why Existing Interaction Architectures Stop Scaling
+84 104 Architecture
+188 20 Why the Order Doubles: Binary Exponentiation
+208 22 Why It Works: The Paper's Three Arguments (Sec. 3.9)
+230 20 Scaling Up and Down

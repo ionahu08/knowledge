@@ -1,0 +1,22 @@
+# section-1-foundation/1.1-problem-definition-business-objectives.md  (block level h3)
+1 2 (preamble) => DROP
+3 15 1.1 The Scale Problem => A1.3.1
+18 51 1.2 Business Objectives & Metrics => A1.2.1
+69 40 1.2.1 Multiple Retrieval Sources & Ensemble Blending => A4.7.1
+109 28 1.2.2 Terminology: Collaborative Filtering vs Two-Tower Architecture => A4.2.1
+137 57 1.2.3 CTR vs CVR, and Optimizing for Value => A1.2.3
+194 27 1.3 Why Three Stages => A1.3.2
+205 CUT Why ranking passes 50 and not 10 => A1.3.3
+207 CUT The 160ms is model time only => A1.3.2
+221 133 1.4 Offline Problem != Online Problem => A7.1.2
+244 CUT The Feedback Loop Trap (why high AUC can still hurt the platform) => A2.4.2
+268 CUT Why Watch-Time Models Fail Online Specifically => A7.11.2
+336 CUT Training-serving skew, example => A2.6.5
+354 28 1.5 Clarifying Questions Before Any Design => A1.1.1
+382 27 1.6 A Working Baseline First => A1.4.1
+409 39 1.7 User Segments, Markets and Surfaces => A1.1.2
+448 21 1.8 Items with a Limited Lifetime: A Candidate Set That Changes => A1.1.3
+469 36 1.9 Exposure Concentration and Creator-Side Goals => A1.2.4
+505 34 1.10 Online and Offline Components => A1.3.5
+539 37 1.11 Eligibility Filtering at the Top of the Funnel => A1.3.4
+576 21 1.12 Preventing Training-Serving Skew => A2.6.5

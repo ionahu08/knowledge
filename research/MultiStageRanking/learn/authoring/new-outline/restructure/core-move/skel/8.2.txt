@@ -1,0 +1,10 @@
+# section-8-special-topics/8.2-text-image-encoders.md  (block level h2)
+1 4 (preamble)
+5 8 Why This Matters Here
+13 41 The Four Encoders
+54 16 Comparison
+70 36 The Core Argument: Why CLIP for Cold-Start
+106 58 When to Use Each
+164 77 Integration at Scale
+241 25 Decision Record
+266 21 What to Measure

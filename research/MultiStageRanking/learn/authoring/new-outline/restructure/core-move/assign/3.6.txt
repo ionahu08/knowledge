@@ -1,0 +1,8 @@
+# section-3-retrieval-stage/3.6-cold-start-handling.md  (block level h3)
+1 2 (preamble) => DROP
+3 40 Which Sources Are Even Available? => A4.8.1
+43 23 New Videos (New Content) => A4.8.3
+66 20 New Users (New Accounts) => A4.8.3
+86 34 New Creators (New Channels) => A4.8.4
+120 28 Lookalike Users and Initializing a New Item's ID Row => A4.8.3
+134 CUT New item: start the ID row from similar items => A4.8.2

@@ -1,0 +1,16 @@
+# section-7-reflection-integration/7.1-reflection-design-choices.md  (block level h3)
+1 2 (preamble) => DROP
+3 40 What Is True Across All of Them => A1.3.2
+22 CUT Every design choice made the same trade => A9.2.1
+43 37 Retrieval Stage: Why TTNN Over Matrix Factorization? => A4.3.1
+64 CUT Matrix Factorization (SVD/ALS) => A4.2.4
+80 45 Ranking Stage: Why DCNv2 Over Wide & Deep? => A5.3.10
+112 CUT Learning-to-Rank => A5.2.2
+125 78 Multi-Task Learning: Why Equal Weights Fail => A2.1.5
+141 CUT Equal weight strategy => A5.4.4
+175 CUT The ranking model has two sets of task weights => A5.5.3
+195 CUT Decision: fixed inverse-frequency loss weights => A5.4.5
+203 31 Re-Ranking: MMR vs Learning-Based => A6.3.6
+234 42 Feature Engineering: Log Scaling vs Min-Max => A3.3.1
+254 CUT Min-max scaling (for bounded features) => A3.3.2
+272 CUT Decision: Log for unknowns, Min-Max for known bounds => A3.3.3

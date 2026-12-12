@@ -1,0 +1,473 @@
+## old core 2.1  (core/section-2-data-pipeline/2.1-data-pipeline-at-scale.md)
+2.1:30:62 | "Part 4.8" | in new A2.1 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    Full dataset: 100M interactions/day (product click rate 8.5%, Part 4.8)
+2.1:35:52 | "Part 7.1" | in new A2.1 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    Training set: negatives downsampled after sampling (Part 7.1)
+2.1:39:185 | "Part 1.4" | in new A2.1 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    **Two different click rates.** 8.5% is the product rate and is what the stratified sample keeps. 50% is the rate after negative downsampling, one negative per positive, and is the rate Part 1.4's loss weights use. Both are correct; they describe different data
+2.1:43:345 | "Part 1.1" | in new A2.1 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **Rates per click do not change with downsampling.** Downsampling keeps every clicked row and drops only non-clicked ones. So 60% of clicks are watched past 30s and 4% of clicks lead to engagement, in the training set and in the product. Per impression in the 
+2.1:43:416 | "Part 1.1" | in new A2.1 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **Rates per click do not change with downsampling.** Downsampling keeps every clicked row and drops only non-clicked ones. So 60% of clicks are watched past 30s and 4% of clicks lead to engagement, in the training set and in the product. Per impression in the 
+2.1:43:426 | "Part 1.4" | in new A2.1 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    **Rates per click do not change with downsampling.** Downsampling keeps every clicked row and drops only non-clicked ones. So 60% of clicks are watched past 30s and 4% of clicks lead to engagement, in the training set and in the product. Per impression in the 
+2.1:55:176 | "Part 2.4" | in new A2.3 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    **The ranking row is an impression.** Each row is one video shown to one user: user, video and context features, the slot, and the response. The labels come from the response (Part 2.4): click; clicked and watched >30s; engagement type. A video shown and not c
+2.1:59:141 | "Part 1.1" | in new A2.3 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    1. **Ranking scores retrieval's output, not the catalog.** At serving it orders about 100 candidates that retrieval already judged relevant (Part 1.1). Random catalog videos are mostly unrelated to the user and easy to separate. A model trained on them learns 
+2.1:60:116 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    2. **An unshown video has no label.** The user never saw it, so a 0 is a guess, not an observation (missing labels, Part 6.1).
+2.1:61:116 | "Part 4.5" | in new A2.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    3. **The probabilities would describe a different population.** The blend reads the click head as P(click | shown) (Part 4.5). Rows the user never saw lower the predicted rate for a reason that does not exist at serving.
+2.1:66:73 | "Parts 1.3" | in new A2.3 | internal subsection 1.3 of 2.1 exists (Data Collection: What to Log and How Lab); 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | Negatives | other rows' positives in the batch, plus a mined fraction (Parts 1.3, 3.7) | shown, not clicked |
+2.1:67:63 | "Part 1.3" | in new A2.3 | internal subsection 1.3 of 2.1 exists (Data Collection: What to Log and How Lab); 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | Correction | logQ, for the popularity of in-batch negatives (Part 1.3) | the downsampling correction (below) |
+2.1:68:44 | "Part 1.3" | in new A2.3 | internal subsection 1.3 of 2.1 exists (Data Collection: What to Log and How Lab); 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | Loss | InfoNCE, a softmax over the batch (Part 1.3) | BCE per binary head, softmax for engagement (Part 4.7) |
+2.1:68:101 | "Part 4.7" | in new A2.3 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | Loss | InfoNCE, a softmax over the batch (Part 1.3) | BCE per binary head, softmax for engagement (Part 4.7) |
+2.1:70:158 | "Part 2.5" | in new A2.3 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    **Impression negatives carry label noise.** A video the user scrolled past without looking at is labelled 0, and low slots have more of these (position bias, Part 2.5). Two options: keep only impressions the user plausibly saw, such as those above the lowest c
+2.1:70:332 | "Part 2.5" | in new A2.3 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    **Impression negatives carry label noise.** A video the user scrolled past without looking at is labelled 0, and low slots have more of these (position bias, Part 2.5). Two options: keep only impressions the user plausibly saw, such as those above the lowest c
+2.1:74:224 | "Part 1.4" | in new A2.3 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    1. **Why.** At the 8.5% product click rate, 91.5% of impressions are negatives. Once the model has trained for a while, most are easy: it predicts p close to 0 for them, so each contributes p - y close to 0 to the gradient (Part 1.4). They still cost most of t
+2.1:76:106 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    3. **The model predicts at the training rate.** Correct the click head with the known-distortion formula (Part 6.1, How to calibrate a head, method A):
+2.1:83:404 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    4. **The formula is exact for the click head only.** Its negatives are the rows that were sampled. The watch and engagement heads lost only part of their negatives: non-clicked rows were kept at w, and clicked rows that missed the label were all kept. Their tr
+2.1:84:75 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    5. **Evaluate at the real rate.** Downsampled negatives inflate PR-AUC. In Part 6.1's reference case at 2% prevalence, keeping 1 in 49 negatives (980,000 -> 20,000) raises precision at one cutoff from 9.8% to 84.2%. The click head's own numbers differ, because
+2.1:85:69 | "Part 1.4" | in new A2.3 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    6. **Record w with the model.** The correction and the loss weights (Part 1.4) are computed from the training-set rates, so both depend on w. A retrain that changes w and keeps the old correction makes every corrected probability wrong.
+2.1:99:45 | "Part 1.2" | in new A2.1 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | Negatives for ranking: shown, not clicked (Part 1.2) | the impression log | only clicks exist, so P(click \| shown) cannot be trained |
+2.1:100:39 | "Part 2.4" | in new A2.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | Click, watch>30s, engagement labels (Part 2.4) | action events: click, watch progress, like / share / rewatch | the head for that signal cannot be trained |
+2.1:101:31 | "Part 2.5" | in new A2.1 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | Position, for position bias (Part 2.5) | the slot in the impression record | position cannot be a feature, and IPW has no propensity |
+2.1:102:148 | "Part 6.1" | in new A2.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Which model chose the impression | the model version in the impression record | logs from two models mix, and the feedback loop cannot be traced (Part 6.1) |
+2.1:104:57 | "Part 2.2" | in new A2.1 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    | Users, videos, creators | profile and metadata tables (Part 2.2) | cold-start sources have nothing to use (Part 3.6) |
+2.1:111:36 | "Part 2.5" | in new A2.1 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | slot and surface | position bias (Part 2.5) |
+2.1:114:83 | "Part 6.1" | in new A2.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | P(shown), when the slot comes from exploration traffic | the propensity for IPW (Part 6.1) |
+2.1:119:227 | "Part 2.5" | in new A2.1 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    **The collection window.** The collection window (also called the attribution or label window) is how long the join stays open after an impression. When it closes, the row's labels are fixed. Labels arrive at different speeds (Part 2.5): the click within secon
+2.1:124:130 | "Part 2.4" | in new A2.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | Too long | Rows wait longer before training can use them, so the model learns trends later. Online retraining every 6-12 hours (Part 2.4) cannot wait for a long window |
+2.1:125:203 | "Part 2.4" | in new A2.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | One window per label | The click head can use a short window, so online retraining uses clicks only. Watch time and engagement wait for the long window; offline training waits 24 hours for all labels (Part 2.4) |
+2.1:130:190 | "Part 2.5" | in new A2.1 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    2. **Use rows only after their window closes.** A row whose window is still open looks like a negative. Training on the newest impressions with open windows is the false-negative problem of Part 2.5.
+2.1:131:197 | "Part 6.1" | in new A2.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    3. **Use the same window in training and evaluation.** A shorter window in evaluation gives a lower positive rate than training saw. Then calibration and PR-AUC change with no change to the model (Part 6.1).
+2.1:132:214 | "Part 2.5" | in new A2.1 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    4. **Leave a gap before the test period.** Rows near the end of the training period need their window to close before the test period starts, so the temporal split leaves a gap between training end and test start (Part 2.5, Part 2.6).
+2.1:133:76 | "Part 1.2" | in new A2.1 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    5. **Record the window with the dataset**, as with the downsampling rate w (Part 1.2). A retrain with a different window changes the label rates, and so the loss weights and the calibration.
+2.1:134:195 | "Part 1.1" | in new A2.1 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    6. **Decide what happens to actions after the window.** Drop them, or let the next full retrain re-label those rows. Modeling the delay directly is the delayed-feedback approach (see CTR vs CVR, Part 1.1).
+2.1:139:107 | "Part 1.1" | in new A2.1 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    - Recomputing with different code gives different values than serving used. That is training-serving skew (Part 1.1).
+2.1:145:155 | "Part 1.2" | in new A2.1 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    - **Served is not seen.** The server logs what it sent; the client logs what was displayed. A served video the user never scrolled to is a false negative (Part 1.2, impression noise). Prefer client view events for impressions when they exist.
+2.1:147:61 | "Part 1.1" | in new A2.1 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    - **Bots and invalid traffic** are filtered before labeling (Part 1.1, pipeline).
+2.1:148:118 | "Part 6.1" | in new A2.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    - **Monitor volumes per event type.** Clicks falling while impressions stay flat points at logging, not at the model (Part 6.1, debugging a metric that moved with no model change).
+2.1:164:66 | "Part 4.7" | in new A2.3 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | How | each positive counts k times in the loss (pos_weight = k, Part 4.7) | keep every positive; keep each negative with probability w |
+2.1:169:14 | "Part 1.2" | in new A2.3 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | Correction (Part 1.2) | r = 1 / k | r = w |
+2.1:175:136 | "Part 1.2" | in new A2.3 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    - Downsampling with w = 0.093 keeps 8.5 + 91.5 x 0.093 = 17.0 rows per 100 impressions. Training reads 17% of the data, at 1:1 classes (Part 1.2).
+2.1:181:276 | "Part 1.2" | in new A2.3 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | Severe at scale, about 1% positive, billions of rows | downsample negatives, then correct | a 1:1 downsample (w = 0.01 / 0.99 = 0.0101) keeps 1 + 99 x 0.0101 = 2.0 rows per 100, so compute falls to 2%. Most dropped negatives are easy and add almost nothing t
+2.1:186:71 | "Part 1.2" | in new A2.3 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    2. **Correct once, with both factors.** Record w and k with the model (Part 1.2). A correction with r = w after training with pos_weight = k leaves the corrected odds k times too high.
+2.1:187:146 | "Part 1.4" | in new A2.3 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    3. **Do not stack two corrections for the same rarity.** Inverse-frequency task weights and pos_weight on the same head correct the rarity twice (Part 1.4, multi-task loss weights).
+2.1:188:150 | "Part 1.2" | in new A2.3 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    4. **The exact correction holds for the click head only.** The watch and engagement heads need Platt scaling or isotonic regression at the real rate (Part 1.2, point 4).
+2.1:189:129 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    5. **Evaluate at the real rate.** Both methods change training only. Evaluation data keeps the 8.5% rate, or PR-AUC is inflated (Part 6.1).
+2.1:211:16 | "Part 4.7" | in new A2.3 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | | pos_weight (Part 4.7) | Focal loss | Downsampling (Part 1.2) |
+2.1:211:55 | "Part 1.2" | in new A2.3 | internal subsection 1.2 of 2.1 exists (Ranking Training Data: Impressions, Nega); 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | | pos_weight (Part 4.7) | Focal loss | Downsampling (Part 1.2) |
+2.1:217:376 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Focal loss breaks calibration, and no formula repairs it.** BCE is minimized by the true probability. Focal loss is minimized elsewhere: for rows with a true click rate of 8.5%, focal loss with gamma = 2 and no alpha is minimized at p = 0.29. Predictions mov
+2.1:219:143 | "Part 1.4" | in new A2.3 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    **Upsampling positives.** Duplicating each positive k times gives the same expected loss as pos_weight = k, and the same correction r = 1 / k (Part 1.4, rule 1). Three differences:
+2.1:225:56 | "Part 1.4" | in new A2.3 | internal subsection 1.4 of 2.1 exists (Class Weighting vs Downsampling: Which a); 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    Upsampling negatives moves the ratio away from balance (Part 1.4, rule 1).
+2.1:235:55 | "Part 2.2" | in new A2.1 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    Events must reach the serving features within minutes (Part 2.2, real-time counters) and the training tables within hours (Part 2.4). A nightly batch job alone makes every feature up to a day old. So events flow through a streaming pipeline:
+2.1:235:123 | "Part 2.4" | in new A2.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    Events must reach the serving features within minutes (Part 2.2, real-time counters) and the training tables within hours (Part 2.4). A nightly batch job alone makes every feature up to a day old. So events flow through a streaming pipeline:
+2.1:244:124 | "Part 1.3" | in new A2.1 | internal subsection 1.3 of 2.1 exists (Data Collection: What to Log and How Lab); 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    2. **The stream processor cleans, then computes.** It validates the schema, deduplicates by event ID and drops bot traffic (Part 1.3, log quality). Then it computes windowed aggregates: clicks in the last 5 minutes, the last 10 videos clicked, views per hour. 
+2.1:245:91 | "Part 1.3" | in new A2.1 | internal subsection 1.3 of 2.1 exists (Data Collection: What to Log and How Lab); 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    3. **It joins actions onto impressions.** Each impression waits for its collection window (Part 1.3). When the click window closes after about 5 minutes, the row goes to the training table, and the retrain every 6-12 hours reads closed rows only (Part 2.4).
+2.1:245:247 | "Part 2.4" | in new A2.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    3. **It joins actions onto impressions.** Each impression waits for its collection window (Part 1.3). When the click window closes after about 5 minutes, the row goes to the training table, and the retrain every 6-12 hours reads closed rows only (Part 2.4).
+2.1:246:205 | "Part 1.1" | in new A2.1 | internal subsection 1.1 of 2.1 exists (Raw Data Sources); 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    4. **It writes each result twice**, to the online store for serving and to the offline store for training, from one computation. One transformation code path for both sides prevents training-serving skew (Part 1.1, Preventing Training-Serving Skew).
+2.1:255:131 | "Part 2.2" | in new A2.1 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    **Failures attached.** A lagging stream job freezes the counters, so rising videos look flat; alert on time since the last update (Part 2.2). If the log or the processor is down, serving falls back to cached features from up to 1 hour ago (Part 6.6). A consume
+2.1:255:240 | "Part 6.6" | in new A2.1 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    **Failures attached.** A lagging stream job freezes the counters, so rising videos look flat; alert on time since the last update (Part 2.2). If the log or the processor is down, serving falls back to cached features from up to 1 hour ago (Part 6.6). A consume
+2.1:255:366 | "Part 1.3" | in new A2.1 | internal subsection 1.3 of 2.1 exists (Data Collection: What to Log and How Lab); 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    **Failures attached.** A lagging stream job freezes the counters, so rising videos look flat; alert on time since the last update (Part 2.2). If the log or the processor is down, serving falls back to cached features from up to 1 hour ago (Part 6.6). A consume
+
+
+## old core 2.2  (core/section-2-data-pipeline/2.2-feature-taxonomy.md)
+2.2:74:61 | "Part 4.7" | in new A3.1 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | Item age | impression time minus upload time (`video_age`, Part 4.7) | tell "new, few views" from "old, few views"; learn how users respond to new videos | computed at training-job time instead of impression time: training rows read older than they were, ser
+2.2:77:185 | "Part 1.1" | in new A3.1 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Feature staleness | the age of a feature value when the model reads it | discount a value computed long ago | training reads one staleness and serving another: training-serving skew (Part 1.1, Why Offline Gains Fail Online) |
+2.2:93:222 | "Part 7.2" | in new A3.1 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    One number per item replaces a stored window of events. The read step must apply the decay up to the request time. Without it, an item that stopped getting views keeps the count from its last view. The half-life is tuned. Part 7.2 uses the same form, `exp(-lam
+2.2:95:210 | "Parts 2.6" | in new A3.1 | internal subsection 2.6 of 2.2 exists (Account, User x Item, Tag, Social and Mo)
+    **Point-in-time rule.** Every freshness feature is a function of "now". In training, "now" is the row's impression time; at serving, it is the request time. Computing it from any other time is leakage or skew (Parts 2.6, 6.1).
+2.2:97:152 | "Part 5.1" | in new A3.1 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **Feature or re-ranking slot.** A freshness feature lets the ranker learn from clicks how much users want new videos. The freshness slot at re-ranking (Part 5.1) guarantees a new video in every slate, whatever the model predicts. The model can only learn the v
+2.2:97:364 | "Part 6.1" | in new A3.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Feature or re-ranking slot.** A freshness feature lets the ranker learn from clicks how much users want new videos. The freshness slot at re-ranking (Part 5.1) guarantees a new video in every slate, whatever the model predicts. The model can only learn the v
+2.2:107:371 | "Part 2.4" | in new A3.1 | internal subsection 2.4 of 2.2 exists (Freshness Features); 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    Real-time counters are per-user and per-item counts and rates over several windows. Examples: an item's impressions, clicks and click rate in the last 5 minutes, 1 hour, 24 hours and 7 days; a user's clicks per category in the last hour. They tell the ranker w
+2.2:130:102 | "Part 2.1" | in new A3.1 | internal subsection 2.1 of 2.2 exists (Three Feature Categories); 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    **Training uses the value as of the impression.** Log the value the ranker read, with the impression (Part 2.1, feature logging), or compute it point-in-time (Part 2.6). A counter recomputed later includes clicks after the impression, including the row's own c
+2.2:130:159 | "Part 2.6" | in new A3.1 | internal subsection 2.6 of 2.2 exists (Account, User x Item, Tag, Social and Mo)
+    **Training uses the value as of the impression.** Log the value the ranker read, with the impression (Part 2.1, feature logging), or compute it point-in-time (Part 2.6). A counter recomputed later includes clicks after the impression, including the row's own c
+2.2:130:289 | "Part 2.6" | in new A3.1 | internal subsection 2.6 of 2.2 exists (Account, User x Item, Tag, Social and Mo)
+    **Training uses the value as of the impression.** Log the value the ranker read, with the impression (Part 2.1, feature logging), or compute it point-in-time (Part 2.6). A counter recomputed later includes clicks after the impression, including the row's own c
+2.2:132:228 | "Part 1.1" | in new A3.1 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **A stale counter needs an alert.** If the streaming job lags or stops, the store keeps the last values. Rising videos then look flat, and serving reads values that differ from what training saw, which is training-serving skew (Part 1.1, Why Offline Gains Fail
+2.2:146:222 | "Part 2.3" | in new A3.1 | internal subsection 2.3 of 2.2 exists (Sparse vs Dense Representation); 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    | Account status | account age, follower and following counts, activity level (sessions per week) | exists at signup, so it is available for new users with no history | counts follow a power law, so they need log scaling (Part 2.3) |
+2.2:147:362 | "Part 3.2" | in new A3.1 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    | User x item | has the user watched this creator; the user's click rate on this category; time since the user last interacted with this creator | among the strongest ranking features: "user-video affinity" is Tier 2 (above) | depends on both the user and the 
+2.2:149:317 | "Part 3.3" | in new A3.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | Social graph | number of the user's friends or followed accounts who engaged with this item or creator; graph embeddings (node2vec, GNN) trained offline on the follow graph | carries trust and taste from people the user chose to follow | graph embeddings mov
+2.2:152:134 | "Part 1.1" | in new A3.1 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **The follow graph is also a retrieval source.** The social source returns videos from followed creators (Multiple Retrieval Sources, Part 1.1). As a feature, the graph scores candidates that any source returned.
+2.2:156:90 | "Part 2.1" | in new A3.1 | internal subsection 2.1 of 2.2 exists (Three Feature Categories); 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    1. Log the upstream model's version with each impression, as for the ranker's own models (Part 2.1).
+2.2:157:109 | "Part 7.2" | in new A3.1 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    2. Retrain or recalibrate the ranker when the upstream model changes, and monitor that input's distribution (Part 7.2, feature drift).
+2.2:158:153 | "Part 2.6" | in new A3.1 | internal subsection 2.6 of 2.2 exists (Account, User x Item, Tag, Social and Mo)
+    3. Train the upstream model only on data before the ranker's training cutoff. Otherwise its score carries information from the future, which is leakage (Part 2.6).
+2.2:173:108 | "Part 3.2" | in new A3.1 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    | Short-term intent | what the user wants in this session | the last ~5 videos in the retrieval user tower (Part 3.2); the last ~10 in ranking (Part 8.1); per-user real-time counters (2.5, above) | minutes | streaming features, read per request |
+2.2:178:80 | "Part 3.2" | in new A3.1 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    1. Retrieval. The user tower runs per request, so it can read all three layers (Part 3.2). Context goes into the user tower only, because the item tower is precomputed offline. The user meets the item only through the 64-term dot product, so retrieval has no e
+2.2:178:287 | "Part 3.2" | in new A3.1 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    1. Retrieval. The user tower runs per request, so it can read all three layers (Part 3.2). Context goes into the user tower only, because the item tower is precomputed offline. The user meets the item only through the 64-term dot product, so retrieval has no e
+2.2:183:212 | "Part 6.3" | in new A3.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - Short-term read from a daily or hourly table: a user who switched from cooking to football in this session gets cooking. So this system computes the user embedding per request and rejects an hourly precompute (Part 6.3).
+2.2:202:89 | "Part 6.1" | in new A3.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Group ablation | retrain without a feature group; compare validation AUC and log loss (Part 6.1) | how much the model loses when it cannot use the group at all | one full retrain per group | a correlated group substitutes for the removed one, so each of two 
+2.2:212:108 | "Part 6.1" | in new A3.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    2. Report the change in both AUC and log loss. A feature can change calibration without changing the order (Part 6.1).
+2.2:213:128 | "Part 2.3" | in new A3.1 | internal subsection 2.3 of 2.2 exists (Sparse vs Dense Representation); 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    3. Treat low importance as "the model does not use it now". A feature added for a rare case, such as a missing-value indicator (Part 2.3), can show low average importance and still be needed.
+
+
+## old core 2.4  (core/section-2-data-pipeline/2.4-labeling-strategy.md)
+2.4:18:66 | "Part 1.1" | in new A2.2 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    cannot bring back a good video that retrieval did not return (Part 1.1)
+2.4:22:192 | "Part 1.1" | in new A2.2 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    (Fixed 2026-12-11: said "accept this; ranking stage filters out low-quality clicks". Ranking only re-scores what retrieval returns, so clickbait positives still cost recall, as 4.5 item 1 and Part 1.1 state. [[R02]] entry 48.)
+2.4:34:56 | "Part 4.5" | in new A2.2 | internal subsection 4.5 of 2.4 exists (Defining Positives and Explicit Negative); 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    - High-value signal; P(any engagement) = 1 - P(none) (Part 4.5)
+2.4:74:81 | "Part 4.5" | in new A2.2 | internal subsection 4.5 of 2.4 exists (Defining Positives and Explicit Negative); 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Production approach:** this system trains the `watch_duration > 30s` head (see Part 4.5), and tracks completion rate as a *monitoring* metric rather than a training label. Raw duration favours long videos and completion rate favours short ones (above); a fix
+2.4:152:38 | "Part 3.3" | in new A8.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    (6 hours in the example timeline of Part 3.3)
+2.4:156:97 | "Parts 2.5" | in new A8.5 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    (Fixed 2026-12-11: said "6-hour batch" and "retrain every 6 hours", while the strategy below and Parts 2.5, 3.3 and 7.2 give 6-12 hours. The 6 hours is one point in that range. [[R02]] entry 48.)
+2.4:165:10 | "Part 6.6" | in new A8.5 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    labels, Part 6.6. Clarified 2026-12-07.)
+2.4:195:56 | "Part 4.8" | in new A2.2 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    -> Action: manual review, or roll back the new model (Part 4.8 covers canary and rollout)
+2.4:217:313 | "Part 1.1" | in new A2.2 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **1. Click alone vs click plus engagement.** Retrieval trains on the click (above). A clickbait click and a click followed by a full watch are the same positive, so retrieval learns to return clickbait. Ranking can push a clickbait candidate down. It cannot br
+2.4:227:325 | "Part 1.1" | in new A2.2 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    Clickbait clicks then count less without being removed. This matters most for retrieval, which has one label. The ranker already separates these cases with its three heads (Why Different Labels Per Stage, above). Failure: weights that are too steep turn the po
+2.4:229:365 | "Part 1.1" | in new A2.2 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **3. Comment and gift.** Neither is a label in this system: the engagement head predicts none / like / share / rewatch (above). A platform with comments adds them as an engagement class. A gift is a payment from a viewer, as on live-streaming platforms. It is 
+2.4:231:176 | "Part 2.1" | in new A2.2 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    **4. Explicit negative feedback.** Dislike, "not interested", hide and report are the only labels that say the user did not want the item. A scroll-past 0 can mean "not seen" (Part 2.1, impression noise).
+2.4:234:79 | "Part 4.3" | in new A2.2 | internal subsection 4.3 of 2.4 exists (Multi-Task vs Composite Labels)
+    - **As a guardrail:** hides and reports per 1,000 impressions in the A/B test (Part 4.3). A model that raises clicks can raise hides too.
+2.4:235:195 | "Part 5.3" | in new A2.2 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    - **Failure if treated as an ordinary 0:** a hide counts the same as a scroll-past, and the clearest signal of dislike is lost. A report also goes to moderation, which filters before re-ranking (Part 5.3).
+2.4:237:107 | "Part 2.2" | in new A2.2 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    **5. Recency weighting.** `weight = 0.5 ^ (age / half-life)`, the same exponential form as decayed counts (Part 2.2, Freshness Features). With a 30-day half-life (illustrative), a positive 30 days old counts 0.5 and one 90 days old counts 0.125. A short half-l
+2.4:239:560 | "Part 6.1" | in new A2.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **6. Cap positives per user.** Illustrative: a heavy user with 2,000 clicks in the training window contributes as many positives as 100 users with 20 each. Without a cap, heavy users dominate batches and the loss, and the model fits their tastes, which differ 
+2.4:253:110 | "Part 2.1" | in new A2.2 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    | Meaning | clear intent | inferred; a click can be clickbait or a mis-tap, and no click can mean "not seen" (Part 2.1) |
+2.4:254:48 | "Part 1.1" | in new A2.2 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Volume | sparse: engagement is 2-5% of views (Part 1.1); only some users rate | dense: every impression gives a row |
+2.4:256:114 | "Parts 2.5" | in new A2.2 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | Bias | only users who choose to respond give it | position bias and exposure bias: only shown items get labels (Parts 2.5, 6.1) |
+2.4:262:57 | "Part 6.1" | in new A2.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Grade (illustrative) | Signal | nDCG gain 2^grade - 1 (Part 6.1) |
+2.4:273:151 | "Part 6.1" | in new A2.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    1. **Offline evaluation.** nDCG with graded gains rewards putting the liked video above the merely clicked one. Binary labels give both the same gain (Part 6.1).
+2.4:276:127 | "Part 4.5" | in new A2.2 | internal subsection 4.5 of 2.4 exists (Defining Positives and Explicit Negative); 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    The ranker does not need grades as labels. Its three heads predict the levels separately, and the serving blend combines them (Part 4.5).
+2.4:278:157 | "Part 6.1" | in new A2.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Failures attached.** The grades are a design choice, not a measurement. A different mapping gives a different nDCG, so report the mapping with the number (Part 6.1, state the convention). Standard nDCG uses gains of 0 or more, so a hide cannot enter as a neg
+2.4:278:329 | "Part 4.3" | in new A2.2 | internal subsection 4.3 of 2.4 exists (Multi-Task vs Composite Labels)
+    **Failures attached.** The grades are a design choice, not a measurement. A different mapping gives a different nDCG, so report the mapping with the number (Part 6.1, state the convention). Standard nDCG uses gains of 0 or more, so a hide cannot enter as a neg
+2.4:292:159 | "Part 6.1" | in new A2.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Golden evaluation set | a small, carefully labeled set, sampled independently of the current model | logs carry the missing-label bias of the logging model (Part 6.1) |
+2.4:293:138 | "Parts 5.3" | in new A2.2 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    | Policy and quality labels | spam, prohibited, low quality: training data for the classifiers behind moderation and eligibility filters (Parts 5.3, 1.1) | user reports cover only what users saw and chose to report |
+
+
+## old core 2.5  (core/section-2-data-pipeline/2.5-data-quality-issues.md)
+2.5:14:288 | "Part 2.4" | in new A2.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    **Negative labels are the risk.** A 1 is final when the action happens. A 0 is final only after the action window closes. Training on recent impressions records late positives as 0: false negatives that make engagement look rarer than it is. This is why online
+2.5:14:368 | "Part 6.1" | in new A2.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Negative labels are the risk.** A 1 is final when the action happens. A 0 is final only after the action window closes. Training on recent impressions records late positives as 0: false negatives that make engagement look rarer than it is. This is why online
+2.5:35:167 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    1. **Inverse propensity weighting (IPW).** Weight each click by 1 / the chance it was seen. Needs propensities logged at decision time and some randomness in serving (Part 6.1). How the chance of being seen at each slot is estimated: 5.7.
+2.5:49:98 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | It fixes position only | a video the old model never showed still has no label (missing labels, Part 6.1) |
+2.5:71:49 | "Part 6" | in new A2.5 | section-level
+    Temporal split is the correct way to split data (Part 6), but it introduces a failure mode that *looks* like overfitting and is not.
+2.5:86:64 | "Part 6.1" | in new A2.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    (validation Aug 26-28 and test Aug 29-31, Part 6.1)
+2.5:102:172 | "Part 2.4" | in new A2.5 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    2. **Retrain frequently** rather than reaching for stronger regularization. The retrieval model retrains online every 6-12h; the ranker retrains weekly on complete labels (Part 2.4). (Clarified 2026-12-07: did not say which model retrains every 6-12h.)
+2.5:114:14 | "(5.2)" | in new A2.4 | internal subsection 5.2 of 2.5 exists (Position Bias); 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines); bare number
+    Position bias (5.2) and selection bias with its feedback loop (5.3; Part 1.1, The Feedback Loop Trap) are covered above. Three more biases come from logged data.
+2.5:114:68 | "Part 1.1" | in new A2.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    Position bias (5.2) and selection bias with its feedback loop (5.3; Part 1.1, The Feedback Loop Trap) are covered above. Three more biases come from logged data.
+2.5:116:287 | "Part 2.2" | in new A2.4 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    **Popularity bias.** Popular videos get more impressions, so they get more clicks, so they have more positive rows, so the model scores them higher, so they get more impressions. This is the feedback loop with popularity as the variable. Popularity features (v
+2.5:116:528 | "Part 1.1" | in new A2.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **Popularity bias.** Popular videos get more impressions, so they get more clicks, so they have more positive rows, so the model scores them higher, so they get more impressions. This is the feedback loop with popularity as the variable. Popularity features (v
+2.5:118:145 | "Part 1.3" | in new A2.4 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    The logQ correction does not fix this bias. logQ removes a sampling effect of in-batch negatives that pushes popular items down during training (Part 1.3). It leaves the exposure loop above untouched.
+2.5:122:106 | "Part 1.1" | in new A2.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    - **Creator side:** more followers give more visibility through the social source and the following feed (Part 1.1, Multiple Retrieval Sources), and that visibility brings more followers. Established creators grow and new ones stay invisible.
+2.5:124:235 | "Part 6.2" | in new A2.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    - **Interference in A/B tests:** a treatment user shares a video with a control user, or a treatment raises a creator's counts that the control model also reads. The arms are no longer independent, so a user-randomized test is biased (Part 6.2, interference be
+2.5:126:45 | "Part 2.4" | in new A2.4 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    **Recency bias.** Recency-weighted training (Part 2.4, Defining Positives, item 5) and short-term features over-react to recent behavior. One evening of cooking videos fills the next day's feed with cooking. Keep long-term profile features (category affinity o
+2.5:126:271 | "Part 2.2" | in new A2.4 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    **Recency bias.** Recency-weighted training (Part 2.4, Defining Positives, item 5) and short-term features over-react to recent behavior. One evening of cooking videos fills the next day's feed with cooking. Keep long-term profile features (category affinity o
+2.5:126:414 | "Part 7.2" | in new A2.4 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    **Recency bias.** Recency-weighted training (Part 2.4, Defining Positives, item 5) and short-term features over-react to recent behavior. One evening of cooking videos fills the next day's feed with cooking. Keep long-term profile features (category affinity o
+2.5:130:59 | "(5.2)" | in new A2.4 | internal subsection 5.2 of 2.5 exists (Position Bias); 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines); bare number
+    | Position | slot changes click rate 5x for the same video (5.2) | IPW, or position as a training feature fixed at serving (5.2) |
+2.5:130:123 | "(5.2)" | in new A2.4 | internal subsection 5.2 of 2.5 exists (Position Bias); 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines); bare number
+    | Position | slot changes click rate 5x for the same video (5.2) | IPW, or position as a training feature fixed at serving (5.2) |
+2.5:131:92 | "Part 1.1" | in new A2.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Selection and feedback loop | only shown items get labels; repeated across retrains (5.3, Part 1.1) | exploration traffic, coverage tracked, retention guardrail |
+2.5:132:113 | "Part 5.2" | in new A2.4 | internal subsection 5.2 of 2.5 exists (Position Bias); 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    | Popularity | exposure creates clicks, clicks create exposure | exploration slots (Part 3.6), diversity in MMR (Part 5.2), per-creator caps (Part 5.3), coverage of the long tail tracked |
+2.5:132:142 | "Part 5.3" | in new A2.4 | internal subsection 5.3 of 2.5 exists (Selection Bias); 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    | Popularity | exposure creates clicks, clicks create exposure | exploration slots (Part 3.6), diversity in MMR (Part 5.2), per-creator caps (Part 5.3), coverage of the long tail tracked |
+2.5:133:171 | "Part 6.2" | in new A2.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    | Network effect | followers create visibility; shares spread exposure | exploration and quotas for new creators (Parts 3.6, 5.3); cluster-randomized or switchback tests (Part 6.2) |
+2.5:134:146 | "Part 2.4" | in new A2.4 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | Recency | recent actions outweigh the lasting profile | long-term features next to short-term ones; tune the half-life on the following period (Part 2.4) |
+2.5:142:0 | "Part 7.2" | in new A2.5 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    Part 7.2 (Drift: Kinds and Detection) names four kinds: input, concept, base-rate and prediction drift. Other sources use other names for the same kinds. Write x for the features and y for the label.
+2.5:151:119 | "Part 5.3" | in new A2.5 | internal subsection 5.3 of 2.5 exists (Selection Bias); 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    | Content drift, catalog drift | the mix of items in the catalog or the candidate pool | input drift on the item side (Part 5.3, catalog drift) |
+2.5:155:124 | "Part 7.2" | in new A2.5 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    **"Model drift" names the symptom.** The model did not change; the data changed. So it calls for the discrimination step of Part 7.2: measure inputs, scores and base rates one at a time.
+2.5:162:50 | "Part 7.2" | in new A2.5 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    Both read only x, so neither finds concept drift (Part 7.2).
+2.5:178:196 | "(5.2)" | in new A2.4 | internal subsection 5.2 of 2.5 exists (Position Bias); 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines); bare number
+    | Position as a feature | the model learns the slot effect itself (5.2, fix 2) | none | the same video at different slots in the log | the slot interacts with other features and changes the order (5.2) |
+2.5:182:186 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Using the curve.** At the illustrative rates of 5.2 (1.0 / 0.6 / 0.2), a click at slot 1 has weight 1, at slot 5 weight 1.67, at slot 10 weight 5. Clip large weights, as for P(shown) (Part 6.1): the deepest slots have the smallest p_k and the noisiest estima
+2.5:186:124 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Two different propensities.** P(seen | slot) is the chance that the user looked at a video that was shown. P(shown) (5.8, Part 6.1) is the chance that the system showed the video at all. Position IPW corrects only the first. A video that was never shown has 
+2.5:194:101 | "Part 1.1" | in new A2.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    Exploration traffic shows some videos that the ranker would not choose. It is the fix that 5.3, 5.5, Part 1.1 (The Feedback Loop Trap), Part 3.6 and Part 6.1 name. This section says how it works.
+2.5:194:149 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    Exploration traffic shows some videos that the ranker would not choose. It is the fix that 5.3, 5.5, Part 1.1 (The Feedback Loop Trap), Part 3.6 and Part 6.1 name. This section says how it works.
+2.5:198:159 | "Part 1.1" | in new A2.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    1. **Data the model did not choose.** Without it, every label comes from the old model's picks, so the feedback loop narrows the catalog at each retrain (5.3, Part 1.1).
+2.5:199:117 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    2. **A propensity above 0.** IPW needs P(shown) > 0 for every video it corrects; a deterministic top-K gives 0 or 1 (Part 6.1).
+2.5:202:143 | "Part 5.3" | in new A2.4 | internal subsection 5.3 of 2.5 exists (Selection Bias); 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    **Where it is served.** Re-ranking reserves one slot on a share of requests and fills it from an exploration pool, as it reserves the ad slot (Part 5.3). A reserved slot is a guarantee; a new-creator boost in MMR is only a nudge (Part 5.3). The pool is new upl
+2.5:202:230 | "Part 5.3" | in new A2.4 | internal subsection 5.3 of 2.5 exists (Selection Bias); 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    **Where it is served.** Re-ranking reserves one slot on a share of requests and fills it from an exploration pool, as it reserves the ad slot (Part 5.3). A reserved slot is a guarantee; a new-creator boost in MMR is only a nudge (Part 5.3). The pool is new upl
+2.5:212:658 | "Part 6.2" | in new A2.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    **What it costs.** Each exploration slot replaces a ranked video with one the model rates lower. Illustrative: if 1% of impressions are exploration and explored videos are clicked at 5% instead of 8.5%, the product click rate falls from 8.5% to 8.47%, 0.41% re
+2.5:214:87 | "Part 2.1" | in new A2.4 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    **Logging.** Log P(shown) and the policy version with the impression at decision time (Part 2.1). For epsilon-greedy with a pool of M videos, a pool video's P(shown) in the slot is epsilon / M. On the exploration slots alone, every pool video has the same P(sh
+2.5:214:432 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Logging.** Log P(shown) and the policy version with the impression at decision time (Part 2.1). For epsilon-greedy with a pool of M videos, a pool video's P(shown) in the slot is epsilon / M. On the exploration slots alone, every pool video has the same P(sh
+2.5:214:523 | "(5.7)" | in new A2.4 | internal subsection 5.7 of 2.5 exists (Estimating Position Propensities); no old module 5.7; bare number
+    **Logging.** Log P(shown) and the policy version with the impression at decision time (Part 2.1). For epsilon-greedy with a pool of M videos, a pool video's P(shown) in the slot is epsilon / M. On the exploration slots alone, every pool video has the same P(sh
+2.5:218:366 | "Part 6.1" | in new A2.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Failures attached.** No exploration: the feed narrows at each retrain, IPW cannot correct never-shown videos, and new videos never get their first clicks. Too much, or a uniform pool: the click rate falls for little information. P(shown) not logged: the expl
+
+
+## old core 2.6  (core/section-2-data-pipeline/2.6-data-split-leakage-prevention.md)
+2.6:15:167 | "Part 2.4" | in new A2.6 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    The gap day exists because labels arrive late. The engagement label arrives an hour or more after the impression, and the offline retrain waits about 24 hours for it (Part 2.4). So the last training day overlaps the first validation day in label time unless on
+2.6:15:279 | "Part 6.1" | in new A2.6 | internal subsection 6.1 of 2.6 exists (Temporal Split (Correct)); 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    The gap day exists because labels arrive late. The engagement label arrives an hour or more after the impression, and the offline retrain waits about 24 hours for it (Part 2.4). So the last training day overlaps the first validation day in label time unless on
+2.6:15:291 | "Section 6" | in new A2.6 | section-level
+    The gap day exists because labels arrive late. The engagement label arrives an hour or more after the impression, and the offline retrain waits about 24 hours for it (Part 2.4). So the last training day overlaps the first validation day in label time unless on
+2.6:15:394 | "core 6.1" | in new A2.6 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    The gap day exists because labels arrive late. The engagement label arrives an hour or more after the impression, and the offline retrain waits about 24 hours for it (Part 2.4). So the last training day overlaps the first validation day in label time unless on
+2.6:50:137 | "Section 2" | in new A2.6 | section-level
+    *Consolidates: [[Q40]] (temporal split and data leakage), [[Q48]] (tracing the leakage mechanism concretely). Split dates unified across Section 2 on 2026-12-07; an earlier version cited R02 for this, but R02 has no entry on dates.*
+2.6:66:84 | "(6.3)" | in new A2.6 | internal subsection 6.3 of 2.6 exists (Why This Matters for Recommendations); 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines); bare number
+    1. **Every fold tests only on the future of its training data**, as production does (6.3).
+2.6:67:131 | "Part 2.1" | in new A2.6 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    2. **Each fold leaves a gap** before its test period, as long as the label window, so the last training rows have complete labels (Part 2.1, collection window). Features are computed point-in-time in every fold (6.1).
+2.6:67:211 | "(6.1)" | in new A2.6 | internal subsection 6.1 of 2.6 exists (Temporal Split (Correct)); 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines); bare number
+    2. **Each fold leaves a gap** before its test period, as long as the label window, so the last training rows have complete labels (Part 2.1, collection window). Features are computed point-in-time in every fold (6.1).
+2.6:69:75 | "Part 2.4" | in new A2.6 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    4. **Step the cutoff by the retrain cadence.** The ranker retrains weekly (Part 2.4), so a weekly step tests the model as it will be used.
+2.6:72:111 | "(6.1)" | in new A2.6 | internal subsection 6.1 of 2.6 exists (Temporal Split (Correct)); 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines); bare number
+    **Hyperparameter selection under a temporal split.** Choose on the validation period, never on the test period (6.1).
+2.6:76:65 | "Part 2.4" | in new A2.6 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    - Time-dependent settings need this most: the recency half-life (Part 2.4), the retrain window length, the decay rate of freshness features (Part 2.2).
+2.6:76:141 | "Part 2.2" | in new A2.6 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    - Time-dependent settings need this most: the recency half-life (Part 2.4), the retrain window length, the decay rate of freshness features (Part 2.2).
+2.6:78:175 | "Part 6.1" | in new A2.6 | internal subsection 6.1 of 2.6 exists (Temporal Split (Correct)); 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **When it is worth the cost.** Each fold is a full training run, so 3 folds cost 3 trainings. At this scale one temporal split already has a small spread from sampling users (Part 6.1, offline significance). So use folds for small datasets, for checking that a
+
+
+## old core 3.1  (core/section-3-retrieval-stage/3.1-scale-problem-solution.md)
+3.1:13:120 | "Part 3.3" | in new A4.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    - Query: an HNSW graph over the 1M centroids finds the 10 nearest cells, then the index scans the PQ codes inside them (Part 3.3). (Fixed 2026-12-11: said only "find top-K nearest clusters", with no coarse quantizer named; a flat list of 1M centroids would cos
+3.1:14:72 | "Part 3.3" | in new A4.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    - Result: index compute of about 0.73M operations per query, under 1ms (Part 3.3). The vector-search call is budgeted at about 40ms at the production setting (within the 50ms budget); core has not measured where that time goes. ANN recall is 50-70%: the fracti
+3.1:14:315 | "Part 3.3" | in new A4.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    - Result: index compute of about 0.73M operations per query, under 1ms (Part 3.3). The vector-search call is budgeted at about 40ms at the production setting (within the 50ms budget); core has not measured where that time goes. ANN recall is 50-70%: the fracti
+3.1:14:529 | "Parts 3.5 and 6.4" | in new A4.1 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    - Result: index compute of about 0.73M operations per query, under 1ms (Part 3.3). The vector-search call is budgeted at about 40ms at the production setting (within the 50ms budget); core has not measured where that time goes. ANN recall is 50-70%: the fracti
+3.1:26:86 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    **Note on the budget:** 50ms is retrieval's budget: the most time the stage may take (Part 6.3). Most requests take less. The 70ms upper end goes over the budget. It is the tail you manage with caching and by tuning nprobe down (Part 3.3), not headroom you hav
+3.1:26:229 | "Part 3.3" | in new A4.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **Note on the budget:** 50ms is retrieval's budget: the most time the stage may take (Part 6.3). Most requests take less. The 70ms upper end goes over the budget. It is the tail you manage with caching and by tuning nprobe down (Part 3.3), not headroom you hav
+3.1:26:336 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    **Note on the budget:** 50ms is retrieval's budget: the most time the stage may take (Part 6.3). Most requests take less. The 70ms upper end goes over the budget. It is the tail you manage with caching and by tuning nprobe down (Part 3.3), not headroom you hav
+3.1:30:329 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    Worth stating plainly because the intuitive guess is wrong: the expensive part is *not* model inference or feature fetching. It is comparing one user vector against three billion item vectors. Optimizing inference before fixing search is optimizing the wrong 1
+3.1:30:382 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    Worth stating plainly because the intuitive guess is wrong: the expensive part is *not* model inference or feature fetching. It is comparing one user vector against three billion item vectors. Optimizing inference before fixing search is optimizing the wrong 1
+3.1:32:174 | "Part 3.3" | in new A4.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **What the 30-40ms is, and what it is not.** Exact search is the bottleneck that forces ANN: 192 billion multiply-adds per request. After ANN the index compute is under 1ms (Part 3.3). So the 30-40ms line is the budget for the whole vector-search call: the req
+3.1:38:276 | "Part 1.1" | in new A4.9 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    This system sends retrieval's 100 candidates straight to the ranker. Systems whose retrieval returns thousands of candidates add a pre-ranking stage between the two: a small cross model that cuts the thousands to a few hundred before the full ranker runs. The 
+3.1:50:223 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - Retrieval time hardly depends on K. IVF search spends its time scanning the nprobe cells; K enters only through the top-K heap. Going from 100 to 50 saves at most about 4% of the index compute, which is itself under 1ms (Part 6.3). (Fixed 2026-12-11: said 1.
+3.1:51:106 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - The recall lost is permanent. No later stage can score or select an item that retrieval did not return (Part 6.3).
+3.1:52:45 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - Ranking forwards its top 50 to re-ranking (Part 6.3). At K = 50, ranking forwards everything it received and filters nothing.
+3.1:56:112 | "Part 4.7" | in new A4.1 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    - Ranking scores every candidate. The forward pass takes 50ms for 100 candidates inside a 100ms ranking budget (Part 4.7). Assuming cost grows about linearly with candidates (an approximation; batching on the hardware changes it), 200 candidates need about 100
+3.1:61:97 | "Part 6.1" | in new A4.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    1. Measure end-to-end retrieval Recall@K offline at several K, for example 50, 100, 200 and 500. Part 6.1 already tracks Recall@100 and Recall@500.
+3.1:64:80 | "Part 6.1" | in new A4.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    4. Confirm with an A/B test, because offline recall is measured on logged data (Part 6.1).
+3.1:65:51 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    5. Check by segment. Cold users depend on breadth (Part 6.3), so their curve can keep rising after the warm-user curve has flattened.
+3.1:67:167 | "Part 6.4" | in new A4.1 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **K counts unique candidates after the merge.** Asking each source for its quota and then deduplicating returns fewer than the sum, for example 65 unique from 5 x 20 (Part 6.4). Set the quotas so the merged pool reaches K.
+3.1:69:243 | "Part 6.3" | in new A4.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    **What a smaller K actually saves.** It saves ranking time. It saves almost no retrieval time, and its recall cost is permanent. When the budget is tight, quantizing the ranker is the measured alternative: 100ms -> 75ms for nDCG 0.72 -> 0.71 (Part 6.3).
+
+
+## old core 3.2  (core/section-3-retrieval-stage/3.2-two-tower-neural-network.md)
+3.2:32:102 | "Part 1.3" | in new A4.4 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    - Temperature T=0.07: controls how sharp the softmax is, and so which negatives get most of the push (Part 1.3). (Clarified 2026-12-08: said it controls "gradient sharpness".)
+3.2:91:651 | "Part 4.5" | in new A4.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **A two-tower model does cross user and item features, at rank 64.** The score is `u . v = u1*v1 + ... + u64*v64`. Each term multiplies a user-side quantity by an item-side quantity, so each term is a feature cross. So the table of all user-item scores can hav
+3.2:129:673 | "Part 1.3" | in new A4.8 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    **What "weak" means.** The embedding exists and can be retrieved, but it carries little reliable information about the audience. With the ID part untrained, the position comes from metadata alone and lands near the average of similar-looking items: a new "5-mi
+3.2:133:154 | "Part 6" | in new A4.8 | section-level
+    **Consequence:** do not rely on embeddings alone for cold-start items. Blend with content-based and popularity sources until interactions accumulate (see Part 6).
+3.2:140:66 | "Part 2.4" | in new A8.5 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    - **Offline (weekly):** Complete labels (watch time, engagement), Part 2.4
+3.2:148:221 | "Part 2.2" | in new A4.3 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    **Design.** The item tower is built from two sub-towers. The content sub-tower reads the text and image encoder outputs, category and creator. The social sub-tower reads graph signals: a graph embedding (GNN or node2vec, Part 2.2) or co-follow statistics. A co
+3.2:155:311 | "Part 3.3" | in new A4.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **The constraint: one shared space.** The score is u . v, and v = fuse(content(x), social(g)). A change to the weights of either sub-tower or of the fusion layer changes v for every item. So all 3B items are re-embedded, the index is rebuilt, and the user towe
+3.2:157:381 | "Part 3.3" | in new A4.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **The notes' refresh plan fails.** The study notes retrain the content sub-tower weekly or monthly and the social sub-tower daily, then recompute the fused vector. A daily social retrain moves every item vector. If the user tower is not retrained with it, user
+3.2:166:96 | "Part 2.2" | in new A4.3 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    | Graph embeddings from a retrained GNN or node2vec | no | a retrain moves them to a new space (Part 2.2), which the social sub-tower was not trained on |
+3.2:169:154 | "Part 6.4" | in new A4.3 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **Alternative: two retrieval channels.** A content two-tower model and a social two-tower model, each with its own user tower and index, merged by quota (Part 6.4). Each keeps its own space, so each can retrain on its own schedule. The cost is two indexes, two
+
+
+## old core 3.3  (core/section-3-retrieval-stage/3.3-vector-search-faiss.md)
+3.3:82:61 | "Part 3.3" | in new A4.6 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **What "recall" means in this part.** Every recall figure in Part 3.3 is ANN recall: the fraction of the exact-search top-100 that the index returns for the same query vector. It measures only what the index loses against brute force. It has two sources:
+3.3:89:100 | "Parts 3.5 and 6.4" | in new A4.6 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    IVF_FLAT's ~90% is the first loss alone. IVF_PQ adds the second. End-to-end retrieval Recall@100 in Parts 3.5 and 6.4 (TTNN alone 50% average, 70% warm users) is a different quantity: the fraction of items the user actually engaged with that reach the candidat
+3.3:198:112 | "Part 6.3" | in new A4.6 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - (Fixed 2026-12-11: core named no coarse quantizer, so this part's flat-centroid cost, the "~40ms" latency and Part 6.3's "the scan dominates" described different indexes. [[R02]] entry 48.)
+3.3:259:54 | "Part 2.4" | in new A8.5 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    Offline retraining: Weekly (complete labels wait 24h, Part 2.4)
+3.3:292:138 | "Part 3.4" | in new A4.6 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    | The inputs; what they predict still holds | Recompute with the current tower | User watch history changes: user tower runs per request (Part 3.4). New video uploaded: item tower runs on its metadata and the vector is added to the index; weak, because its ID 
+3.3:293:168 | "Part 2.5" | in new A4.6 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | What the inputs predict | Retrain | A trend links videos from unrelated categories; a new item's first 100+ interactions must enter its ID embedding; seasonal drift (Part 2.5); click-only drift toward clickbait (Part 2.4) |
+3.3:293:214 | "Part 2.4" | in new A4.6 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | What the inputs predict | Retrain | A trend links videos from unrelated categories; a new item's first 100+ interactions must enter its ID embedding; seasonal drift (Part 2.5); click-only drift toward clickbait (Part 2.4) |
+
+
+## old core 3.4  (core/section-3-retrieval-stage/3.4-collaborative-filtering.md)
+3.4:83:83 | "Part 7.1" | in new A4.2 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **MF is not limited because it uses IDs. It is limited because it uses only IDs** (Part 7.1).
+3.4:235:141 | "Part 3.3" | in new A4.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **Why frequent retraining is not a weakness here:** it is the mechanism that handles preference drift. The index rebuilds in the background (Part 3.3), so serving is unaffected. User-based CF needed the same freshness and could not afford it; TTNN can.
+3.4:273:62 | "Parts 3.5 and 6.4" | in new A4.2 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    Per-source detail, blending arithmetic, and segment coverage: Parts 3.5 and 6.4.
+3.4:304:141 | "Part 6.1" | in new A4.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **What to measure.** The share of neighbour-list slots held by the top 1,000 most popular videos, and the item-CF source's Recall@K offline (Part 6.1), for raw count against each normalization. A raw-count table shows a high popular share and a source that ove
+
+
+## old core 3.5  (core/section-3-retrieval-stage/3.5-multiple-retrieval-sources.md)
+3.5:7:157 | "Part 3.3" | in new A4.7 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    These are end-to-end retrieval Recall@100 figures: the fraction of items the user engaged with that reach the candidate list. They are not the ANN recall of Part 3.3.
+3.5:13:30 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **How the weights are used.** Part 6.4 recommends quota merge for candidate generation: each source retrieves its own top-N, the lists are unioned and deduplicated, and ranking scores the merged pool. Under quota merge a weight is the share of candidate slots 
+3.5:13:555 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **How the weights are used.** Part 6.4 recommends quota merge for candidate generation: each source retrieves its own top-N, the lists are unioned and deduplicated, and ranking scores the merged pool. Under quota merge a weight is the share of candidate slots 
+3.5:29:41 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    segment unless every segment reaches it. Part 6.4 puts blended warm users at 75%, so 75% is the
+3.5:33:46 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **Segment names differ between this table and Part 6.4** and the two are not directly comparable.
+3.5:34:59 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    This table splits by what is cold (new users, new videos); Part 6.4 splits users by history depth
+3.5:35:24 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    (warm / regular / new). Part 6.4 is the authoritative per-segment source; use it when quoting a
+3.5:40:164 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    *Consolidates: [[Q1]] (ensemble retrieval and blending), [[Q63]] (why multiple sources beat a single source), [[Q135]], [[Q137]] (quota merge vs score fusion, from Part 6.4), [[R02]] (consistency pass: one set of recall figures, matching Part 6.4)*
+3.5:40:238 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    *Consolidates: [[Q1]] (ensemble retrieval and blending), [[Q63]] (why multiple sources beat a single source), [[Q135]], [[Q137]] (quota merge vs score fusion, from Part 6.4), [[R02]] (consistency pass: one set of recall figures, matching Part 6.4)*
+3.5:54:51 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **Further channels.** The five sources (above, and Part 6.4) cover this system. Other products add:
+3.5:62:88 | "Part 2.2" | in new A4.7 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    | Trending | popularity over a short window, by region or category (real-time counters, Part 2.2) | fast-rising items | a variant of the popularity source, not a new kind |
+3.5:70:75 | "Part 6.4" | in new A4.7 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    1. Each channel returns its quota; the lists are unioned and deduplicated (Part 6.4, quota merge).
+3.5:72:85 | "Part 7.2" | in new A4.7 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    3. Feature hydration then fetches the features of the unique candidates for ranking (Part 7.2).
+

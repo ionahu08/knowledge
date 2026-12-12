@@ -1,0 +1,11 @@
+# section-2-data-pipeline/2.1-data-pipeline-at-scale.md  (block level h3)
+1 2 (preamble) => DROP
+3 48 1.1 Raw Data Sources => A2.1.1
+25 CUT Key challenge: Scale (stratified sampling, two click rates) => A2.1.5
+51 40 1.2 Ranking Training Data: Impressions, Negatives and Downsampling => A2.3.2
+91 65 1.3 Data Collection: What to Log and How Labels Are Joined => A2.1.3
+119 CUT The collection window => A2.1.4
+136 CUT Feature logging at serving ("log and wait") => A2.1.3
+156 39 1.4 Class Weighting vs Downsampling: Which and When => A2.3.3
+195 36 1.5 Focal Loss and Upsampling Positives => A2.3.3
+231 28 1.6 Streaming Data Pipeline => A2.1.2

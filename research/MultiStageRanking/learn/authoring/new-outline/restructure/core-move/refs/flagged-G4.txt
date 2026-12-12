@@ -1,0 +1,435 @@
+## old core 6.1  (core/section-6-evaluation-production/6.1-evaluation-offline.md)
+6.1:37:77 | "(6.2)" | in new A7.1 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines); bare number
+    Bootstrap / paired CIs     barely matter offline; matter a great deal online (6.2)
+6.1:61:88 | "Part 2.4" | in new A7.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    **The same two words carry three unrelated distinctions:** evaluation (here), training (Part 2.4),
+6.1:122:52 | "Part 5.1" | in new A7.3 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    why re-ranking must SELECT rather than reorder (Part 5.1)
+6.1:167:37 | "Part 6.4" | in new A7.3 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    **Always report recall by segment** (Part 6.4), for two reasons.
+6.1:191:90 | "core 0.20" | in new A7.3 | no old module 0.20
+    when the model changes *and* when engagement changes. Two users with a perfect model can score 0.20
+6.1:279:47 | "Part 5.3" | in new A7.6 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    trivially maximized by returning random items (Part 5.3).
+6.1:504:26 | "Part 4.5" | in new A7.5 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    1. Serving-time blending (Part 4.5)
+6.1:540:82 | "Part 5.3" | in new A7.5 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    **The base-rate log loss is the Shannon entropy of the label distribution** - the Part 5.3 formula
+6.1:565:30 | "Part 4.7" | in new A7.5 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    **Connection to `pos_weight` (Part 4.7).** Training with `pos_weight` breaks calibration
+6.1:730:0 | "Part 1.1" | in new A7.11 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    Part 1.1 lists three groups of reasons: A, the offline test measures the wrong thing; B, the world
+6.1:741:133 | "Part 5.1" | in new A7.11 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    | Business rules and re-ranking | a filter (moderation, already watched, creator caps) or MMR removes the items the new model added (Part 5.1) | per arm, count the new model's items dropped by each filter and by re-ranking |
+6.1:742:125 | "Part 6.3" | in new A7.11 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    | Added latency | the new model is slower, so more requests pass the timeout and get the fallback list, cache or popularity (Part 6.3) | fallback rate and p99 per arm; the metric on requests that did not time out |
+6.1:748:53 | "Part 6.2" | in new A7.11 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    | Underpowered | the effect is below the test's MDE (Part 6.2) | compute the MDE before the test; a flat result whose confidence interval still contains the expected effect means "not measured", not "no effect" |
+6.1:750:178 | "Part 6.2" | in new A7.11 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    | Novelty or primacy | users react to the change being new: novelty inflates the effect, primacy (habit with the old behaviour) depresses it; a short test measures the reaction (Part 6.2) | the effect by day since first exposure; week 1 against week 2 |
+6.1:755:63 | "Part 6.2" | in new A7.11 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    After one day at 2 arms of 50/50, the watch-time MDE is 0.45% (Part 6.2), so the overall test reads
+6.1:792:8 | "Part 6.6" | in new A2.6 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    labels (Part 6.6, Online vs Offline Retraining Compared). So in production the model always serves with its last day of data
+6.1:799:1 | "Part 1.1" | in new A2.6 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    (Part 1.1). [[R02]] entry 48.)
+6.1:834:40 | "Part 6.2" | in new A7.7 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    bias is gone and variance is the limit (Part 6.2). Compute the interval anyway, but do not mistake
+6.1:884:180 | "Part 6.2" | in new A7.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    **The hypothesis-test errors are the same rates over experiments.** Treat an A/B test as a classifier. Its input is an experiment; "positive" means the test declares significance (Part 6.2).
+
+
+## old core 6.2  (core/section-6-evaluation-production/6.2-evaluation-online.md)
+6.2:5:33 | "Part 6.1" | in new A7.8 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **The one-line relationship with Part 6.1:**
+6.2:56:59 | "Part 4.8" | in new B2.2 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    Watch time: mean 195s, sigma 500s          (same values as Part 4.8)
+6.2:129:58 | "Part 6.6" | in new A7.8 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    These phases are steps 4 and 5 of the release sequence in Part 6.6, Model Deployment. The ship decision and the launch ramp to 100% come after Phase 4.
+6.2:390:67 | "Part 6.6" | in new A8.4 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    The full sequence, with the reason for each step's position, is in Part 6.6, Model Deployment. (Clarified 2026-12-11: the line had no registry or ship-decision step. [[R02]] entry 48.)
+6.2:399:193 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Score distribution | mean prediction per head against the current model and the observed rate; overlap of the two top-10 lists per request | a calibration shift that would distort the blend (Part 6.1); a model that reorders nearly everything |
+6.2:401:219 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **What it cannot measure: user response.** Users never see the shadow's list. Every logged click is a response to the current model's list, so any quality metric computed from shadow logs has the missing-label problem (Part 6.1). Quality needs the A/B test.
+6.2:445:158 | "Part 1.1" | in new A7.10 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **A two-week test measures two weeks.** Some effects build over months and do not appear in it. Feed narrowing grows across retrains while offline AUC rises (Part 1.1, The Feedback Loop Trap). A repetitive feed lowers retention (Part 5.2), and retention moves 
+6.2:445:229 | "Part 5.2" | in new A7.10 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    **A two-week test measures two weeks.** Some effects build over months and do not appear in it. Feed narrowing grows across retrains while offline AUC rises (Part 1.1, The Feedback Loop Trap). A repetitive feed lowers retention (Part 5.2), and retention moves 
+6.2:450:495 | "Part 1.1" | in new A7.10 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Surrogate metric: a short-term metric used in place of a long-term outcome, e.g. 2-week watch time or D7 retention for 6-month retention | the long-term effect, predicted from a metric the test can read | needs past experiments or holdbacks with both metrics
+
+
+## old core 6.3  (core/section-6-evaluation-production/6.3-production-latency.md)
+6.3:99:64 | "Part 6.6" | in new A8.1 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    p99 latency: 280ms (99% of requests under this; the baseline in Part 6.6)
+6.3:105:61 | "Part 6.6" | in new A8.1 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    p99 <= 300ms (the total budget; alert when p99 exceeds it, Part 6.6)
+6.3:110:196 | "Part 1.1" | in new A8.1 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **The breakdown and the percentiles measure different things.** The stage numbers in the breakdown above are budgets: the most time each stage may take. Their sum, 290ms, leaves 10ms unallocated (Part 1.1). Most requests finish every stage well under its budge
+6.3:126:53 | "Part 3.4" | in new A8.2 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    system computes the user embedding per request (Part 3.4)
+6.3:142:62 | "Part 3.3" | in new A8.2 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    1. find the nprobe nearest cells (HNSW over the centroids, Part 3.3)
+6.3:148:58 | "Part 3.3" | in new A8.2 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    nprobe 10 and 8-byte PQ codes (the production setting, Part 3.3):
+6.3:152:65 | "Part 3.3" | in new A8.2 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    index compute at K=100        731,156 operations (cost model, Part 3.3)
+6.3:164:41 | "Part 3.3" | in new A8.2 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    The whole index compute is under 1ms (Part 3.3), so K = 50 saves at most about
+6.3:165:71 | "Part 3.3" | in new A8.2 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    0.03ms. **The levers that change index work are nprobe and nlist** (Part 3.3),
+6.3:170:32 | "Part 3.3" | in new A8.2 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    50ms as index compute, which Part 3.3 shows it is not. [[R02]] entry 48.)
+6.3:231:4 | "Part 6.6" | in new A1.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    (Part 6.6, Back-of-Envelope Sizing). Part 6.6's cost table lists 50 ranking GPUs, and
+6.3:231:40 | "Part 6.6" | in new A1.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    (Part 6.6, Back-of-Envelope Sizing). Part 6.6's cost table lists 50 ranking GPUs, and
+6.3:240:23 | "Part 6.6" | in new A1.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    10x-peak load test (Part 6.6)     12,000 / 200         = 60 GPUs
+6.3:269:61 | "Part 6.6" | in new A8.7 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    p99 latency            > 300ms (the budget; baseline ~280ms, Part 6.6)
+6.3:306:78 | "Part 1.2" | in new A8.2 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    **1. Removed or fixed, at no accuracy cost.** Dropout is off (`model.eval()`, Part 1.2). BatchNorm
+6.3:307:68 | "Part 4.6" | in new A8.2 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    uses its saved statistics and is folded into the next linear layer (Part 4.6). Optimizer state is
+6.3:308:50 | "Part 4.7" | in new A8.2 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    dropped: AdamW's m and v are 2 values per weight (Part 4.7). Any head or loss used only as a training
+6.3:318:168 | "Part 4.6" | in new A8.2 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    | structured pruning | whole neurons, channels or layers removed | a smaller dense model, a real speedup | larger per removed weight | this is the 1M -> 400k shrink in Part 4.6 |
+6.3:319:239 | "Part 3.2" | in new A8.2 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    | distillation | a small student trained on the large model's scores plus the true labels | the student's cost at serving | the student stays below the teacher; measure the gap | the student must be retrained whenever the teacher changes; Part 3.2 lists it as 
+6.3:323:18 | "Part 4.7" | in new A8.2 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    [100, 300] input (Part 4.7), with the user's features computed once and repeated on every row. This
+6.3:328:18 | "Part 4.6" | in new A8.2 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    - "2-4x speedup" (Part 4.6) is the speedup of the int8 matrix multiplications alone.
+
+
+## old core 6.4  (core/section-6-evaluation-production/6.4-production-retrieval-sources.md)
+6.4:18:32 | "Part 3.4" | in new A4.7 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    context features (Part 3.4)       has no history, so the score is a
+6.4:172:86 | "Part 6.1" | in new A4.7 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    a weight treats them as the same kind of number. This is the calibration problem from Part 6.1 in a
+6.4:194:43 | "Part 6.3" | in new A4.7 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    reliable by being made more sophisticated (Part 6.3).
+6.4:224:25 | "(0.35)" | in new A4.7 | no old module 0.35; bare number
+    - Test with TTNN boosted (0.35)
+6.4:275:76 | "Part 4.7" | in new A8.1 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    Retrieval hands ranking a list of IDs. The ranker needs a [100, 300] input (Part 4.7). Candidate
+6.4:282:32 | "Part 3.3" | in new A8.1 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    IVF_PQ index of about 36 GB (Part 3.3). The other sources (this module) add their IDs, and the
+6.4:286:26 | "Part 7.2" | in new A8.1 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    4. **Feature hydration** (Part 7.2): the remaining IDs are looked up in an item store, a key-value
+6.4:290:24 | "Part 6.3" | in new A8.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    in one forward pass (Part 6.3, Training Model vs Inference Model).
+6.4:301:134 | "Part 4.7" | in new A8.1 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | hydration uses the ranker's budget | 100 lookups in series at 1ms each (illustrative) take 100ms, against 10ms for "Load features" (Part 4.7) | one batched request per shard, all shards in parallel |
+6.4:302:86 | "Part 6.3" | in new A8.1 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    | the slowest shard sets the latency | a parallel fan-out waits for its slowest part (Part 6.3, the tail) | hedged requests; a timeout with default values |
+6.4:304:149 | "Part 6.6" | in new A8.1 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    | a missing feature passes silently | a key not found returns a default value, and the model scores it with no error | feature coverage per feature (Part 6.6, Model Health) |
+
+
+## old core 6.5  (core/section-6-evaluation-production/6.5-production-caching-strategy.md)
+6.5:22:0 | "Part 6.6" | in new A8.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    Part 6.6 records why this module's earlier savings figures were withdrawn: any savings figure has to
+6.5:29:73 | "Part 3.4" | in new A8.3 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    **Does this go stale faster than you can refresh it?** (Same question as Part 3.4.) It sorts the
+6.5:68:41 | "Part 6.3" | in new A8.3 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    requests queue, latency goes non-linear (Part 6.3), and retries can make it worse.
+6.5:102:27 | "Part 6.3" | in new A8.3 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    retrieval-latency trade in Part 6.3 - the benefit is measured and the cost is not.
+6.5:111:46 | "Part 6.3" | in new A8.3 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    Computed per request: ~5ms in the user tower (Part 6.3)
+6.5:120:84 | "Part 3.4" | in new A8.3 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    User preferences change within hours, so the embedding is computed at serving time (Part 3.4).
+6.5:126:60 | "Part 3.3" | in new A8.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    Update frequency: every 6-12 hours, with each TTNN retrain (Part 3.3)
+6.5:128:50 | "Part 3.3" | in new A8.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    Use IVF_PQ: ~36 GB (24 GB codes + 12 GB ID lists, Part 3.3)
+6.5:129:34 | "Part 6.3" | in new A8.3 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    Latency saving: 10ms per request (Part 6.3: takes retrieval from 50ms to 40ms)
+6.5:174:68 | "Part 3.3" | in new A8.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    FAISS index            6-12h   Rebuilt with every TTNN retrain (see Part 3.3 - the index
+6.5:205:80 | "Part 3.2" | in new A8.3 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    **Social signals in retrieval.** Here the item tower reads ID and content only (Part 3.2), so counts reach retrieval through the popularity source. Putting counts into the item tower is a valid alternative. The counts then reach the index only when an item is 
+6.5:205:496 | "Part 3.3" | in new A8.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **Social signals in retrieval.** Here the item tower reads ID and content only (Part 3.2), so counts reach retrieval through the popularity source. Putting counts into the item tower is a valid alternative. The counts then reach the index only when an item is 
+6.5:266:44 | "Part 6.6" | in new A8.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    Cache hit rate:   target 90%+, typical 92% (Part 6.6)
+6.5:274:78 | "Part 6.6" | in new A8.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    - Hit rate drops below 85% -> cache too small or corrupted (same threshold as Part 6.6)
+6.5:288:148 | "Part 2.1" | in new A8.3 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    | the next request, seconds later | real-time user features, the user tower, the ranker | the event streams into the user's recent-action features (Part 2.1, Streaming Data Pipeline); both models run per request, so the user embedding and every score change wi
+6.5:289:160 | "Part 2.4" | in new A8.3 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | the next retrain, 6-12 hours or a week | training labels | the row becomes an explicit negative with a large weight, or a label for a negative-feedback head (Part 2.4) | the label join keeps hides apart from ordinary 0s |
+6.5:290:108 | "Part 6.6" | in new A8.3 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    | minutes, in the weights | online learning | only an event-level online learner changes weights this fast (Part 6.6) | this system does not use one |
+6.5:294:33 | "Part 3.4" | in new A8.3 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    changed: recompute, not retrain (Part 3.4).
+6.5:300:80 | "Part 5.1" | in new A8.3 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    - **The filter applied after re-ranking.** Re-ranking selects 10 from about 50 (Part 5.1). Removing
+6.5:303:38 | "Part 2.4" | in new A8.3 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    clearest signal of dislike is lost (Part 2.4).
+
+
+## old core 6.6  (core/section-6-evaluation-production/6.6-production-serving-infrastructure.md)
+6.6:23:89 | "Part 6.2" | in new A8.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    **The release sequence, in order.** This list is the one full statement of the sequence. Part 6.2 and Part 4.8 describe single steps and point here. Each step is cheaper than the next and needs what the step before produced.
+6.6:23:102 | "Part 4.8" | in new A8.4 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    **The release sequence, in order.** This list is the one full statement of the sequence. Part 6.2 and Part 4.8 describe single steps and point here. Each step is cheaper than the next and needs what the step before produced.
+6.6:25:88 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    1. **Offline validation:** nDCG, recall, and per-head AUC and log loss on the test set (Part 6.1). It costs no traffic, so it runs first.
+6.6:27:85 | "Part 6.2" | in new A8.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    3. **Shadow mode:** the model scores a copy of live requests, and nothing is served (Part 6.2, Shadow Mode). It finds latency, errors and skew with no user exposed.
+6.6:29:116 | "Part 6.2" | in new A8.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    5. **A/B test:** the treatment ramps to 10% (hours 1-24), then holds 50/50 for two weeks against the current model (Part 6.2, Experiment Phases). Quality is measured here.
+6.6:30:66 | "Part 6.2" | in new A8.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    6. **Ship decision:** the result is read with the decision rules (Part 6.2, Decision Framework).
+6.6:31:354 | "Part 4.8" | in new A8.4 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    7. **Launch ramp:** the treatment moves from its 50% test share to 100%, watching latency, errors and capacity, because the new model now serves twice the traffic it served in the test. If the build that ships differs from the tested build (a re-export, a retr
+6.6:32:128 | "Part 4.8" | in new A8.4 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    8. **Post-launch monitoring:** metrics must match the experiment results in week 1, and long-term metrics must hold in month 1 (Part 4.8, Post-Launch Monitoring). A holdback group measures the long-term effect (Part 6.2, Measuring Long-Term Effects).
+6.6:32:211 | "Part 6.2" | in new A8.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    8. **Post-launch monitoring:** metrics must match the experiment results in week 1, and long-term metrics must hold in month 1 (Part 4.8, Post-Launch Monitoring). A holdback group measures the long-term effect (Part 6.2, Measuring Long-Term Effects).
+6.6:34:159 | "Part 4.8" | in new A8.4 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    (Fixed 2026-12-11: the list ran canary -> gradual rollout to 100% -> A/B test, so the A/B test came after every user had the new model and had no control arm; Part 4.8 already put the rollout after the ship decision. [[R02]] entry 48.)
+6.6:125:39 | "Part 3.3" | in new A8.8 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    1. Rebuild FAISS index (~1 hour, per Part 3.3)
+6.6:188:4 | "Part 6.3" | in new A8.9 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    and Part 6.3). The fleet size is set by the utilization target and the failover design, so write
+6.6:228:78 | "Part 1.2" | in new A8.5 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | embedding tables | dense layers and heads | most parameters are embeddings (Part 1.2), so the run updates a small fraction of the weights: less compute, and no Adam state for frozen weights |
+6.6:229:102 | "Part 1.4" | in new A8.5 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    | the shared bottom of the ranker | one head, for example after that head's label definition changes (Part 1.4) | the other heads keep their validated behaviour |
+6.6:230:137 | "Part 3.3" | in new A8.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | the item tower (retrieval) | the user tower | item embeddings do not move, so the ANN index stays valid and the rebuild (about 1 hour, Part 3.3) is skipped |
+6.6:234:16 | "Part 3.4" | in new A8.5 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    arrive per day (Part 3.4), and a frozen table or item tower gives them no trained ID rows. A trend
+6.6:236:9 | "Part 3.4" | in new A8.5 | 3.4 split: A4.2 (281 lines), A4.3 (23 lines)
+    produce (Part 3.4). So a full retrain stays on the schedule, and partial runs fill the time between
+6.6:242:39 | "Part 6.1" | in new A8.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    retrain every 6-12 hours (Terminology, Part 6.1; Part 7.2). The classic case is logistic regression
+6.6:242:49 | "Part 7.2" | in new A8.5 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    retrain every 6-12 hours (Terminology, Part 6.1; Part 7.2). The classic case is logistic regression
+6.6:250:74 | "Part 2.5" | in new A8.5 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    2. **Labels arrive fast.** A click label is collected in about 5 minutes (Part 2.5), so it can be
+6.6:258:94 | "Part 7.2" | in new A8.5 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    | the feedback loop runs faster: the model's choices become its training data within minutes (Part 7.2) | exploration traffic; catalog coverage tracked over time |
+6.6:269:1 | "Part 4.6" | in new A8.6 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    (Part 4.6); the creator_id table alone has 50M rows x 64 = 3.2B (Part 2.3).
+6.6:269:65 | "Part 2.3" | in new A8.6 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    (Part 4.6); the creator_id table alone has 50M rows x 64 = 3.2B (Part 2.3).
+6.6:277:72 | "Part 1.2" | in new A8.6 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    The global batch is G x the per-GPU batch, so the learning-rate rule of Part 1.2 applies: 8 GPUs x
+6.6:304:33 | "Part 2.3" | in new A8.6 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    **Hashing caps the table size** (Part 2.3). 3B IDs hashed into 100M rows take 100M x 64 x 4 bytes =
+6.6:307:51 | "Part 2.3" | in new A8.6 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    hashing for the rest keeps the frequent IDs apart (Part 2.3).
+6.6:322:195 | "Part 6.1" | in new A8.7 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Calibration | per head, per hour and per segment: mean predicted / mean observed, read after the label window | ratio away from 1.0 with AUC stable: base-rate drift or a skipped recalibration (Part 6.1) |
+6.6:324:100 | "Part 7.2" | in new A8.7 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    | Feature drift | per feature: histogram against the training window, a distance score such as PSI (Part 7.2) | the inputs moved |
+6.6:325:157 | "Part 7.2" | in new A8.7 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    | Score distribution | per head: mean and percentiles of the predicted scores, per hour | scores shifted with inputs stable: a bug or training-serving skew (Part 7.2) |
+6.6:326:189 | "Part 3.3" | in new A8.7 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | ANN recall | exact search on a sample of queries (e.g. 1,000 per hour); overlap of its top 100 with the index result | the index is losing items: built from old embeddings, nprobe reset (Part 3.3) |
+6.6:331:60 | "Part 2.5" | in new A8.7 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    minutes, engagement calibration only after an hour or more (Part 2.5).
+6.6:334:45 | "Part 6.2" | in new A8.7 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    impression, while D7 retention needs 7 days (Part 6.2). So a rising negative-feedback rate is the
+6.6:349:26 | "Part 6.3" | in new A8.4 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    off, BatchNorm folded (Part 6.3, Training Model vs Inference Model).
+6.6:351:28 | "Part 4.7" | in new A8.4 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    `ranking_v2_2026-09-01` (Part 4.7), with everything needed to reproduce its scores.
+6.6:355:133 | "Part 7.2" | in new A8.4 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    | feature schema and transformation version | serving feeds features in another order or scale: training-serving skew with no error (Part 7.2) |
+6.6:356:27 | "Part 4.7" | in new A8.4 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | one calibrator per head (Part 4.7) | an old calibrator on new logits: the blend's probabilities are wrong while AUC is unchanged (Part 6.1) |
+6.6:356:132 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | one calibrator per head (Part 4.7) | an old calibrator on new logits: the blend's probabilities are wrong while AUC is unchanged (Part 6.1) |
+6.6:357:49 | "Part 2.1" | in new A8.4 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    | negative downsampling rate w and label window (Part 2.1) | the correction r x p / (r x p + 1 - p) runs with the wrong w, so every pCTR is mis-corrected |
+6.6:358:153 | "Part 3.3" | in new A8.4 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | for retrieval: the item tower version and the index built with it | a user tower and an index from different versions: queries search the wrong space (Part 3.3) |
+6.6:362:17 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    live version (Part 6.1), outputs contain no NaN or inf, each head's calibration ratio is near 1.0
+6.6:363:81 | "Part 6.3" | in new A8.4 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    (Model Health, above), and a load test stays under the ranker's 100ms budget (Part 6.3). A failed
+6.6:377:36 | "Part 3.3" | in new A8.4 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    the index in the new tower's space (Part 3.3).
+6.6:389:162 | "Part 6.3" | in new A8.6 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    | high-QPS neural inference (the ranker) | GPU with batching | batching spreads the fixed cost per call: 200 requests per second per GPU against 10 per CPU core (Part 6.3) |
+6.6:391:118 | "Part 1.2" | in new A8.6 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | embedding lookups | CPU RAM, or sharded GPU memory | memory-bound: a lookup reads a row and does no multiplication (Part 1.2) |
+6.6:414:20 | "Part 1.2" | in new A8.6 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    is 3.2B parameters, Part 1.2) with little dense compute per row. Tables of hundreds of GB fit in the
+6.6:431:49 | "Part 6.1" | in new A8.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    rows. "Online" means the frequent batch retrain (Part 6.1, Terminology).
+6.6:435:51 | "Part 2.5" | in new A8.5 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | Labels | clicks only, about 5 minutes to arrive (Part 2.5) | click, watch>30s and engagement, after about 24h of waiting |
+6.6:436:52 | "Part 3.3" | in new A8.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | Data | the latest batch of logs, such as 6 hours (Part 3.3) | a full window of weeks |
+6.6:438:50 | "Part 2.4" | in new A8.5 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | Bias | toward fast labels, so toward clickbait (Part 2.4); toward the last few hours | stale: blind to everything after the window ends |
+6.6:467:36 | "Part 6.3" | in new A1.3 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    At 200 requests per second per GPU (Part 6.3), the peak needs about 6 GPUs. The cost table above
+6.6:468:25 | "Part 6.3" | in new A1.3 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    lists 50, about 8x that. Part 6.3 (Fleet size against peak need) gives the usual reasons: 10 GPUs
+6.6:475:81 | "Part 3.3" | in new A1.3 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    item embeddings   3B x 64 x 4 bytes         = 768 GB (IVF_PQ index: about 36 GB, Part 3.3)
+6.6:477:63 | "Part 2.1" | in new A1.3 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    impressions       20M requests x 10 served  = 200M rows a day (Part 2.1: 100M+ interactions a day)
+6.6:488:83 | "Part 1.2" | in new A1.3 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    least 29 GPUs of 80 GB (Data and Model Parallelism, above). With row-wise Adagrad (Part 1.2) it is
+6.6:492:31 | "Part 4.6" | in new A1.3 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    about 1.1M x 4 bytes = 4.4 MB (Part 4.6). One request's activations are 100 rows x (300 + 1,024 +
+
+
+## old core 7.1  (core/section-7-reflection-integration/7.1-reflection-design-choices.md)
+7.1:39:0 | "Part 6.4" | in new A9.2 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    Part 6.4, applied to architecture instead of to candidates.
+7.1:130:46 | "Parts 4.8" | in new A2.1 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    8.5%   the product's real click-through rate. Parts 4.8, 5.3, 6.6.
+7.1:133:7 | "Parts 1.4" | in new A2.1 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    Parts 1.4 and below.
+7.1:139:6 | "Part 6.1" | in new A2.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    it** (Part 6.1, calibration). Recalibrate on a held-out set at the true prevalence before blending.
+7.1:153:177 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    (Corrected 2026-12-08: read "large gradient", "tiny gradient" and "Ratio: 25x imbalance", as if the total gradients differed 25x. The 25x is the push toward the positive class, Part 1.4.)
+7.1:172:21 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    losses diverge (Part 1.4). It is not available at step 0
+7.1:178:69 | "Parts 1.4" | in new A5.5 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    TRAINING   L_total = 2.0*L_ctr + 3.3*L_watch + 50.0*L_eng           (Parts 1.4, 4.2, 4.7)
+7.1:181:70 | "Parts 4.1" | in new A5.5 | 4.1 split: A5.2 (75 lines), A5.1 (43 lines)
+    SERVING    score   = 0.5*p_ctr + 0.3*p_watch + 0.2*(1 - p_eng_none)  (Parts 4.1, 4.5, 6.1)
+7.1:190:48 | "Parts 4.2" | in new A5.5 | 4.2 split: A5.2 (56 lines), A5.4 (6 lines)
+    **Correction, 2026-09-16.** Earlier versions of Parts 4.2, 4.5, 4.7 and this section used
+7.1:192:74 | "Part 1.4" | in new A5.5 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    weight. That gives the rarest head less than an equal share, which is the Part 1.4 equal-weights
+7.1:199:28 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    engagement loss oscillates (Part 1.4). Escalate to dynamic loss-weighting only when per-task
+
+
+## old core 7.2  (core/section-7-reflection-integration/7.2-reflection-lessons-integration.md)
+7.2:10:68 | "Part 6.1" | in new A9.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    Mechanism: offline labels come from what the previous model showed (Part 6.1)
+7.2:27:146 | "Part 1.4" | in new A9.3 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    (Corrected 2026-12-08: said "CTR's gradient is ~25x larger". The 25x is the push toward the positive class; the total gradient is not 25x larger, Part 1.4.)
+7.2:31:76 | "Part 7.1" | in new A9.3 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **What ships is fixed inverse-frequency loss weights, not loss-weighting.** Part 7.1 records the
+7.2:34:40 | "Part 1.4" | in new A9.3 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    it carries an oscillation failure mode (Part 1.4). The quarterly A/B test tunes the separate
+7.2:60:72 | "Part 7.1" | in new A9.3 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    beats a model, because the model has nothing to learn from. This is the Part 7.1 pattern again -
+7.2:91:18 | "Part 5.1" | in new A9.1 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    any of them (Part 5.1)
+7.2:100:519 | "Part 6.1" | in new A8.1 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Feature hydration** is the standard term for the lookup steps: a request arrives holding only IDs, and the system fills in ("hydrates") the full features for each ID from a feature store, a key-value store that serves the latest feature values online. It hap
+7.2:100:689 | "Part 3.1" | in new A8.1 | 3.1 split: A4.1 (63 lines), A4.9 (6 lines)
+    **Feature hydration** is the standard term for the lookup steps: a request arrives holding only IDs, and the system fills in ("hydrates") the full features for each ID from a feature store, a key-value store that serves the latest feature values online. It hap
+7.2:152:52 | "Part 6.1" | in new A8.7 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    - Per-head metrics (AUC and log loss for each head, Part 6.1)
+7.2:163:40 | "Section 6" | in new A8.7 | section-level
+    ### The Lesson That Runs Through All of Section 6
+7.2:168:34 | "(6.3)" | in new A8.7 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines); bare number
+    retrieval quality cut for latency (6.3)   latency improves
+7.2:169:18 | "(6.5)" | in new A8.7 | bare number
+    final feed cached (6.5)                   latency and cost improve
+7.2:170:19 | "(6.1)" | in new A8.7 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines); bare number
+    uncalibrated blend (6.1)                  every ranking metric unchanged
+7.2:171:22 | "(6.1)" | in new A8.7 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines); bare number
+    downsampled negatives (6.1)               PR-AUC improves
+7.2:172:26 | "(6.2)" | in new A8.7 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines); bare number
+    interference between arms (6.2)           the effect looks small, not broken
+7.2:200:37 | "Part 5.3" | in new A9.1 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    category entropy, creator diversity, Part 5.3), which looks at one user's 10. (Added 2026-12-10,
+7.2:211:168 | "Part 5.3" | in new A2.5 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    Drift means the data being served moves away from the data the model was trained on. Accuracy falls with no error, and "nobody changed anything" is the typical report (Part 5.3).
+7.2:216:48 | "Part 2.5" | in new A2.5 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | Concept drift | what the same inputs predict (Part 2.5) | accuracy on recent labeled data drops while inputs are stable | retrain more often |
+7.2:217:115 | "Part 6.1" | in new A2.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Base-rate drift | the positive rate | actual rate vs mean predicted rate; PR-AUC moves with the model unchanged (Part 6.1) | recalibrate |
+7.2:219:89 | "Part 4.6" | in new A2.5 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    | Training-serving skew (look-alike) | the same feature computed differently at serving (Part 4.6) | log serving features and compare with training values for the same rows | fix the pipeline; do not retrain |
+7.2:220:71 | "Part 1.1" | in new A2.5 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Feedback loop (look-alike) | the model shapes its own training data (Part 1.1, above) | catalog coverage and exposure diversity falling across retrains | exploration traffic |
+7.2:222:158 | "Part 2.5" | in new A2.5 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    **Two speeds of check.** Without labels (features, scores, segment mix) is fast. With labels (AUC, log loss, predicted vs actual rate) waits for label delay (Part 2.5).
+7.2:226:326 | "Part 6.1" | in new A2.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **What each kind breaks.** Concept drift and input drift lower accuracy, so they cause most of the slow quality losses with no code change. Base-rate drift leaves the ranking order intact but makes the predicted probabilities wrong, so it breaks calibration an
+7.2:241:58 | "Part 2.2" | in new A2.5 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    | Time-aware features | time of day, day of week, season (Part 2.2) | handles only repeating patterns |
+7.2:242:151 | "Part 5.1" | in new A2.5 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    | Freshness score | `freshness = exp(-lambda * dt)`, dt = time since upload or last activity; a feature, or a boost at re-ranking (the freshness slot, Part 5.1) | lambda sets how fast it decays, and is tuned |
+7.2:243:136 | "Part 2.2" | in new A2.5 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    | Trending score | recent engagement rate, such as likes, comments and shares per hour; a feature or a re-ranking boost (trending rank, Part 2.2) | compute it only from data before the row's time, or it leaks the label (Part 1.1) |
+7.2:243:220 | "Part 1.1" | in new A2.5 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Trending score | recent engagement rate, such as likes, comments and shares per hour; a feature or a re-ranking boost (trending rank, Part 2.2) | compute it only from data before the row's time, or it leaks the label (Part 1.1) |
+7.2:252:189 | "Part 2.4" | in new A2.5 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | Online learning | update the model on each new event (for example FTRL for linear models) | not used in this system: its "online training" is batch retraining every 6-12 hours on clicks (Part 2.4). (Fixed 2026-12-11: said every 6 hours; the cadence is 6-12 h
+7.2:271:77 | "Part 6.4" | in new A9.3 | 6.4 split: A4.7 (237 lines), A8.1 (36 lines), A7.3 (31 lines)
+    - Retrieval weak on cold-start (recall 45% vs 75% for warm users, blended, Part 6.4)
+7.2:286:44 | "Part 6.1" | in new A9.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    0.5 points - inside week-to-week variation (Part 6.1).
+7.2:315:4 | "Part 6.6" | in new A9.2 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    Part 6.6 records why the previously stated figures did not survive checking
+
+
+## old core 8.1  (core/section-8-special-topics/8.1-sequence-features-encoding.md)
+8.1:17:48 | "Part 3.2" | in new A3.4 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    > - Retrieval user tower (last ~5 videos) - see Part 3.2
+8.1:18:65 | "Part 4" | in new A3.4 | section-level
+    > - Ranking feature hydration (last ~10 videos) - source Q82; no Part 4 module covers this yet
+8.1:83:359 | "Part 6.3" | in new A3.4 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    **Trade-off: sequence length vs serving latency.** Self-attention compares every position with every other, so its cost grows with the square of the length: 50 actions give 2,500 pairs, 500 actions give 250,000, 100 times more. Encoding once per request is pai
+8.1:104:140 | "Part 3.2" | in new A3.4 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    **Only in ranking.** An ANN index needs an item vector computed without the user and one user vector per request computed without the item (Part 3.2, What Can Be Crossed). A candidate-weighted history breaks the second condition, because the user-side vector n
+8.1:145:56 | "Part 3.2" | in new A3.4 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    - Hidden dimension: 64  (matches the 64-dim item tower, Part 3.2)
+8.1:159:64 | "Part 1.2" | in new A3.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    # norm1 and norm2 are LayerNorm, the norm Transformers use, Part 1.2)
+8.1:171:92 | "Part 1.2" | in new A3.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    (Clarified 2026-12-08: the code did not name the norm. norm1 and norm2 are LayerNorm, which Part 1.2 lists for Transformers.)
+8.1:236:106 | "Part 3.3" | in new A3.4 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    The transformer is frozen, but its inputs come from the TTNN item tower, which retrains every 6-12 hours (Part 3.3). Each retrain moves every item embedding to a new vector space (Part 7.2). A frozen encoder reading embeddings from a newer tower is reading a s
+8.1:236:180 | "Part 7.2" | in new A3.4 | 7.2 split: A9.3 (104 lines), A9.1 (99 lines), A2.5 (52 lines), A8.7 (42 lines), A9.2 (30 lines), A8.1 (2 lines)
+    The transformer is frozen, but its inputs come from the TTNN item tower, which retrains every 6-12 hours (Part 3.3). Each retrain moves every item embedding to a new vector space (Part 7.2). A frozen encoder reading embeddings from a newer tower is reading a s
+8.1:339:64 | "Part 4.5" | in new A3.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    (illustrative only - the shipped ranker is the 428-dim DCNv2 of Part 4.5, not this stack)
+8.1:343:99 | "Part 6.3" | in new A3.4 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    (Corrected 2026-12-07: called each row a ranking request. A ranking request scores 100 candidates (Part 6.3), so one request gives 100 rows.)
+8.1:358:169 | "Part 6.3" | in new A3.4 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    (Corrected 2026-12-07: said the total "fits in latency budget". The shipped ranking stage already takes the whole 100ms budget at baseline, and 75ms after quantization (Part 6.3). So the encoder's extra time, at least step 3's ~5ms, fits only next to the quant
+
+
+## old core 8.2  (core/section-8-special-topics/8.2-text-image-encoders.md)
+8.2:7:150 | "Part 3.2" | in new A3.5 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    Cold-start is the whole reason this module exists. A brand-new video has no interactions, so the TTNN item tower has nothing behavioral to embed (see Part 3.2, out-of-distribution cold start). The only signal available on day one is **content**: the title text
+8.2:48:154 | "Part 1.3" | in new A3.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    **Note the objective.** CLIP is trained with the same contrastive setup as your TTNN - a two-tower model, in-batch negatives, temperature-scaled softmax (Part 1.3). CLIP's two towers are text and image instead of user and item. If you understand InfoNCE, you a
+8.2:90:306 | "Part 3.2" | in new A3.5 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    (Corrected 2026-12-07: this block said a cold-start item has no interaction data, so the mechanism "fails exactly when you need it". The new video lacks its own clicks, but the shared projections and tower train on other videos' clicks and apply to it. That is
+8.2:147:574 | "Part 2.2" | in new A3.5 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    **Transfer from an in-house model.** A platform may already run its own image model, for example a photo-tagging classifier trained on its own images and tag set. Its penultimate layer can serve as a frozen image embedding. It has seen the platform's own image
+8.2:175:56 | "Part 3.3" | in new A3.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    L2-normalize (Part 3.3)
+8.2:193:146 | "Part 3.3" | in new A3.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    **Store the encoder output, not the projected 64-dim vector.** The projection is part of the item tower, and the tower retrains every 6-12 hours (Part 3.3). A 64-dim vector stored at upload was produced by the projection as it was on upload day, so it goes sta
+8.2:203:54 | "Part 3.3" | in new A3.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    ANN index         IVF_PQ                   = ~36 GB  (Part 3.3)
+
+
+## old core 8.3  (core/section-8-special-topics/8.3-wukong-scaling-law.md)
+8.3:27:307 | "Part 4.5" | in new A5.7 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Units.** GFLOP/example is billions of floating-point operations (multiplies or adds) to process one training example. FLOP is a count; FLOPS is a rate and rates hardware. One order of magnitude is 10x. For scale: a 64-dim dot product is about 128 FLOP; one f
+8.3:88:352 | "Part 3.2" | in new A5.7 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    **Multi-hot input.** A categorical feature is a vector with one slot per value; "hot" slots are 1. One-hot has one hot slot; multi-hot has several (a set, such as liked categories). Each hot slot's row is looked up and the rows are pooled, usually by sum. Only
+8.3:197:9 | "Part 4.5" | in new A5.7 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    | DCNv2 (Part 4.5) | +1 (multiplies by x_0) | 7 | 63 |
+8.3:200:192 | "Part 4.5" | in new A5.7 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Reachable is not exhaustive.** Each layer keeps nF + nL embeddings, so the model learns which high-order combinations to keep. This is the same "which products to keep" role weights play in Part 4.5.
+8.3:220:201 | "Section 7" | in new A5.7 | section-level
+    At n = 100, d = 160, one dot product per pair stores 10,000 numbers; an outer product stores 1.6 million. xDeepFM ran out of memory on the internal dataset even in minimal setups and was excluded from Section 7.
+8.3:242:33 | "Part 6.3" | in new A5.7 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    2. Serving has a latency budget (Part 6.3), so the served model is small.

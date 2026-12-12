@@ -1,0 +1,11 @@
+# section-4-ranking-stage/4.6-deep-network-details-implicit-interaction-learning.md  (block level h3)
+1 2 (preamble)
+3 21 Why Deep Network Complements Cross Network
+24 21 Architecture Design: 300->1024->512->256->128
+45 23 Activation Functions: ReLU Choice
+68 28 How Implicit Interactions Emerge
+96 25 Gradient Flow & Vanishing Gradient Problem
+121 87 Production Regularization & Hyperparameter Tuning
+208 41 Debugging Deep Network Issues
+249 44 Strategic Sparsity vs Dead Neurons
+293 24 Debugging a Ranker: the Measurement Ladder

@@ -1,0 +1,17 @@
+# section-5-reranking-stage/5.2-reranking-mmr-algorithm.md  (block level h3)
+1 2 (preamble) => DROP
+3 20 The Diversity-Relevance Trade-Off => A6.3.1
+23 31 MMR Algorithm => A6.3.1
+54 53 Example Walkthrough => A6.3.2
+107 24 Candidates Get Harder to Admit as the Slate Fills => A6.3.3
+131 28 Why Max and Not Mean => A6.3.4
+159 17 Why MMR Works, and What It Costs => A6.3.5
+176 24 When Diversity Does Not Move: Debugging => A6.7.1
+200 16 The Degenerate Case: An Entire Pool of Near-Duplicates => A6.7.2
+216 31 The Same Algorithm in Other Domains => A6.8.2
+247 19 MMR and Entropy Are Not Connected => A6.4.6
+266 8 The two ways they disagree => A6.4.6
+274 17 The Diagnostic Signature You Will Actually See => A6.4.6
+291 4 Why this is an advantage, not a flaw => A6.4.6
+295 12 When you do want counts inside the algorithm => A6.6.1
+307 15 Where they actually meet => A6.4.6

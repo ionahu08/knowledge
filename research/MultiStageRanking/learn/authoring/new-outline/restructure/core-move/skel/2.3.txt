@@ -1,0 +1,8 @@
+# section-2-data-pipeline/2.3-feature-engineering-techniques.md  (block level h3)
+1 2 (preamble)
+3 43 3.1 Embedding Dimensions for Categorical Features
+46 36 3.2 Normalization Strategies for Continuous Features
+82 28 3.3 Text and Image Encodings
+110 24 3.4 Missing Feature Values
+134 31 3.5 One-Hot Encoding vs Embeddings
+165 29 3.6 Rare and Unseen Categorical Values

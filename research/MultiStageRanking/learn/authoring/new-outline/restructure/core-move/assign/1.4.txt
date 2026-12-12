@@ -1,0 +1,15 @@
+# section-1-foundation/1.4-multitask-learning-signal-combination.md  (block level h3)
+1 2 (preamble) => DROP
+3 28 4.1 The Signal Combination Problem => A5.2.1
+31 43 4.2 Task Relationships: Positive vs Negative Transfer => A5.2.4
+74 33 4.3 Detecting Negative Transfer (Warning Signs) => A5.2.5
+107 126 4.4 Task Weighting Strategies => A5.4.4
+175 CUT Over-Weighting: the oscillation failure mode => A5.4.5
+233 46 4.5 Resolving Conflicts & Tuning Weights => A5.4.5
+259 CUT Trade-off: MTL vs Composite Label => A5.2.2
+279 39 4.6 Temperature Does NOT Balance Tasks (a distinction worth keeping straight) => A5.4.7
+318 145 4.7 Multi-Task Weighting at Scale (Many Heads) => A5.4.6
+332 CUT Loss weights are not A/B tested => A5.5.3
+334 CUT Loss normalization by running mean => A5.4.6
+452 CUT Detecting negative transfer without reading curves => A5.2.5
+463 34 4.8 MMoE and PLE: How They Work => A5.2.6

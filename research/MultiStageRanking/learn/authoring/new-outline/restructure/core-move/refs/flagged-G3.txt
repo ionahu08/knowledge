@@ -1,0 +1,485 @@
+## old core 3.6  (core/section-3-retrieval-stage/3.6-cold-start-handling.md)
+3.6:130:99 | "Part 3.2" | in new A4.8 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    3. Replace the borrowed signal with the user's own as it arrives. The user tower runs per request (Part 3.2), so each new click changes the next request's user vector with no retrain. This is the short-term profile built from the first interactions.
+3.6:136:76 | "Part 3.2" | in new A4.8 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    A new video's ID part is untrained, so its item vector is a metadata guess (Part 3.2, Why New Items Get Weak Embeddings). Its ID row can start from a better value than random:
+3.6:141:22 | "Part 2.3" | in new A4.8 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    | the shared OOV row (Part 2.3) | the learned "rare item" average | the same input for every new item |
+3.6:144:129 | "Part 3.3" | in new A4.8 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    Writing the new item's row from the current model's rows and running the current item tower is a recompute and needs no retrain (Part 3.3, Recompute vs Retrain). The new vector lands in the current space, and no other item vector moves, so the index stays vali
+
+
+## old core 3.7  (core/section-3-retrieval-stage/3.7-hard-negatives-retrieval.md)
+3.7:47:111 | "Part 6.1" | in new A4.10 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | 1. Measurement or model? | Score the old model on the new eval set; confirm the eval runs model + ANN index (Part 6.1) | Old model also dropped -> the eval window, label definition, user filter or label join changed |
+3.7:48:317 | "Part 3.3" | in new A4.10 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | 2. Index or model? | On a user sample, compute the TTNN source's Recall@K twice: through the index, and with exact search over embeddings freshly computed by the current model. Compare that exact-vs-index gap with the same gap at the last good model | Exact 
+3.7:48:469 | "Part 3.3" | in new A4.10 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | 2. Index or model? | On a user sample, compute the TTNN source's Recall@K twice: through the index, and with exact search over embeddings freshly computed by the current model. Compare that exact-vs-index gap with the same gap at the last good model | Exact 
+3.7:49:300 | "Part 1.3" | in new A4.10 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | 3. Where is it low? | Break recall down by user segment and by source, including the post-dedup mix | Only cold segments -> cold-start sources or segment weights (Parts 3.6, 6.4). Warm users too -> TTNN training: temperature or LR plateau, missing logQ corre
+3.7:55:118 | "Part 3.3" | in new A4.10 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    Two recalls appear here. ANN recall is the share of the exact top-K that the index returns for the same query vector (Part 3.3). Recall@K is the share of held-out items the user engaged with that reach the candidate list (Part 6.1). Step 2 compares Recall@K un
+3.7:55:222 | "Part 6.1" | in new A4.10 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    Two recalls appear here. ANN recall is the share of the exact top-K that the index returns for the same query vector (Part 3.3). Recall@K is the share of held-out items the user engaged with that reach the candidate list (Part 6.1). Step 2 compares Recall@K un
+3.7:65:289 | "Part 1.3" | in new A4.10 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    5. **Mix a small mined fraction into the in-batch negatives** - the standard pattern above. For how mined negatives enter the InfoNCE loss (the denominator, cost, mining and refresh, which rank band to take, no logQ on mined negatives), see "Adding Mined Hard 
+3.7:71:154 | "Part 6.1" | in new A4.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    - **False negatives when mining.** A mined hard negative is close to what the user likes but was not clicked, and "not clicked" usually means "not seen" (Part 6.1). The closest mined items are the most likely to be items the user would like, so take hard negat
+3.7:75:173 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    *Consolidates: [[Q62]] (hard negatives in retrieval training), [[R01]] (entry 19: mixture vs all-in, costs, false negatives), [[R02]] (entry 14: pointer to the mechanics in Part 1.3)*
+3.7:83:75 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | In-batch | other rows' positives | B - 1 = 255 | broad preference | yes (Part 1.3) |
+3.7:85:65 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | Hard | mined or rule-based (below) | 8 | fine boundaries | no (Part 1.3) |
+3.7:89:323 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    **logQ with two samplers.** The correction subtracts the log of each item's expected count among the row's negatives. In-batch that count is B x p_j; uniform it is M / N, the same for every random item. Exactly, an item can arrive by either route, so q_j = B x
+3.7:89:700 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    **logQ with two samplers.** The correction subtracts the log of each item's expected count among the row's negatives. In-batch that count is B x p_j; uniform it is M / N, the same for every random item. Exactly, an item can arrive by either route, so q_j = B x
+3.7:96:28 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    1. In the same softmax row (Part 1.3). Simple. Hard negatives score high, so at a low tau most of the row's push goes to them, and tau must be retuned.
+3.7:101:14 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | ANN mining (Part 1.3) | high | a mining index rebuilt every N steps | top of the list holds false negatives; use a rank band |
+3.7:103:159 | "Part 6.1" | in new A4.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Impressions shown but not clicked | high: the old ranker chose them | none: in the log | noisy (a skip is not a dislike); reflects the old system's choices (Part 6.1); EBR reports worse recall with them than with random negatives (check against the paper) |
+3.7:126:82 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | Popularity skew | popular items under-scored against the log | logQ correction (Part 1.3) |
+3.7:128:133 | "Part 3.3" | in new A4.5 | 3.3 split: A4.6 (215 lines), A8.5 (51 lines), A4.10 (31 lines)
+    | Index loss | the exact-vs-ANN Recall@K gap on the same embeddings is larger than at the last good model | index settings, rebuild (Part 3.3) |
+3.7:129:89 | "Part 6.3" | in new A4.5 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    | K too small | recall still rising steadily with K | raise K within the latency budget (Part 6.3) |
+3.7:131:156 | "Part 1.3" | in new A4.5 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    **Check the fix.** Warm-user recall should rise. Broad and cold-user recall should not fall. A jump in training loss when hard negatives start is expected (Part 1.3). Warm recall up with cold recall down is the all-in failure starting, so lower the hard share.
+
+
+## old core 3.8  (core/section-3-retrieval-stage/3.8-retrieval-architectures-beyond-two-tower.md)
+3.8:3:146 | "Part 3.2" | in new A4.9 | 3.2 split: A4.3 (100 lines), A4.4 (38 lines), A4.8 (24 lines), A8.5 (7 lines)
+    A two-tower model crosses user and item features only through a rank-64 dot product, because the item vector must be computable without the user (Part 3.2). The designs below relax that limit. They differ in how much of the retrieval stage they replace.
+3.8:35:57 | "Parts 1.1 and 6.3" | in new A4.9 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines); 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    **How it changes the funnel.** The three-stage funnel in Parts 1.1 and 6.3 (3B -> 100 -> 50 -> 10) is one design, not a fixed shape. With pre-ranking, retrieval can return far more candidates, because the ranker no longer sees all of them. The cost of the cros
+
+
+## old core 4.1  (core/section-4-ranking-stage/4.1-ranking-problem-formulation.md)
+4.1:23:69 | "Part 2.5" | in new A5.1 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    collects click labels after about a 5-minute attribution window (Part 2.5)
+4.1:28:75 | "Part 2.4" | in new A5.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    - Measured in seconds; trained as a binary label, watched more than 30s (Part 2.4)
+4.1:37:63 | "Part 1.1" | in new A5.1 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    - Challenge: only 2-5% of views get engagement (rare signal; Part 1.1)
+4.1:66:33 | "Part 1.4" | in new A5.2 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    - Requires loss weight tuning (Part 1.4); the serving blend is tuned separately by A/B test (Part 4.3)
+4.1:120:121 | "Part 2.5" | in new A5.2 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    *Consolidates: [[Q4]] (signal combination approaches and trade-offs), [[R02]] (entry 10: click feedback timing, matching Part 2.5; entry 25: what separate models cost)*
+
+
+## old core 4.2  (core/section-4-ranking-stage/4.2-ranking-objectives-multitask-learning.md)
+4.2:24:47 | "Part 2.4" | in new A5.2 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    L_watch = binary cross-entropy on watch>30s (Part 2.4)
+4.2:27:56 | "Part 1.4" | in new A5.2 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    Inverse frequency at the training-set positive rates (Part 1.4):
+4.2:33:180 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    **The rare head gets the largest loss weight.** With equal weights the CTR head supplies about 25x the positive-class signal of the engagement head, and engagement is drowned out (Part 1.4). A smaller weight on engagement makes that worse. Retune down if the e
+4.2:33:296 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    **The rare head gets the largest loss weight.** With equal weights the CTR head supplies about 25x the positive-class signal of the engagement head, and engagement is drowned out (Part 1.4). A smaller weight on engagement makes that worse. Retune down if the e
+4.2:35:281 | "Part 4.7" | in new A5.4 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    **These weights already correct the rare-positive problem, so the heads use no `pos_weight`.** `pos_weight` corrects the same problem inside one head. Using both corrects it twice. The alternative design is `pos_weight` inside each head plus task weights that 
+4.2:37:68 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **These are not the serving blend weights.** The 0.5 / 0.3 / 0.2 in Part 4.5 combine the trained heads at serving time and are a config change. Loss weights need a retrain (Part 7.1).
+4.2:37:173 | "Part 7.1" | in new A5.4 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **These are not the serving blend weights.** The 0.5 / 0.3 / 0.2 in Part 4.5 combine the trained heads at serving time and are a config change. Loss weights need a retrain (Part 7.1).
+4.2:52:64 | "Part 1.4" | in new A5.2 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    - Up-weight the rare head in the loss so it is not drowned out (Part 1.4)
+4.2:53:68 | "Part 4.5" | in new A5.2 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    - Combine the heads at serving with a separate, configurable blend (Part 4.5)
+4.2:62:267 | "Part 1.4" | in new A5.2 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    **Cost: coupled releases.** A retrain to improve one head also changes the shared layers, so every head's predictions change. All heads must be checked again before shipping, so the three signals ship together. Conflict and per-head loss weights are the other 
+
+
+## old core 4.3  (core/section-4-ranking-stage/4.3-multitask-weight-tuning-ab-testing.md)
+4.3:8:80 | "Part 4.5" | in new A5.5 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    score = w_CTR x p_ctr + w_watch x p_watch + w_engagement x (1 - p_eng[none])   (Part 4.5)
+4.3:24:142 | "Part 1.4" | in new A5.5 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    Loss weights can also be A/B tested, but then each arm needs its own trained model. That cost is why loss weights are set from class balance (Part 1.4) and the quarterly test tunes the blend.
+4.3:27:136 | "Part 4.8" | in new A5.5 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    - Sample size does not set the duration. At 10M DAU and 25% per arm, one day gives 2.5M users per arm, a watch-time MDE of about 0.64% (Part 4.8)
+4.3:28:112 | "Part 6.2" | in new A5.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    - The two weeks are for novelty decay, a whole-week weekday mix, and D7 retention, which needs 7 days to exist (Part 6.2)
+4.3:47:231 | "Part 4.8" | in new A5.5 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    **Pre-register each arm's primary and its guardrail thresholds.** Each arm's hypothesis names its primary: watch time for A, CTR for B, engagement for C. CTR is a guardrail for every arm that does not target it, with the threshold Part 4.8 sets for a watch-tim
+4.3:47:334 | "Part 6.2" | in new A5.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    **Pre-register each arm's primary and its guardrail thresholds.** Each arm's hypothesis names its primary: watch time for A, CTR for B, engagement for C. CTR is a guardrail for every arm that does not target it, with the threshold Part 4.8 sets for a watch-tim
+4.3:47:456 | "Part 6.2" | in new A5.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    **Pre-register each arm's primary and its guardrail thresholds.** Each arm's hypothesis names its primary: watch time for A, CTR for B, engagement for C. CTR is a guardrail for every arm that does not target it, with the threshold Part 4.8 sets for a watch-tim
+4.3:49:234 | "Part 6.2" | in new A5.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    **Why DAU and retention are guardrails, not primary.** A primary metric is what the change targets and what responds within the test. A guardrail is what the change does not target but must not damage, so it is checked for harm only (Part 6.2). DAU belongs the
+4.3:91:72 | "Part 4.8" | in new A5.5 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    (Clarified 2026-12-08: watch time is average seconds per session, as in Part 4.8. DAU is each arm scaled to the whole platform; at 25% per arm, each arm gets about 2.5M users a day. The table has no business rows, so it cannot show the fourth ship condition; T
+4.3:99:93 | "Part 4.8" | in new A5.5 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    (Fixed 2026-12-11: A was marked SHIP with "CTR down 3.5% (acceptable; watch time > clicks)". Part 4.8's watch-time test sets CTR drop < 3% as a guardrail, and a guardrail breach blocks a ship (Part 6.2). [[R02]] entry 48.)
+4.3:99:193 | "Part 6.2" | in new A5.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    (Fixed 2026-12-11: A was marked SHIP with "CTR down 3.5% (acceptable; watch time > clicks)". Part 4.8's watch-time test sets CTR drop < 3% as a guardrail, and a guardrail breach blocks a ship (Part 6.2). [[R02]] entry 48.)
+
+
+## old core 4.4  (core/section-4-ranking-stage/4.4-alternative-ranking-strategies.md)
+4.4:27:131 | "Part 2.4" | in new A5.2 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    (Corrected 2026-12-07: the negative read "not clicked", which left a click watched under 30 seconds with no engagement unlabelled. Part 2.4 defines the negative as every other row.)
+4.4:81:61 | "Part 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    | Logistic regression (LR) | only through hand-made crosses (Part 4.5, Wide and Deep) | fast; interpretable; convex; calibrated in the mean | no non-linearity; collinear features make weights unstable | the baseline (Part 1.1) |
+4.4:81:217 | "Part 1.1" | in new A5.3 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | Logistic regression (LR) | only through hand-made crosses (Part 4.5, Wide and Deep) | fast; interpretable; convex; calibrated in the mean | no non-linearity; collinear features make weights unstable | the baseline (Part 1.1) |
+4.4:85:44 | "Parts 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    | Neural network | learned from embeddings (Parts 4.5, 4.6) | embeddings for 500M user IDs and 3B video IDs; sequences and content; continual training; several heads | needs much data; black box; more tuning | this system's ranker (DCNv2) |
+4.4:96:91 | "Part 2.3" | in new A5.3 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    3. Sparsity-aware split finding: each split learns a default direction for missing values (Part 2.3).
+4.4:99:794 | "Part 6.1" | in new A5.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Calibration by family.** LR trained on log loss with an intercept is calibrated in the mean on its training data: at the optimum the intercept's gradient sum(p - y) is 0, so the mean prediction equals the label rate. GBDT trained on log loss is usually close
+4.4:109:354 | "Part 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Is linearity enough?** LR's logit is linear in the features, so a click that depends on user_age x video_length needs a hand-made cross. That is enough for a baseline, and for a model whose inputs are already crosses (GBDT leaves, the wide part). Here the us
+4.4:109:462 | "Part 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Is linearity enough?** LR's logit is linear in the features, so a click that depends on user_age x video_length needs a hand-made cross. That is enough for a baseline, and for a model whose inputs are already crosses (GBDT leaves, the wide part). Here the us
+4.4:131:157 | "Part 4.6" | in new A5.3 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    **The deep part** concatenates the same field embeddings and passes them through an MLP to one scalar y_DNN. It learns higher-order interactions implicitly (Part 4.6).
+4.4:133:110 | "Part 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Shared embeddings** are the main design choice. Wide and Deep's wide part takes separate hand-made crosses (Part 4.5). FNN pre-trains an FM and uses its embeddings as the starting point. DeepFM trains one embedding table for both parts, end to end, so it nee
+4.4:133:452 | "Part 4.7" | in new A5.3 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    **Shared embeddings** are the main design choice. Wide and Deep's wide part takes separate hand-made crosses (Part 4.5). FNN pre-trains an FM and uses its embeddings as the starting point. DeepFM trains one embedding table for both parts, end to end, so it nee
+4.4:147:74 | "Part 4.7" | in new A5.2 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | Pointwise | one (user, item) row | BCE, MSE (this ranker's three heads, Part 4.7) | a probability or a value per row, calibratable (Part 6.1) | scores are consumed as numbers: a blend, a bid, a threshold |
+4.4:147:134 | "Part 6.1" | in new A5.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | Pointwise | one (user, item) row | BCE, MSE (this ranker's three heads, Part 4.7) | a probability or a value per row, calibratable (Part 6.1) | scores are consumed as numbers: a blend, a bid, a threshold |
+4.4:148:181 | "Part 1.3" | in new A5.2 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    | Pairwise | two items from the same request, one preferred | RankNet: -log sigmoid(s_i - s_j) (Burges et al. 2005); BPR, the same form with a sampled negative (Rendle et al. 2009; Part 1.3) | only differences between scores | only the order within a request m
+4.4:151:71 | "Part 1.3" | in new A5.2 | 1.3 split: A4.4 (289 lines), A4.5 (43 lines), A4.8 (27 lines)
+    RankNet, ListNet and LambdaRank: check against the papers. BPR matches Part 1.3.
+4.4:155:275 | "(2.0)" | in new A5.2 | no old module 2.0; bare number
+    **Why pairwise and listwise scores are not probabilities.** RankNet's loss depends only on s_i - s_j. Example: clicked i scores 2.0 and skipped j scores 1.0. The RankNet loss is log(1 + e^-1) = 0.313. Add 5 to both scores and it is still 0.313. Pointwise BCE c
+4.4:155:324 | "(7.0)" | in new A5.2 | no old module 7.0; bare number
+    **Why pairwise and listwise scores are not probabilities.** RankNet's loss depends only on s_i - s_j. Example: clicked i scores 2.0 and skipped j scores 1.0. The RankNet loss is log(1 + e^-1) = 0.313. Add 5 to both scores and it is still 0.313. Pointwise BCE c
+4.4:157:187 | "Part 5.1" | in new A5.2 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **A listwise loss is not a listwise model.** ListNet still scores each item alone; only the loss sees the list. A model that takes the whole candidate set as input is a different design (Part 5.1).
+4.4:159:227 | "Part 2.5" | in new A5.2 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    **Data the families need.** Pairwise and listwise terms form only inside one request, so training rows must keep their request ID, and requests with no positive or no negative add nothing. Logged positions carry position bias (Part 2.5) into the pairs.
+4.4:162:50 | "Part 4.5" | in new A5.2 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    1. The blend adds probabilities from three heads (Part 4.5). Pairwise and listwise scores have no fixed level, so they cannot be added or calibrated per head.
+4.4:164:36 | "Part 6.1" | in new A5.2 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    3. Each head keeps its own metrics (Part 6.1), so a conflict shows early (Strategy 1).
+4.4:166:362 | "Part 1.4" | in new A5.2 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    The failure attached: a pairwise ranker fed into this blend gives scores whose level drifts between retrains, so fixed blend weights change meaning after every retrain. A middle option is to add a pairwise or listwise term to a pointwise head's loss, which kee
+
+
+## old core 4.5  (core/section-4-ranking-stage/4.5-ranking-architecture-dcnv2.md)
+4.5:97:32 | "(0.9)" | in new A5.3 | no old module 0.9; bare number
+    - Example: user_sports_interest (0.9) x video_sports_content (0.8)
+4.5:97:61 | "(0.8)" | in new A5.3 | no old module 0.8; bare number
+    - Example: user_sports_interest (0.9) x video_sports_content (0.8)
+4.5:131:166 | "Part 6.1" | in new A5.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **What to measure to settle both.** Train a grid on this system's data: layers 2, 3, 4 and 6, and rank 32, 75 and full. Compare per-head validation log loss and AUC (Part 6.1) and the cross path's latency. Take the smallest setting within noise of the best, th
+4.5:131:302 | "Part 4.8" | in new A5.3 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    **What to measure to settle both.** Train a grid on this system's data: layers 2, 3, 4 and 6, and rank 32, 75 and full. Compare per-head validation log loss and AUC (Part 6.1) and the cross path's latency. Take the smallest setting within noise of the best, th
+4.5:196:97 | "Part 2.4" | in new A5.3 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    There is no watch-duration regression head. Watch time is trained as the binary watch>30s label (Part 2.4).
+4.5:209:61 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    Where (inverse frequency at the training-set positive rates, Part 1.4):
+4.5:215:354 | "Part 7.1" | in new A5.5 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **Loss weights and blend weights are different numbers with different jobs.** The loss weights above decide what the model learns, and they up-weight the rare head so it is not drowned out. The 0.5 / 0.3 / 0.2 below decide how the trained heads are combined at
+4.5:246:164 | "Part 6.1" | in new A5.5 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    2. **With calibrated head outputs, the score is the expected value of an impression.** Uncalibrated, an inflated p_click makes a weight of 1 act like a larger one (Part 6.1, How to calibrate a head).
+4.5:270:122 | "Part 7.1" | in new A5.3 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    - Only listed crosses exist. An engineer chooses them before training, and a useful cross nobody listed is never learned (Part 7.1).
+4.5:272:88 | "Part 1.1" | in new A5.3 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    - Without the deep part, this is logistic regression with hand crosses: the baseline in Part 1.1 (A Working Baseline First).
+4.5:274:77 | "Part 2.3" | in new A5.3 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    **The deep part: embeddings and an MLP.** Sparse features become embeddings (Part 2.3), are concatenated with the dense features, and pass through ReLU layers. Values that behave alike get nearby embeddings, so the deep part generalizes to combinations with fe
+4.5:274:348 | "Part 4.6" | in new A5.3 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    **The deep part: embeddings and an MLP.** Sparse features become embeddings (Part 2.3), are concatenated with the dense features, and pass through ReLU layers. Values that behave alike get nearby embeddings, so the deep part generalizes to combinations with fe
+4.5:286:57 | "Part 4.6" | in new A5.3 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    | Deep part | MLP over embeddings | MLP over embeddings (Part 4.6) |
+4.5:290:8 | "Part 4.4" | in new A5.3 | 4.4 split: A5.3 (98 lines), A5.2 (68 lines)
+    DeepFM (Part 4.4) sits between them. It replaces the wide part with a factorization machine over the shared embeddings, which learns every pairwise cross with no hand list, but only order 2 (Guo et al. 2017, check against the paper).
+4.5:292:2 | "Part 7.1" | in new A5.3 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **Part 7.1's objection, stated precisely.** Part 7.1 says Wide and Deep "can't learn interactions automatically". Its deep part does learn interactions, implicitly. What it cannot learn is an explicit cross that nobody listed. DCNv2 was chosen because it needs
+4.5:292:44 | "Part 7.1" | in new A5.3 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **Part 7.1's objection, stated precisely.** Part 7.1 says Wide and Deep "can't learn interactions automatically". Its deep part does learn interactions, implicitly. What it cannot learn is an explicit cross that nobody listed. DCNv2 was chosen because it needs
+4.5:301:104 | "Part 4.4" | in new A5.3 | 4.4 split: A5.3 (98 lines), A5.2 (68 lines)
+    | **DeepFM** | NOTE: Factorization Machine (2nd order only) | [x] | [x] High (lower latency than DCNv2, Part 4.4) | NOTE: Low |
+4.5:305:101 | "Part 4.4" | in new A5.3 | 4.4 split: A5.3 (98 lines), A5.2 (68 lines)
+    (Corrected 2026-12-08: Efficiency means serving compute. DeepFM was rated Medium, below DCNv2, while Part 4.4 gives DeepFM the lower latency. A Production Use column of star ratings was removed, because no source supports it.)
+
+
+## old core 4.6  (core/section-4-ranking-stage/4.6-deep-network-details-implicit-interaction-learning.md)
+4.6:103:14 | "(0.1)" | in new B1.3 | no old module 0.1; bare number
+    Loss gradient (0.1)
+4.6:119:143 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Solution for DCNv2:** two things already handle it. The deep network is only 4 layers AND every layer has BatchNorm (see the architecture in Part 4.5). The cross network's `+ x_l` term is itself a residual connection, which is why gradients survive that path
+4.6:126:54 | "Part 4.7" | in new B1.4 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    (L_task = the weighted BCE/CE multi-task loss, Part 4.7)
+4.6:130:25 | "Part 4.7" | in new B1.4 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    With AdamW (this ranker, Part 4.7) the same lambda is set as the optimizer's weight_decay and is not added to the loss, because Adam divides a loss-side L2 term unevenly across weights. The "L2" values in the tuning strategy below are that weight_decay. (Added
+4.6:162:98 | "Part 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    (Corrected 2026-12-08: the example used "[-50, 100, 200]". In this ranker BatchNorm follows ReLU (Part 4.5), so its inputs are never negative. [0, 100, 200] gives mean 100, standard deviation 81.6 and [-1.22, 0, 1.22].)
+4.6:190:243 | "Part 4.5" | in new A5.3 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **At serving.** BatchNorm uses the mean and variance saved during training, so it is a fixed rescale that can be folded into the next linear layer at no extra cost. (Corrected 2026-12-08: said the preceding layer. BatchNorm follows ReLU here (Part 4.5), so onl
+4.6:196:97 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    Start baseline: 300->1024->512->256->128, ReLU, L2=0.001, no dropout yet (the finished design in Part 4.5 has dropout after each ReLU)
+4.6:200:15 | "(0.2)" | in new A5.4 | no old module 0.2; bare number
+    2. Add dropout (0.2)
+4.6:243:101 | "Part 4.7" | in new A8.2 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    - Profile which component: cross (~2ms) or deep (~45ms)? The whole forward pass is budgeted at 50ms (Part 4.7).
+4.6:246:200 | "Part 4.7" | in new A8.2 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    - Example (illustrative arithmetic): 1M -> 400k deep parameters is 60% fewer. If the deep path's time scales with its parameters, its ~45ms falls by at most 60%, to about 18ms. The 90ms ranking step (Part 4.7) then takes about 63ms, a 30% cut, and the 50ms for
+4.6:246:318 | "Part 6.3" | in new A8.2 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - Example (illustrative arithmetic): 1M -> 400k deep parameters is 60% fewer. If the deep path's time scales with its parameters, its ~45ms falls by at most 60%, to about 18ms. The 90ms ranking step (Part 4.7) then takes about 63ms, a 30% cut, and the 50ms for
+4.6:247:63 | "Part 6.3" | in new A8.2 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    - (Clarified 2026-12-08: neither figure is the whole ranker's. Part 6.3 measures the whole ranker at 100 -> 75ms after int8, 1.33x, because int8 speeds up the matrix multiplications only. The deep path is about 45ms of the 90ms plan (Part 4.7), so a 63% cut ca
+4.6:247:234 | "Part 4.7" | in new A8.2 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    - (Clarified 2026-12-08: neither figure is the whole ranker's. Part 6.3 measures the whole ranker at 100 -> 75ms after int8, 1.33x, because int8 speeds up the matrix multiplications only. The deep path is about 45ms of the 90ms plan (Part 4.7), so a 63% cut ca
+4.6:297:194 | "Part 3.7" | in new A5.6 | 3.7 split: A4.5 (107 lines), A4.10 (26 lines)
+    Every cause of a ranker drop shows the same lower metric. Measure the inputs to that number, cheapest first, and leave the model for last. This is the ranking counterpart of retrieval's ladder (Part 3.7) and applies Part 6.1's rule: measure the inputs, not the
+4.6:297:216 | "Part 6.1" | in new A5.6 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    Every cause of a ranker drop shows the same lower metric. Measure the inputs to that number, cheapest first, and leave the model for last. This is the ranking counterpart of retrieval's ladder (Part 3.7) and applies Part 6.1's rule: measure the inputs, not the
+4.6:301:63 | "Part 6.1" | in new A5.6 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | 1. Data or model? | Score the old model on the new eval set (Part 6.1, Debugging) | Old model also dropped -> eval window, label definition, label join or filter changed; no model involved |
+4.6:302:114 | "Part 6.1" | in new A5.6 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    | 2. Which head? | AUC and log loss per head, plus mean predicted probability against the observed rate per head (Part 6.1) | One head down -> its labels or its loss weight (Part 1.4). All heads down -> shared layers or inputs. AUC flat, calibration off -> cal
+4.6:302:174 | "Part 1.4" | in new A5.6 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    | 2. Which head? | AUC and log loss per head, plus mean predicted probability against the observed rate per head (Part 6.1) | One head down -> its labels or its loss weight (Part 1.4). All heads down -> shared layers or inputs. AUC flat, calibration off -> cal
+4.6:302:381 | "Parts 4.5" | in new A5.6 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    | 2. Which head? | AUC and log loss per head, plus mean predicted probability against the observed rate per head (Part 6.1) | One head down -> its labels or its loss weight (Part 1.4). All heads down -> shared layers or inputs. AUC flat, calibration off -> cal
+4.6:303:214 | "Part 2.5" | in new A5.6 | 2.5 split: A2.4 (134 lines), A2.5 (69 lines), A2.1 (15 lines)
+    | 3. Labels | Label join rate and positive rate per head, per day of the training window, against the last good run | Last days low -> delayed labels joined before they arrived, so late positives became negatives (Part 2.5). Engagement arrives last (1+ hour), 
+4.6:304:135 | "Part 6.6" | in new A5.6 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    | 4. Features | Coverage per feature (share of rows not at the default) and its distribution, training logs against the last good run (Part 6.6, Model Health) | A feature at 60% coverage instead of 99% -> an upstream job broke; the model reads defaults and rai
+4.6:305:181 | "Part 1.1" | in new A5.6 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    | 5. Serving vs offline | Replay logged requests through the offline model; compare with the scores served for the same rows | Scores differ -> serving path: training-serving skew (Part 1.1), BatchNorm normalizing over the request's 100 candidates instead of t
+4.6:305:343 | "Part 6.3" | in new A5.6 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    | 5. Serving vs offline | Replay logged requests through the offline model; compare with the scores served for the same rows | Scores differ -> serving path: training-serving skew (Part 1.1), BatchNorm normalizing over the request's 100 candidates instead of t
+4.6:307:109 | "Part 4.7" | in new A5.6 | 4.7 split: A5.4 (211 lines), B1.5 (45 lines), A2.3 (44 lines), A8.4 (44 lines), B1.1 (41 lines), A5.5 (21 lines), A8.1 (11 lines), B1.3 (8 lines), B1.6 (6 lines)
+    | 7. Latency | Per-stage time against the 90ms plan: feature load, preprocess, forward pass, score and rank (Part 4.7); queue depth and batch-fill wait (Part 6.3) | Forward pass up -> profile cross (~2ms) vs deep (~45ms), above. Feature load up -> feature stor
+4.6:307:153 | "Part 6.3" | in new A5.6 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    | 7. Latency | Per-stage time against the 90ms plan: feature load, preprocess, forward pass, score and rank (Part 4.7); queue depth and batch-fill wait (Part 6.3) | Forward pass up -> profile cross (~2ms) vs deep (~45ms), above. Feature load up -> feature stor
+4.6:313:115 | "Part 6.1" | in new A5.6 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    - "Nobody changed the model": steps 1, 3 and 4 still apply, because data, labels and features change on their own (Part 6.1).
+
+
+## old core 4.7  (core/section-4-ranking-stage/4.7-full-training-loop-end-to-end.md)
+4.7:7:0 | "Part 2.2" | in new A5.4 | 2.2 split: A3.1 (191 lines), A3.2 (22 lines)
+    Part 2.2 counts 55 user + 235 video + 10 context = 300 **features**. A feature count is not an input width. After embedding, the three ID features alone take 192 dims (64 each, the Part 2.3 cap). Part 4 uses a 300-dim input x_0 as a simplifying figure for all 
+4.7:7:181 | "Part 2.3" | in new A5.4 | 2.3 split: A3.2 (102 lines), A3.3 (68 lines), A3.5 (20 lines)
+    Part 2.2 counts 55 user + 235 video + 10 context = 300 **features**. A feature count is not an input width. After embedding, the three ID features alone take 192 dims (64 each, the Part 2.3 cap). Part 4 uses a 300-dim input x_0 as a simplifying figure for all 
+4.7:7:196 | "Part 4" | in new A5.4 | section-level
+    Part 2.2 counts 55 user + 235 video + 10 context = 300 **features**. A feature count is not an input width. After embedding, the three ID features alone take 192 dims (64 each, the Part 2.3 cap). Part 4 uses a 300-dim input x_0 as a simplifying figure for all 
+4.7:48:66 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    (Clarified 2026-12-08: the cross line read W_l^T x_l with no b_l; Part 4.5 writes W_l x_l + b_l. The deep block leaves out the BatchNorm and dropout that follow each ReLU in Part 4.5.)
+4.7:48:174 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    (Clarified 2026-12-08: the cross line read W_l^T x_l with no b_l; Part 4.5 writes W_l x_l + b_l. The deep block leaves out the BatchNorm and dropout that follow each ReLU in Part 4.5.)
+4.7:72:25 | "Part 2.4" | in new B1.1 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    (binary label, Part 2.4)
+4.7:81:311 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    - Scale the target first, for example divide by 600, or use the binary head this system trains. (Clarified 2026-12-08: dividing by 600 also divides the MSE by 600^2 = 360,000, so 156 becomes about 0.0004, far below the BCE terms. The loss weights must then be 
+4.7:160:159 | "Part 6.1" | in new A2.3 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **What `pos_weight` costs: calibration.** A head trained with `pos_weight` over-predicts, so its probabilities are inflated on purpose. Recalibrate that head (Part 6.1) before the serving blend, because the blend reads the probabilities as probabilities. No ra
+4.7:165:74 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    (inverse-frequency loss weights at the training-set rates 50% / 30% / 2%, Part 1.4;
+4.7:169:11 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    Retune per Part 1.4 if the engagement loss oscillates. These are not the 0.5 / 0.3 / 0.2 serving blend weights (Part 4.5).
+4.7:169:112 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    Retune per Part 1.4 if the engagement loss oscillates. These are not the 0.5 / 0.3 / 0.2 serving blend weights (Part 4.5).
+4.7:227:16 | "Part 1.2" | in new B1.5 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    (Same update as Part 1.2's form, velocity = 0.9 x velocity + gradient and W = W - lr x velocity,
+4.7:268:275 | "Part 1.2" | in new A5.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    | Rare features and ID embedding rows | a rarely updated row learns slowly at a learning rate tuned for frequent rows | a rare row gets a full-size step when it does get a gradient; but dense AdamW also decays every row at every step and moves absent rows on s
+4.7:276:212 | "Part 1.2" | in new A5.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    **This ranker's optimizer split.** AdamW (lr 1e-3, weight_decay 0.001) updates the dense layers: the cross network, the deep network and the heads. The embedding tables use row-wise Adagrad with no weight decay (Part 1.2, 2.11).
+4.7:278:237 | "Part 1.2" | in new A5.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    - Dense AdamW on the tables would multiply every row by (1 - lr x weight_decay) at every step. At this ranker's 0.001 an unseen row falls to e^-0.1 = 0.90 of its size after 100,000 steps; at the PyTorch default of 0.01 it falls to 0.37 (Part 1.2). Absent rows 
+4.7:279:134 | "Part 1.2" | in new A5.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    - Row-wise Adagrad keeps one value per row: 2 GB for a 500M-row table, against about 256 GB of AdamW state for the same 128 GB table (Part 1.2).
+4.7:282:125 | "Part 1.2" | in new A5.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    (Fixed 2026-12-11: the table said a rare row "keeps up" under AdamW, and the ranker used AdamW everywhere, which contradicts Part 1.2, 2.11. [[R02]] entry 48.)
+4.7:290:105 | "Part 1.2" | in new B1.6 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    - One constant rate cannot suit the whole run: too small is slow, and too large overshoots near the end (Part 1.2). (Clarified 2026-12-08: said "Too low late: slow convergence, stuck in local minima"; the schedule lowers the rate late on purpose.)
+4.7:299:79 | "Part 6.6" | in new A5.4 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    - **Why steps, not epochs.** The ranker retrains weekly on logged impressions (Part 6.6) and makes one pass over its training window. Illustrative: one week of downsampled impressions is 200M impressions a day (Part 6.6) x 8.5% clicked x 2 rows per click (one 
+4.7:299:211 | "Part 6.6" | in new A5.4 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    - **Why steps, not epochs.** The ranker retrains weekly on logged impressions (Part 6.6) and makes one pass over its training window. Illustrative: one week of downsampled impressions is 200M impressions a day (Part 6.6) x 8.5% clicked x 2 rows per click (one 
+4.7:299:283 | "Part 2.1" | in new A5.4 | 2.1 split: A2.1 (140 lines), A2.3 (115 lines)
+    - **Why steps, not epochs.** The ranker retrains weekly on logged impressions (Part 6.6) and makes one pass over its training window. Illustrative: one week of downsampled impressions is 200M impressions a day (Part 6.6) x 8.5% clicked x 2 rows per click (one 
+4.7:309:44 | "Part 4.5" | in new A5.5 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Score compositing (serving blend weights, Part 4.5):**
+4.7:320:60 | "Part 5.1" | in new A5.5 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    Sort the 100 by score and forward the top 50 to re-ranking (Part 5.1)
+4.7:322:166 | "Part 4.5" | in new A5.5 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    Use `1 - p_eng[none]`, not the largest softmax entry. The largest entry is usually P(none), which would raise the score of candidates predicted to get no engagement (Part 4.5).
+4.7:342:42 | "Part 1.4" | in new A8.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    - [ ] Loss weights set (2.0 / 3.3 / 50.0, Part 1.4), and no `pos_weight` on top of them
+4.7:346:64 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    - [ ] Monitor per-head metrics (AUC and log loss for each head, Part 6.1)
+4.7:347:184 | "Part 4.6" | in new A8.4 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    - [ ] Check per-layer gradient norms against the last good run. 0.01-0.1 was this model's observed range, not a rule; a jump of an order of magnitude or a fall toward 0 is the signal (Part 4.6)
+4.7:349:83 | "Part 4.6" | in new A8.4 | 4.6 split: A5.3 (148 lines), A5.6 (57 lines), B1.2 (44 lines), B1.3 (23 lines), B1.4 (18 lines), A5.4 (16 lines), A8.2 (7 lines)
+    Per-batch activation sparsity of ~50% is normal and is a different quantity (Part 4.6)
+4.7:357:15 | "Part 6.1" | in new A8.4 | 6.1 split: A7.4 (235 lines), A7.3 (177 lines), A7.5 (93 lines), A7.2 (90 lines), A7.7 (85 lines), A7.1 (84 lines), A7.6 (75 lines), A7.11 (49 lines), A2.6 (36 lines)
+    **Calibration (Part 6.1, [[R02]] entry 19):**
+4.7:374:43 | "Part 6.6" | in new A8.4 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    - [ ] Periodic retraining (ranking weekly, Part 6.6)
+4.7:383:69 | "Part 2.4" | in new A5.4 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    This system trains a binary watch>30s head (Loss Computation, above; Part 2.4). This section covers the alternative: predicting watch time as a number.
+4.7:393:61 | "(0.6)" | in new A5.4 | no old module 0.6; bare number
+    Illustrative: std = 1.5 and RMSE_z = 0.4 give e = 0.6 and exp(0.6) = 1.82. For a true watch of 100s, (1 + seconds) = 101, so a typical prediction falls between 101 / 1.82 - 1 = 54s and 101 x 1.82 - 1 = 183s.
+4.7:395:276 | "Part 1.1" | in new A5.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    **Two cautions.** Trained on all impressions, every non-click row is y = 0 (50% of rows in the downsampled training set), so the head predicts a mix of click probability and time. Trained on clicked rows only, it predicts time given a click and has the selecti
+4.7:395:380 | "Part 4.5" | in new A5.4 | 4.5 split: A5.3 (307 lines), A5.5 (39 lines), A5.1 (34 lines), A5.4 (10 lines)
+    **Two cautions.** Trained on all impressions, every non-click row is y = 0 (50% of rows in the downsampled training set), so the head predicts a mix of click probability and time. Trained on clicked rows only, it predicts time given a click and has the selecti
+4.7:401:110 | "Part 2.4" | in new A5.4 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    | Completion rate | BCE on a fraction in [0, 1], or MSE | bounded; relative to length | favours short videos (Part 2.4) |
+4.7:404:595 | "Part 7.1" | in new A5.4 | 7.1 split: A5.4 (42 lines), A3.3 (41 lines), A5.3 (32 lines), A6.3 (31 lines), A4.3 (21 lines), A9.2 (21 lines), A5.5 (20 lines), A1.3 (19 lines), A2.1 (16 lines), A4.2 (16 lines), A5.2 (13 lines)
+    **Weighted logistic regression** (Covington et al., YouTube 2016, check against the paper). Clicked impressions are positives with weight equal to their watch time T. Non-clicked impressions are negatives with weight 1. The learned odds exp(logit) are then abo
+4.7:420:115 | "Part 1.4" | in new A5.4 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    - The loss stays O(1), on the same scale as the click and watch BCE heads, so the loss weights keep their meaning (Part 1.4).
+4.7:426:244 | "Part 1.2" | in new A5.4 | 1.2 split: B1.4 (154 lines), B1.6 (116 lines), B1.1 (109 lines), B1.5 (107 lines), B1.3 (101 lines), B1.2 (87 lines), B1.7 (37 lines), A4.6 (11 lines), A5.3 (2 lines)
+    **Why not MSE.** MSE on the rate is also lowest at E[y | x], so both losses target the same quantity. The difference is the gradient. Through a sigmoid, MSE multiplies the error by the slope p(1 - p), so a confidently wrong head learns slowly (Part 1.2: gradie
+4.7:430:205 | "Part 1.1" | in new A5.4 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    - Rows with no click have y = 0, so a head trained on all impressions mixes click probability with completion. Training on clicked rows only gives completion given a click, with the selection bias of CVR (Part 1.1). This is the same choice as for the watch-tim
+4.7:431:35 | "Part 2.4" | in new A5.4 | 2.4 split: A2.2 (201 lines), A5.2 (68 lines), A8.5 (37 lines)
+    - Completion favours short videos (Part 2.4), so a blend that uses it needs a length-aware check.
+
+
+## old core 4.8  (core/section-4-ranking-stage/4.8-ab-testing-production-experimentation.md)
+4.8:53:57 | "Part 6.2" | in new B2.2 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    depends on it - see Part 6.2)
+4.8:67:81 | "Part 6.2" | in new B2.2 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    novelty decay, day-of-week seasonality and delayed metrics, not by statistics** (Part 6.2). The
+4.8:89:62 | "Part 6.2" | in new A7.8 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    A significant drop blocks the ship, as a guardrail loss does (Part 6.2, Decision Framework). "Business" here names the A/B tier. DAU and retention are business goals too (Part 1.1), but a ranking test reads them as guardrails, because the change does not targe
+4.8:89:171 | "Part 1.1" | in new A7.8 | 1.1 split: A1.2 (144 lines), A1.3 (113 lines), A1.1 (88 lines), A7.11 (68 lines), A4.7 (40 lines), A2.6 (38 lines), A4.2 (28 lines), A1.4 (27 lines), A2.4 (24 lines), A7.1 (23 lines)
+    A significant drop blocks the ship, as a guardrail loss does (Part 6.2, Decision Framework). "Business" here names the A/B tier. DAU and retention are business goals too (Part 1.1), but a ranking test reads them as guardrails, because the change does not targe
+4.8:95:44 | "Part 6.2" | in new A7.8 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    This is the experiment schedule. It matches Part 6.2 Experiment Phases. The launch rollout after a ship decision is a separate schedule (Rollout Strategy, below). The full release order (offline validation, registry, shadow, canary, A/B test, ship decision, la
+4.8:95:289 | "Part 6.6" | in new A7.8 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    This is the experiment schedule. It matches Part 6.2 Experiment Phases. The launch rollout after a ship decision is a separate schedule (Rollout Strategy, below). The full release order (offline validation, registry, shadow, canary, A/B test, ship decision, la
+4.8:109:51 | "Part 6.2" | in new A7.8 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    - Novelty effects peak day 2-3 and decay by day 5 (Part 6.2)
+4.8:184:160 | "Part 6.2" | in new B2.2 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    What a small effect cannot survive at this scale is the novelty response and the weekday mix, not the sample size. That is why the test still runs whole weeks (Part 6.2).
+4.8:196:52 | "Part 6.2" | in new B2.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    or use a method built for repeated looks (Part 6.2)
+4.8:203:51 | "Part 6.2" | in new B2.4 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    and one is all it takes to declare a win (Part 6.2, review R02 #21)
+4.8:286:396 | "Part 6.6" | in new A8.4 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    **Gradual Rollout (Recommended).** This is the launch schedule after a SHIP decision, not the experiment schedule above. After a 50/50 test the tested model already serves half the traffic, so the ramp goes from 50% to 100% and watches capacity, latency and er
+4.8:301:40 | "Part 6.6" | in new A8.4 | 6.6 split: A8.5 (97 lines), A8.6 (91 lines), A8.4 (86 lines), A8.7 (68 lines), A8.9 (49 lines), A1.3 (46 lines), A8.8 (43 lines), A8.1 (18 lines)
+    **Ongoing:** Weekly ranking retraining (Part 6.6), quarterly blend tuning (Part 4.3), watch for data drift
+
+
+## old core 5.1  (core/section-5-reranking-stage/5.1-reranking-purpose-framing.md)
+5.1:83:13 | "(0.92)" | in new A6.1 | no old module 0.92; bare number
+    1. Video_A (0.92) - Sports   [creator_1]
+5.1:84:13 | "(0.91)" | in new A6.1 | no old module 0.91; bare number
+    2. Video_B (0.91) - Sports   [creator_1]  <- same creator AND category as A
+5.1:85:13 | "(0.88)" | in new A6.1 | no old module 0.88; bare number
+    3. Video_C (0.88) - Comedy   [creator_4]
+5.1:86:13 | "(0.87)" | in new A6.1 | no old module 0.87; bare number
+    4. Video_D (0.87) - Sports   [creator_9]
+5.1:87:13 | "(0.85)" | in new A6.1 | no old module 0.85; bare number
+    5. Video_E (0.85) - Music    [creator_7]
+5.1:94:18 | "Part 5.2" | in new A6.1 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    Re-ranked output (Part 5.2 shows the arithmetic):
+5.1:95:13 | "(0.92)" | in new A6.1 | no old module 0.92; bare number
+    1. Video_A (0.92) - Sports  [creator_1]
+5.1:96:13 | "(0.88)" | in new A6.1 | no old module 0.88; bare number
+    2. Video_C (0.88) - Comedy  [creator_4]   <- promoted over Video_B
+5.1:97:13 | "(0.85)" | in new A6.1 | no old module 0.85; bare number
+    3. Video_E (0.85) - Music   [creator_7]   <- promoted over Video_B and Video_D
+5.1:119:39 | "Part 5.3" | in new A6.2 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    Category diversity is Shannon entropy (Part 5.3):
+5.1:123:13 | "(0.6)" | in new A6.2 | no old module 0.6; bare number
+    = -(0.6*log(0.6) + 0.2*log(0.2) + 0.1*log(0.1) + 0.1*log(0.1))
+5.1:123:28 | "(0.2)" | in new A6.2 | no old module 0.2; bare number
+    = -(0.6*log(0.6) + 0.2*log(0.2) + 0.1*log(0.1) + 0.1*log(0.1))
+5.1:123:43 | "(0.1)" | in new A6.2 | no old module 0.1; bare number
+    = -(0.6*log(0.6) + 0.2*log(0.2) + 0.1*log(0.1) + 0.1*log(0.1))
+5.1:123:58 | "(0.1)" | in new A6.2 | no old module 0.1; bare number
+    = -(0.6*log(0.6) + 0.2*log(0.2) + 0.1*log(0.1) + 0.1*log(0.1))
+5.1:143:13 | "(0.4)" | in new A6.2 | no old module 0.4; bare number
+    H = -(0.4*log(0.4) + 0.2*log(0.2) + 0.1*log(0.1) + 0.3*log(0.3))
+5.1:143:28 | "(0.2)" | in new A6.2 | no old module 0.2; bare number
+    H = -(0.4*log(0.4) + 0.2*log(0.2) + 0.1*log(0.1) + 0.3*log(0.3))
+5.1:143:43 | "(0.1)" | in new A6.2 | no old module 0.1; bare number
+    H = -(0.4*log(0.4) + 0.2*log(0.2) + 0.1*log(0.1) + 0.3*log(0.3))
+5.1:143:58 | "(0.3)" | in new A6.2 | no old module 0.3; bare number
+    H = -(0.4*log(0.4) + 0.2*log(0.2) + 0.1*log(0.1) + 0.3*log(0.3))
+5.1:149:52 | "Part 5.3" | in new A6.2 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    **The same holds for all three diversity metrics in Part 5.3:**
+5.1:165:281 | "Part 5.3" | in new A6.2 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    **Why not 10 (the floor).** With no alternatives, the only operation available is permutation, and the arithmetic above shows permutation cannot move any diversity metric. The stage would be inert. Moderation raises the floor further: the filter removes flagge
+5.1:211:255 | "Part 1.4" | in new A6.2 | 1.4 split: A5.4 (323 lines), A5.2 (168 lines), A5.5 (2 lines)
+    (Corrected 2026-12-08: the Goal row said "maximize predicted engagement" and "trade engagement for constraints"; in this system engagement is one head's signal. The last row said ranking cannot change without retraining, but its blend weights are config (Part 
+5.1:250:367 | "Part 5.3" | in new A6.8 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    Job recommendations make the multi-axis case clearly. "At most 2 openings per employer" is one constraint; "mix stretch roles with safe matches" is a second on a different axis; "some remote, some local" is a third. A single similarity number cannot express al
+
+
+## old core 5.2  (core/section-5-reranking-stage/5.2-reranking-mmr-algorithm.md)
+5.2:50:177 | "Part 5.1" | in new A6.3 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **Which stage this runs in:** re-ranking, never ranking. Ranking scores items one at a time and cannot reason about a set, so a set-level method has nothing to attach to there (Part 5.1). Pair them as DCNv2 belongs to ranking, MMR belongs to re-ranking.
+5.2:56:88 | "Part 5.1" | in new A6.3 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **Starting state.** These five are the top of the ~50-candidate pool ranking forwarded (Part 5.1); the other 45 are scored the same way at every step.
+5.2:66:96 | "Part 5.3" | in new A6.3 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    This walkthrough uses alpha = 0.5 to keep the arithmetic readable. Production runs alpha = 0.6 (Part 5.3).
+5.2:99:51 | "(0.25)" | in new A6.3 | no old module 0.25; bare number
+    Read Video_B's row carefully. It is unlike Video_C (0.25), and that buys it nothing. The max picks 0.95 - its similarity to Video_A - and that one number decides its fate.
+5.2:127:304 | "Part 5.1" | in new A6.3 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **Note this is about the score, not the compute.** Whether the compute grows as the slate fills depends on the implementation, and it is not the reason candidates become harder to admit. Keeping each candidate's running max needs one new comparison per candida
+5.2:138:36 | "core 0.91" | in new A6.3 | no old module 0.91
+    Video_B: near-duplicate of A       score 0.91   sims [0.95, 0.25, 0.05]
+5.2:139:36 | "core 0.88" | in new A6.3 | no old module 0.88
+    Video_F: generic, mildly like all  score 0.88   sims [0.45, 0.45, 0.45]
+5.2:163:78 | "Part 5.1" | in new A6.3 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    1. **Fast.** Greedy and local, so it fits the 10ms budget with room to spare (Part 5.1).
+5.2:187:66 | "Part 5.1" | in new A6.7 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    selecting, and no alpha can help (Part 5.1)
+5.2:212:130 | "Part 6.3" | in new A6.7 | 6.3 split: A8.2 (203 lines), A8.1 (87 lines), A8.7 (22 lines), A1.3 (19 lines)
+    The fault is upstream - retrieval returned a homogeneous candidate set, or ranking forwarded too few. Consistent with the rule in Part 6.3: **retrieval errors are unrecoverable**, because no later stage can score or select an item that was never returned.
+5.2:249:68 | "Part 5.3" | in new A6.4 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    A natural assumption is that MMR optimizes the diversity metrics of Part 5.3. It does not. It never computes them.
+5.2:297:285 | "Part 5.3" | in new A6.6 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    If the constraint is hard and stated in labels, similarity is the wrong tool. "At most 2 videos per creator" is a count, not a distance. Enforce it with an explicit quota check inside the selection loop, not by tuning alpha and hoping. That is what the busines
+5.2:318:32 | "Part 5.3" | in new A6.4 | 5.3 split: A6.4 (157 lines), A6.5 (106 lines), A6.6 (59 lines), A6.8 (35 lines), A6.7 (33 lines)
+    That loop is the alpha table in Part 5.3. Alpha is the input, entropy is an outcome. **You never set entropy, and MMR never reads it**, which is why tuning alpha does not move entropy by a predictable amount.
+
+
+## old core 5.3  (core/section-5-reranking-stage/5.3-reranking-results.md)
+5.3:5:83 | "Part 5.1" | in new A6.4 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **What is being measured.** Re-ranking selects 10 items from a ~50-candidate pool (Part 5.1), so control and treatment serve *different sets*, not the same set in a different order. That is what makes the stage measurable at all.
+5.3:150:18 | "(0.9)" | in new A6.4 | no old module 0.9; bare number
+    High similarity (0.9): items are redundant
+5.3:151:17 | "(0.3)" | in new A6.4 | no old module 0.3; bare number
+    Low similarity (0.3): items are diverse
+5.3:179:72 | "Part 4.8" | in new A6.5 | 4.8 split: A7.8 (74 lines), A7.10 (74 lines), B2.2 (71 lines), B2.4 (24 lines), B2.1 (22 lines), A8.4 (18 lines), A7.1 (16 lines)
+    (Clarified 2026-12-08: watch time is average seconds per session, as in Part 4.8. DAU is each arm scaled to the whole platform; a 50/50 test has about 5M users per arm.)
+5.3:181:177 | "Part 6.2" | in new A6.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    The table records no p-values or intervals, so its numbers are illustrative. A ship decision needs watch time up at p < 0.05 and no guardrail, DAU included, significantly down (Part 6.2, Decision Framework). (Added 2026-12-11, [[R02]] entry 48.)
+5.3:194:109 | "Part 6.2" | in new A6.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    (Clarified 2026-12-08: "business" here means a metric the platform values for itself, against the CTR proxy. Part 6.2 groups the same metrics differently: watch time and CTR are primary, DAU is a guardrail, and business metrics are revenue.)
+5.3:201:139 | "Part 6.2" | in new A6.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    3. DAU shows no significant drop, so the retention guardrail holds. A +0.5% point estimate alone does not show this; the test must say so (Part 6.2)
+5.3:209:83 | "Part 6.2" | in new A6.5 | 6.2 split: A7.8 (140 lines), A7.9 (99 lines), A7.10 (57 lines), B2.1 (49 lines), B2.4 (34 lines), A8.4 (32 lines), B2.3 (20 lines), B2.2 (19 lines), A7.1 (8 lines)
+    - Watch time up 3.6%, the primary goal; the ship needs it significant at p < 0.05 (Part 6.2)
+5.3:213:53 | "Part 5.1" | in new A6.5 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    - CTR down 2.4%, the price of the items swapped out (Part 5.1)
+5.3:237:21 | "Part 5.2" | in new A6.5 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    (Part 5.2). A lower alpha can admit an item from a category
+5.3:241:227 | "Part 5.2" | in new A6.5 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    **A non-monotonic diversity column is therefore not proof of a bug.** Check the pipeline first: alpha not reaching the scorer, a pool that changed between runs, a metric computed on the wrong slate - the input-side checks from Part 5.2. If the pipeline is corr
+5.3:241:440 | "Part 5.2" | in new A6.5 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    **A non-monotonic diversity column is therefore not proof of a bug.** Check the pipeline first: alpha not reaching the scorer, a pool that changed between runs, a metric computed on the wrong slate - the input-side checks from Part 5.2. If the pipeline is corr
+5.3:293:27 | "Part 5.2" | in new A6.7 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    **The discriminator, as in Part 5.2's debugging section: measure the inputs, not the output.** Every cause above produces the same falling watch-time line. They separate only at the pool, the embeddings and the user mix.
+5.3:305:220 | "Part 5.2" | in new A6.6 | 5.2 split: A6.3 (173 lines), A6.4 (62 lines), A6.7 (40 lines), A6.8 (31 lines), A6.6 (12 lines)
+    Tuning alpha or adding a penalty shifts probabilities. If someone says "exactly one," "at most two," or "never," that is a **count or a filter**, and no amount of penalty weight delivers it. This is the same argument as Part 5.2: a count is not a distance.
+5.3:352:64 | "Part 5.1" | in new A6.6 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **Ordering constraints need the ordering step, not selection** (Part 5.1). "The ad must not be in slot 1" is about arrangement. Selecting the right 10 items cannot satisfy it; only placing them can.
+5.3:354:166 | "Part 5.1" | in new A6.6 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    **None of this requires retraining.** Quotas, filters, reserved slots and alpha are all config, which is the operational argument for re-ranking being its own stage (Part 5.1).
+5.3:388:140 | "Part 5.1" | in new A6.8 | 5.1 split: A6.2 (136 lines), A6.1 (82 lines), A6.8 (34 lines)
+    Video: creator and category. Commerce: brand and price band. Job search: employer and seniority. News: story and outlet. The structure from Part 5.1 never changes; only the axis names do.
+

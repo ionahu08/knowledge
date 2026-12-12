@@ -1,0 +1,4942 @@
+[
+ {
+  "old": "1.1",
+  "start": 354,
+  "end": 381,
+  "old_heading": "1.5 Clarifying Questions Before Any Design",
+  "target": "A1.1.1",
+  "new_module": "A1.1",
+  "new_file": "A1-problem/A1.1-clarifying-questions.md",
+  "new_heading": "Clarifying Questions Before Any Design"
+ },
+ {
+  "old": "1.1",
+  "start": 409,
+  "end": 447,
+  "old_heading": "1.7 User Segments, Markets and Surfaces",
+  "target": "A1.1.2",
+  "new_module": "A1.1",
+  "new_file": "A1-problem/A1.1-clarifying-questions.md",
+  "new_heading": "User Segments, Markets and Surfaces"
+ },
+ {
+  "old": "1.1",
+  "start": 448,
+  "end": 468,
+  "old_heading": "1.8 Items with a Limited Lifetime: A Candidate Set That Changes",
+  "target": "A1.1.3",
+  "new_module": "A1.1",
+  "new_file": "A1-problem/A1.1-clarifying-questions.md",
+  "new_heading": "Items with a Limited Lifetime: A Candidate Set That Changes"
+ },
+ {
+  "old": "1.1",
+  "start": 18,
+  "end": 68,
+  "old_heading": "1.2 Business Objectives & Metrics",
+  "target": "A1.2.1",
+  "new_module": "A1.2",
+  "new_file": "A1-problem/A1.2-objectives-signals-labels-and-business-goals.md",
+  "new_heading": "Business Objectives & Metrics"
+ },
+ {
+  "old": "1.1",
+  "start": 137,
+  "end": 193,
+  "old_heading": "1.2.3 CTR vs CVR, and Optimizing for Value",
+  "target": "A1.2.3",
+  "new_module": "A1.2",
+  "new_file": "A1-problem/A1.2-objectives-signals-labels-and-business-goals.md",
+  "new_heading": "CTR vs CVR, and Optimizing for Value"
+ },
+ {
+  "old": "1.1",
+  "start": 469,
+  "end": 504,
+  "old_heading": "1.9 Exposure Concentration and Creator-Side Goals",
+  "target": "A1.2.4",
+  "new_module": "A1.2",
+  "new_file": "A1-problem/A1.2-objectives-signals-labels-and-business-goals.md",
+  "new_heading": "Exposure Concentration and Creator-Side Goals"
+ },
+ {
+  "old": "1.1",
+  "start": 3,
+  "end": 17,
+  "old_heading": "1.1 The Scale Problem",
+  "target": "A1.3.1",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "The Scale Problem"
+ },
+ {
+  "old": "1.1",
+  "start": 194,
+  "end": 204,
+  "old_heading": "1.3 Why Three Stages",
+  "target": "A1.3.2",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "Why Three Stages"
+ },
+ {
+  "old": "1.1",
+  "start": 207,
+  "end": 220,
+  "old_heading": "The 160ms is model time only",
+  "target": "A1.3.2",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "The 160ms is model time only"
+ },
+ {
+  "old": "7.1",
+  "start": 3,
+  "end": 21,
+  "old_heading": "What Is True Across All of Them",
+  "target": "A1.3.2",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "What Is True Across All of Them"
+ },
+ {
+  "old": "1.1",
+  "start": 205,
+  "end": 206,
+  "old_heading": "Why ranking passes 50 and not 10",
+  "target": "A1.3.3",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "Why ranking passes 50 and not 10"
+ },
+ {
+  "old": "1.1",
+  "start": 539,
+  "end": 575,
+  "old_heading": "1.11 Eligibility Filtering at the Top of the Funnel",
+  "target": "A1.3.4",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "Eligibility Filtering at the Top of the Funnel"
+ },
+ {
+  "old": "1.1",
+  "start": 505,
+  "end": 538,
+  "old_heading": "1.10 Online and Offline Components",
+  "target": "A1.3.5",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "Online and Offline Components"
+ },
+ {
+  "old": "6.3",
+  "start": 229,
+  "end": 247,
+  "old_heading": "Fleet size against peak need",
+  "target": "A1.3.6",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "Fleet size against peak need"
+ },
+ {
+  "old": "6.6",
+  "start": 455,
+  "end": 500,
+  "old_heading": "Back-of-Envelope Sizing",
+  "target": "A1.3.6",
+  "new_module": "A1.3",
+  "new_file": "A1-problem/A1.3-scale-and-the-funnel-three-stages.md",
+  "new_heading": "Back-of-Envelope Sizing"
+ },
+ {
+  "old": "1.1",
+  "start": 382,
+  "end": 408,
+  "old_heading": "1.6 A Working Baseline First",
+  "target": "A1.4.1",
+  "new_module": "A1.4",
+  "new_file": "A1-problem/A1.4-a-working-baseline-first.md",
+  "new_heading": "A Working Baseline First"
+ },
+ {
+  "old": "2.1",
+  "start": 3,
+  "end": 24,
+  "old_heading": "1.1 Raw Data Sources",
+  "target": "A2.1.1",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Raw Data Sources"
+ },
+ {
+  "old": "2.1",
+  "start": 231,
+  "end": 257,
+  "old_heading": "1.6 Streaming Data Pipeline",
+  "target": "A2.1.2",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Streaming Data Pipeline"
+ },
+ {
+  "old": "2.1",
+  "start": 91,
+  "end": 118,
+  "old_heading": "1.3 Data Collection: What to Log and How Labels Are Joined",
+  "target": "A2.1.3",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Data Collection: What to Log and How Labels Are Joined"
+ },
+ {
+  "old": "2.1",
+  "start": 136,
+  "end": 155,
+  "old_heading": "Feature logging at serving (\"log and wait\")",
+  "target": "A2.1.3",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Feature logging at serving (\"log and wait\")"
+ },
+ {
+  "old": "2.1",
+  "start": 119,
+  "end": 135,
+  "old_heading": "The collection window",
+  "target": "A2.1.4",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "The collection window"
+ },
+ {
+  "old": "2.5",
+  "start": 3,
+  "end": 17,
+  "old_heading": "5.1 Feedback Delay",
+  "target": "A2.1.4",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Feedback Delay"
+ },
+ {
+  "old": "2.1",
+  "start": 25,
+  "end": 50,
+  "old_heading": "Key challenge: Scale (stratified sampling, two click rates)",
+  "target": "A2.1.5",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Key challenge: Scale (stratified sampling, two click rates)"
+ },
+ {
+  "old": "7.1",
+  "start": 125,
+  "end": 140,
+  "old_heading": "Multi-Task Learning: Why Equal Weights Fail",
+  "target": "A2.1.5",
+  "new_module": "A2.1",
+  "new_file": "A2-data-labels/A2.1-raw-data-collection-and-sampling.md",
+  "new_heading": "Multi-Task Learning: Why Equal Weights Fail"
+ },
+ {
+  "old": "2.4",
+  "start": 3,
+  "end": 36,
+  "old_heading": "4.1 Why Different Labels Per Stage",
+  "target": "A2.2.1",
+  "new_module": "A2.2",
+  "new_file": "A2-data-labels/A2.2-labels.md",
+  "new_heading": "Why Different Labels Per Stage"
+ },
+ {
+  "old": "2.4",
+  "start": 245,
+  "end": 283,
+  "old_heading": "4.6 Explicit vs Implicit Feedback, and Graded Labels",
+  "target": "A2.2.2",
+  "new_module": "A2.2",
+  "new_file": "A2-data-labels/A2.2-labels.md",
+  "new_heading": "Explicit vs Implicit Feedback, and Graded Labels"
+ },
+ {
+  "old": "2.4",
+  "start": 211,
+  "end": 244,
+  "old_heading": "4.5 Defining Positives and Explicit Negatives",
+  "target": "A2.2.3",
+  "new_module": "A2.2",
+  "new_file": "A2-data-labels/A2.2-labels.md",
+  "new_heading": "Defining Positives and Explicit Negatives"
+ },
+ {
+  "old": "2.4",
+  "start": 49,
+  "end": 84,
+  "old_heading": "4.2 Watch Time Metric & Normalization",
+  "target": "A2.2.5",
+  "new_module": "A2.2",
+  "new_file": "A2-data-labels/A2.2-labels.md",
+  "new_heading": "Watch Time Metric & Normalization"
+ },
+ {
+  "old": "2.4",
+  "start": 178,
+  "end": 210,
+  "old_heading": "Which Metric Is the Clickbait Canary?",
+  "target": "A2.2.6",
+  "new_module": "A2.2",
+  "new_file": "A2-data-labels/A2.2-labels.md",
+  "new_heading": "Which Metric Is the Clickbait Canary?"
+ },
+ {
+  "old": "2.4",
+  "start": 284,
+  "end": 308,
+  "old_heading": "4.7 Human Labels and Label Quality",
+  "target": "A2.2.7",
+  "new_module": "A2.2",
+  "new_file": "A2-data-labels/A2.2-labels.md",
+  "new_heading": "Human Labels and Label Quality"
+ },
+ {
+  "old": "4.7",
+  "start": 109,
+  "end": 150,
+  "old_heading": "Handling class imbalance inside a task: pos_weight",
+  "target": "A2.3.1",
+  "new_module": "A2.3",
+  "new_file": "A2-data-labels/A2.3-class-imbalance.md",
+  "new_heading": "Handling class imbalance inside a task: pos_weight"
+ },
+ {
+  "old": "4.7",
+  "start": 160,
+  "end": 161,
+  "old_heading": "What pos_weight costs: calibration",
+  "target": "A2.3.1",
+  "new_module": "A2.3",
+  "new_file": "A2-data-labels/A2.3-class-imbalance.md",
+  "new_heading": "What pos_weight costs: calibration"
+ },
+ {
+  "old": "2.1",
+  "start": 51,
+  "end": 90,
+  "old_heading": "1.2 Ranking Training Data: Impressions, Negatives and Downsampling",
+  "target": "A2.3.2",
+  "new_module": "A2.3",
+  "new_file": "A2-data-labels/A2.3-class-imbalance.md",
+  "new_heading": "Ranking Training Data: Impressions, Negatives and Downsampling"
+ },
+ {
+  "old": "2.1",
+  "start": 156,
+  "end": 194,
+  "old_heading": "1.4 Class Weighting vs Downsampling: Which and When",
+  "target": "A2.3.3",
+  "new_module": "A2.3",
+  "new_file": "A2-data-labels/A2.3-class-imbalance.md",
+  "new_heading": "Class Weighting vs Downsampling: Which and When"
+ },
+ {
+  "old": "2.1",
+  "start": 195,
+  "end": 230,
+  "old_heading": "1.5 Focal Loss and Upsampling Positives",
+  "target": "A2.3.3",
+  "new_module": "A2.3",
+  "new_file": "A2-data-labels/A2.3-class-imbalance.md",
+  "new_heading": "Focal Loss and Upsampling Positives"
+ },
+ {
+  "old": "2.5",
+  "start": 18,
+  "end": 54,
+  "old_heading": "5.2 Position Bias",
+  "target": "A2.4.1",
+  "new_module": "A2.4",
+  "new_file": "A2-data-labels/A2.4-bias-in-logged-data.md",
+  "new_heading": "Position Bias"
+ },
+ {
+  "old": "2.5",
+  "start": 166,
+  "end": 189,
+  "old_heading": "5.7 Estimating Position Propensities",
+  "target": "A2.4.1",
+  "new_module": "A2.4",
+  "new_file": "A2-data-labels/A2.4-bias-in-logged-data.md",
+  "new_heading": "Estimating Position Propensities"
+ },
+ {
+  "old": "1.1",
+  "start": 244,
+  "end": 267,
+  "old_heading": "The Feedback Loop Trap (why high AUC can still hurt the platform)",
+  "target": "A2.4.2",
+  "new_module": "A2.4",
+  "new_file": "A2-data-labels/A2.4-bias-in-logged-data.md",
+  "new_heading": "The Feedback Loop Trap (why high AUC can still hurt the platform)"
+ },
+ {
+  "old": "2.5",
+  "start": 55,
+  "end": 68,
+  "old_heading": "5.3 Selection Bias",
+  "target": "A2.4.2",
+  "new_module": "A2.4",
+  "new_file": "A2-data-labels/A2.4-bias-in-logged-data.md",
+  "new_heading": "Selection Bias"
+ },
+ {
+  "old": "2.5",
+  "start": 110,
+  "end": 137,
+  "old_heading": "5.5 Popularity Bias, Network Effect and Recency Bias",
+  "target": "A2.4.3",
+  "new_module": "A2.4",
+  "new_file": "A2-data-labels/A2.4-bias-in-logged-data.md",
+  "new_heading": "Popularity Bias, Network Effect and Recency Bias"
+ },
+ {
+  "old": "2.5",
+  "start": 190,
+  "end": 220,
+  "old_heading": "5.8 Exploration Traffic",
+  "target": "A2.4.4",
+  "new_module": "A2.4",
+  "new_file": "A2-data-labels/A2.4-bias-in-logged-data.md",
+  "new_heading": "Exploration Traffic"
+ },
+ {
+  "old": "2.5",
+  "start": 138,
+  "end": 165,
+  "old_heading": "5.6 Drift Names and How They Map",
+  "target": "A2.5.1",
+  "new_module": "A2.5",
+  "new_file": "A2-data-labels/A2.5-drift.md",
+  "new_heading": "Drift Names and How They Map"
+ },
+ {
+  "old": "7.2",
+  "start": 209,
+  "end": 229,
+  "old_heading": "Drift: Kinds and Detection",
+  "target": "A2.5.1",
+  "new_module": "A2.5",
+  "new_file": "A2-data-labels/A2.5-drift.md",
+  "new_heading": "Drift: Kinds and Detection"
+ },
+ {
+  "old": "7.2",
+  "start": 230,
+  "end": 260,
+  "old_heading": "Handling Temporal Drift",
+  "target": "A2.5.3",
+  "new_module": "A2.5",
+  "new_file": "A2-data-labels/A2.5-drift.md",
+  "new_heading": "Handling Temporal Drift"
+ },
+ {
+  "old": "2.5",
+  "start": 69,
+  "end": 109,
+  "old_heading": "5.4 Concept Drift (Temporal Overfitting)",
+  "target": "A2.5.4",
+  "new_module": "A2.5",
+  "new_file": "A2-data-labels/A2.5-drift.md",
+  "new_heading": "Concept Drift (Temporal Overfitting)"
+ },
+ {
+  "old": "2.6",
+  "start": 3,
+  "end": 18,
+  "old_heading": "6.1 Temporal Split (Correct)",
+  "target": "A2.6.1",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Temporal Split (Correct)"
+ },
+ {
+  "old": "2.6",
+  "start": 40,
+  "end": 51,
+  "old_heading": "6.3 Why This Matters for Recommendations",
+  "target": "A2.6.1",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Why This Matters for Recommendations"
+ },
+ {
+  "old": "6.1",
+  "start": 765,
+  "end": 769,
+  "old_heading": "Temporal Evaluation",
+  "target": "A2.6.1",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Temporal Evaluation"
+ },
+ {
+  "old": "6.1",
+  "start": 790,
+  "end": 800,
+  "old_heading": "Leave a gap where labels are delayed",
+  "target": "A2.6.1",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Leave a gap where labels are delayed"
+ },
+ {
+  "old": "2.6",
+  "start": 52,
+  "end": 82,
+  "old_heading": "6.4 Rolling (Walk-Forward) Validation Instead of k-Fold",
+  "target": "A2.6.2",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Rolling (Walk-Forward) Validation Instead of k-Fold"
+ },
+ {
+  "old": "2.6",
+  "start": 19,
+  "end": 39,
+  "old_heading": "6.2 Random Split (Wrong for Recommendation)",
+  "target": "A2.6.3",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Random Split (Wrong for Recommendation)"
+ },
+ {
+  "old": "6.1",
+  "start": 770,
+  "end": 789,
+  "old_heading": "Splitting the rows is not enough - features leak too",
+  "target": "A2.6.4",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Splitting the rows is not enough - features leak too"
+ },
+ {
+  "old": "1.1",
+  "start": 336,
+  "end": 353,
+  "old_heading": "Training-serving skew, example",
+  "target": "A2.6.5",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Training-serving skew, example"
+ },
+ {
+  "old": "1.1",
+  "start": 576,
+  "end": 595,
+  "old_heading": "1.12 Preventing Training-Serving Skew",
+  "target": "A2.6.5",
+  "new_module": "A2.6",
+  "new_file": "A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md",
+  "new_heading": "Preventing Training-Serving Skew"
+ },
+ {
+  "old": "2.2",
+  "start": 164,
+  "end": 193,
+  "old_heading": "2.7 Three Layers of Personalization",
+  "target": "A3.1.1",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Three Layers of Personalization"
+ },
+ {
+  "old": "2.2",
+  "start": 3,
+  "end": 25,
+  "old_heading": "2.1 Three Feature Categories",
+  "target": "A3.1.2",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Three Feature Categories"
+ },
+ {
+  "old": "2.2",
+  "start": 26,
+  "end": 43,
+  "old_heading": "2.2 Feature Importance Hierarchy",
+  "target": "A3.1.2",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Feature Importance Hierarchy"
+ },
+ {
+  "old": "2.2",
+  "start": 194,
+  "end": 215,
+  "old_heading": "2.8 Measuring Feature Importance",
+  "target": "A3.1.2",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Measuring Feature Importance"
+ },
+ {
+  "old": "2.2",
+  "start": 138,
+  "end": 163,
+  "old_heading": "2.6 Account, User x Item, Tag, Social and Model-Output Features",
+  "target": "A3.1.3",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Account, User x Item, Tag, Social and Model-Output Features"
+ },
+ {
+  "old": "2.2",
+  "start": 66,
+  "end": 102,
+  "old_heading": "2.4 Freshness Features",
+  "target": "A3.1.4",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Freshness Features"
+ },
+ {
+  "old": "2.2",
+  "start": 103,
+  "end": 137,
+  "old_heading": "2.5 Real-Time Counters and Trend Features",
+  "target": "A3.1.5",
+  "new_module": "A3.1",
+  "new_file": "A3-features/A3.1-feature-categories.md",
+  "new_heading": "Real-Time Counters and Trend Features"
+ },
+ {
+  "old": "2.3",
+  "start": 134,
+  "end": 164,
+  "old_heading": "3.5 One-Hot Encoding vs Embeddings",
+  "target": "A3.2.1",
+  "new_module": "A3.2",
+  "new_file": "A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md",
+  "new_heading": "One-Hot Encoding vs Embeddings"
+ },
+ {
+  "old": "2.3",
+  "start": 165,
+  "end": 192,
+  "old_heading": "3.6 Rare and Unseen Categorical Values",
+  "target": "A3.2.1",
+  "new_module": "A3.2",
+  "new_file": "A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md",
+  "new_heading": "Rare and Unseen Categorical Values"
+ },
+ {
+  "old": "2.2",
+  "start": 44,
+  "end": 65,
+  "old_heading": "2.3 Sparse vs Dense Representation",
+  "target": "A3.2.2",
+  "new_module": "A3.2",
+  "new_file": "A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md",
+  "new_heading": "Sparse vs Dense Representation"
+ },
+ {
+  "old": "2.3",
+  "start": 3,
+  "end": 45,
+  "old_heading": "3.1 Embedding Dimensions for Categorical Features",
+  "target": "A3.2.3",
+  "new_module": "A3.2",
+  "new_file": "A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md",
+  "new_heading": "Embedding Dimensions for Categorical Features"
+ },
+ {
+  "old": "2.3",
+  "start": 46,
+  "end": 81,
+  "old_heading": "3.2 Normalization Strategies for Continuous Features",
+  "target": "A3.3.1",
+  "new_module": "A3.3",
+  "new_file": "A3-features/A3.3-numeric-features-scaling-and-missing-values.md",
+  "new_heading": "Normalization Strategies for Continuous Features"
+ },
+ {
+  "old": "7.1",
+  "start": 234,
+  "end": 253,
+  "old_heading": "Feature Engineering: Log Scaling vs Min-Max",
+  "target": "A3.3.1",
+  "new_module": "A3.3",
+  "new_file": "A3-features/A3.3-numeric-features-scaling-and-missing-values.md",
+  "new_heading": "Feature Engineering: Log Scaling vs Min-Max"
+ },
+ {
+  "old": "7.1",
+  "start": 254,
+  "end": 271,
+  "old_heading": "Min-max scaling (for bounded features)",
+  "target": "A3.3.2",
+  "new_module": "A3.3",
+  "new_file": "A3-features/A3.3-numeric-features-scaling-and-missing-values.md",
+  "new_heading": "Min-max scaling (for bounded features)"
+ },
+ {
+  "old": "2.3",
+  "start": 102,
+  "end": 109,
+  "old_heading": "Key principle: comparable ranges, and log scaling alone is not normalization",
+  "target": "A3.3.3",
+  "new_module": "A3.3",
+  "new_file": "A3-features/A3.3-numeric-features-scaling-and-missing-values.md",
+  "new_heading": "Key principle: comparable ranges, and log scaling alone is not normalization"
+ },
+ {
+  "old": "7.1",
+  "start": 272,
+  "end": 274,
+  "old_heading": "Decision: Log for unknowns, Min-Max for known bounds",
+  "target": "A3.3.3",
+  "new_module": "A3.3",
+  "new_file": "A3-features/A3.3-numeric-features-scaling-and-missing-values.md",
+  "new_heading": "Decision: Log for unknowns, Min-Max for known bounds"
+ },
+ {
+  "old": "2.3",
+  "start": 110,
+  "end": 133,
+  "old_heading": "3.4 Missing Feature Values",
+  "target": "A3.3.4",
+  "new_module": "A3.3",
+  "new_file": "A3-features/A3.3-numeric-features-scaling-and-missing-values.md",
+  "new_heading": "Missing Feature Values"
+ },
+ {
+  "old": "8.1",
+  "start": 1,
+  "end": 4,
+  "old_heading": "(preamble)",
+  "target": "A3.4",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "8.1",
+  "start": 5,
+  "end": 25,
+  "old_heading": "Overview",
+  "target": "A3.4.1",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Overview"
+ },
+ {
+  "old": "8.1",
+  "start": 362,
+  "end": 375,
+  "old_heading": "Current Status & Next Steps",
+  "target": "A3.4.1",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Current Status & Next Steps"
+ },
+ {
+  "old": "8.1",
+  "start": 26,
+  "end": 67,
+  "old_heading": "Why Transformer for Sequences?",
+  "target": "A3.4.2",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Why Transformer for Sequences?"
+ },
+ {
+  "old": "8.1",
+  "start": 68,
+  "end": 88,
+  "old_heading": "Short-Term and Long-Term Sequence Models in Industry",
+  "target": "A3.4.3",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Short-Term and Long-Term Sequence Models in Industry"
+ },
+ {
+  "old": "8.1",
+  "start": 89,
+  "end": 113,
+  "old_heading": "Target Attention (DIN): History Weighted by the Candidate",
+  "target": "A3.4.4",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Target Attention (DIN): History Weighted by the Candidate"
+ },
+ {
+  "old": "8.1",
+  "start": 114,
+  "end": 174,
+  "old_heading": "Architecture: Locked Design",
+  "target": "A3.4.5",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Architecture: Locked Design"
+ },
+ {
+  "old": "8.1",
+  "start": 251,
+  "end": 296,
+  "old_heading": "Technical Details (Deferred Implementation)",
+  "target": "A3.4.5",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Technical Details (Deferred Implementation)"
+ },
+ {
+  "old": "8.1",
+  "start": 175,
+  "end": 233,
+  "old_heading": "Training Strategy: Pretrain + Freeze",
+  "target": "A3.4.6",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Training Strategy: Pretrain + Freeze"
+ },
+ {
+  "old": "8.1",
+  "start": 297,
+  "end": 321,
+  "old_heading": "Pretraining Loss",
+  "target": "A3.4.6",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Pretraining Loss"
+ },
+ {
+  "old": "8.1",
+  "start": 234,
+  "end": 250,
+  "old_heading": "Constraint: the frozen encoder and the retrained item tower",
+  "target": "A3.4.7",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Constraint: the frozen encoder and the retrained item tower"
+ },
+ {
+  "old": "8.1",
+  "start": 322,
+  "end": 361,
+  "old_heading": "Integration with Ranking Model",
+  "target": "A3.4.8",
+  "new_module": "A3.4",
+  "new_file": "A3-features/A3.4-sequence-features-watch-history-with-a.md",
+  "new_heading": "Integration with Ranking Model"
+ },
+ {
+  "old": "8.2",
+  "start": 1,
+  "end": 4,
+  "old_heading": "(preamble)",
+  "target": "A3.5",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "8.2",
+  "start": 5,
+  "end": 12,
+  "old_heading": "Why This Matters Here",
+  "target": "A3.5.1",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Why This Matters Here"
+ },
+ {
+  "old": "8.2",
+  "start": 13,
+  "end": 53,
+  "old_heading": "The Four Encoders",
+  "target": "A3.5.2",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "The Four Encoders"
+ },
+ {
+  "old": "8.2",
+  "start": 54,
+  "end": 69,
+  "old_heading": "Comparison",
+  "target": "A3.5.2",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Comparison"
+ },
+ {
+  "old": "8.2",
+  "start": 70,
+  "end": 105,
+  "old_heading": "The Core Argument: Why CLIP for Cold-Start",
+  "target": "A3.5.3",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "The Core Argument: Why CLIP for Cold-Start"
+ },
+ {
+  "old": "8.2",
+  "start": 106,
+  "end": 148,
+  "old_heading": "When to Use Each",
+  "target": "A3.5.4",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "When to Use Each"
+ },
+ {
+  "old": "2.3",
+  "start": 82,
+  "end": 101,
+  "old_heading": "3.3 Text and Image Encodings",
+  "target": "A3.5.5",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Text and Image Encodings"
+ },
+ {
+  "old": "8.2",
+  "start": 164,
+  "end": 196,
+  "old_heading": "Integration at Scale",
+  "target": "A3.5.5",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Integration at Scale"
+ },
+ {
+  "old": "8.2",
+  "start": 149,
+  "end": 163,
+  "old_heading": "Encoder sizes",
+  "target": "A3.5.6",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Encoder sizes"
+ },
+ {
+  "old": "8.2",
+  "start": 197,
+  "end": 212,
+  "old_heading": "Costs to plan for",
+  "target": "A3.5.6",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Costs to plan for"
+ },
+ {
+  "old": "8.2",
+  "start": 241,
+  "end": 265,
+  "old_heading": "Decision Record",
+  "target": "A3.5.6",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Decision Record"
+ },
+ {
+  "old": "8.2",
+  "start": 266,
+  "end": 285,
+  "old_heading": "What to Measure",
+  "target": "A3.5.6",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "What to Measure"
+ },
+ {
+  "old": "8.2",
+  "start": 213,
+  "end": 240,
+  "old_heading": "Video Content: Frames Over Time",
+  "target": "A3.5.7",
+  "new_module": "A3.5",
+  "new_file": "A3-features/A3.5-text-image-and-video-pretrained-encoders.md",
+  "new_heading": "Video Content: Frames Over Time"
+ },
+ {
+  "old": "3.1",
+  "start": 3,
+  "end": 15,
+  "old_heading": "The Bottleneck: 3B Videos, 50ms Latency",
+  "target": "A4.1.1",
+  "new_module": "A4.1",
+  "new_file": "A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md",
+  "new_heading": "The Bottleneck: 3B Videos, 50ms Latency"
+ },
+ {
+  "old": "3.1",
+  "start": 16,
+  "end": 35,
+  "old_heading": "Latency Breakdown (Production Reality)",
+  "target": "A4.1.2",
+  "new_module": "A4.1",
+  "new_file": "A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md",
+  "new_heading": "Latency Breakdown (Production Reality)"
+ },
+ {
+  "old": "3.1",
+  "start": 42,
+  "end": 71,
+  "old_heading": "Choosing K: Why 100, Not 50 or 300",
+  "target": "A4.1.3",
+  "new_module": "A4.1",
+  "new_file": "A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md",
+  "new_heading": "Choosing K: Why 100, Not 50 or 300"
+ },
+ {
+  "old": "1.1",
+  "start": 109,
+  "end": 136,
+  "old_heading": "1.2.2 Terminology: Collaborative Filtering vs Two-Tower Architecture",
+  "target": "A4.2.1",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Terminology: Collaborative Filtering vs Two-Tower Architecture"
+ },
+ {
+  "old": "3.4",
+  "start": 3,
+  "end": 34,
+  "old_heading": "First: TTNN Is an Architecture, Not a Paradigm",
+  "target": "A4.2.1",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "First: TTNN Is an Architecture, Not a Paradigm"
+ },
+ {
+  "old": "3.4",
+  "start": 35,
+  "end": 93,
+  "old_heading": "The Objection That Always Comes Up: \"IDs Carry No Information\"",
+  "target": "A4.2.1",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "The Objection That Always Comes Up: \"IDs Carry No Information\""
+ },
+ {
+  "old": "3.4",
+  "start": 94,
+  "end": 129,
+  "old_heading": "Type 1: User-Based CF - Does Not Scale (the stability problem)",
+  "target": "A4.2.2",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Type 1: User-Based CF - Does Not Scale (the stability problem)"
+ },
+ {
+  "old": "3.4",
+  "start": 130,
+  "end": 184,
+  "old_heading": "Type 2: Item-Based CF - Scales (stable patterns)",
+  "target": "A4.2.3",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Type 2: Item-Based CF - Scales (stable patterns)"
+ },
+ {
+  "old": "3.4",
+  "start": 277,
+  "end": 306,
+  "old_heading": "Item-CF Similarity: Normalizing the Co-Watch Count",
+  "target": "A4.2.3",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Item-CF Similarity: Normalizing the Co-Watch Count"
+ },
+ {
+  "old": "3.4",
+  "start": 185,
+  "end": 217,
+  "old_heading": "Type 3: Matrix Factorization - Superseded by TTNN",
+  "target": "A4.2.4",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Type 3: Matrix Factorization - Superseded by TTNN"
+ },
+ {
+  "old": "7.1",
+  "start": 64,
+  "end": 79,
+  "old_heading": "Matrix Factorization (SVD/ALS)",
+  "target": "A4.2.4",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Matrix Factorization (SVD/ALS)"
+ },
+ {
+  "old": "3.4",
+  "start": 241,
+  "end": 276,
+  "old_heading": "Key Insight: Stability Dynamics",
+  "target": "A4.2.5",
+  "new_module": "A4.2",
+  "new_file": "A4-retrieval/A4.2-collaborative-filtering.md",
+  "new_heading": "Key Insight: Stability Dynamics"
+ },
+ {
+  "old": "3.4",
+  "start": 218,
+  "end": 240,
+  "old_heading": "Type 4: TTNN (Neural CF) - Scales with FAISS",
+  "target": "A4.3.1",
+  "new_module": "A4.3",
+  "new_file": "A4-retrieval/A4.3-the-twotower-model.md",
+  "new_heading": "Type 4: TTNN (Neural CF) - Scales with FAISS"
+ },
+ {
+  "old": "7.1",
+  "start": 43,
+  "end": 63,
+  "old_heading": "Retrieval Stage: Why TTNN Over Matrix Factorization?",
+  "target": "A4.3.1",
+  "new_module": "A4.3",
+  "new_file": "A4-retrieval/A4.3-the-twotower-model.md",
+  "new_heading": "Retrieval Stage: Why TTNN Over Matrix Factorization?"
+ },
+ {
+  "old": "3.2",
+  "start": 3,
+  "end": 21,
+  "old_heading": "Architecture",
+  "target": "A4.3.2",
+  "new_module": "A4.3",
+  "new_file": "A4-retrieval/A4.3-the-twotower-model.md",
+  "new_heading": "Architecture"
+ },
+ {
+  "old": "3.2",
+  "start": 60,
+  "end": 88,
+  "old_heading": "Representing Sequence Features in the User Tower",
+  "target": "A4.3.3",
+  "new_module": "A4.3",
+  "new_file": "A4-retrieval/A4.3-the-twotower-model.md",
+  "new_heading": "Representing Sequence Features in the User Tower"
+ },
+ {
+  "old": "3.2",
+  "start": 89,
+  "end": 112,
+  "old_heading": "What Can Be Crossed Inside a Two-Tower Model",
+  "target": "A4.3.4",
+  "new_module": "A4.3",
+  "new_file": "A4-retrieval/A4.3-the-twotower-model.md",
+  "new_heading": "What Can Be Crossed Inside a Two-Tower Model"
+ },
+ {
+  "old": "3.2",
+  "start": 144,
+  "end": 171,
+  "old_heading": "Splitting the Item Tower into Content and Social Sub-Towers",
+  "target": "A4.3.5",
+  "new_module": "A4.3",
+  "new_file": "A4-retrieval/A4.3-the-twotower-model.md",
+  "new_heading": "Splitting the Item Tower into Content and Social Sub-Towers"
+ },
+ {
+  "old": "1.3",
+  "start": 3,
+  "end": 47,
+  "old_heading": "3.1 Cross-Entropy vs Contrastive Loss",
+  "target": "A4.4.1",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "Cross-Entropy vs Contrastive Loss"
+ },
+ {
+  "old": "1.3",
+  "start": 48,
+  "end": 72,
+  "old_heading": "3.2 InfoNCE Loss Deep Dive",
+  "target": "A4.4.2",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "InfoNCE Loss Deep Dive"
+ },
+ {
+  "old": "3.2",
+  "start": 22,
+  "end": 35,
+  "old_heading": "Training",
+  "target": "A4.4.2",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "Training"
+ },
+ {
+  "old": "1.3",
+  "start": 116,
+  "end": 182,
+  "old_heading": "3.3 In-Batch Negatives (Efficiency Trick)",
+  "target": "A4.4.3",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "In-Batch Negatives (Efficiency Trick)"
+ },
+ {
+  "old": "1.3",
+  "start": 183,
+  "end": 208,
+  "old_heading": "Popularity Bias from In-Batch Negatives: logQ Correction",
+  "target": "A4.4.4",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "Popularity Bias from In-Batch Negatives: logQ Correction"
+ },
+ {
+  "old": "1.3",
+  "start": 209,
+  "end": 280,
+  "old_heading": "3.4 Temperature Parameter (Controls Softmax Sharpness)",
+  "target": "A4.4.5",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "Temperature Parameter (Controls Softmax Sharpness)"
+ },
+ {
+  "old": "3.2",
+  "start": 36,
+  "end": 59,
+  "old_heading": "Why Temperature Matters Here But Not in Classification",
+  "target": "A4.4.6",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "Why Temperature Matters Here But Not in Classification"
+ },
+ {
+  "old": "1.3",
+  "start": 281,
+  "end": 307,
+  "old_heading": "3.5 Temperature vs Learning Rate (Diagnostic Framework)",
+  "target": "A4.4.7",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "Temperature vs Learning Rate (Diagnostic Framework)"
+ },
+ {
+  "old": "1.3",
+  "start": 335,
+  "end": 361,
+  "old_heading": "3.7 InfoNCE, Sampled Softmax, BCE and Triplet Loss Compared",
+  "target": "A4.4.8",
+  "new_module": "A4.4",
+  "new_file": "A4-retrieval/A4.4-training-the-twotower-model-infonce.md",
+  "new_heading": "InfoNCE, Sampled Softmax, BCE and Triplet Loss Compared"
+ },
+ {
+  "old": "3.7",
+  "start": 1,
+  "end": 8,
+  "old_heading": "(preamble)",
+  "target": "A4.5.1",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "3.7",
+  "start": 110,
+  "end": 133,
+  "old_heading": "When the Model Needs Hard Negatives",
+  "target": "A4.5.2",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "When the Model Needs Hard Negatives"
+ },
+ {
+  "old": "3.7",
+  "start": 9,
+  "end": 28,
+  "old_heading": "Why Not: Retrieval and Ranking Need Different Negatives",
+  "target": "A4.5.3",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "Why Not: Retrieval and Ranking Need Different Negatives"
+ },
+ {
+  "old": "3.7",
+  "start": 29,
+  "end": 40,
+  "old_heading": "The Cost-Benefit of Going All-In",
+  "target": "A4.5.3",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "The Cost-Benefit of Going All-In"
+ },
+ {
+  "old": "3.7",
+  "start": 67,
+  "end": 76,
+  "old_heading": "The defensible position, stated precisely",
+  "target": "A4.5.3",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "The defensible position, stated precisely"
+ },
+ {
+  "old": "1.3",
+  "start": 73,
+  "end": 115,
+  "old_heading": "Adding Mined Hard Negatives: the Mechanics",
+  "target": "A4.5.4",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "Adding Mined Hard Negatives: the Mechanics"
+ },
+ {
+  "old": "3.7",
+  "start": 77,
+  "end": 109,
+  "old_heading": "Mixed Negatives: In-Batch, Random and Hard in One Setup",
+  "target": "A4.5.5",
+  "new_module": "A4.5",
+  "new_file": "A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md",
+  "new_heading": "Mixed Negatives: In-Batch, Random and Hard in One Setup"
+ },
+ {
+  "old": "1.2",
+  "start": 128,
+  "end": 138,
+  "old_heading": "L2 Normalization (for embeddings)",
+  "target": "A4.6.1",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "L2 Normalization (for embeddings)"
+ },
+ {
+  "old": "3.3",
+  "start": 3,
+  "end": 63,
+  "old_heading": "Choosing a Similarity Metric",
+  "target": "A4.6.1",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "Choosing a Similarity Metric"
+ },
+ {
+  "old": "3.3",
+  "start": 64,
+  "end": 69,
+  "old_heading": "How It Works",
+  "target": "A4.6.2",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "How It Works"
+ },
+ {
+  "old": "3.3",
+  "start": 150,
+  "end": 175,
+  "old_heading": "FAISS defaults are tuned for speed, not for your recall target",
+  "target": "A4.6.2",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "FAISS defaults are tuned for speed, not for your recall target"
+ },
+ {
+  "old": "3.3",
+  "start": 200,
+  "end": 203,
+  "old_heading": "How to set them",
+  "target": "A4.6.2",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "How to set them"
+ },
+ {
+  "old": "3.3",
+  "start": 176,
+  "end": 199,
+  "old_heading": "nlist = 1M is above the sqrt(N) range, and that has a cost",
+  "target": "A4.6.3",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "nlist = 1M is above the sqrt(N) range, and that has a cost"
+ },
+ {
+  "old": "3.3",
+  "start": 70,
+  "end": 134,
+  "old_heading": "Algorithm Selection",
+  "target": "A4.6.4",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "Algorithm Selection"
+ },
+ {
+  "old": "3.3",
+  "start": 135,
+  "end": 149,
+  "old_heading": "Index Sizing and Parameter Tuning",
+  "target": "A4.6.5",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "Index Sizing and Parameter Tuning"
+ },
+ {
+  "old": "3.3",
+  "start": 286,
+  "end": 299,
+  "old_heading": "Recompute vs Retrain",
+  "target": "A4.6.6",
+  "new_module": "A4.6",
+  "new_file": "A4-retrieval/A4.6-ann-index-and-serving.md",
+  "new_heading": "Recompute vs Retrain"
+ },
+ {
+  "old": "1.1",
+  "start": 69,
+  "end": 108,
+  "old_heading": "1.2.1 Multiple Retrieval Sources & Ensemble Blending",
+  "target": "A4.7.1",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Multiple Retrieval Sources & Ensemble Blending"
+ },
+ {
+  "old": "3.5",
+  "start": 1,
+  "end": 43,
+  "old_heading": "(preamble)",
+  "target": "A4.7.1",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "3.5",
+  "start": 44,
+  "end": 53,
+  "old_heading": "More Retrieval Channels, and Why ANN Alone Is Not Enough",
+  "target": "A4.7.1",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "More Retrieval Channels, and Why ANN Alone Is Not Enough"
+ },
+ {
+  "old": "6.4",
+  "start": 3,
+  "end": 60,
+  "old_heading": "Why Multiple Sources Matter",
+  "target": "A4.7.1",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Why Multiple Sources Matter"
+ },
+ {
+  "old": "3.5",
+  "start": 54,
+  "end": 67,
+  "old_heading": "Further channels",
+  "target": "A4.7.2",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Further channels"
+ },
+ {
+  "old": "6.4",
+  "start": 61,
+  "end": 137,
+  "old_heading": "Five Retrieval Sources",
+  "target": "A4.7.2",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Five Retrieval Sources"
+ },
+ {
+  "old": "3.5",
+  "start": 68,
+  "end": 74,
+  "old_heading": "Merging and preparing the candidates",
+  "target": "A4.7.3",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Merging and preparing the candidates"
+ },
+ {
+  "old": "6.4",
+  "start": 138,
+  "end": 176,
+  "old_heading": "Two Designs, and \"Weight\" Means Something Different in Each",
+  "target": "A4.7.3",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Two Designs, and \"Weight\" Means Something Different in Each"
+ },
+ {
+  "old": "6.4",
+  "start": 177,
+  "end": 197,
+  "old_heading": "Deduplication silently changes the allocation, and not evenly",
+  "target": "A4.7.4",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Deduplication silently changes the allocation, and not evenly"
+ },
+ {
+  "old": "6.4",
+  "start": 198,
+  "end": 228,
+  "old_heading": "Blending at Runtime",
+  "target": "A4.7.5",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Blending at Runtime"
+ },
+ {
+  "old": "6.4",
+  "start": 260,
+  "end": 270,
+  "old_heading": "Vary the weights by what evidence exists, not by a fixed vector",
+  "target": "A4.7.5",
+  "new_module": "A4.7",
+  "new_file": "A4-retrieval/A4.7-multiple-retrieval-sources.md",
+  "new_heading": "Vary the weights by what evidence exists, not by a fixed vector"
+ },
+ {
+  "old": "3.6",
+  "start": 3,
+  "end": 42,
+  "old_heading": "Which Sources Are Even Available?",
+  "target": "A4.8.1",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "Which Sources Are Even Available?"
+ },
+ {
+  "old": "1.3",
+  "start": 308,
+  "end": 334,
+  "old_heading": "3.6 Cold-Start Items and Embedding Quality",
+  "target": "A4.8.2",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "Cold-Start Items and Embedding Quality"
+ },
+ {
+  "old": "3.2",
+  "start": 113,
+  "end": 136,
+  "old_heading": "Why New Items Get Weak Embeddings (Out-of-Distribution)",
+  "target": "A4.8.2",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "Why New Items Get Weak Embeddings (Out-of-Distribution)"
+ },
+ {
+  "old": "3.6",
+  "start": 134,
+  "end": 146,
+  "old_heading": "New item: start the ID row from similar items",
+  "target": "A4.8.2",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "New item: start the ID row from similar items"
+ },
+ {
+  "old": "3.6",
+  "start": 43,
+  "end": 65,
+  "old_heading": "New Videos (New Content)",
+  "target": "A4.8.3",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "New Videos (New Content)"
+ },
+ {
+  "old": "3.6",
+  "start": 66,
+  "end": 85,
+  "old_heading": "New Users (New Accounts)",
+  "target": "A4.8.3",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "New Users (New Accounts)"
+ },
+ {
+  "old": "3.6",
+  "start": 120,
+  "end": 133,
+  "old_heading": "Lookalike Users and Initializing a New Item's ID Row",
+  "target": "A4.8.3",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "Lookalike Users and Initializing a New Item's ID Row"
+ },
+ {
+  "old": "3.6",
+  "start": 86,
+  "end": 119,
+  "old_heading": "New Creators (New Channels)",
+  "target": "A4.8.4",
+  "new_module": "A4.8",
+  "new_file": "A4-retrieval/A4.8-cold-start-new-users-videos-and.md",
+  "new_heading": "New Creators (New Channels)"
+ },
+ {
+  "old": "3.8",
+  "start": 1,
+  "end": 12,
+  "old_heading": "(preamble)",
+  "target": "A4.9",
+  "new_module": "A4.9",
+  "new_file": "A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "3.1",
+  "start": 36,
+  "end": 41,
+  "old_heading": "The Funnel Can Include a Pre-Ranking Stage",
+  "target": "A4.9.1",
+  "new_module": "A4.9",
+  "new_file": "A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md",
+  "new_heading": "The Funnel Can Include a Pre-Ranking Stage"
+ },
+ {
+  "old": "3.8",
+  "start": 13,
+  "end": 18,
+  "old_heading": "Changes That Stay Inside the Index",
+  "target": "A4.9.1",
+  "new_module": "A4.9",
+  "new_file": "A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md",
+  "new_heading": "Changes That Stay Inside the Index"
+ },
+ {
+  "old": "3.8",
+  "start": 19,
+  "end": 24,
+  "old_heading": "Changes That Replace the Index",
+  "target": "A4.9.1",
+  "new_module": "A4.9",
+  "new_file": "A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md",
+  "new_heading": "Changes That Replace the Index"
+ },
+ {
+  "old": "3.8",
+  "start": 25,
+  "end": 38,
+  "old_heading": "Adding a Stage: Pre-Ranking",
+  "target": "A4.9.1",
+  "new_module": "A4.9",
+  "new_file": "A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md",
+  "new_heading": "Adding a Stage: Pre-Ranking"
+ },
+ {
+  "old": "3.8",
+  "start": 39,
+  "end": 49,
+  "old_heading": "Choosing Among Them",
+  "target": "A4.9.1",
+  "new_module": "A4.9",
+  "new_file": "A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md",
+  "new_heading": "Choosing Among Them"
+ },
+ {
+  "old": "3.3",
+  "start": 204,
+  "end": 234,
+  "old_heading": "Troubleshooting (CTR drops after rebuild)",
+  "target": "A4.10.1",
+  "new_module": "A4.10",
+  "new_file": "A4-retrieval/A4.10-debugging-low-recall.md",
+  "new_heading": "Troubleshooting (CTR drops after rebuild)"
+ },
+ {
+  "old": "3.7",
+  "start": 41,
+  "end": 58,
+  "old_heading": "Diagnosing Low Recall Before Fixing It",
+  "target": "A4.10.2",
+  "new_module": "A4.10",
+  "new_file": "A4-retrieval/A4.10-debugging-low-recall.md",
+  "new_heading": "Diagnosing Low Recall Before Fixing It"
+ },
+ {
+  "old": "3.7",
+  "start": 59,
+  "end": 66,
+  "old_heading": "What to Do Instead When Recall Is Too Low",
+  "target": "A4.10.3",
+  "new_module": "A4.10",
+  "new_file": "A4-retrieval/A4.10-debugging-low-recall.md",
+  "new_heading": "What to Do Instead When Recall Is Too Low"
+ },
+ {
+  "old": "4.1",
+  "start": 3,
+  "end": 14,
+  "old_heading": "The Job: Recall -> Precision",
+  "target": "A5.1.1",
+  "new_module": "A5.1",
+  "new_file": "A5-ranking/A5.1-the-ranking-problem.md",
+  "new_heading": "The Job: Recall -> Precision"
+ },
+ {
+  "old": "4.1",
+  "start": 15,
+  "end": 45,
+  "old_heading": "Three Engagement Signals",
+  "target": "A5.1.2",
+  "new_module": "A5.1",
+  "new_file": "A5-ranking/A5.1-the-ranking-problem.md",
+  "new_heading": "Three Engagement Signals"
+ },
+ {
+  "old": "4.5",
+  "start": 3,
+  "end": 36,
+  "old_heading": "Why Ranking Architecture Differs from Retrieval",
+  "target": "A5.1.3",
+  "new_module": "A5.1",
+  "new_file": "A5-ranking/A5.1-the-ranking-problem.md",
+  "new_heading": "Why Ranking Architecture Differs from Retrieval"
+ },
+ {
+  "old": "1.4",
+  "start": 3,
+  "end": 30,
+  "old_heading": "4.1 The Signal Combination Problem",
+  "target": "A5.2.1",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "The Signal Combination Problem"
+ },
+ {
+  "old": "4.2",
+  "start": 3,
+  "end": 14,
+  "old_heading": "Architecture",
+  "target": "A5.2.1",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Architecture"
+ },
+ {
+  "old": "4.2",
+  "start": 15,
+  "end": 32,
+  "old_heading": "Training",
+  "target": "A5.2.1",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Training"
+ },
+ {
+  "old": "4.2",
+  "start": 39,
+  "end": 43,
+  "old_heading": "Per-signal metrics",
+  "target": "A5.2.1",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Per-signal metrics"
+ },
+ {
+  "old": "4.2",
+  "start": 44,
+  "end": 64,
+  "old_heading": "Why Multi-Task?",
+  "target": "A5.2.1",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Why Multi-Task?"
+ },
+ {
+  "old": "1.4",
+  "start": 259,
+  "end": 278,
+  "old_heading": "Trade-off: MTL vs Composite Label",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Trade-off: MTL vs Composite Label"
+ },
+ {
+  "old": "2.4",
+  "start": 37,
+  "end": 48,
+  "old_heading": "Why multi-task instead of composite?",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Why multi-task instead of composite?"
+ },
+ {
+  "old": "2.4",
+  "start": 85,
+  "end": 140,
+  "old_heading": "4.3 Multi-Task vs Composite Labels",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Multi-Task vs Composite Labels"
+ },
+ {
+  "old": "4.1",
+  "start": 46,
+  "end": 120,
+  "old_heading": "Approaches to Combining Signals",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Approaches to Combining Signals"
+ },
+ {
+  "old": "4.4",
+  "start": 3,
+  "end": 15,
+  "old_heading": "Strategy 1: Multi-Task (Recommended)",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Strategy 1: Multi-Task (Recommended)"
+ },
+ {
+  "old": "4.4",
+  "start": 16,
+  "end": 32,
+  "old_heading": "Strategy 2: Composite Label",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Strategy 2: Composite Label"
+ },
+ {
+  "old": "4.4",
+  "start": 33,
+  "end": 40,
+  "old_heading": "Strategy 3: Learning-to-Rank",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Strategy 3: Learning-to-Rank"
+ },
+ {
+  "old": "7.1",
+  "start": 112,
+  "end": 124,
+  "old_heading": "Learning-to-Rank",
+  "target": "A5.2.2",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Learning-to-Rank"
+ },
+ {
+  "old": "4.4",
+  "start": 139,
+  "end": 168,
+  "old_heading": "Learning-to-Rank Losses: Pointwise, Pairwise, Listwise",
+  "target": "A5.2.3",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Learning-to-Rank Losses: Pointwise, Pairwise, Listwise"
+ },
+ {
+  "old": "1.4",
+  "start": 31,
+  "end": 73,
+  "old_heading": "4.2 Task Relationships: Positive vs Negative Transfer",
+  "target": "A5.2.4",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Task Relationships: Positive vs Negative Transfer"
+ },
+ {
+  "old": "1.4",
+  "start": 74,
+  "end": 106,
+  "old_heading": "4.3 Detecting Negative Transfer (Warning Signs)",
+  "target": "A5.2.5",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Detecting Negative Transfer (Warning Signs)"
+ },
+ {
+  "old": "1.4",
+  "start": 452,
+  "end": 462,
+  "old_heading": "Detecting negative transfer without reading curves",
+  "target": "A5.2.5",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "Detecting negative transfer without reading curves"
+ },
+ {
+  "old": "1.4",
+  "start": 463,
+  "end": 495,
+  "old_heading": "4.8 MMoE and PLE: How They Work",
+  "target": "A5.2.6",
+  "new_module": "A5.2",
+  "new_file": "A5-ranking/A5.2-multitask-structure-and-task-conflict.md",
+  "new_heading": "MMoE and PLE: How They Work"
+ },
+ {
+  "old": "4.4",
+  "start": 73,
+  "end": 112,
+  "old_heading": "Model Families for Ranking: LR, Trees, Ensembles, Neural Networks",
+  "target": "A5.3.1",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Model Families for Ranking: LR, Trees, Ensembles, Neural Networks"
+ },
+ {
+  "old": "4.4",
+  "start": 113,
+  "end": 138,
+  "old_heading": "DeepFM Internals: the FM Part and the Deep Part",
+  "target": "A5.3.2",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "DeepFM Internals: the FM Part and the Deep Part"
+ },
+ {
+  "old": "4.5",
+  "start": 254,
+  "end": 295,
+  "old_heading": "Wide and Deep, and How DCNv2 Differs",
+  "target": "A5.3.2",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Wide and Deep, and How DCNv2 Differs"
+ },
+ {
+  "old": "4.5",
+  "start": 37,
+  "end": 73,
+  "old_heading": "DCNv2 Architecture Overview",
+  "target": "A5.3.3",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "DCNv2 Architecture Overview"
+ },
+ {
+  "old": "4.5",
+  "start": 369,
+  "end": 392,
+  "old_heading": "Stacked vs Parallel: Two Ways to Join the Cross and Deep Networks",
+  "target": "A5.3.3",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Stacked vs Parallel: Two Ways to Join the Cross and Deep Networks"
+ },
+ {
+  "old": "4.5",
+  "start": 74,
+  "end": 107,
+  "old_heading": "Explicit Interactions (Cross Network)",
+  "target": "A5.3.4",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Explicit Interactions (Cross Network)"
+ },
+ {
+  "old": "4.5",
+  "start": 314,
+  "end": 368,
+  "old_heading": "How Layers Build Higher-Order Interactions",
+  "target": "A5.3.5",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "How Layers Build Higher-Order Interactions"
+ },
+ {
+  "old": "4.5",
+  "start": 108,
+  "end": 136,
+  "old_heading": "Efficiency: low-rank factorization, why low rank works, layer count and rank",
+  "target": "A5.3.6",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Efficiency: low-rank factorization, why low rank works, layer count and rank"
+ },
+ {
+  "old": "4.5",
+  "start": 137,
+  "end": 163,
+  "old_heading": "Implicit Interactions (Deep Network)",
+  "target": "A5.3.7",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Implicit Interactions (Deep Network)"
+ },
+ {
+  "old": "4.6",
+  "start": 24,
+  "end": 44,
+  "old_heading": "Architecture Design: 300->1024->512->256->128",
+  "target": "A5.3.7",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Architecture Design: 300->1024->512->256->128"
+ },
+ {
+  "old": "4.6",
+  "start": 45,
+  "end": 67,
+  "old_heading": "Activation Functions: ReLU Choice",
+  "target": "A5.3.7",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Activation Functions: ReLU Choice"
+ },
+ {
+  "old": "4.6",
+  "start": 68,
+  "end": 95,
+  "old_heading": "How Implicit Interactions Emerge",
+  "target": "A5.3.7",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "How Implicit Interactions Emerge"
+ },
+ {
+  "old": "4.5",
+  "start": 164,
+  "end": 185,
+  "old_heading": "Concatenation: Why Cross + Deep?",
+  "target": "A5.3.8",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Concatenation: Why Cross + Deep?"
+ },
+ {
+  "old": "4.5",
+  "start": 186,
+  "end": 204,
+  "old_heading": "Multi-Task Heads (Shared Representations)",
+  "target": "A5.3.8",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Multi-Task Heads (Shared Representations)"
+ },
+ {
+  "old": "4.6",
+  "start": 3,
+  "end": 23,
+  "old_heading": "Why Deep Network Complements Cross Network",
+  "target": "A5.3.8",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Why Deep Network Complements Cross Network"
+ },
+ {
+  "old": "1.2",
+  "start": 126,
+  "end": 127,
+  "old_heading": "Which one for the ranking model here? BatchNorm",
+  "target": "A5.3.9",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Which one for the ranking model here? BatchNorm"
+ },
+ {
+  "old": "4.6",
+  "start": 139,
+  "end": 193,
+  "old_heading": "Batch Normalization, and BatchNorm vs LayerNorm for ranking",
+  "target": "A5.3.9",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Batch Normalization, and BatchNorm vs LayerNorm for ranking"
+ },
+ {
+  "old": "4.4",
+  "start": 41,
+  "end": 72,
+  "old_heading": "Strategy 4: A Simpler Architecture (DeepFM instead of DCNv2)",
+  "target": "A5.3.10",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Strategy 4: A Simpler Architecture (DeepFM instead of DCNv2)"
+ },
+ {
+  "old": "4.5",
+  "start": 296,
+  "end": 313,
+  "old_heading": "DCNv2 vs Alternatives",
+  "target": "A5.3.10",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "DCNv2 vs Alternatives"
+ },
+ {
+  "old": "7.1",
+  "start": 80,
+  "end": 111,
+  "old_heading": "Ranking Stage: Why DCNv2 Over Wide & Deep?",
+  "target": "A5.3.10",
+  "new_module": "A5.3",
+  "new_file": "A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md",
+  "new_heading": "Ranking Stage: Why DCNv2 Over Wide & Deep?"
+ },
+ {
+  "old": "4.7",
+  "start": 3,
+  "end": 28,
+  "old_heading": "Data Pipeline: Raw Features to Tensors",
+  "target": "A5.4.1",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Data Pipeline: Raw Features to Tensors"
+ },
+ {
+  "old": "4.7",
+  "start": 29,
+  "end": 62,
+  "old_heading": "Forward Pass: Data -> Predictions",
+  "target": "A5.4.1",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Forward Pass: Data -> Predictions"
+ },
+ {
+  "old": "4.5",
+  "start": 205,
+  "end": 214,
+  "old_heading": "Loss function of the three heads",
+  "target": "A5.4.2",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Loss function of the three heads"
+ },
+ {
+  "old": "4.7",
+  "start": 78,
+  "end": 82,
+  "old_heading": "If watch time were predicted in seconds instead",
+  "target": "A5.4.2",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "If watch time were predicted in seconds instead"
+ },
+ {
+  "old": "4.7",
+  "start": 162,
+  "end": 185,
+  "old_heading": "Multi-task loss, and the raw-seconds batch example",
+  "target": "A5.4.2",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Multi-task loss, and the raw-seconds batch example"
+ },
+ {
+  "old": "4.7",
+  "start": 379,
+  "end": 407,
+  "old_heading": "Watch Time as a Regression Head",
+  "target": "A5.4.3",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Watch Time as a Regression Head"
+ },
+ {
+  "old": "4.7",
+  "start": 408,
+  "end": 433,
+  "old_heading": "Loss for a Completion-Rate Target in [0, 1]",
+  "target": "A5.4.3",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Loss for a Completion-Rate Target in [0, 1]"
+ },
+ {
+  "old": "1.4",
+  "start": 107,
+  "end": 174,
+  "old_heading": "4.4 Task Weighting Strategies",
+  "target": "A5.4.4",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Task Weighting Strategies"
+ },
+ {
+  "old": "4.2",
+  "start": 33,
+  "end": 38,
+  "old_heading": "The rare head gets the largest loss weight; no pos_weight; not the blend weights",
+  "target": "A5.4.4",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "The rare head gets the largest loss weight; no pos_weight; not the blend weights"
+ },
+ {
+  "old": "4.7",
+  "start": 151,
+  "end": 159,
+  "old_heading": "Use inverse-frequency task weights or pos_weight, never both",
+  "target": "A5.4.4",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Use inverse-frequency task weights or pos_weight, never both"
+ },
+ {
+  "old": "7.1",
+  "start": 141,
+  "end": 174,
+  "old_heading": "Equal weight strategy",
+  "target": "A5.4.4",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Equal weight strategy"
+ },
+ {
+  "old": "1.4",
+  "start": 175,
+  "end": 232,
+  "old_heading": "Over-Weighting: the oscillation failure mode",
+  "target": "A5.4.5",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Over-Weighting: the oscillation failure mode"
+ },
+ {
+  "old": "1.4",
+  "start": 233,
+  "end": 258,
+  "old_heading": "4.5 Resolving Conflicts & Tuning Weights",
+  "target": "A5.4.5",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Resolving Conflicts & Tuning Weights"
+ },
+ {
+  "old": "7.1",
+  "start": 195,
+  "end": 202,
+  "old_heading": "Decision: fixed inverse-frequency loss weights",
+  "target": "A5.4.5",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Decision: fixed inverse-frequency loss weights"
+ },
+ {
+  "old": "1.4",
+  "start": 318,
+  "end": 331,
+  "old_heading": "4.7 Multi-Task Weighting at Scale (Many Heads)",
+  "target": "A5.4.6",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Multi-Task Weighting at Scale (Many Heads)"
+ },
+ {
+  "old": "1.4",
+  "start": 334,
+  "end": 451,
+  "old_heading": "Loss normalization by running mean",
+  "target": "A5.4.6",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Loss normalization by running mean"
+ },
+ {
+  "old": "1.4",
+  "start": 279,
+  "end": 317,
+  "old_heading": "4.6 Temperature Does NOT Balance Tasks (a distinction worth keeping straight)",
+  "target": "A5.4.7",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Temperature Does NOT Balance Tasks (a distinction worth keeping straight)"
+ },
+ {
+  "old": "4.6",
+  "start": 119,
+  "end": 120,
+  "old_heading": "Solution for DCNv2: why its gradients do not vanish",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Solution for DCNv2: why its gradients do not vanish"
+ },
+ {
+  "old": "4.6",
+  "start": 194,
+  "end": 207,
+  "old_heading": "Tuning strategy: overfitting and underfitting",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Tuning strategy: overfitting and underfitting"
+ },
+ {
+  "old": "4.7",
+  "start": 186,
+  "end": 209,
+  "old_heading": "Backward Pass: Loss -> Weight Updates",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Backward Pass: Loss -> Weight Updates"
+ },
+ {
+  "old": "4.7",
+  "start": 218,
+  "end": 219,
+  "old_heading": "For DCNv2 (4 layers deep) vanishing is rare",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "For DCNv2 (4 layers deep) vanishing is rare"
+ },
+ {
+  "old": "4.7",
+  "start": 263,
+  "end": 273,
+  "old_heading": "AdamW vs SGD with momentum",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "AdamW vs SGD with momentum"
+ },
+ {
+  "old": "4.7",
+  "start": 276,
+  "end": 285,
+  "old_heading": "This ranker's optimizer split",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "This ranker's optimizer split"
+ },
+ {
+  "old": "4.7",
+  "start": 292,
+  "end": 302,
+  "old_heading": "Warm-up and cosine decay in steps over one pass",
+  "target": "A5.4.8",
+  "new_module": "A5.4",
+  "new_file": "A5-ranking/A5.4-training-the-ranker-losses-task-weights.md",
+  "new_heading": "Warm-up and cosine decay in steps over one pass"
+ },
+ {
+  "old": "4.5",
+  "start": 217,
+  "end": 240,
+  "old_heading": "Scoring at Serving Time",
+  "target": "A5.5.1",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Scoring at Serving Time"
+ },
+ {
+  "old": "4.7",
+  "start": 303,
+  "end": 323,
+  "old_heading": "Serving: Predictions to Rankings",
+  "target": "A5.5.1",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Serving: Predictions to Rankings"
+ },
+ {
+  "old": "1.4",
+  "start": 332,
+  "end": 333,
+  "old_heading": "Loss weights are not A/B tested",
+  "target": "A5.5.3",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Loss weights are not A/B tested"
+ },
+ {
+  "old": "4.5",
+  "start": 215,
+  "end": 216,
+  "old_heading": "Loss weights and blend weights are different numbers",
+  "target": "A5.5.3",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Loss weights and blend weights are different numbers"
+ },
+ {
+  "old": "4.5",
+  "start": 241,
+  "end": 253,
+  "old_heading": "Choosing the Blend Weights",
+  "target": "A5.5.3",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Choosing the Blend Weights"
+ },
+ {
+  "old": "7.1",
+  "start": 175,
+  "end": 194,
+  "old_heading": "The ranking model has two sets of task weights",
+  "target": "A5.5.3",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "The ranking model has two sets of task weights"
+ },
+ {
+  "old": "4.3",
+  "start": 3,
+  "end": 77,
+  "old_heading": "A/B Test Structure",
+  "target": "A5.5.4",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "A/B Test Structure"
+ },
+ {
+  "old": "4.3",
+  "start": 78,
+  "end": 109,
+  "old_heading": "Example Outcome Analysis",
+  "target": "A5.5.4",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Example Outcome Analysis"
+ },
+ {
+  "old": "4.3",
+  "start": 110,
+  "end": 121,
+  "old_heading": "Quarterly Iteration",
+  "target": "A5.5.4",
+  "new_module": "A5.5",
+  "new_file": "A5-ranking/A5.5-serving-from-three-heads-to-one.md",
+  "new_heading": "Quarterly Iteration"
+ },
+ {
+  "old": "4.6",
+  "start": 208,
+  "end": 241,
+  "old_heading": "Debugging Deep Network Issues",
+  "target": "A5.6.1",
+  "new_module": "A5.6",
+  "new_file": "A5-ranking/A5.6-debugging-the-ranker.md",
+  "new_heading": "Debugging Deep Network Issues"
+ },
+ {
+  "old": "4.6",
+  "start": 293,
+  "end": 315,
+  "old_heading": "Debugging a Ranker: the Measurement Ladder",
+  "target": "A5.6.2",
+  "new_module": "A5.6",
+  "new_file": "A5-ranking/A5.6-debugging-the-ranker.md",
+  "new_heading": "Debugging a Ranker: the Measurement Ladder"
+ },
+ {
+  "old": "8.3",
+  "start": 1,
+  "end": 8,
+  "old_heading": "(preamble)",
+  "target": "A5.7",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "8.3",
+  "start": 9,
+  "end": 34,
+  "old_heading": "Scaling Laws",
+  "target": "A5.7.1",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Scaling Laws"
+ },
+ {
+  "old": "8.3",
+  "start": 35,
+  "end": 54,
+  "old_heading": "Sparse Scaling vs Dense Scaling",
+  "target": "A5.7.2",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Sparse Scaling vs Dense Scaling"
+ },
+ {
+  "old": "8.3",
+  "start": 55,
+  "end": 83,
+  "old_heading": "Why Existing Interaction Architectures Stop Scaling",
+  "target": "A5.7.3",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Why Existing Interaction Architectures Stop Scaling"
+ },
+ {
+  "old": "8.3",
+  "start": 84,
+  "end": 139,
+  "old_heading": "Architecture",
+  "target": "A5.7.4",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Architecture"
+ },
+ {
+  "old": "8.3",
+  "start": 140,
+  "end": 187,
+  "old_heading": "Optimized FM and the attentive projection",
+  "target": "A5.7.5",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Optimized FM and the attentive projection"
+ },
+ {
+  "old": "8.3",
+  "start": 188,
+  "end": 207,
+  "old_heading": "Why the Order Doubles: Binary Exponentiation",
+  "target": "A5.7.6",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Why the Order Doubles: Binary Exponentiation"
+ },
+ {
+  "old": "8.3",
+  "start": 208,
+  "end": 229,
+  "old_heading": "Why It Works: The Paper's Three Arguments (Sec. 3.9)",
+  "target": "A5.7.7",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Why It Works: The Paper's Three Arguments (Sec. 3.9)"
+ },
+ {
+  "old": "8.3",
+  "start": 230,
+  "end": 248,
+  "old_heading": "Scaling Up and Down",
+  "target": "A5.7.7",
+  "new_module": "A5.7",
+  "new_file": "A5-ranking/A5.7-scaling-the-ranker-wukong.md",
+  "new_heading": "Scaling Up and Down"
+ },
+ {
+  "old": "5.1",
+  "start": 3,
+  "end": 10,
+  "old_heading": "Where This Stage Sits",
+  "target": "A6.1.1",
+  "new_module": "A6.1",
+  "new_file": "A6-reranking/A6.1-why-a-reranking-stage-exists.md",
+  "new_heading": "Where This Stage Sits"
+ },
+ {
+  "old": "5.1",
+  "start": 11,
+  "end": 25,
+  "old_heading": "Why Re-Ranking Exists",
+  "target": "A6.1.2",
+  "new_module": "A6.1",
+  "new_file": "A6-reranking/A6.1-why-a-reranking-stage-exists.md",
+  "new_heading": "Why Re-Ranking Exists"
+ },
+ {
+  "old": "5.1",
+  "start": 76,
+  "end": 104,
+  "old_heading": "The Re-Ranking Problem",
+  "target": "A6.1.2",
+  "new_module": "A6.1",
+  "new_file": "A6-reranking/A6.1-why-a-reranking-stage-exists.md",
+  "new_heading": "The Re-Ranking Problem"
+ },
+ {
+  "old": "5.1",
+  "start": 26,
+  "end": 55,
+  "old_heading": "Why More Capacity and Better Labels Do Not Fix This",
+  "target": "A6.1.3",
+  "new_module": "A6.1",
+  "new_file": "A6-reranking/A6.1-why-a-reranking-stage-exists.md",
+  "new_heading": "Why More Capacity and Better Labels Do Not Fix This"
+ },
+ {
+  "old": "5.1",
+  "start": 56,
+  "end": 75,
+  "old_heading": "Which Stage Does What",
+  "target": "A6.2.1",
+  "new_module": "A6.2",
+  "new_file": "A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md",
+  "new_heading": "Which Stage Does What"
+ },
+ {
+  "old": "5.1",
+  "start": 105,
+  "end": 160,
+  "old_heading": "Selection, Not Sorting",
+  "target": "A6.2.2",
+  "new_module": "A6.2",
+  "new_file": "A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md",
+  "new_heading": "Selection, Not Sorting"
+ },
+ {
+  "old": "5.1",
+  "start": 161,
+  "end": 173,
+  "old_heading": "How Big Should the Pool Be?",
+  "target": "A6.2.3",
+  "new_module": "A6.2",
+  "new_file": "A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md",
+  "new_heading": "How Big Should the Pool Be?"
+ },
+ {
+  "old": "5.1",
+  "start": 174,
+  "end": 197,
+  "old_heading": "So When Does the Ordering Matter?",
+  "target": "A6.2.4",
+  "new_module": "A6.2",
+  "new_file": "A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md",
+  "new_heading": "So When Does the Ordering Matter?"
+ },
+ {
+  "old": "5.1",
+  "start": 198,
+  "end": 220,
+  "old_heading": "Re-Ranking vs Ranking",
+  "target": "A6.2.5",
+  "new_module": "A6.2",
+  "new_file": "A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md",
+  "new_heading": "Re-Ranking vs Ranking"
+ },
+ {
+  "old": "5.2",
+  "start": 3,
+  "end": 22,
+  "old_heading": "The Diversity-Relevance Trade-Off",
+  "target": "A6.3.1",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "The Diversity-Relevance Trade-Off"
+ },
+ {
+  "old": "5.2",
+  "start": 23,
+  "end": 53,
+  "old_heading": "MMR Algorithm",
+  "target": "A6.3.1",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "MMR Algorithm"
+ },
+ {
+  "old": "5.2",
+  "start": 54,
+  "end": 106,
+  "old_heading": "Example Walkthrough",
+  "target": "A6.3.2",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "Example Walkthrough"
+ },
+ {
+  "old": "5.2",
+  "start": 107,
+  "end": 130,
+  "old_heading": "Candidates Get Harder to Admit as the Slate Fills",
+  "target": "A6.3.3",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "Candidates Get Harder to Admit as the Slate Fills"
+ },
+ {
+  "old": "5.2",
+  "start": 131,
+  "end": 158,
+  "old_heading": "Why Max and Not Mean",
+  "target": "A6.3.4",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "Why Max and Not Mean"
+ },
+ {
+  "old": "5.2",
+  "start": 159,
+  "end": 175,
+  "old_heading": "Why MMR Works, and What It Costs",
+  "target": "A6.3.5",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "Why MMR Works, and What It Costs"
+ },
+ {
+  "old": "7.1",
+  "start": 203,
+  "end": 233,
+  "old_heading": "Re-Ranking: MMR vs Learning-Based",
+  "target": "A6.3.6",
+  "new_module": "A6.3",
+  "new_file": "A6-reranking/A6.3-the-mmr-algorithm.md",
+  "new_heading": "Re-Ranking: MMR vs Learning-Based"
+ },
+ {
+  "old": "5.3",
+  "start": 3,
+  "end": 18,
+  "old_heading": "Measuring Re-Ranking Impact",
+  "target": "A6.4.1",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Measuring Re-Ranking Impact"
+ },
+ {
+  "old": "5.3",
+  "start": 19,
+  "end": 68,
+  "old_heading": "Shannon Entropy: What It Measures",
+  "target": "A6.4.2",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Shannon Entropy: What It Measures"
+ },
+ {
+  "old": "5.3",
+  "start": 69,
+  "end": 110,
+  "old_heading": "Diversity Metrics",
+  "target": "A6.4.3",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Diversity Metrics"
+ },
+ {
+  "old": "5.3",
+  "start": 111,
+  "end": 145,
+  "old_heading": "Creator diversity",
+  "target": "A6.4.4",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Creator diversity"
+ },
+ {
+  "old": "5.3",
+  "start": 146,
+  "end": 159,
+  "old_heading": "Intra-list similarity",
+  "target": "A6.4.5",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Intra-list similarity"
+ },
+ {
+  "old": "5.2",
+  "start": 247,
+  "end": 265,
+  "old_heading": "MMR and Entropy Are Not Connected",
+  "target": "A6.4.6",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "MMR and Entropy Are Not Connected"
+ },
+ {
+  "old": "5.2",
+  "start": 266,
+  "end": 273,
+  "old_heading": "The two ways they disagree",
+  "target": "A6.4.6",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "The two ways they disagree"
+ },
+ {
+  "old": "5.2",
+  "start": 274,
+  "end": 290,
+  "old_heading": "The Diagnostic Signature You Will Actually See",
+  "target": "A6.4.6",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "The Diagnostic Signature You Will Actually See"
+ },
+ {
+  "old": "5.2",
+  "start": 291,
+  "end": 294,
+  "old_heading": "Why this is an advantage, not a flaw",
+  "target": "A6.4.6",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Why this is an advantage, not a flaw"
+ },
+ {
+  "old": "5.2",
+  "start": 307,
+  "end": 320,
+  "old_heading": "Where they actually meet",
+  "target": "A6.4.6",
+  "new_module": "A6.4",
+  "new_file": "A6-reranking/A6.4-measuring-diversity.md",
+  "new_heading": "Where they actually meet"
+ },
+ {
+  "old": "5.3",
+  "start": 160,
+  "end": 184,
+  "old_heading": "Engagement Metrics",
+  "target": "A6.5.1",
+  "new_module": "A6.5",
+  "new_file": "A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md",
+  "new_heading": "Engagement Metrics"
+ },
+ {
+  "old": "5.3",
+  "start": 208,
+  "end": 215,
+  "old_heading": "Decision: SHIP",
+  "target": "A6.5.1",
+  "new_module": "A6.5",
+  "new_file": "A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md",
+  "new_heading": "Decision: SHIP"
+ },
+ {
+  "old": "5.3",
+  "start": 185,
+  "end": 207,
+  "old_heading": "Metric hierarchy: defending a CTR drop",
+  "target": "A6.5.2",
+  "new_module": "A6.5",
+  "new_file": "A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md",
+  "new_heading": "Metric hierarchy: defending a CTR drop"
+ },
+ {
+  "old": "5.3",
+  "start": 216,
+  "end": 251,
+  "old_heading": "Tuning alpha for Optimal Trade-Off",
+  "target": "A6.5.3",
+  "new_module": "A6.5",
+  "new_file": "A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md",
+  "new_heading": "Tuning alpha for Optimal Trade-Off"
+ },
+ {
+  "old": "5.3",
+  "start": 252,
+  "end": 265,
+  "old_heading": "Diversity Is an Instrument, Not a Goal",
+  "target": "A6.5.4",
+  "new_module": "A6.5",
+  "new_file": "A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md",
+  "new_heading": "Diversity Is an Instrument, Not a Goal"
+ },
+ {
+  "old": "5.2",
+  "start": 295,
+  "end": 306,
+  "old_heading": "When you do want counts inside the algorithm",
+  "target": "A6.6.1",
+  "new_module": "A6.6",
+  "new_file": "A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md",
+  "new_heading": "When you do want counts inside the algorithm"
+ },
+ {
+  "old": "5.3",
+  "start": 299,
+  "end": 314,
+  "old_heading": "Business Constraints: What MMR Can and Cannot Guarantee",
+  "target": "A6.6.1",
+  "new_module": "A6.6",
+  "new_file": "A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md",
+  "new_heading": "Business Constraints: What MMR Can and Cannot Guarantee"
+ },
+ {
+  "old": "5.3",
+  "start": 315,
+  "end": 357,
+  "old_heading": "Ad placement, moderation, new creators and ordering constraints",
+  "target": "A6.6.2",
+  "new_module": "A6.6",
+  "new_file": "A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md",
+  "new_heading": "Ad placement, moderation, new creators and ordering constraints"
+ },
+ {
+  "old": "5.2",
+  "start": 176,
+  "end": 199,
+  "old_heading": "When Diversity Does Not Move: Debugging",
+  "target": "A6.7.1",
+  "new_module": "A6.7",
+  "new_file": "A6-reranking/A6.7-debugging-reranking.md",
+  "new_heading": "When Diversity Does Not Move: Debugging"
+ },
+ {
+  "old": "5.2",
+  "start": 200,
+  "end": 215,
+  "old_heading": "The Degenerate Case: An Entire Pool of Near-Duplicates",
+  "target": "A6.7.2",
+  "new_module": "A6.7",
+  "new_file": "A6-reranking/A6.7-debugging-reranking.md",
+  "new_heading": "The Degenerate Case: An Entire Pool of Near-Duplicates"
+ },
+ {
+  "old": "5.3",
+  "start": 266,
+  "end": 298,
+  "old_heading": "When a Tuned Constant Stops Working",
+  "target": "A6.7.3",
+  "new_module": "A6.7",
+  "new_file": "A6-reranking/A6.7-debugging-reranking.md",
+  "new_heading": "When a Tuned Constant Stops Working"
+ },
+ {
+  "old": "5.1",
+  "start": 221,
+  "end": 254,
+  "old_heading": "The Same Pattern in Other Domains",
+  "target": "A6.8.1",
+  "new_module": "A6.8",
+  "new_file": "A6-reranking/A6.8-crossdomain-transfer.md",
+  "new_heading": "The Same Pattern in Other Domains"
+ },
+ {
+  "old": "5.2",
+  "start": 216,
+  "end": 246,
+  "old_heading": "The Same Algorithm in Other Domains",
+  "target": "A6.8.2",
+  "new_module": "A6.8",
+  "new_file": "A6-reranking/A6.8-crossdomain-transfer.md",
+  "new_heading": "The Same Algorithm in Other Domains"
+ },
+ {
+  "old": "5.3",
+  "start": 358,
+  "end": 392,
+  "old_heading": "The Metrics in Another Domain: E-Commerce Search",
+  "target": "A6.8.3",
+  "new_module": "A6.8",
+  "new_file": "A6-reranking/A6.8-crossdomain-transfer.md",
+  "new_heading": "The Metrics in Another Domain: E-Commerce Search"
+ },
+ {
+  "old": "6.1",
+  "start": 1,
+  "end": 4,
+  "old_heading": "(preamble)",
+  "target": "A7.1",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "(module introduction)"
+ },
+ {
+  "old": "6.1",
+  "start": 44,
+  "end": 73,
+  "old_heading": "Terminology: Offline, Online, Production",
+  "target": "A7.1.1",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "Terminology: Offline, Online, Production"
+ },
+ {
+  "old": "1.1",
+  "start": 221,
+  "end": 243,
+  "old_heading": "1.4 Offline Problem != Online Problem",
+  "target": "A7.1.2",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "Offline Problem != Online Problem"
+ },
+ {
+  "old": "6.2",
+  "start": 29,
+  "end": 36,
+  "old_heading": "Offline metrics don't capture",
+  "target": "A7.1.2",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "Offline metrics don't capture"
+ },
+ {
+  "old": "4.8",
+  "start": 3,
+  "end": 18,
+  "old_heading": "Why A/B Testing (Offline != Online)",
+  "target": "A7.1.3",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "Why A/B Testing (Offline != Online)"
+ },
+ {
+  "old": "6.1",
+  "start": 5,
+  "end": 43,
+  "old_heading": "What Is Central and What Is Peripheral",
+  "target": "A7.1.4",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "What Is Central and What Is Peripheral"
+ },
+ {
+  "old": "6.1",
+  "start": 74,
+  "end": 84,
+  "old_heading": "Why Offline Evaluation Exists, and Its Limit",
+  "target": "A7.1.4",
+  "new_module": "A7.1",
+  "new_file": "A7-evaluation/A7.1-why-offline-good-does-not-mean.md",
+  "new_heading": "Why Offline Evaluation Exists, and Its Limit"
+ },
+ {
+  "old": "6.1",
+  "start": 85,
+  "end": 105,
+  "old_heading": "Building the Offline Eval Set",
+  "target": "A7.2.1",
+  "new_module": "A7.2",
+  "new_file": "A7-evaluation/A7.2-the-offline-eval-set-and-missing.md",
+  "new_heading": "Building the Offline Eval Set"
+ },
+ {
+  "old": "6.1",
+  "start": 625,
+  "end": 648,
+  "old_heading": "Why Offline Numbers Do Not Transfer: The Missing-Label Problem",
+  "target": "A7.2.2",
+  "new_module": "A7.2",
+  "new_file": "A7-evaluation/A7.2-the-offline-eval-set-and-missing.md",
+  "new_heading": "Why Offline Numbers Do Not Transfer: The Missing-Label Problem"
+ },
+ {
+  "old": "6.1",
+  "start": 649,
+  "end": 693,
+  "old_heading": "Remedies, cheapest first",
+  "target": "A7.2.3",
+  "new_module": "A7.2",
+  "new_file": "A7-evaluation/A7.2-the-offline-eval-set-and-missing.md",
+  "new_heading": "Remedies, cheapest first"
+ },
+ {
+  "old": "6.1",
+  "start": 106,
+  "end": 158,
+  "old_heading": "What Each Metric Reads",
+  "target": "A7.3.1",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "What Each Metric Reads"
+ },
+ {
+  "old": "6.1",
+  "start": 159,
+  "end": 182,
+  "old_heading": "Core Metrics",
+  "target": "A7.3.2",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "Core Metrics"
+ },
+ {
+  "old": "6.4",
+  "start": 229,
+  "end": 247,
+  "old_heading": "Coverage by User Segment",
+  "target": "A7.3.3",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "Coverage by User Segment"
+ },
+ {
+  "old": "6.4",
+  "start": 248,
+  "end": 259,
+  "old_heading": "Production Tuning",
+  "target": "A7.3.3",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "Production Tuning"
+ },
+ {
+  "old": "6.1",
+  "start": 183,
+  "end": 203,
+  "old_heading": "2. Precision@K (ranking)",
+  "target": "A7.3.4",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "Precision@K (ranking)"
+ },
+ {
+  "old": "6.1",
+  "start": 204,
+  "end": 254,
+  "old_heading": "3. nDCG@K",
+  "target": "A7.3.5",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "nDCG@K"
+ },
+ {
+  "old": "6.1",
+  "start": 897,
+  "end": 924,
+  "old_heading": "MAP@K: Mean Average Precision at K",
+  "target": "A7.3.5",
+  "new_module": "A7.3",
+  "new_file": "A7-evaluation/A7.3-ranking-metrics.md",
+  "new_heading": "MAP@K: Mean Average Precision at K"
+ },
+ {
+  "old": "6.1",
+  "start": 294,
+  "end": 316,
+  "old_heading": "Two Ways to Use a Model's Scores",
+  "target": "A7.4.1",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "Two Ways to Use a Model's Scores"
+ },
+ {
+  "old": "6.1",
+  "start": 317,
+  "end": 334,
+  "old_heading": "Why Sweep the Threshold at All",
+  "target": "A7.4.1",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "Why Sweep the Threshold at All"
+ },
+ {
+  "old": "6.1",
+  "start": 335,
+  "end": 387,
+  "old_heading": "Classification Metrics: ROC-AUC vs PR-AUC",
+  "target": "A7.4.2",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "Classification Metrics: ROC-AUC vs PR-AUC"
+ },
+ {
+  "old": "6.1",
+  "start": 864,
+  "end": 896,
+  "old_heading": "TNR, FNR and F1, and How Alpha, Beta and Power Map onto Them",
+  "target": "A7.4.2",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "TNR, FNR and F1, and How Alpha, Beta and Power Map onto Them"
+ },
+ {
+  "old": "6.1",
+  "start": 388,
+  "end": 411,
+  "old_heading": "ROC-AUC Is Invariant to Class Balance. PR-AUC Is Not",
+  "target": "A7.4.3",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "ROC-AUC Is Invariant to Class Balance. PR-AUC Is Not"
+ },
+ {
+  "old": "6.1",
+  "start": 412,
+  "end": 454,
+  "old_heading": "Why ROC-AUC Is Still Needed",
+  "target": "A7.4.4",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "Why ROC-AUC Is Still Needed"
+ },
+ {
+  "old": "6.1",
+  "start": 455,
+  "end": 495,
+  "old_heading": "Ranking Metrics: PR-AUC vs nDCG@K",
+  "target": "A7.4.5",
+  "new_module": "A7.4",
+  "new_file": "A7-evaluation/A7.4-classification-metrics.md",
+  "new_heading": "Ranking Metrics: PR-AUC vs nDCG@K"
+ },
+ {
+  "old": "6.1",
+  "start": 496,
+  "end": 511,
+  "old_heading": "What These Metrics Do Not Measure: Calibration",
+  "target": "A7.5.1",
+  "new_module": "A7.5",
+  "new_file": "A7-evaluation/A7.5-calibration-and-log-loss.md",
+  "new_heading": "What These Metrics Do Not Measure: Calibration"
+ },
+ {
+  "old": "6.1",
+  "start": 512,
+  "end": 564,
+  "old_heading": "The single number that measures it: log loss",
+  "target": "A7.5.2",
+  "new_module": "A7.5",
+  "new_file": "A7-evaluation/A7.5-calibration-and-log-loss.md",
+  "new_heading": "The single number that measures it: log loss"
+ },
+ {
+  "old": "6.1",
+  "start": 565,
+  "end": 588,
+  "old_heading": "Connection to `pos_weight` (Part 4.7)",
+  "target": "A7.5.3",
+  "new_module": "A7.5",
+  "new_file": "A7-evaluation/A7.5-calibration-and-log-loss.md",
+  "new_heading": "Connection to `pos_weight` (Part 4.7)"
+ },
+ {
+  "old": "6.1",
+  "start": 255,
+  "end": 293,
+  "old_heading": "Which Metrics You Would Actually Report",
+  "target": "A7.6.1",
+  "new_module": "A7.6",
+  "new_file": "A7-evaluation/A7.6-the-metric-menu-per-stage-with.md",
+  "new_heading": "Which Metrics You Would Actually Report"
+ },
+ {
+  "old": "6.1",
+  "start": 589,
+  "end": 624,
+  "old_heading": "Random Baselines and Ceilings for Each Metric",
+  "target": "A7.6.2",
+  "new_module": "A7.6",
+  "new_file": "A7-evaluation/A7.6-the-metric-menu-per-stage-with.md",
+  "new_heading": "Random Baselines and Ceilings for Each Metric"
+ },
+ {
+  "old": "6.1",
+  "start": 694,
+  "end": 715,
+  "old_heading": "Compare Against a Popularity Baseline",
+  "target": "A7.7.1",
+  "new_module": "A7.7",
+  "new_file": "A7-evaluation/A7.7-making-offline-numbers-trustworthy.md",
+  "new_heading": "Compare Against a Popularity Baseline"
+ },
+ {
+  "old": "6.1",
+  "start": 801,
+  "end": 838,
+  "old_heading": "Is an Offline Difference Real?",
+  "target": "A7.7.2",
+  "new_module": "A7.7",
+  "new_file": "A7-evaluation/A7.7-making-offline-numbers-trustworthy.md",
+  "new_heading": "Is an Offline Difference Real?"
+ },
+ {
+  "old": "6.1",
+  "start": 839,
+  "end": 863,
+  "old_heading": "Debugging: The Metric Moved and Nobody Changed the Model",
+  "target": "A7.7.3",
+  "new_module": "A7.7",
+  "new_file": "A7-evaluation/A7.7-making-offline-numbers-trustworthy.md",
+  "new_heading": "Debugging: The Metric Moved and Nobody Changed the Model"
+ },
+ {
+  "old": "6.2",
+  "start": 3,
+  "end": 28,
+  "old_heading": "Why Online Testing is Required",
+  "target": "A7.8.1",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Why Online Testing is Required"
+ },
+ {
+  "old": "4.8",
+  "start": 19,
+  "end": 43,
+  "old_heading": "Experiment Design",
+  "target": "A7.8.2",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Experiment Design"
+ },
+ {
+  "old": "6.2",
+  "start": 37,
+  "end": 53,
+  "old_heading": "Experiment Design",
+  "target": "A7.8.2",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Experiment Design"
+ },
+ {
+  "old": "4.8",
+  "start": 72,
+  "end": 92,
+  "old_heading": "Metrics Strategy",
+  "target": "A7.8.3",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Metrics Strategy"
+ },
+ {
+  "old": "6.2",
+  "start": 111,
+  "end": 126,
+  "old_heading": "Metrics Strategy",
+  "target": "A7.8.3",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Metrics Strategy"
+ },
+ {
+  "old": "6.2",
+  "start": 73,
+  "end": 110,
+  "old_heading": "So the reason to run for two weeks is not statistical power",
+  "target": "A7.8.4",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "So the reason to run for two weeks is not statistical power"
+ },
+ {
+  "old": "4.8",
+  "start": 93,
+  "end": 120,
+  "old_heading": "Running the Experiment",
+  "target": "A7.8.5",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Running the Experiment"
+ },
+ {
+  "old": "6.2",
+  "start": 127,
+  "end": 169,
+  "old_heading": "Experiment Phases",
+  "target": "A7.8.5",
+  "new_module": "A7.8",
+  "new_file": "A7-evaluation/A7.8-ab-experiment-design.md",
+  "new_heading": "Experiment Phases"
+ },
+ {
+  "old": "6.2",
+  "start": 170,
+  "end": 201,
+  "old_heading": "Validity: Four Checks Before Any Result Is Readable",
+  "target": "A7.9.1",
+  "new_module": "A7.9",
+  "new_file": "A7-evaluation/A7.9-validity-checks.md",
+  "new_heading": "Validity: Four Checks Before Any Result Is Readable"
+ },
+ {
+  "old": "6.2",
+  "start": 202,
+  "end": 225,
+  "old_heading": "1. Randomization unit, and matching the analysis unit to it",
+  "target": "A7.9.2",
+  "new_module": "A7.9",
+  "new_file": "A7-evaluation/A7.9-validity-checks.md",
+  "new_heading": "Randomization unit, and matching the analysis unit to it"
+ },
+ {
+  "old": "6.2",
+  "start": 226,
+  "end": 241,
+  "old_heading": "2. Sample ratio mismatch (SRM)",
+  "target": "A7.9.3",
+  "new_module": "A7.9",
+  "new_file": "A7-evaluation/A7.9-validity-checks.md",
+  "new_heading": "Sample ratio mismatch (SRM)"
+ },
+ {
+  "old": "6.2",
+  "start": 262,
+  "end": 268,
+  "old_heading": "4. A/A test",
+  "target": "A7.9.3",
+  "new_module": "A7.9",
+  "new_file": "A7-evaluation/A7.9-validity-checks.md",
+  "new_heading": "A/A test"
+ },
+ {
+  "old": "6.2",
+  "start": 242,
+  "end": 261,
+  "old_heading": "3. Interference between arms",
+  "target": "A7.9.4",
+  "new_module": "A7.9",
+  "new_file": "A7-evaluation/A7.9-validity-checks.md",
+  "new_heading": "Interference between arms"
+ },
+ {
+  "old": "4.8",
+  "start": 253,
+  "end": 283,
+  "old_heading": "Analyzing Results",
+  "target": "A7.10.1",
+  "new_module": "A7.10",
+  "new_file": "A7-evaluation/A7.10-analysis-and-decision.md",
+  "new_heading": "Analyzing Results"
+ },
+ {
+  "old": "6.2",
+  "start": 309,
+  "end": 331,
+  "old_heading": "Decision Framework",
+  "target": "A7.10.1",
+  "new_module": "A7.10",
+  "new_file": "A7-evaluation/A7.10-analysis-and-decision.md",
+  "new_heading": "Decision Framework"
+ },
+ {
+  "old": "6.2",
+  "start": 372,
+  "end": 379,
+  "old_heading": "Post-Experiment Analysis",
+  "target": "A7.10.1",
+  "new_module": "A7.10",
+  "new_file": "A7-evaluation/A7.10-analysis-and-decision.md",
+  "new_heading": "Post-Experiment Analysis"
+ },
+ {
+  "old": "4.8",
+  "start": 210,
+  "end": 252,
+  "old_heading": "Pitfalls 3-5: confounding, data quality, ignoring segments",
+  "target": "A7.10.2",
+  "new_module": "A7.10",
+  "new_file": "A7-evaluation/A7.10-analysis-and-decision.md",
+  "new_heading": "Pitfalls 3-5: confounding, data quality, ignoring segments"
+ },
+ {
+  "old": "6.2",
+  "start": 349,
+  "end": 354,
+  "old_heading": "Pitfall 2: Ignoring Segments",
+  "target": "A7.10.2",
+  "new_module": "A7.10",
+  "new_file": "A7-evaluation/A7.10-analysis-and-decision.md",
+  "new_heading": "Pitfall 2: Ignoring Segments"
+ },
+ {
+  "old": "6.2",
+  "start": 441,
+  "end": 460,
+  "old_heading": "Measuring Long-Term Effects",
+  "target": "A7.10.3",
+  "new_module": "A7.10",
+  "new_file": "A7-evaluation/A7.10-analysis-and-decision.md",
+  "new_heading": "Measuring Long-Term Effects"
+ },
+ {
+  "old": "6.1",
+  "start": 716,
+  "end": 725,
+  "old_heading": "Offline-Online Correlation",
+  "target": "A7.11.1",
+  "new_module": "A7.11",
+  "new_file": "A7-evaluation/A7.11-offline-up-online-flat-the-full.md",
+  "new_heading": "Offline-Online Correlation"
+ },
+ {
+  "old": "1.1",
+  "start": 268,
+  "end": 335,
+  "old_heading": "Why Watch-Time Models Fail Online Specifically",
+  "target": "A7.11.2",
+  "new_module": "A7.11",
+  "new_file": "A7-evaluation/A7.11-offline-up-online-flat-the-full.md",
+  "new_heading": "Why Watch-Time Models Fail Online Specifically"
+ },
+ {
+  "old": "6.1",
+  "start": 726,
+  "end": 764,
+  "old_heading": "Two More Reasons Offline Gains Vanish Online",
+  "target": "A7.11.3",
+  "new_module": "A7.11",
+  "new_file": "A7-evaluation/A7.11-offline-up-online-flat-the-full.md",
+  "new_heading": "Two More Reasons Offline Gains Vanish Online"
+ },
+ {
+  "old": "6.4",
+  "start": 271,
+  "end": 306,
+  "old_heading": "Candidate Preparation: Vector Index, Sharded KV Store and Feature Hydration",
+  "target": "A8.1.1",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Candidate Preparation: Vector Index, Sharded KV Store and Feature Hydration"
+ },
+ {
+  "old": "6.6",
+  "start": 3,
+  "end": 20,
+  "old_heading": "Serving Architecture",
+  "target": "A8.1.1",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Serving Architecture"
+ },
+ {
+  "old": "7.2",
+  "start": 100,
+  "end": 101,
+  "old_heading": "Feature hydration",
+  "target": "A8.1.1",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Feature hydration"
+ },
+ {
+  "old": "6.3",
+  "start": 73,
+  "end": 91,
+  "old_heading": "Latency Budget & Breakdown",
+  "target": "A8.1.2",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Latency Budget & Breakdown"
+ },
+ {
+  "old": "4.7",
+  "start": 324,
+  "end": 334,
+  "old_heading": "Latency budget (100ms total)",
+  "target": "A8.1.3",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Latency budget (100ms total)"
+ },
+ {
+  "old": "6.3",
+  "start": 30,
+  "end": 54,
+  "old_heading": "Optimizing the Tail, Not the Average",
+  "target": "A8.1.4",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Optimizing the Tail, Not the Average"
+ },
+ {
+  "old": "6.3",
+  "start": 92,
+  "end": 116,
+  "old_heading": "Measuring Latency",
+  "target": "A8.1.4",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Measuring Latency"
+ },
+ {
+  "old": "6.3",
+  "start": 282,
+  "end": 299,
+  "old_heading": "Latency for Different User Segments",
+  "target": "A8.1.5",
+  "new_module": "A8.1",
+  "new_file": "A8-deployment/A8.1-the-request-path-and-the-latency.md",
+  "new_heading": "Latency for Different User Segments"
+ },
+ {
+  "old": "6.3",
+  "start": 3,
+  "end": 29,
+  "old_heading": "The Four Ways to Make Anything Faster",
+  "target": "A8.2.1",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "The Four Ways to Make Anything Faster"
+ },
+ {
+  "old": "6.3",
+  "start": 117,
+  "end": 206,
+  "old_heading": "Latency Optimization",
+  "target": "A8.2.2",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "Latency Optimization"
+ },
+ {
+  "old": "4.6",
+  "start": 242,
+  "end": 248,
+  "old_heading": "High inference latency (>100ms)",
+  "target": "A8.2.3",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "High inference latency (>100ms)"
+ },
+ {
+  "old": "6.3",
+  "start": 207,
+  "end": 228,
+  "old_heading": "For Ranking (100ms baseline)",
+  "target": "A8.2.3",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "For Ranking (100ms baseline)"
+ },
+ {
+  "old": "6.3",
+  "start": 248,
+  "end": 259,
+  "old_heading": "Trade-off: Speed vs Accuracy",
+  "target": "A8.2.3",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "Trade-off: Speed vs Accuracy"
+ },
+ {
+  "old": "6.3",
+  "start": 300,
+  "end": 333,
+  "old_heading": "Training Model vs Inference Model",
+  "target": "A8.2.3",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "Training Model vs Inference Model"
+ },
+ {
+  "old": "6.3",
+  "start": 55,
+  "end": 72,
+  "old_heading": "At the Tail, Degrade Rather Than Optimize",
+  "target": "A8.2.4",
+  "new_module": "A8.2",
+  "new_file": "A8-deployment/A8.2-making-the-system-faster.md",
+  "new_heading": "At the Tail, Degrade Rather Than Optimize"
+ },
+ {
+  "old": "6.5",
+  "start": 3,
+  "end": 26,
+  "old_heading": "Why Caching Matters",
+  "target": "A8.3.1",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Why Caching Matters"
+ },
+ {
+  "old": "6.5",
+  "start": 27,
+  "end": 41,
+  "old_heading": "The Question That Sorts Everything",
+  "target": "A8.3.1",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "The Question That Sorts Everything"
+ },
+ {
+  "old": "6.5",
+  "start": 42,
+  "end": 56,
+  "old_heading": "A Cached Object Is Only As Cacheable As Its Most Volatile Field",
+  "target": "A8.3.1",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "A Cached Object Is Only As Cacheable As Its Most Volatile Field"
+ },
+ {
+  "old": "6.5",
+  "start": 106,
+  "end": 163,
+  "old_heading": "What to Cache?",
+  "target": "A8.3.2",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "What to Cache?"
+ },
+ {
+  "old": "6.5",
+  "start": 164,
+  "end": 188,
+  "old_heading": "Cache Invalidation Strategy",
+  "target": "A8.3.3",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Cache Invalidation Strategy"
+ },
+ {
+  "old": "6.5",
+  "start": 189,
+  "end": 208,
+  "old_heading": "Refresh Cadence by Input",
+  "target": "A8.3.3",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Refresh Cadence by Input"
+ },
+ {
+  "old": "6.5",
+  "start": 209,
+  "end": 246,
+  "old_heading": "Tiered Caching",
+  "target": "A8.3.4",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Tiered Caching"
+ },
+ {
+  "old": "6.5",
+  "start": 247,
+  "end": 260,
+  "old_heading": "Cold Start: New User",
+  "target": "A8.3.4",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Cold Start: New User"
+ },
+ {
+  "old": "6.5",
+  "start": 57,
+  "end": 86,
+  "old_heading": "The Cost of a Miss Is Not the Cost of a Request",
+  "target": "A8.3.5",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "The Cost of a Miss Is Not the Cost of a Request"
+ },
+ {
+  "old": "6.5",
+  "start": 87,
+  "end": 105,
+  "old_heading": "Caching the Output Is a Correctness Failure That Looks Like a Quality Failure",
+  "target": "A8.3.5",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Caching the Output Is a Correctness Failure That Looks Like a Quality Failure"
+ },
+ {
+  "old": "6.5",
+  "start": 261,
+  "end": 277,
+  "old_heading": "Monitoring Cache Health",
+  "target": "A8.3.6",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "Monitoring Cache Health"
+ },
+ {
+  "old": "6.5",
+  "start": 278,
+  "end": 308,
+  "old_heading": "What Happens When a User Hides a Video",
+  "target": "A8.3.7",
+  "new_module": "A8.3",
+  "new_file": "A8-deployment/A8.3-caching-and-precomputation.md",
+  "new_heading": "What Happens When a User Hides a Video"
+ },
+ {
+  "old": "4.7",
+  "start": 335,
+  "end": 378,
+  "old_heading": "Production Checklist",
+  "target": "A8.4.1",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Production Checklist"
+ },
+ {
+  "old": "6.6",
+  "start": 143,
+  "end": 151,
+  "old_heading": "Deployment Workflow (Release Checklist)",
+  "target": "A8.4.1",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Deployment Workflow (Release Checklist)"
+ },
+ {
+  "old": "6.6",
+  "start": 341,
+  "end": 380,
+  "old_heading": "Train -> Publish -> Serve: the Model Registry",
+  "target": "A8.4.2",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Train -> Publish -> Serve: the Model Registry"
+ },
+ {
+  "old": "4.8",
+  "start": 284,
+  "end": 296,
+  "old_heading": "Rollout Strategy",
+  "target": "A8.4.3",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Rollout Strategy"
+ },
+ {
+  "old": "6.2",
+  "start": 380,
+  "end": 411,
+  "old_heading": "Shadow (Dark) Mode Before the Canary",
+  "target": "A8.4.3",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Shadow (Dark) Mode Before the Canary"
+ },
+ {
+  "old": "6.6",
+  "start": 21,
+  "end": 41,
+  "old_heading": "Model Deployment",
+  "target": "A8.4.3",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Model Deployment"
+ },
+ {
+  "old": "6.6",
+  "start": 152,
+  "end": 161,
+  "old_heading": "Release Day",
+  "target": "A8.4.3",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Release Day"
+ },
+ {
+  "old": "4.8",
+  "start": 297,
+  "end": 301,
+  "old_heading": "Post-Launch Monitoring",
+  "target": "A8.4.4",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Post-Launch Monitoring"
+ },
+ {
+  "old": "6.6",
+  "start": 162,
+  "end": 167,
+  "old_heading": "Post-Release (24h monitoring)",
+  "target": "A8.4.4",
+  "new_module": "A8.4",
+  "new_file": "A8-deployment/A8.4-releasing-a-model.md",
+  "new_heading": "Post-Release (24h monitoring)"
+ },
+ {
+  "old": "3.2",
+  "start": 137,
+  "end": 143,
+  "old_heading": "Training Cadence",
+  "target": "A8.5.1",
+  "new_module": "A8.5",
+  "new_file": "A8-deployment/A8.5-retraining-schedule.md",
+  "new_heading": "Training Cadence"
+ },
+ {
+  "old": "6.6",
+  "start": 42,
+  "end": 61,
+  "old_heading": "Retraining Schedule",
+  "target": "A8.5.1",
+  "new_module": "A8.5",
+  "new_file": "A8-deployment/A8.5-retraining-schedule.md",
+  "new_heading": "Retraining Schedule"
+ },
+ {
+  "old": "2.4",
+  "start": 141,
+  "end": 177,
+  "old_heading": "4.4 Feedback Delay & Online Training",
+  "target": "A8.5.2",
+  "new_module": "A8.5",
+  "new_file": "A8-deployment/A8.5-retraining-schedule.md",
+  "new_heading": "Feedback Delay & Online Training"
+ },
+ {
+  "old": "6.6",
+  "start": 425,
+  "end": 454,
+  "old_heading": "Online vs Offline Retraining Compared",
+  "target": "A8.5.2",
+  "new_module": "A8.5",
+  "new_file": "A8-deployment/A8.5-retraining-schedule.md",
+  "new_heading": "Online vs Offline Retraining Compared"
+ },
+ {
+  "old": "3.3",
+  "start": 235,
+  "end": 285,
+  "old_heading": "FAISS Rebuild Frequency & Model Retraining Coupling",
+  "target": "A8.5.3",
+  "new_module": "A8.5",
+  "new_file": "A8-deployment/A8.5-retraining-schedule.md",
+  "new_heading": "FAISS Rebuild Frequency & Model Retraining Coupling"
+ },
+ {
+  "old": "6.6",
+  "start": 217,
+  "end": 263,
+  "old_heading": "Partial Retraining and Online Learning",
+  "target": "A8.5.4",
+  "new_module": "A8.5",
+  "new_file": "A8-deployment/A8.5-retraining-schedule.md",
+  "new_heading": "Partial Retraining and Online Learning"
+ },
+ {
+  "old": "6.6",
+  "start": 264,
+  "end": 310,
+  "old_heading": "Training at Scale: Data and Model Parallelism",
+  "target": "A8.6.1",
+  "new_module": "A8.6",
+  "new_file": "A8-deployment/A8.6-training-infrastructure.md",
+  "new_heading": "Training at Scale: Data and Model Parallelism"
+ },
+ {
+  "old": "6.6",
+  "start": 381,
+  "end": 424,
+  "old_heading": "Training Hardware: CPU vs GPU, Synchronous vs Asynchronous, Parameter Servers",
+  "target": "A8.6.2",
+  "new_module": "A8.6",
+  "new_file": "A8-deployment/A8.6-training-infrastructure.md",
+  "new_heading": "Training Hardware: CPU vs GPU, Synchronous vs Asynchronous, Parameter Servers"
+ },
+ {
+  "old": "7.2",
+  "start": 141,
+  "end": 162,
+  "old_heading": "Monitoring the Full Pipeline",
+  "target": "A8.7.1",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "Monitoring the Full Pipeline"
+ },
+ {
+  "old": "6.6",
+  "start": 311,
+  "end": 340,
+  "old_heading": "Model Health: Calibration, Feature Coverage and Negative Feedback",
+  "target": "A8.7.2",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "Model Health: Calibration, Feature Coverage and Negative Feedback"
+ },
+ {
+  "old": "6.3",
+  "start": 260,
+  "end": 274,
+  "old_heading": "Monitoring Latency",
+  "target": "A8.7.3",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "Monitoring Latency"
+ },
+ {
+  "old": "6.6",
+  "start": 62,
+  "end": 81,
+  "old_heading": "Monitoring & Alerting",
+  "target": "A8.7.3",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "Monitoring & Alerting"
+ },
+ {
+  "old": "6.6",
+  "start": 82,
+  "end": 99,
+  "old_heading": "Alert severity",
+  "target": "A8.7.4",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "Alert severity"
+ },
+ {
+  "old": "6.3",
+  "start": 275,
+  "end": 281,
+  "old_heading": "When latency spikes",
+  "target": "A8.7.5",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "When latency spikes"
+ },
+ {
+  "old": "7.2",
+  "start": 163,
+  "end": 182,
+  "old_heading": "The Lesson That Runs Through All of Section 6",
+  "target": "A8.7.6",
+  "new_module": "A8.7",
+  "new_file": "A8-deployment/A8.7-monitoring-and-alerting.md",
+  "new_heading": "The Lesson That Runs Through All of A7 and A8"
+ },
+ {
+  "old": "6.6",
+  "start": 100,
+  "end": 142,
+  "old_heading": "Disaster Recovery",
+  "target": "A8.8.1",
+  "new_module": "A8.8",
+  "new_file": "A8-deployment/A8.8-disaster-recovery.md",
+  "new_heading": "Disaster Recovery"
+ },
+ {
+  "old": "6.6",
+  "start": 168,
+  "end": 216,
+  "old_heading": "Cost Optimization",
+  "target": "A8.9.1",
+  "new_module": "A8.9",
+  "new_file": "A8-deployment/A8.9-cost.md",
+  "new_heading": "Cost Optimization"
+ },
+ {
+  "old": "7.2",
+  "start": 66,
+  "end": 99,
+  "old_heading": "System Integration: How Stages Work Together",
+  "target": "A9.1.1",
+  "new_module": "A9.1",
+  "new_file": "A9-system/A9.1-how-the-stages-work-together.md",
+  "new_heading": "System Integration: How Stages Work Together"
+ },
+ {
+  "old": "7.2",
+  "start": 102,
+  "end": 117,
+  "old_heading": "Key Dependency: Retrieval Quality Sets Ceiling",
+  "target": "A9.1.2",
+  "new_module": "A9.1",
+  "new_file": "A9-system/A9.1-how-the-stages-work-together.md",
+  "new_heading": "Key Dependency: Retrieval Quality Sets Ceiling"
+ },
+ {
+  "old": "7.2",
+  "start": 183,
+  "end": 208,
+  "old_heading": "The Stages Are Coupled Through Data, Not Only Through Requests",
+  "target": "A9.1.3",
+  "new_module": "A9.1",
+  "new_file": "A9-system/A9.1-how-the-stages-work-together.md",
+  "new_heading": "The Stages Are Coupled Through Data, Not Only Through Requests"
+ },
+ {
+  "old": "7.2",
+  "start": 118,
+  "end": 140,
+  "old_heading": "Cross-Stage Consistency Matters",
+  "target": "A9.1.4",
+  "new_module": "A9.1",
+  "new_file": "A9-system/A9.1-how-the-stages-work-together.md",
+  "new_heading": "Cross-Stage Consistency Matters"
+ },
+ {
+  "old": "7.1",
+  "start": 22,
+  "end": 42,
+  "old_heading": "Every design choice made the same trade",
+  "target": "A9.2.1",
+  "new_module": "A9.2",
+  "new_file": "A9-system/A9.2-choosing-a-design-for-the-situation.md",
+  "new_heading": "Every design choice made the same trade"
+ },
+ {
+  "old": "7.2",
+  "start": 302,
+  "end": 331,
+  "old_heading": "Scaling Insights",
+  "target": "A9.2.2",
+  "new_module": "A9.2",
+  "new_file": "A9-system/A9.2-choosing-a-design-for-the-situation.md",
+  "new_heading": "Scaling Insights"
+ },
+ {
+  "old": "7.2",
+  "start": 3,
+  "end": 16,
+  "old_heading": "Lesson 1: Offline Metrics Don't Guarantee Online Success",
+  "target": "A9.3.1",
+  "new_module": "A9.3",
+  "new_file": "A9-system/A9.3-lessons-and-the-improvement-cycle.md",
+  "new_heading": "Lesson 1: Offline Metrics Don't Guarantee Online Success"
+ },
+ {
+  "old": "7.2",
+  "start": 17,
+  "end": 36,
+  "old_heading": "Lesson 2: Class Imbalance Matters More Than Model Complexity",
+  "target": "A9.3.1",
+  "new_module": "A9.3",
+  "new_file": "A9-system/A9.3-lessons-and-the-improvement-cycle.md",
+  "new_heading": "Lesson 2: Class Imbalance Matters More Than Model Complexity"
+ },
+ {
+  "old": "7.2",
+  "start": 37,
+  "end": 49,
+  "old_heading": "Lesson 3: Cold-Start Requires Hybrid Strategies",
+  "target": "A9.3.1",
+  "new_module": "A9.3",
+  "new_file": "A9-system/A9.3-lessons-and-the-improvement-cycle.md",
+  "new_heading": "Lesson 3: Cold-Start Requires Hybrid Strategies"
+ },
+ {
+  "old": "7.2",
+  "start": 50,
+  "end": 65,
+  "old_heading": "Lesson 4: Diversity is a Business Decision, Not a Model Decision",
+  "target": "A9.3.1",
+  "new_module": "A9.3",
+  "new_file": "A9-system/A9.3-lessons-and-the-improvement-cycle.md",
+  "new_heading": "Lesson 4: Diversity is a Business Decision, Not a Model Decision"
+ },
+ {
+  "old": "7.2",
+  "start": 261,
+  "end": 301,
+  "old_heading": "Continuous Improvement Cycle",
+  "target": "A9.3.2",
+  "new_module": "A9.3",
+  "new_file": "A9-system/A9.3-lessons-and-the-improvement-cycle.md",
+  "new_heading": "Continuous Improvement Cycle"
+ },
+ {
+  "old": "1.2",
+  "start": 406,
+  "end": 418,
+  "old_heading": "2.6 Layering the Concepts",
+  "target": "B1.1.1",
+  "new_module": "B1.1",
+  "new_file": "B1-training/B1.1-loss-backpropagation-and-the-update.md",
+  "new_heading": "Layering the Concepts"
+ },
+ {
+  "old": "1.2",
+  "start": 421,
+  "end": 434,
+  "old_heading": "What the gradient is for",
+  "target": "B1.1.1",
+  "new_module": "B1.1",
+  "new_file": "B1-training/B1.1-loss-backpropagation-and-the-update.md",
+  "new_heading": "What the gradient is for"
+ },
+ {
+  "old": "1.2",
+  "start": 435,
+  "end": 477,
+  "old_heading": "With binary cross-entropy",
+  "target": "B1.1.2",
+  "new_module": "B1.1",
+  "new_file": "B1-training/B1.1-loss-backpropagation-and-the-update.md",
+  "new_heading": "With binary cross-entropy"
+ },
+ {
+  "old": "4.7",
+  "start": 63,
+  "end": 77,
+  "old_heading": "Loss Computation: Predictions -> Loss Values",
+  "target": "B1.1.2",
+  "new_module": "B1.1",
+  "new_file": "B1-training/B1.1-loss-backpropagation-and-the-update.md",
+  "new_heading": "Loss Computation: Predictions -> Loss Values"
+ },
+ {
+  "old": "4.7",
+  "start": 83,
+  "end": 108,
+  "old_heading": "Why the heads emit logits and never apply sigmoid/softmax themselves",
+  "target": "B1.1.2",
+  "new_module": "B1.1",
+  "new_file": "B1-training/B1.1-loss-backpropagation-and-the-update.md",
+  "new_heading": "Why the heads emit logits and never apply sigmoid/softmax themselves"
+ },
+ {
+  "old": "1.2",
+  "start": 515,
+  "end": 553,
+  "old_heading": "2.8 Regression Losses: MSE, MAE and Huber",
+  "target": "B1.1.3",
+  "new_module": "B1.1",
+  "new_file": "B1-training/B1.1-loss-backpropagation-and-the-update.md",
+  "new_heading": "Regression Losses: MSE, MAE and Huber"
+ },
+ {
+  "old": "1.2",
+  "start": 3,
+  "end": 52,
+  "old_heading": "2.1 Activation Functions (Inject Non-Linearity)",
+  "target": "B1.2.1",
+  "new_module": "B1.2",
+  "new_file": "B1-training/B1.2-activation-functions.md",
+  "new_heading": "Activation Functions (Inject Non-Linearity)"
+ },
+ {
+  "old": "4.6",
+  "start": 249,
+  "end": 292,
+  "old_heading": "Strategic Sparsity vs Dead Neurons",
+  "target": "B1.2.2",
+  "new_module": "B1.2",
+  "new_file": "B1-training/B1.2-activation-functions.md",
+  "new_heading": "Strategic Sparsity vs Dead Neurons"
+ },
+ {
+  "old": "1.2",
+  "start": 478,
+  "end": 514,
+  "old_heading": "2.7 tanh, and the Activation Functions Side by Side",
+  "target": "B1.2.3",
+  "new_module": "B1.2",
+  "new_file": "B1-training/B1.2-activation-functions.md",
+  "new_heading": "tanh, and the Activation Functions Side by Side"
+ },
+ {
+  "old": "1.2",
+  "start": 53,
+  "end": 103,
+  "old_heading": "2.2 Normalization (Stabilize Training)",
+  "target": "B1.3.1",
+  "new_module": "B1.3",
+  "new_file": "B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md",
+  "new_heading": "Normalization (Stabilize Training)"
+ },
+ {
+  "old": "1.2",
+  "start": 419,
+  "end": 420,
+  "old_heading": "What backpropagation computes, per weight",
+  "target": "B1.3.1",
+  "new_module": "B1.3",
+  "new_file": "B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md",
+  "new_heading": "What backpropagation computes, per weight"
+ },
+ {
+  "old": "4.6",
+  "start": 96,
+  "end": 118,
+  "old_heading": "Gradient Flow & Vanishing Gradient Problem",
+  "target": "B1.3.1",
+  "new_module": "B1.3",
+  "new_file": "B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md",
+  "new_heading": "Gradient Flow & Vanishing Gradient Problem"
+ },
+ {
+  "old": "4.7",
+  "start": 210,
+  "end": 217,
+  "old_heading": "Where gradients vanish or explode",
+  "target": "B1.3.1",
+  "new_module": "B1.3",
+  "new_file": "B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md",
+  "new_heading": "Where gradients vanish or explode"
+ },
+ {
+  "old": "1.2",
+  "start": 104,
+  "end": 125,
+  "old_heading": "The Normalization Layers",
+  "target": "B1.3.3",
+  "new_module": "B1.3",
+  "new_file": "B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md",
+  "new_heading": "The Normalization Layers"
+ },
+ {
+  "old": "1.2",
+  "start": 139,
+  "end": 164,
+  "old_heading": "RMSNorm",
+  "target": "B1.3.3",
+  "new_module": "B1.3",
+  "new_file": "B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md",
+  "new_heading": "RMSNorm"
+ },
+ {
+  "old": "1.2",
+  "start": 165,
+  "end": 170,
+  "old_heading": "2.3 Regularization (Prevent Overfitting)",
+  "target": "B1.4",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Regularization (Prevent Overfitting)"
+ },
+ {
+  "old": "1.2",
+  "start": 206,
+  "end": 226,
+  "old_heading": "Detecting Overfitting (the signature to look for)",
+  "target": "B1.4.1",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Detecting Overfitting (the signature to look for)"
+ },
+ {
+  "old": "1.2",
+  "start": 250,
+  "end": 278,
+  "old_heading": "Bias and Variance: Underfitting and Overfitting by Name",
+  "target": "B1.4.1",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Bias and Variance: Underfitting and Overfitting by Name"
+ },
+ {
+  "old": "1.2",
+  "start": 171,
+  "end": 196,
+  "old_heading": "Dropout",
+  "target": "B1.4.2",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Dropout"
+ },
+ {
+  "old": "4.6",
+  "start": 132,
+  "end": 138,
+  "old_heading": "Dropout",
+  "target": "B1.4.2",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Dropout"
+ },
+ {
+  "old": "1.2",
+  "start": 197,
+  "end": 205,
+  "old_heading": "L1/L2 Regularization",
+  "target": "B1.4.3",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "L1/L2 Regularization"
+ },
+ {
+  "old": "4.6",
+  "start": 121,
+  "end": 131,
+  "old_heading": "Production Regularization & Hyperparameter Tuning",
+  "target": "B1.4.3",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Production Regularization & Hyperparameter Tuning"
+ },
+ {
+  "old": "1.2",
+  "start": 227,
+  "end": 249,
+  "old_heading": "Early Stopping",
+  "target": "B1.4.4",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Early Stopping"
+ },
+ {
+  "old": "1.2",
+  "start": 601,
+  "end": 640,
+  "old_heading": "2.10 Counting Parameters, and Model Size vs Data Size",
+  "target": "B1.4.5",
+  "new_module": "B1.4",
+  "new_file": "B1-training/B1.4-regularization-and-overfitting.md",
+  "new_heading": "Counting Parameters, and Model Size vs Data Size"
+ },
+ {
+  "old": "1.2",
+  "start": 279,
+  "end": 299,
+  "old_heading": "2.4 Optimization Algorithms (Update Weights)",
+  "target": "B1.5.1",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "Optimization Algorithms (Update Weights)"
+ },
+ {
+  "old": "4.7",
+  "start": 220,
+  "end": 235,
+  "old_heading": "Optimization: Gradient Descent Variants",
+  "target": "B1.5.1",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "Optimization: Gradient Descent Variants"
+ },
+ {
+  "old": "1.2",
+  "start": 300,
+  "end": 336,
+  "old_heading": "Adam (Adaptive Moment Estimation)",
+  "target": "B1.5.2",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "Adam (Adaptive Moment Estimation)"
+ },
+ {
+  "old": "4.7",
+  "start": 236,
+  "end": 251,
+  "old_heading": "Adam",
+  "target": "B1.5.2",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "Adam"
+ },
+ {
+  "old": "4.7",
+  "start": 252,
+  "end": 262,
+  "old_heading": "AdamW",
+  "target": "B1.5.3",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "AdamW"
+ },
+ {
+  "old": "4.7",
+  "start": 274,
+  "end": 275,
+  "old_heading": "Why plain Adam needs the W",
+  "target": "B1.5.3",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "Why plain Adam needs the W"
+ },
+ {
+  "old": "1.2",
+  "start": 641,
+  "end": 689,
+  "old_heading": "2.11 Adagrad, RMSProp, and Choosing an Optimizer",
+  "target": "B1.5.4",
+  "new_module": "B1.5",
+  "new_file": "B1-training/B1.5-optimizers.md",
+  "new_heading": "Adagrad, RMSProp, and Choosing an Optimizer"
+ },
+ {
+  "old": "1.2",
+  "start": 337,
+  "end": 367,
+  "old_heading": "2.5 Learning Rate Scheduling (Adapt During Training)",
+  "target": "B1.6.1",
+  "new_module": "B1.6",
+  "new_file": "B1-training/B1.6-learning-rate-schedule-and-batch-size.md",
+  "new_heading": "Learning Rate Scheduling (Adapt During Training)"
+ },
+ {
+  "old": "4.7",
+  "start": 286,
+  "end": 291,
+  "old_heading": "Learning Rate Scheduling",
+  "target": "B1.6.1",
+  "new_module": "B1.6",
+  "new_file": "B1-training/B1.6-learning-rate-schedule-and-batch-size.md",
+  "new_heading": "Learning Rate Scheduling"
+ },
+ {
+  "old": "1.2",
+  "start": 368,
+  "end": 405,
+  "old_heading": "Changing the Batch Size: Adjust the Learning Rate",
+  "target": "B1.6.2",
+  "new_module": "B1.6",
+  "new_file": "B1-training/B1.6-learning-rate-schedule-and-batch-size.md",
+  "new_heading": "Changing the Batch Size: Adjust the Learning Rate"
+ },
+ {
+  "old": "1.2",
+  "start": 554,
+  "end": 600,
+  "old_heading": "2.9 Hyperparameter Tuning",
+  "target": "B1.6.3",
+  "new_module": "B1.6",
+  "new_file": "B1-training/B1.6-learning-rate-schedule-and-batch-size.md",
+  "new_heading": "Hyperparameter Tuning"
+ },
+ {
+  "old": "1.2",
+  "start": 690,
+  "end": 726,
+  "old_heading": "2.12 Attention and the Transformer Block",
+  "target": "B1.7.1",
+  "new_module": "B1.7",
+  "new_file": "B1-training/B1.7-attention-and-transformers.md",
+  "new_heading": "Attention and the Transformer Block"
+ },
+ {
+  "old": "6.2",
+  "start": 289,
+  "end": 308,
+  "old_heading": "Statistical Concepts",
+  "target": "B2.1.1",
+  "new_module": "B2.1",
+  "new_file": "B2-statistics/B2.1-hypothesis-test-basics.md",
+  "new_heading": "Statistical Concepts"
+ },
+ {
+  "old": "4.8",
+  "start": 121,
+  "end": 134,
+  "old_heading": "Statistical Concepts",
+  "target": "B2.1.2",
+  "new_module": "B2.1",
+  "new_file": "B2-statistics/B2.1-hypothesis-test-basics.md",
+  "new_heading": "Statistical Concepts"
+ },
+ {
+  "old": "4.8",
+  "start": 147,
+  "end": 154,
+  "old_heading": "The two risks being balanced: Type I and Type II",
+  "target": "B2.1.2",
+  "new_module": "B2.1",
+  "new_file": "B2-statistics/B2.1-hypothesis-test-basics.md",
+  "new_heading": "The two risks being balanced: Type I and Type II"
+ },
+ {
+  "old": "6.2",
+  "start": 412,
+  "end": 440,
+  "old_heading": "Choosing the Test Statistic",
+  "target": "B2.1.3",
+  "new_module": "B2.1",
+  "new_file": "B2-statistics/B2.1-hypothesis-test-basics.md",
+  "new_heading": "Choosing the Test Statistic"
+ },
+ {
+  "old": "4.8",
+  "start": 44,
+  "end": 71,
+  "old_heading": "Sample size and duration",
+  "target": "B2.2.1",
+  "new_module": "B2.2",
+  "new_file": "B2-statistics/B2.2-sample-size-power-and-mde.md",
+  "new_heading": "Sample size and duration"
+ },
+ {
+  "old": "6.2",
+  "start": 54,
+  "end": 72,
+  "old_heading": "Sample size, and why it is not what sets the duration",
+  "target": "B2.2.1",
+  "new_module": "B2.2",
+  "new_file": "B2-statistics/B2.2-sample-size-power-and-mde.md",
+  "new_heading": "Sample size, and why it is not what sets the duration"
+ },
+ {
+  "old": "4.8",
+  "start": 135,
+  "end": 146,
+  "old_heading": "Why 80% and not 90% or 95% power",
+  "target": "B2.2.2",
+  "new_module": "B2.2",
+  "new_file": "B2-statistics/B2.2-sample-size-power-and-mde.md",
+  "new_heading": "Why 80% and not 90% or 95% power"
+ },
+ {
+  "old": "4.8",
+  "start": 155,
+  "end": 162,
+  "old_heading": "What this costs you in detection range",
+  "target": "B2.2.2",
+  "new_module": "B2.2",
+  "new_file": "B2-statistics/B2.2-sample-size-power-and-mde.md",
+  "new_heading": "What this costs you in detection range"
+ },
+ {
+  "old": "4.8",
+  "start": 169,
+  "end": 185,
+  "old_heading": "Minimum Detectable Effect (MDE)",
+  "target": "B2.2.2",
+  "new_module": "B2.2",
+  "new_file": "B2-statistics/B2.2-sample-size-power-and-mde.md",
+  "new_heading": "Minimum Detectable Effect (MDE)"
+ },
+ {
+  "old": "4.8",
+  "start": 163,
+  "end": 168,
+  "old_heading": "This table describes a product where sample size binds",
+  "target": "B2.2.3",
+  "new_module": "B2.2",
+  "new_file": "B2-statistics/B2.2-sample-size-power-and-mde.md",
+  "new_heading": "This table describes a product where sample size binds"
+ },
+ {
+  "old": "6.2",
+  "start": 269,
+  "end": 288,
+  "old_heading": "Reducing Variance Instead of Waiting",
+  "target": "B2.3.1",
+  "new_module": "B2.3",
+  "new_file": "B2-statistics/B2.3-variance-reduction-with-cuped.md",
+  "new_heading": "Reducing Variance Instead of Waiting"
+ },
+ {
+  "old": "4.8",
+  "start": 186,
+  "end": 198,
+  "old_heading": "Common Pitfalls & Solutions",
+  "target": "B2.4.1",
+  "new_module": "B2.4",
+  "new_file": "B2-statistics/B2.4-pitfalls-peeking-and-multiple-comparisons.md",
+  "new_heading": "Common Pitfalls & Solutions"
+ },
+ {
+  "old": "6.2",
+  "start": 332,
+  "end": 348,
+  "old_heading": "Common Pitfalls",
+  "target": "B2.4.1",
+  "new_module": "B2.4",
+  "new_file": "B2-statistics/B2.4-pitfalls-peeking-and-multiple-comparisons.md",
+  "new_heading": "Common Pitfalls"
+ },
+ {
+  "old": "4.8",
+  "start": 199,
+  "end": 209,
+  "old_heading": "Pitfall 2: Multiple comparisons",
+  "target": "B2.4.2",
+  "new_module": "B2.4",
+  "new_file": "B2-statistics/B2.4-pitfalls-peeking-and-multiple-comparisons.md",
+  "new_heading": "Pitfall 2: Multiple comparisons"
+ },
+ {
+  "old": "6.2",
+  "start": 355,
+  "end": 371,
+  "old_heading": "Pitfall 3: Multiple Comparisons",
+  "target": "B2.4.2",
+  "new_module": "B2.4",
+  "new_file": "B2-statistics/B2.4-pitfalls-peeking-and-multiple-comparisons.md",
+  "new_heading": "Pitfall 3: Multiple Comparisons"
+ },
+ {
+  "old": "1.1",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "1.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "1.3",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "1.4",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "2.1",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "2.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "2.3",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "2.4",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "2.5",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "2.6",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "3.1",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "3.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "3.3",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "3.4",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "3.6",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.1",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.3",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.4",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.5",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.6",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.7",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "4.8",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "5.1",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "5.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "5.3",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "6.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "6.3",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "6.4",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "6.5",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "6.6",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "7.1",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ },
+ {
+  "old": "7.2",
+  "start": 1,
+  "end": 2,
+  "old_heading": "(preamble)",
+  "target": "DROP",
+  "new_module": null,
+  "new_file": null,
+  "new_heading": null
+ }
+]

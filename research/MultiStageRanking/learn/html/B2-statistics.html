@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2 Statistics for experiments - Multi-stage ranking</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Multi-stage ranking: learning notes</a>
+<nav class="pn"><a href="B1-training.html">&larr; B1 Training a neural network</a><span></span></nav></header>
+<div class="layout">
+<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sB2-1">B2.1 Hypothesis test basics</a><a class="l3" href="#sB2-1-1">B2.1.1 p-values and confidence intervals</a><a class="l3" href="#sB2-1-2">B2.1.2 Type I and Type II errors, and power</a><a class="l3" href="#sB2-1-3">B2.1.3 Choosing the test statistic</a><a class="l2" href="#sB2-2">B2.2 Sample size, power and MDE</a><a class="l3" href="#sB2-2-1">B2.2.1 Sample size per arm</a><a class="l3" href="#sB2-2-2">B2.2.2 MDE and the cost of more power</a><a class="l3" href="#sB2-2-3">B2.2.3 When sample size binds</a><a class="l2" href="#sB2-3">B2.3 Variance reduction with CUPED</a><a class="l3" href="#sB2-3-1">B2.3.1 Reducing variance with CUPED</a><a class="l2" href="#sB2-4">B2.4 Pitfalls: peeking and multiple comparisons</a><a class="l3" href="#sB2-4-1">B2.4.1 Peeking</a><a class="l3" href="#sB2-4-2">B2.4.2 Multiple comparisons</a></aside>
+<main class="doc">
+<h1 id="sB2">B2 Statistics for experiments</h1>
+<p>An A/B test compares two groups of users, and the difference between them always contains noise. This section explains how a test tells a real effect from that noise, how many users it needs, and which ways of reading the result produce false wins.</p>
+<p><strong>How this section fits.</strong> A7 designed, checked and read the A/B tests of this system (See <a class="ref" href="A7-evaluation.html#sA7-8">A7.8</a>, <a class="ref" href="A7-evaluation.html#sA7-9">A7.9</a>, <a class="ref" href="A7-evaluation.html#sA7-10">A7.10</a>). It used the statistics there without teaching them in general form. This section collects that statistics in one place. It answers one question: when does a measured difference between two arms show a real effect? Module B2.1 defines p-values and confidence intervals, the two errors a test can make, power, and which test statistic fits which metric. Module B2.2 computes the sample size per arm and the minimum detectable effect (MDE). It also shows why, at 10M daily active users (DAU), the sample size does not set how long a test runs. Module B2.3 uses data from before the experiment to cut the variance, a method called CUPED, because novelty and seasonality fix the duration. Module B2.4 shows how checking the result every day, and reading many metrics, each raise the false positive rate, and how each is corrected. This section does not depend on B1. It is the last section, so no later section depends on it.</p>
+<h2 id="sB2-1">B2.1 Hypothesis test basics</h2>
+<p>What does a significant result say, and which two errors can a test make?</p>
+<h3 id="sB2-1-1">B2.1.1 p-values and confidence intervals</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sB2-1-2">B2.1.2 Type I and Type II errors, and power</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sB2-1-3">B2.1.3 Choosing the test statistic</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.1 and the outline cover this topic (overview.html).</p>
+</aside>
+<h2 id="sB2-2">B2.2 Sample size, power and MDE</h2>
+<p>How many users are needed, and why at 10M DAU the answer does not set the duration.</p>
+<h3 id="sB2-2-1">B2.2.1 Sample size per arm</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.2 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sB2-2-2">B2.2.2 MDE and the cost of more power</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.2 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sB2-2-3">B2.2.3 When sample size binds</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.2 and the outline cover this topic (overview.html).</p>
+</aside>
+<h2 id="sB2-3">B2.3 Variance reduction with CUPED</h2>
+<p>Duration is fixed by novelty and seasonality, so how can pre-experiment data shrink the detectable effect?</p>
+<h3 id="sB2-3-1">B2.3.1 Reducing variance with CUPED</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.3 and the outline cover this topic (overview.html).</p>
+</aside>
+<h2 id="sB2-4">B2.4 Pitfalls: peeking and multiple comparisons</h2>
+<p>A test can be run correctly and still give a false positive: how do daily checks and many metrics cause one, and how is each fixed?</p>
+<h3 id="sB2-4-1">B2.4.1 Peeking</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.4 and the outline cover this topic (overview.html).</p>
+</aside>
+<h3 id="sB2-4-2">B2.4.2 Multiple comparisons</h3>
+<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B2.4 and the outline cover this topic (overview.html).</p>
+</aside>
+
+<nav class="pn bottom"><a href="B1-training.html">&larr; B1 Training a neural network</a><span></span></nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

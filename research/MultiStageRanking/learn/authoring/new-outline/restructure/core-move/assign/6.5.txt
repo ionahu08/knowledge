@@ -1,0 +1,14 @@
+# section-6-evaluation-production/6.5-production-caching-strategy.md  (block level h3)
+1 2 (preamble) => DROP
+3 24 Why Caching Matters => A8.3.1
+27 15 The Question That Sorts Everything => A8.3.1
+42 15 A Cached Object Is Only As Cacheable As Its Most Volatile Field => A8.3.1
+57 30 The Cost of a Miss Is Not the Cost of a Request => A8.3.5
+87 19 Caching the Output Is a Correctness Failure That Looks Like a Quality Failure => A8.3.5
+106 58 What to Cache? => A8.3.2
+164 25 Cache Invalidation Strategy => A8.3.3
+189 20 Refresh Cadence by Input => A8.3.3
+209 38 Tiered Caching => A8.3.4
+247 14 Cold Start: New User => A8.3.4
+261 17 Monitoring Cache Health => A8.3.6
+278 32 What Happens When a User Hides a Video => A8.3.7

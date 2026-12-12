@@ -1,0 +1,15 @@
+# section-6-evaluation-production/6.2-evaluation-online.md  (block level h3)
+1 2 (preamble)
+3 34 Why Online Testing is Required
+37 74 Experiment Design
+111 16 Metrics Strategy
+127 43 Experiment Phases
+170 99 Validity: Four Checks Before Any Result Is Readable
+269 20 Reducing Variance Instead of Waiting
+289 20 Statistical Concepts
+309 23 Decision Framework
+332 40 Common Pitfalls
+372 8 Post-Experiment Analysis
+380 32 Shadow (Dark) Mode Before the Canary
+412 29 Choosing the Test Statistic
+441 21 Measuring Long-Term Effects

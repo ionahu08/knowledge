@@ -1,0 +1,14 @@
+# section-6-evaluation-production/6.5-production-caching-strategy.md  (block level h3)
+1 2 (preamble)
+3 24 Why Caching Matters
+27 15 The Question That Sorts Everything
+42 15 A Cached Object Is Only As Cacheable As Its Most Volatile Field
+57 30 The Cost of a Miss Is Not the Cost of a Request
+87 19 Caching the Output Is a Correctness Failure That Looks Like a Quality Failure
+106 58 What to Cache?
+164 25 Cache Invalidation Strategy
+189 20 Refresh Cadence by Input
+209 38 Tiered Caching
+247 14 Cold Start: New User
+261 17 Monitoring Cache Health
+278 32 What Happens When a User Hides a Video

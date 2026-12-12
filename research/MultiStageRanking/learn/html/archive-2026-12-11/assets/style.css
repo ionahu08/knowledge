@@ -1,0 +1,76 @@
+/* Learning notes: calm reading page. Colours as tokens so inline SVG figures can use them.
+   SVG figures use: var(--ink) text/lines, var(--mute) secondary, var(--line) grid,
+   var(--panel) boxes, var(--c1) blue, var(--c2) magenta, var(--c3) orange, var(--c4) green, var(--hi) highlight. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf7,#0f1a20);--ink:light-dark(#15232b,#e4ecef);--mute:light-dark(#55656d,#9cb0b8);
+--line:light-dark(#dcdfd2,#26404b);--panel:light-dark(#ffffff,#15262e);--soft:light-dark(#eef5f7,#17303a);
+--c1:light-dark(#1f6fb2,#6db3f2);--c2:light-dark(#c2185b,#ff7ab3);--c3:light-dark(#c4610f,#f5a65b);--c4:light-dark(#2e7d32,#7fd483);
+--hi:light-dark(#ffe58a,#5a4a10)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Source Serif 4",Charter,Georgia,serif;overflow-x:clip}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;padding:10px max(4vw,16px);background:var(--bg);border-bottom:1px solid var(--line);font:600 14px/1.3 system-ui,sans-serif}
+.top a{color:var(--ink);text-decoration:none}
+.home{font-weight:800}
+.pn{display:flex;gap:16px;flex-wrap:wrap}
+.pn a{color:var(--c1);text-decoration:none;font:600 14px/1.3 system-ui,sans-serif}
+.pn.bottom{justify-content:space-between;border-top:1px solid var(--line);margin-top:56px;padding-top:16px}
+.layout{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:48px;max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 80px}
+.layout.wide{grid-template-columns:minmax(0,1fr)}
+.toc{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;font:14px/1.35 system-ui,sans-serif;padding-right:6px}
+.toc-h{font-weight:800;margin-bottom:8px}
+.toc a{display:block;color:var(--mute);text-decoration:none;padding:3px 0}
+.toc a.l2{color:var(--ink);font-weight:700;margin-top:10px}
+.toc a.l3{padding-left:12px}
+.toc a.on,.toc a:hover{color:var(--c2)}
+.doc{max-width:780px}
+h1,h2,h3,h4{font-family:system-ui,sans-serif;line-height:1.2;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4vw,42px);margin:8px 0 12px}
+h2{font-size:28px;margin:64px 0 8px;padding-top:12px;border-top:3px solid var(--ink)}
+h3{font-size:21px;margin:44px 0 6px}
+h4{font-size:17px;margin:28px 0 4px;color:var(--mute)}
+.num{color:var(--c3);font-variant-numeric:tabular-nums;margin-right:4px}
+p,li{max-width:72ch}
+.lede{font-size:19px;color:var(--mute)}
+a{color:var(--c1)}
+code{font:.88em/1.4 ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.45}
+pre code{background:none;padding:0;overflow-wrap:normal}
+blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--line);color:var(--mute)}
+.co{margin:20px 0;padding:10px 16px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.co-k{font:800 12px/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.co-key{border-left:5px solid var(--c1)}.co-key .co-k{color:var(--c1)}
+.co-example{border-left:5px solid var(--c4)}.co-example .co-k{color:var(--c4)}
+.co-note{border-left:5px solid var(--mute)}.co-note .co-k{color:var(--mute)}
+.co-why{border-left:5px solid var(--c1)}.co-why .co-k{color:var(--c1)}
+.co-pitfall{border-left:5px solid var(--c3)}.co-pitfall .co-k{color:var(--c3)}
+.co-weak{border-left:5px solid var(--c3);background:color-mix(in srgb,var(--c3) 8%,var(--panel))}.co-weak .co-k{color:var(--c3)}
+.co-fixed{border-left:5px solid var(--c2);background:color-mix(in srgb,var(--c2) 7%,var(--panel))}.co-fixed .co-k{color:var(--c2)}
+.tbl{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;font:15px/1.4 system-ui,sans-serif;min-width:60%}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{border-bottom:2px solid var(--ink)}
+figure.viz{margin:24px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+figure.viz svg{display:block;width:100%;height:auto;max-height:520px;font-family:system-ui,sans-serif}
+figure.viz figcaption{font:14px/1.45 system-ui,sans-serif;color:var(--mute);margin-top:8px}
+figure.viz .pair{display:flex;flex-wrap:wrap;gap:14px}figure.viz .pair>div{flex:1 1 330px;min-width:0}figure.viz .pair h4{margin:0 0 6px;font:700 14px system-ui,sans-serif;color:var(--ink)}
+figure.viz .ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font:14px/1.3 system-ui,sans-serif;margin:8px 0}
+figure.viz input[type=range]{width:200px;accent-color:var(--c2)}
+figure.viz button{font:600 14px system-ui,sans-serif;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;min-height:36px}
+figure.viz button[aria-pressed=true]{border-color:var(--c2);color:var(--c2);background:color-mix(in srgb,var(--c2) 14%,var(--panel));box-shadow:inset 0 0 0 1px var(--c2)}
+figure.viz output{font-variant-numeric:tabular-nums;font-weight:700}
+details{margin:10px 0;border:1px solid var(--line);border-radius:8px;padding:6px 14px;background:var(--panel)}
+details summary{cursor:pointer;font:600 15px/1.4 system-ui,sans-serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;margin-top:24px}
+.card{border:1px solid var(--line);border-radius:10px;padding:4px 18px 10px;background:var(--panel)}
+.card h2{font-size:20px;border:0;margin:14px 0 4px;padding:0}
+.card h2 a{color:var(--ink);text-decoration:none}
+.card p{color:var(--mute);font-size:15px}
+.card ol{list-style:none;padding:0;font:14px/1.5 system-ui,sans-serif}
+.card li a{text-decoration:none;color:var(--ink)}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
+@media(max-width:600px){body{font-size:16px}h2{font-size:24px}}
+/* automatic "See N.M.K" cross-references and ordinary links in the text */
+.doc a{color:var(--c1);text-decoration-thickness:1px;text-underline-offset:2px}
+.doc a.ref{font:600 0.92em/1 system-ui,sans-serif;text-decoration:none;border-bottom:1px dotted var(--c1);white-space:nowrap}
+.doc a.ref:hover{color:var(--c2);border-bottom-color:var(--c2)}

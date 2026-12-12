@@ -1,0 +1,8 @@
+# section-7-reflection-integration/7.1-reflection-design-choices.md  (block level h3)
+1 2 (preamble)
+3 40 What Is True Across All of Them
+43 37 Retrieval Stage: Why TTNN Over Matrix Factorization?
+80 45 Ranking Stage: Why DCNv2 Over Wide & Deep?
+125 78 Multi-Task Learning: Why Equal Weights Fail
+203 31 Re-Ranking: MMR vs Learning-Based
+234 42 Feature Engineering: Log Scaling vs Min-Max

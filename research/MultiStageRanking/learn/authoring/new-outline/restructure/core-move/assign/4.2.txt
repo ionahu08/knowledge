@@ -1,0 +1,7 @@
+# section-4-ranking-stage/4.2-ranking-objectives-multitask-learning.md  (block level h3)
+1 2 (preamble) => DROP
+3 12 Architecture => A5.2.1
+15 29 Training => A5.2.1
+33 CUT The rare head gets the largest loss weight; no pos_weight; not the blend weights => A5.4.4
+39 CUT Per-signal metrics => A5.2.1
+44 22 Why Multi-Task? => A5.2.1

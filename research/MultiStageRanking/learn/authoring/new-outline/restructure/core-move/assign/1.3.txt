@@ -1,0 +1,11 @@
+# section-1-foundation/1.3-contrastive-learning-retrieval.md  (block level h3)
+1 2 (preamble) => DROP
+3 45 3.1 Cross-Entropy vs Contrastive Loss => A4.4.1
+48 68 3.2 InfoNCE Loss Deep Dive => A4.4.2
+73 CUT Adding Mined Hard Negatives: the Mechanics => A4.5.4
+116 93 3.3 In-Batch Negatives (Efficiency Trick) => A4.4.3
+183 CUT Popularity Bias from In-Batch Negatives: logQ Correction => A4.4.4
+209 72 3.4 Temperature Parameter (Controls Softmax Sharpness) => A4.4.5
+281 27 3.5 Temperature vs Learning Rate (Diagnostic Framework) => A4.4.7
+308 27 3.6 Cold-Start Items and Embedding Quality => A4.8.2
+335 28 3.7 InfoNCE, Sampled Softmax, BCE and Triplet Loss Compared => A4.4.8

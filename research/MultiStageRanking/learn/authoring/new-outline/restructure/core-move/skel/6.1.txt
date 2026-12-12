@@ -1,0 +1,24 @@
+# section-6-evaluation-production/6.1-evaluation-offline.md  (block level h3)
+1 4 (preamble)
+5 39 What Is Central and What Is Peripheral
+44 30 Terminology: Offline, Online, Production
+74 11 Why Offline Evaluation Exists, and Its Limit
+85 21 Building the Offline Eval Set
+106 53 What Each Metric Reads
+159 96 Core Metrics
+255 39 Which Metrics You Would Actually Report
+294 23 Two Ways to Use a Model's Scores
+317 18 Why Sweep the Threshold at All
+335 120 Classification Metrics: ROC-AUC vs PR-AUC
+455 41 Ranking Metrics: PR-AUC vs nDCG@K
+496 93 What These Metrics Do Not Measure: Calibration
+589 36 Random Baselines and Ceilings for Each Metric
+625 69 Why Offline Numbers Do Not Transfer: The Missing-Label Problem
+694 22 Compare Against a Popularity Baseline
+716 10 Offline-Online Correlation
+726 39 Two More Reasons Offline Gains Vanish Online
+765 36 Temporal Evaluation
+801 38 Is an Offline Difference Real?
+839 25 Debugging: The Metric Moved and Nobody Changed the Model
+864 33 TNR, FNR and F1, and How Alpha, Beta and Power Map onto Them
+897 29 MAP@K: Mean Average Precision at K

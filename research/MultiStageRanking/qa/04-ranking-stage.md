@@ -129,6 +129,8 @@
 > power as the constraint. At 10M DAU and 25% per arm, one day gives an MDE of about 0.64% on
 > watch time. Two weeks are for novelty decay, weekday mix and D7 retention (core 4.8, 6.2).
 
+> SUPERSEDED 2026-12-11: Treatment A does not ship as tested, because its CTR drop of 3.5% breaches the 3% CTR guardrail that core 4.8 sets for a watch-time test; see core 4.3.
+
 ---
 
 ### 65-72. Module 4.3: Ranking Architecture Overview (DCNv2) - Checkpoint Questions
@@ -222,6 +224,8 @@ The output vectors are concatenated (300+128=428 dims), passed through a shared 
 > per layer, so the reduction is about 4.7x, not 10x. "<5% expressiveness loss" has no source; the
 > rank is chosen by measurement. Core 4.5 already had the counts; see review R01 entry 10 for why
 > low rank works.
+
+> SUPERSEDED 2026-12-11: rank 32 and 6 layers are design choices with no measurement; the DCN-V2 paper reports that rank = input size / 4 (75 at d = 300) kept full-rank accuracy and that gains plateau beyond 2 cross layers; see core 4.5.
 
 ---
 
@@ -619,6 +623,8 @@ For ranking, stick with ReLU because:
   3. Check activation stats (ReLU neurons outputting 0; >80% = dead neuron)
   4. Compare training curves (loss plateau = learning rate or regularization issue)
   5. Most likely: L2 regularization too high or initialization unlucky
+
+> SUPERSEDED 2026-12-11: 0.01-0.1 was this model's observed range, not a rule; compare per-layer gradient norms with the model's own last good run; see core 4.6.
 
 > **SUPERSEDED in part (2026-12-08):** "> 80% = dead neuron" mixes two measures. About 50% zeros per batch is normal for ReLU. A unit is dead only when it is 0 on every example, and the dead-unit rate should stay under about 5% (core 4.6).
 - **Verdict:** Production-level thinking; key debugging approach to learn

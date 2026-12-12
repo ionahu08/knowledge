@@ -1,0 +1,12 @@
+# section-4-ranking-stage/4.7-full-training-loop-end-to-end.md  (block level h3)
+1 2 (preamble)
+3 26 Data Pipeline: Raw Features to Tensors
+29 34 Forward Pass: Data -> Predictions
+63 123 Loss Computation: Predictions -> Loss Values
+186 34 Backward Pass: Loss -> Weight Updates
+220 66 Optimization: Gradient Descent Variants
+286 17 Learning Rate Scheduling
+303 32 Serving: Predictions to Rankings
+335 44 Production Checklist
+379 29 Watch Time as a Regression Head
+408 27 Loss for a Completion-Rate Target in [0, 1]

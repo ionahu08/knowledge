@@ -1,0 +1,5 @@
+# section-3-retrieval-stage/3.5-multiple-retrieval-sources.md  (block level h3)
+1 43 (preamble) => A4.7.1
+44 32 More Retrieval Channels, and Why ANN Alone Is Not Enough => A4.7.1
+54 CUT Further channels => A4.7.2
+68 CUT Merging and preparing the candidates => A4.7.3

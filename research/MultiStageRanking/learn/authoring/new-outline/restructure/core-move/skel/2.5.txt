@@ -1,0 +1,10 @@
+# section-2-data-pipeline/2.5-data-quality-issues.md  (block level h3)
+1 2 (preamble)
+3 15 5.1 Feedback Delay
+18 37 5.2 Position Bias
+55 14 5.3 Selection Bias
+69 41 5.4 Concept Drift (Temporal Overfitting)
+110 28 5.5 Popularity Bias, Network Effect and Recency Bias
+138 28 5.6 Drift Names and How They Map
+166 24 5.7 Estimating Position Propensities
+190 32 5.8 Exploration Traffic

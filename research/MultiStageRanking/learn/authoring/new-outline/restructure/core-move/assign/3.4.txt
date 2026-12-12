@@ -1,0 +1,10 @@
+# section-3-retrieval-stage/3.4-collaborative-filtering.md  (block level h3)
+1 2 (preamble) => DROP
+3 32 First: TTNN Is an Architecture, Not a Paradigm => A4.2.1
+35 59 The Objection That Always Comes Up: "IDs Carry No Information" => A4.2.1
+94 36 Type 1: User-Based CF - Does Not Scale (the stability problem) => A4.2.2
+130 55 Type 2: Item-Based CF - Scales (stable patterns) => A4.2.3
+185 33 Type 3: Matrix Factorization - Superseded by TTNN => A4.2.4
+218 23 Type 4: TTNN (Neural CF) - Scales with FAISS => A4.3.1
+241 36 Key Insight: Stability Dynamics => A4.2.5
+277 31 Item-CF Similarity: Normalizing the Co-Watch Count => A4.2.3

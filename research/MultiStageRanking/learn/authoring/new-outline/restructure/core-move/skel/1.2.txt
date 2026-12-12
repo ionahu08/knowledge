@@ -1,0 +1,14 @@
+# section-1-foundation/1.2-neural-network-fundamentals.md  (block level h3)
+1 2 (preamble)
+3 50 2.1 Activation Functions (Inject Non-Linearity)
+53 112 2.2 Normalization (Stabilize Training)
+165 114 2.3 Regularization (Prevent Overfitting)
+279 58 2.4 Optimization Algorithms (Update Weights)
+337 69 2.5 Learning Rate Scheduling (Adapt During Training)
+406 72 2.6 Layering the Concepts
+478 37 2.7 tanh, and the Activation Functions Side by Side
+515 39 2.8 Regression Losses: MSE, MAE and Huber
+554 47 2.9 Hyperparameter Tuning
+601 40 2.10 Counting Parameters, and Model Size vs Data Size
+641 49 2.11 Adagrad, RMSProp, and Choosing an Optimizer
+690 38 2.12 Attention and the Transformer Block

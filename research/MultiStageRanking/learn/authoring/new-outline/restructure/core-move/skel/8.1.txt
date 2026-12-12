@@ -1,0 +1,9 @@
+# section-8-special-topics/8.1-sequence-features-encoding.md  (block level h2)
+1 4 (preamble)
+5 21 Overview
+26 88 Why Transformer for Sequences?
+114 61 Architecture: Locked Design
+175 76 Training Strategy: Pretrain + Freeze
+251 71 Technical Details (Deferred Implementation)
+322 40 Integration with Ranking Model
+362 15 Current Status & Next Steps

@@ -1,0 +1,6 @@
+# section-2-data-pipeline/2.6-data-split-leakage-prevention.md  (block level h3)
+1 2 (preamble) => DROP
+3 16 6.1 Temporal Split (Correct) => A2.6.1
+19 21 6.2 Random Split (Wrong for Recommendation) => A2.6.3
+40 12 6.3 Why This Matters for Recommendations => A2.6.1
+52 32 6.4 Rolling (Walk-Forward) Validation Instead of k-Fold => A2.6.2

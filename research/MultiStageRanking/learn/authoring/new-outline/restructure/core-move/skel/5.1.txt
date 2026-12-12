@@ -1,0 +1,12 @@
+# section-5-reranking-stage/5.1-reranking-purpose-framing.md  (block level h3)
+1 2 (preamble)
+3 8 Where This Stage Sits
+11 15 Why Re-Ranking Exists
+26 30 Why More Capacity and Better Labels Do Not Fix This
+56 20 Which Stage Does What
+76 29 The Re-Ranking Problem
+105 56 Selection, Not Sorting
+161 13 How Big Should the Pool Be?
+174 24 So When Does the Ordering Matter?
+198 23 Re-Ranking vs Ranking
+221 35 The Same Pattern in Other Domains

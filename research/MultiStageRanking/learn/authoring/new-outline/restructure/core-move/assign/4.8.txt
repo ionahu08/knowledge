@@ -1,0 +1,19 @@
+# section-4-ranking-stage/4.8-ab-testing-production-experimentation.md  (block level h3)
+1 2 (preamble) => DROP
+3 16 Why A/B Testing (Offline != Online) => A7.1.3
+19 53 Experiment Design => A7.8.2
+44 CUT Sample size and duration => B2.2.1
+72 21 Metrics Strategy => A7.8.3
+93 28 Running the Experiment => A7.8.5
+121 65 Statistical Concepts => B2.1.2
+135 CUT Why 80% and not 90% or 95% power => B2.2.2
+147 CUT The two risks being balanced: Type I and Type II => B2.1.2
+155 CUT What this costs you in detection range => B2.2.2
+163 CUT This table describes a product where sample size binds => B2.2.3
+169 CUT Minimum Detectable Effect (MDE) => B2.2.2
+186 67 Common Pitfalls & Solutions => B2.4.1
+199 CUT Pitfall 2: Multiple comparisons => B2.4.2
+210 CUT Pitfalls 3-5: confounding, data quality, ignoring segments => A7.10.2
+253 31 Analyzing Results => A7.10.1
+284 13 Rollout Strategy => A8.4.3
+297 6 Post-Launch Monitoring => A8.4.4

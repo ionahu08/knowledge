@@ -1,0 +1,16 @@
+# section-7-reflection-integration/7.2-reflection-lessons-integration.md  (block level h3)
+1 2 (preamble)
+3 14 Lesson 1: Offline Metrics Don't Guarantee Online Success
+17 20 Lesson 2: Class Imbalance Matters More Than Model Complexity
+37 13 Lesson 3: Cold-Start Requires Hybrid Strategies
+50 16 Lesson 4: Diversity is a Business Decision, Not a Model Decision
+66 36 System Integration: How Stages Work Together
+102 16 Key Dependency: Retrieval Quality Sets Ceiling
+118 23 Cross-Stage Consistency Matters
+141 22 Monitoring the Full Pipeline
+163 20 The Lesson That Runs Through All of Section 6
+183 26 The Stages Are Coupled Through Data, Not Only Through Requests
+209 21 Drift: Kinds and Detection
+230 31 Handling Temporal Drift
+261 41 Continuous Improvement Cycle
+302 31 Scaling Insights

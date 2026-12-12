@@ -1,0 +1,15 @@
+# section-6-evaluation-production/6.3-production-latency.md  (block level h3)
+1 2 (preamble) => DROP
+3 27 The Four Ways to Make Anything Faster => A8.2.1
+30 25 Optimizing the Tail, Not the Average => A8.1.4
+55 18 At the Tail, Degrade Rather Than Optimize => A8.2.4
+73 19 Latency Budget & Breakdown => A8.1.2
+92 25 Measuring Latency => A8.1.4
+117 143 Latency Optimization => A8.2.2
+207 CUT For Ranking (100ms baseline) => A8.2.3
+229 CUT Fleet size against peak need => A1.3.6
+248 CUT Trade-off: Speed vs Accuracy => A8.2.3
+260 22 Monitoring Latency => A8.7.3
+275 CUT When latency spikes => A8.7.5
+282 18 Latency for Different User Segments => A8.1.5
+300 35 Training Model vs Inference Model => A8.2.3

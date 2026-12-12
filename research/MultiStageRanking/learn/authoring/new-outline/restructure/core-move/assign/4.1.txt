@@ -1,0 +1,5 @@
+# section-4-ranking-stage/4.1-ranking-problem-formulation.md  (block level h3)
+1 2 (preamble) => DROP
+3 12 The Job: Recall -> Precision => A5.1.1
+15 31 Three Engagement Signals => A5.1.2
+46 76 Approaches to Combining Signals => A5.2.2

@@ -10,12 +10,13 @@ A personal learning repository on multi-stage ranking systems (retrieval -> rank
 
 | Path | Holds |
 |---|---|
-| `core/` | The knowledge, by section and module. It is the authority. Start at `core/00-INDEX.md` |
+| `core/` | The knowledge, one file per module: Part A (A1-A9, the recommender framework) and Part B (B1-B2, ML fundamentals). It is the authority. Start at `core/00-INDEX.md` |
+| `MAPPING.md` | Where each section of the old core layout went (the old layout is in `archive/core-2026-12-11/`) |
 | `qa/` | Questions as asked in learning sessions, with their settled answers. Append-only |
 | `review/` | Review discussions, one file each |
 | `weakness/` | Concepts that needed re-teaching |
 | `trajectory.md` | How to teach this learner |
-| `learn/` | Learning notes derived from core: `md/` (source), `html/` (built site), `build.py`, `check.py`, `authoring/` (writing guide and outlines) |
+| `learn/` | Learning notes derived from core, one page per section (A1-A9, B1, B2): `md/` (source), `html/` (built site), `build.py`, `check.py`, `authoring/` (writing guide, outline, index script) |
 | `papers/` | Reference papers (PDF) and paper notes |
 | `check-constants.py` | Guard for numbers that appear in more than one file |
 
@@ -23,6 +24,6 @@ A personal learning repository on multi-stage ranking systems (retrieval -> rank
 
 ```
 python3 learn/build.py                                  # build learn/html from learn/md
-python3 learn/check.py --page 04 --render --shots DIR   # check one page and save figure screenshots
+python3 learn/check.py --page A4 --render --shots DIR   # check one page and save figure screenshots
 python3 check-constants.py                              # must print OK
 ```

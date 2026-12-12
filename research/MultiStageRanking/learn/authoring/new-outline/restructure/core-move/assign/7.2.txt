@@ -1,0 +1,17 @@
+# section-7-reflection-integration/7.2-reflection-lessons-integration.md  (block level h3)
+1 2 (preamble) => DROP
+3 14 Lesson 1: Offline Metrics Don't Guarantee Online Success => A9.3.1
+17 20 Lesson 2: Class Imbalance Matters More Than Model Complexity => A9.3.1
+37 13 Lesson 3: Cold-Start Requires Hybrid Strategies => A9.3.1
+50 16 Lesson 4: Diversity is a Business Decision, Not a Model Decision => A9.3.1
+66 36 System Integration: How Stages Work Together => A9.1.1
+100 CUT Feature hydration => A8.1.1
+102 16 Key Dependency: Retrieval Quality Sets Ceiling => A9.1.2
+118 23 Cross-Stage Consistency Matters => A9.1.4
+141 22 Monitoring the Full Pipeline => A8.7.1
+163 20 The Lesson That Runs Through All of Section 6 => A8.7.6
+183 26 The Stages Are Coupled Through Data, Not Only Through Requests => A9.1.3
+209 21 Drift: Kinds and Detection => A2.5.1
+230 31 Handling Temporal Drift => A2.5.3
+261 41 Continuous Improvement Cycle => A9.3.2
+302 31 Scaling Insights => A9.2.2

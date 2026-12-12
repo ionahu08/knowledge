@@ -1,0 +1,14 @@
+# section-4-ranking-stage/4.5-ranking-architecture-dcnv2.md  (block level h3)
+1 2 (preamble)
+3 34 Why Ranking Architecture Differs from Retrieval
+37 37 DCNv2 Architecture Overview
+74 63 Explicit Interactions (Cross Network)
+137 27 Implicit Interactions (Deep Network)
+164 22 Concatenation: Why Cross + Deep?
+186 31 Multi-Task Heads (Shared Representations)
+217 24 Scoring at Serving Time
+241 13 Choosing the Blend Weights
+254 42 Wide and Deep, and How DCNv2 Differs
+296 18 DCNv2 vs Alternatives
+314 55 How Layers Build Higher-Order Interactions
+369 25 Stacked vs Parallel: Two Ways to Join the Cross and Deep Networks

@@ -1,0 +1,11 @@
+# section-4-ranking-stage/4.8-ab-testing-production-experimentation.md  (block level h3)
+1 2 (preamble)
+3 16 Why A/B Testing (Offline != Online)
+19 53 Experiment Design
+72 21 Metrics Strategy
+93 28 Running the Experiment
+121 65 Statistical Concepts
+186 67 Common Pitfalls & Solutions
+253 31 Analyzing Results
+284 13 Rollout Strategy
+297 6 Post-Launch Monitoring

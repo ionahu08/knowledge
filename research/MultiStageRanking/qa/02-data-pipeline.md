@@ -64,6 +64,8 @@ Validation:
 
 *Context: Module 2.4 discussion on labeling strategy and online training*
 
+> SUPERSEDED 2026-12-11: the online retrain runs every 6-12 hours on the latest 6-12 hours of logs; "every 6 hours" is one point in that range, used in the example timeline of core 3.3; see core 2.4 (Feedback Delay & Online Training).
+
 ---
 
 ### 39. Module 2.2-2.3: Feature Engineering at Scale
@@ -125,6 +127,8 @@ Rule of thumb:
 ### 40. Module 2.5: Temporal Split & Data Leakage
 
 > **SUPERSEDED (2026-12-07):** the split dates are now train Aug 1-25, validate Aug 26-28, test Aug 29-31 across Section 2 (not val Aug 26-27, test Aug 28-31), see core 2.6 and 2.5.
+
+> **SUPERSEDED (2026-12-11):** the training period now ends Aug 24, and Aug 25 is left out as a one-day gap, because the engagement label arrives late. Validate Aug 26-28 and test Aug 29-31 are unchanged. See core 2.6 Part 6.1.
 
 > **Q:** Why does temporal split matter for recommendation? What goes wrong with random split?
 
@@ -260,6 +264,8 @@ Concept drift (temporal overfitting):
 ```
 
 > **SUPERSEDED (2026-12-07):** core 2.6 uses one three-way split across Section 2: train Aug 1-25, validate Aug 26-28, test Aug 29-31.
+
+> **SUPERSEDED (2026-12-11):** the training period now ends Aug 24, and Aug 25 is left out as a one-day gap, because the engagement label arrives late. Validate Aug 26-28 and test Aug 29-31 are unchanged. See core 2.6 Part 6.1.
 
 **How to solve (different from traditional overfitting):**
 

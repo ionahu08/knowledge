@@ -1,0 +1,12 @@
+# section-3-retrieval-stage/3.3-vector-search-faiss.md  (block level h3)
+1 2 (preamble) => DROP
+3 61 Choosing a Similarity Metric => A4.6.1
+64 6 How It Works => A4.6.2
+70 65 Algorithm Selection => A4.6.4
+135 69 Index Sizing and Parameter Tuning => A4.6.5
+150 CUT FAISS defaults are tuned for speed, not for your recall target => A4.6.2
+176 CUT nlist = 1M is above the sqrt(N) range, and that has a cost => A4.6.3
+200 CUT How to set them => A4.6.2
+204 31 Troubleshooting (CTR drops after rebuild) => A4.10.1
+235 51 FAISS Rebuild Frequency & Model Retraining Coupling => A8.5.3
+286 15 Recompute vs Retrain => A4.6.6

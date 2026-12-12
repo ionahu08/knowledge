@@ -184,6 +184,8 @@ arithmetic above.
 
 *Context: Module 5.1 checkpoint Q9/R4. First core defect found by the user rather than by review.*
 
+> SUPERSEDED 2026-12-11: the scan was counted at 64 multiply-adds per vector (IVF_FLAT's cost); this system scans 8-byte PQ codes behind an HNSW coarse quantizer, so K = 100 -> 50 saves at most about 4% of an index compute that is under 1ms (about 0.03ms); the conclusion stands; see core 6.3, 3.3.
+
 ---
 
 ### Checkpoint Questions: Module 5.1 (10 + 5 re-ask + 2 close)
@@ -639,6 +641,8 @@ DAU                business   the retention check
 **The honest boundary:** if watch time had fallen alongside CTR, none of this applies. The argument works because the business metrics moved the right way. It is not a general licence to dismiss a CTR drop.
 
 *Context: Module 5.3 checkpoint Q4*
+
+> SUPERSEDED 2026-12-11: DAU is a guardrail, so the no-harm check is "DAU not significantly down"; a +0.5% point estimate with no significance stated does not show it, and the watch-time gain must be significant at p < 0.05; see core 5.3-reranking-results.md.
 
 ---
 

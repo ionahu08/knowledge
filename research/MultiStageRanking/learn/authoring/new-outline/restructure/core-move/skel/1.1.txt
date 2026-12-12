@@ -1,0 +1,17 @@
+# section-1-foundation/1.1-problem-definition-business-objectives.md  (block level h3)
+1 2 (preamble)
+3 15 1.1 The Scale Problem
+18 51 1.2 Business Objectives & Metrics
+69 40 1.2.1 Multiple Retrieval Sources & Ensemble Blending
+109 28 1.2.2 Terminology: Collaborative Filtering vs Two-Tower Architecture
+137 57 1.2.3 CTR vs CVR, and Optimizing for Value
+194 27 1.3 Why Three Stages
+221 133 1.4 Offline Problem != Online Problem
+354 28 1.5 Clarifying Questions Before Any Design
+382 27 1.6 A Working Baseline First
+409 39 1.7 User Segments, Markets and Surfaces
+448 21 1.8 Items with a Limited Lifetime: A Candidate Set That Changes
+469 36 1.9 Exposure Concentration and Creator-Side Goals
+505 34 1.10 Online and Offline Components
+539 37 1.11 Eligibility Filtering at the Top of the Funnel
+576 21 1.12 Preventing Training-Serving Skew

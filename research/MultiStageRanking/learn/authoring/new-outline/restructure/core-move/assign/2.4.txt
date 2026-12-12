@@ -1,0 +1,11 @@
+# section-2-data-pipeline/2.4-labeling-strategy.md  (block level h3)
+1 2 (preamble) => DROP
+3 46 4.1 Why Different Labels Per Stage => A2.2.1
+37 CUT Why multi-task instead of composite? => A5.2.2
+49 36 4.2 Watch Time Metric & Normalization => A2.2.5
+85 56 4.3 Multi-Task vs Composite Labels => A5.2.2
+141 70 4.4 Feedback Delay & Online Training => A8.5.2
+178 CUT Which Metric Is the Clickbait Canary? => A2.2.6
+211 34 4.5 Defining Positives and Explicit Negatives => A2.2.3
+245 39 4.6 Explicit vs Implicit Feedback, and Graded Labels => A2.2.2
+284 26 4.7 Human Labels and Label Quality => A2.2.7

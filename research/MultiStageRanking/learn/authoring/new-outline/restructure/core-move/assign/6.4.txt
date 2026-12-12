@@ -1,0 +1,11 @@
+# section-6-evaluation-production/6.4-production-retrieval-sources.md  (block level h3)
+1 2 (preamble) => DROP
+3 58 Why Multiple Sources Matter => A4.7.1
+61 77 Five Retrieval Sources => A4.7.2
+138 60 Two Designs, and "Weight" Means Something Different in Each => A4.7.3
+177 CUT Deduplication silently changes the allocation, and not evenly => A4.7.4
+198 31 Blending at Runtime => A4.7.5
+229 19 Coverage by User Segment => A7.3.3
+248 23 Production Tuning => A7.3.3
+260 CUT Vary the weights by what evidence exists, not by a fixed vector => A4.7.5
+271 37 Candidate Preparation: Vector Index, Sharded KV Store and Feature Hydration => A8.1.1

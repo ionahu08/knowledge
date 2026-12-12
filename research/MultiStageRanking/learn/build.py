@@ -2,13 +2,14 @@
 """Build the local learning site:  learn/md/*.md  ->  learn/html/*.html
 
 No dependencies. Run from anywhere:   python3 learn/build.py
+The index page comes from learn/authoring/new-outline/make_index.py, which this build runs at the end.
 Then open learn/html/index.html in a browser. Styles and scripts live in learn/html/assets/.
 
-PAGES. Files sharing a two-digit prefix form one page, in name order: 04a-retrieval-stage.md and
-04b-retrieval-stage.md become 04-retrieval-stage.html. Only the first file of a page has the "# " title.
+PAGES. Files sharing a section prefix (A1-A9, B1, B2) form one page, in name order: A4a-retrieval.md and
+A4b-retrieval.md become A4-retrieval.html. Only the first file of a page has the "# " title.
 
 MARKDOWN SUBSET the sources may use
-  # / ## / ### / ####    headings. A leading number ("4.2.1 Title") becomes the anchor id s4-2-1.
+  # / ## / ### / ####    headings. A leading number ("A4.2.1 Title") becomes the anchor id sA4-2-1.
   paragraphs, **bold**, *italic*, `code`, [text](url). No inline HTML inside a paragraph.
   - bullets / 1. numbered, nested by indenting 2+ spaces. Continuation lines indented.
   | tables | with a |---| separator row. No "|" inside a cell.
@@ -18,7 +19,7 @@ MARKDOWN SUBSET the sources may use
   Raw HTML blocks: a line starting at column 0 with <figure, <details, <div, <table, <svg, <script
     or <style is copied verbatim up to its matching closing tag. Inside <details><summary>..</summary>
     the body IS converted as markdown (used for "Check yourself" answers).
-  "See 4.4.3" (also "See 4.6 and 4.8", "See section 7") is turned into a link to that heading,
+  "See A4.4.3" (also "See A4.6 and A4.8", "See A7") is turned into a link to that heading,
     on whichever page holds it.
 """
 import html, pathlib, re, sys
@@ -58,7 +59,7 @@ class Page:
         self.used = {}
 
     def hid(self, title):
-        m = re.match(r"(\d+(?:\.\d+)*)\s", title + " ")
+        m = re.match(r"([AB]?\d+(?:\.\d+)*)\s", title + " ")
         base = "s" + m.group(1).replace(".", "-") if m else \
             "h-" + (re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48] or "x")
         n = self.used.get(base, 0)
@@ -199,8 +200,8 @@ def convert(text, page, top=True):
     return "".join(out)
 
 
-SEE_RE = re.compile(r"\b([Ss]ee (?:also )?(?:section )?)(\d+(?:\.\d+){0,3})(?![\w%])"
-                    r"((?:(?:,\s*|\s+and\s+|\s+or\s+)\d+(?:\.\d+){0,3}(?![\w%]))*)")
+SEE_RE = re.compile(r"\b([Ss]ee (?:also )?(?:section )?)([AB]?\d+(?:\.\d+){0,3})(?![\w%])"
+                    r"((?:(?:,\s*|\s+and\s+|\s+or\s+)[AB]?\d+(?:\.\d+){0,3}(?![\w%]))*)")
 SKIP_TAGS = ("script", "svg", "code", "pre", "a", "h1", "h2", "h3", "h4", "style", "summary")
 
 
@@ -215,7 +216,7 @@ def link_refs(body, here, where):
         return f'<a class="ref" href="{href}">{num}</a>'
 
     def sub(m):
-        rest = re.sub(r"\d+(?:\.\d+){0,3}", lambda k: num_link(k.group(0)), m.group(3))
+        rest = re.sub(r"[AB]?\d+(?:\.\d+){0,3}", lambda k: num_link(k.group(0)), m.group(3))
         return m.group(1) + num_link(m.group(2)) + rest
 
     # scripts, svg, pre and style are set aside whole first: their text can contain "<" or
@@ -262,15 +263,16 @@ TEMPLATE = """<!DOCTYPE html>
 
 
 def page_name(first_md):
-    return re.sub(r"^(\d\d)[a-z]?-", r"\1-", first_md.stem) + ".html"
+    return re.sub(r"^([AB]\d)[a-z]?-", r"\1-", first_md.stem) + ".html"
 
 
 def build():
     groups = {}
     for f in sorted(MD.glob("*.md")):
-        if not re.match(r"^\d\d[a-z]?-", f.name):
+        m = re.match(r"^([AB]\d)[a-z]?-", f.name)
+        if not m:
             continue
-        groups.setdefault(f.name[:2], []).append(f)
+        groups.setdefault(m.group(1), []).append(f)
     pages = []
     for key in sorted(groups):
         text = "\n\n".join(f.read_text() for f in groups[key])
@@ -299,9 +301,15 @@ def build():
         t = p["page"].toc
         print(f"{p['name']:42s} modules {sum(1 for x in t if x[0] == 2):2d}  topics {sum(1 for x in t if x[0] == 3):3d}"
               f"  figures {body.count('<figure'):3d}  words {len(p['text'].split()):6d}")
+    mk = ROOT / "authoring/new-outline/make_index.py"
+    if mk.exists():
+        # the index of the reorganized notes (Part A, Part B) comes from the outline, not from this build
+        import runpy
+        runpy.run_path(str(mk), run_name="__main__")
+        return
     cards = ""
     for p in pages:
-        mods = re.findall(r"^##\s+(\d+\.\d+)\s+(.*)$", p["text"], flags=re.M)
+        mods = re.findall(r"^##\s+([AB]?\d+\.\d+)\s+(.*)$", p["text"], flags=re.M)
         m = re.search(r"^#\s+.*\n+([^#<>\n|`-].*)$", p["text"], flags=re.M)
         lede = inline(m.group(1).strip()) if m else ""
         items = "".join(f'<li><a href="{p["name"]}#s{num.replace(".", "-")}"><span class="num">{num}</span> {inline(t)}</a></li>'
@@ -309,7 +317,9 @@ def build():
         cards += f'<section class="card"><h2><a href="{p["name"]}">{html.escape(p["title"])}</a></h2><p>{lede}</p><ol>{items}</ol></section>\n'
     extra = ' <a href="overview.html">One-page outline</a> lists every point in one place, for review after reading.' \
         if (OUT / "overview.html").exists() else ""
-    body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">One page per section, from the problem to production. "
+    if (OUT / "archive-2026-12-11").exists():
+        extra += ' The pages in the old order are kept in <a href="archive-2026-12-11/index.html">the archive</a>.'
+    body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">Part A (A1-A9) is the recommender system, from the problem to production; Part B (B1, B2) is the ML underneath it. One page per section. "
             "Each page teaches its topics in order, with worked examples and figures. Read the pages in order the first "
             f"time, because each one builds on the one before.{extra}</p>\n<div class=\"cards\">{cards}</div>")
     (OUT / "index.html").write_text(TEMPLATE.format(title=f"{SITE}: learning notes", site=SITE, prev="<span></span>",

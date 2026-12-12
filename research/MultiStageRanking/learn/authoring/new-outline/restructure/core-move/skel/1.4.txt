@@ -1,0 +1,10 @@
+# section-1-foundation/1.4-multitask-learning-signal-combination.md  (block level h3)
+1 2 (preamble)
+3 28 4.1 The Signal Combination Problem
+31 43 4.2 Task Relationships: Positive vs Negative Transfer
+74 33 4.3 Detecting Negative Transfer (Warning Signs)
+107 126 4.4 Task Weighting Strategies
+233 46 4.5 Resolving Conflicts & Tuning Weights
+279 39 4.6 Temperature Does NOT Balance Tasks (a distinction worth keeping straight)
+318 145 4.7 Multi-Task Weighting at Scale (Many Heads)
+463 34 4.8 MMoE and PLE: How They Work

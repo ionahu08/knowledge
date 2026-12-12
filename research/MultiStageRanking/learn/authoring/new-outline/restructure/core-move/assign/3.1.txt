@@ -1,0 +1,6 @@
+# section-3-retrieval-stage/3.1-scale-problem-solution.md  (block level h3)
+1 2 (preamble) => DROP
+3 13 The Bottleneck: 3B Videos, 50ms Latency => A4.1.1
+16 20 Latency Breakdown (Production Reality) => A4.1.2
+36 6 The Funnel Can Include a Pre-Ranking Stage => A4.9.1
+42 31 Choosing K: Why 100, Not 50 or 300 => A4.1.3

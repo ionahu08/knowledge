@@ -1,0 +1,427 @@
+// New order, 2026-12-11, from the four reviews in kbreview/. Topic numbers are the numbers before this step.
+
+# =A1
+## Clarifying questions [core 1.1]
+> Which facts about the product must be collected before any design, and what breaks if one is assumed?
+A1.2.1
+A1.2.3
+A1.2.4
+## =A1.3
+A1.3.1
+A1.3.2
+A1.3.3
+A1.3.4
+## Scale and the funnel: three stages [core 1.1, 6.6, 7.1]
+> Why can the system not score every item, how does a funnel of stages fit the budget, and how big is the system?
+A1.1.1
+A1.4.1
++ A1.5.1
+A1.4.2
+A1.4.3
+A1.4.4
+A8.8.2
+## A working baseline first [core 1.1]
+> Once the facts and objectives are known, what is the first system to ship, and how is it improved?
+A1.2.2
+
+# =A2
+## =A2.1
+A2.1.1
+A2.1.6
+A2.1.2
+A2.1.3 | Label delay and the collection window
++ A2.3.1
++ A2.3.2
+A2.1.4
+## =A2.2
+A2.2.1
+A2.2.7
+A2.2.5
+A2.2.2
+A2.2.3
+A2.3.3
+A2.2.8
+## Class imbalance [core 2.1, 2.4, 1.4, 6.1]
+> Positives are rare: how are they weighted, or negatives downsampled, and how are the predicted probabilities corrected afterwards?
+A2.2.4
+A2.1.5
+A2.2.6
+## =A2.4
+A2.4.1
+A2.4.2
+A2.4.3
+SLOT-EXPLORE
+## =A2.5
+A2.5.1
+A2.5.2
+A2.5.3
+A2.5.4
+## Offline-online consistency: splits, leakage and skew [core 1.1, 2.6, 6.1]
+> How is data split so offline results are honest, and how are leakage and training-serving skew prevented?
+A2.6.1
+A2.6.5
+A2.6.2
+A2.6.3
+A3.6.1
+A2.6.4
+
+# =A3
+## =A3.1
+A3.1.5
+A3.1.1
+A3.1.4
+A3.1.2
+A3.1.3
+## =A3.2
+A3.2.1
+A3.2.2
+A3.2.3
+## Numeric features: scaling and missing values [core 2.2, 2.3, 7.1, 7.2]
+> How are continuous features brought to a common range, and what is done when a value is missing?
+A3.3.1
+A3.3.2
+A3.3.3
+A3.3.4
+## =A3.4
+A3.4.1
+A3.4.2
+A3.4.7
+A3.4.8
+A3.4.3
+A3.4.4
+A3.4.5
+A3.4.6
+## =A3.5
+A3.5.1
+A3.5.2
+A3.5.3
+A3.5.4
+A3.5.5
+A3.5.6
+A3.5.7
+
+# =A4
+## =A4.1
+A4.1.1
+A4.1.2
+A4.1.3
+## =A4.7
+A4.7.1 | CF is a principle, IDs are addresses, and two-tower is one implementation
++ A4.2.3
+A4.7.2
+A4.7.3
+A4.7.4
+A4.7.6
+## =A4.2
+A4.7.5
+A4.2.1
+A4.2.2
+A4.2.4
+A4.2.5
+## =A4.3
+A4.3.1
+A4.3.2
+A4.3.3
+A4.3.4
+A4.3.5
+A4.3.6
+A4.3.7
+A4.3.8
+## Negatives: in-batch, random and hard [core 1.3, 3.2, 3.7]
+> Which negatives does the two-tower model learn from, when are hard negatives needed, and how are the kinds mixed?
+A4.4.1
+A4.4.6
+A4.4.2
+A4.4.3
+A4.4.5
+A4.4.4
+## =A4.5
+A4.5.1
+A4.5.2
+A4.5.3
+A4.5.4
+A4.5.5
+A4.5.6
+## Multiple retrieval sources [core 3.5, 6.4]
+> Why does one retrieval model miss items, which sources fill the gaps, and how are their candidates merged?
+A4.6.1
+A4.6.2
+A4.6.3
+A4.6.4
+A4.6.5
+## Cold start: new users, videos and creators [core 3.6, 3.2, 1.3]
+> Which sources still work for a new user, video or creator, and how is a new item ramped up?
+A4.6.6
+A4.6.7
+A4.6.8
+A4.6.9
+## =A4.8
+A4.8.1
+## =A4.9
+A4.9.1
+A4.9.2
+A4.9.3
+
+# =A5
+## =A5.1
+A5.1.1
+A5.1.2
+A5.3.1
+## Multi-task structure and task conflict [core 1.4, 4.1, 4.2, 4.4]
+> Why one model with several heads, what are the alternatives, and what is done when tasks conflict?
+A5.2.1
+A5.2.2
+SLOT-LTR
+A5.2.3
+A5.2.4
+A5.2.10
+## =A5.3
+A5.3.11
+A5.3.9
+A5.3.2
+A5.3.3
+A5.3.4
+A5.3.5
+A5.3.6
+A5.3.7
+A5.3.8
+A5.3.10
+## Training the ranker: losses, task weights and settings [core 4.7, 4.6, 1.4]
+> What does one training step of the ranker compute, how are the three task losses weighted, and with which settings is it trained?
+A5.4.1
+A5.4.2
+A5.4.4
+A5.2.5
+A5.2.6
+A5.2.7
+A5.2.9
+A5.4.3
+## =A5.5
+A5.5.1
+A5.5.2
+A5.5.3 | Choosing the blend weights, and how they differ from loss weights
++ A5.2.8
+A5.5.4
+## Debugging the ranker [core 4.6, 4.7]
+> When ranking quality drops, which measurement finds the cause first?
+A5.7.1
+SLOT-RANKDEBUG
+## =A5.6
+A5.6.1
+A5.6.2
+A5.6.3
+A5.6.4
+A5.6.5
+A5.6.6
+A5.6.7
+
+# A6 Modeling: re-ranking
+> Why does the final slate need a separate set-level step, how does it work, and how is it measured and tuned?
+## =A6.1
+A6.1.1
+A6.1.2
+A6.1.3
+## =A6.2
+A6.2.1
+A6.2.2
+A6.2.3
+A6.2.4
+A6.2.5
+## =A6.3
+A6.3.1
+A6.3.2
+A6.3.3
+A6.3.4
+A6.3.5
+A6.3.6
+## =A6.5
+A6.5.1
+A6.5.2
+A6.5.3
+A6.5.4
+A6.5.5
+A6.5.6
+## =A6.6
+A6.6.1
+A6.6.2
+A6.6.3
+A6.6.4
+## =A6.7
+A6.7.1
+A6.7.2
+## Debugging re-ranking [core 5.2, 5.3]
+> Diversity does not move, or a tuned setting stops working: which measurement finds the cause?
+A6.4.1
+A6.4.2
+A6.6.5
+## =A6.8
+A6.8.1
+A6.8.2
+A6.8.3
+
+# =A7
+## =A7.1
+A7.1.1
+A7.1.2
+A7.1.3
+A7.1.4
+## =A7.2
+A7.2.1
+A7.2.2
+A7.2.3
+## =A7.3
+A7.3.1
+A7.3.2
+A7.3.3
+A7.3.4
+A7.3.5
+## =A7.4
+A7.4.1
+A7.4.2
+A7.4.3
+A7.4.4
+A7.4.5
+## =A7.5
+A7.5.1
+A7.5.2
+A7.5.3
+## The metric menu per stage, with baselines [core 6.1]
+> With every metric defined, which ones does each stage report, and what value would a random model get?
+A7.3.6
+A7.3.7
+## =A7.6
+A7.6.1
+A7.6.3
+A7.6.4
+## A/B experiment design [core 6.2, 4.8]
+> Why is an online test required, and how is the experiment set up?
+A7.7.1
+A7.8.1
+A7.8.2
+A7.8.3
+A7.8.4
+## =A7.9
+A7.9.1
+A7.9.2
+A7.9.3
+A7.9.4
+## =A7.10
+A7.10.1
+A7.10.2
+SLOT-LONGTERM
+## Offline up, online flat: the full checklist [core 1.1, 6.1, 6.2]
+> A model wins offline and not online: which reasons are possible, and how is each one checked?
+A7.6.2
+A7.1.5
+A7.1.6
+
+# =A8
+## The request path and the latency budget [core 6.6, 6.3, 4.5, 4.7, 4.3]
+> What happens to one request, and how are 300ms divided among the steps?
+A8.4.1
+A8.1.1
+A8.1.2
+A8.1.3
+A8.1.4
+## =A8.2
+A8.2.1
+A8.2.2
+A8.2.3
+A8.2.4
+## =A8.3
+A8.3.1
+A8.3.2
+A8.3.3
+A8.3.4
+A8.3.5
+A8.3.6
+A8.3.7
+## Releasing a model [core 6.6, 6.2, 4.8]
+> How does a trained model reach production safely, and how is it taken back?
+A8.4.2
+A8.4.5
+A8.4.3
+A8.4.4
+## =A8.5
+A8.5.1
+A8.5.2
+A8.5.3
+A8.5.4
+## Training infrastructure [core 6.6]
+> How is training spread across machines, and on what hardware?
+A8.5.5
+A8.5.6
+## =A8.6
+A8.6.1
+A8.6.6
+A8.6.2
+A8.6.3
+A8.6.4
+A8.6.5
+## =A8.7
+A8.7.1
+A8.7.2
+## =A8.8
+A8.8.1
+
+# A9 The system as a whole
+> With every stage understood, how do the stages depend on each other, which design fits which situation, and what was learned?
+## =A6.9
+A6.9.1
+A6.9.2
+A6.9.3
+A6.9.4
+## Choosing a design for the situation [core 7.1]
+> Which option fits which situation, and how does the design change with platform size?
+A1.5.2
+A1.5.3
+## =A8.9
+A8.9.1
+A8.9.2
+
+# =B1
+## =B1.1
+B1.1.1
+B1.1.2
+B1.1.3
+## =B1.2
+B1.2.1
+B1.2.2
+B1.2.3
+## =B1.3
+B1.3.1
+B1.3.2
+B1.3.3
+## =B1.4
+B1.4.1
+B1.4.2
+B1.4.3
+B1.4.4
+B1.4.5
+## =B1.5
+B1.5.1
+B1.5.2
+B1.5.3
+B1.5.4
+## =B1.6
+B1.6.1
+B1.6.2
+B1.6.3
+## Attention and transformers [core 1.2]
+> How does attention weight a sequence, and what does a transformer block add?
+SLOT-ATTN
+
+# =B2
+## =B2.1
+B2.1.1
+B2.1.2
+B2.1.3
+## =B2.2
+B2.2.1
+B2.2.2
+B2.2.3
+## =B2.3
+B2.3.1
+## =B2.4
+B2.4.1
+B2.4.2

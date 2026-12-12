@@ -42,6 +42,8 @@ Tradeoff: Might miss 5% of relevant videos, catch 95% (acceptable for retrieval)
 
 *Context: Module 3.1 - Candidate Generation Problem*
 
+> SUPERSEDED 2026-12-11: exact search is the bottleneck that forces ANN; after ANN the index compute is about 0.73M operations, under 1ms, so the 30-40ms vector-search line is the budget for the whole call (RPC, queueing, memory reads), not scan compute; see core 3.1, 3.3.
+
 ---
 
 ### 51. Module 3.1: FAISS Rebuild Frequency
@@ -444,6 +446,8 @@ Production tuning:
 
 *Context: Module 3.5 - FAISS implementation details*
 
+> SUPERSEDED 2026-12-11: this system's coarse quantizer is HNSW over the 1M centroids, so the scan, not the centroid step, is most of the index work; that work is about 0.73M operations per query, under 1ms, so the ~10ms and ~40ms figures are not index compute and were never measured; see core 3.3.
+
 ---
 
 ### 60. Module 3.6: Vector Search Algorithms (IVF_FLAT, IVF_PQ, HNSW)
@@ -526,6 +530,8 @@ Ask yourself:
 
 *Context: Module 3.6 - ANN algorithm selection strategy*
 
+> SUPERSEDED 2026-12-11: the 40ms / 50ms / 20ms speeds of the three index types were never measured; the index compute of each is a few milliseconds or less, so measure the call on serving hardware before comparing types by latency; see core 3.3.
+
 ---
 
 ### 61. Module 3.7: Diagnosing CTR Drop After Index Rebuild
@@ -571,6 +577,8 @@ Ask yourself:
 **Status:** [x] Correct reasoning; good production debugging discipline demonstrated
 
 *Context: Module 3.7 - FAISS integration troubleshooting*
+
+> SUPERSEDED 2026-12-11: only an item-side mismatch changes the results of this inner-product index; a query-only mismatch multiplies every score by the same factor and keeps the top-K (with an L2 index it can only change which cells are opened), so check the indexed item norms first; see core 3.3.
 
 ---
 

@@ -1,0 +1,5 @@
+# section-4-ranking-stage/4.2-ranking-objectives-multitask-learning.md  (block level h3)
+1 2 (preamble)
+3 12 Architecture
+15 29 Training
+44 22 Why Multi-Task?

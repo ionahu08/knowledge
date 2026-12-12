@@ -1,0 +1,6 @@
+# section-3-retrieval-stage/3.8-retrieval-architectures-beyond-two-tower.md  (block level h3)
+1 12 (preamble)
+13 6 Changes That Stay Inside the Index
+19 6 Changes That Replace the Index
+25 14 Adding a Stage: Pre-Ranking
+39 12 Choosing Among Them

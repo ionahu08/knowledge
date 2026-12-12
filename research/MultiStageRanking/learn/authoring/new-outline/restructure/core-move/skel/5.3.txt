@@ -1,0 +1,11 @@
+# section-5-reranking-stage/5.3-reranking-results.md  (block level h3)
+1 2 (preamble)
+3 16 Measuring Re-Ranking Impact
+19 50 Shannon Entropy: What It Measures
+69 91 Diversity Metrics
+160 56 Engagement Metrics
+216 36 Tuning alpha for Optimal Trade-Off
+252 14 Diversity Is an Instrument, Not a Goal
+266 33 When a Tuned Constant Stops Working
+299 59 Business Constraints: What MMR Can and Cannot Guarantee
+358 36 The Metrics in Another Domain: E-Commerce Search

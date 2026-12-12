@@ -75,7 +75,14 @@ def static_checks(prefix):
 
 def link_checks(pages):
     ok = True
-    anchors = {p.name: set(re.findall(r'\bid="([^"]+)"', p.read_text())) for p in OUT.glob("*.html")}
+    # pages in subfolders (the dated archive) count too, under their path relative to html/
+    anchors = {p.relative_to(OUT).as_posix(): set(re.findall(r'\bid="([^"]+)"', p.read_text())) for p in OUT.rglob("*.html")}
+    # overview.html builds its section, module and topic anchors in its script ("n" + number, dots as
+    # dashes), so they are computed here from the outline it is built from
+    if "overview.html" in anchors:
+        for f in (ROOT / "authoring/new-outline").glob("[AB][0-9].md"):
+            for num in re.findall(r"^#{1,3} ([AB]\d+(?:\.\d+)*) ", f.read_text(), flags=re.M):
+                anchors["overview.html"].add("n" + num.replace(".", "-"))
     for p in pages:
         for page, frag in re.findall(r'href="([^"#:]*\.html)?#([^"]+)"', p.read_text()):
             target = page or p.name

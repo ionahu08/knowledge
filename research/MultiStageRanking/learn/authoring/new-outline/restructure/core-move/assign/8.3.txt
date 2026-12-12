@@ -1,0 +1,10 @@
+# section-8-special-topics/8.3-wukong-scaling-law.md  (block level h2)
+1 8 (preamble) => A5.7
+9 26 Scaling Laws => A5.7.1
+35 20 Sparse Scaling vs Dense Scaling => A5.7.2
+55 29 Why Existing Interaction Architectures Stop Scaling => A5.7.3
+84 104 Architecture => A5.7.4
+140 CUT Optimized FM and the attentive projection => A5.7.5
+188 20 Why the Order Doubles: Binary Exponentiation => A5.7.6
+208 22 Why It Works: The Paper's Three Arguments (Sec. 3.9) => A5.7.7
+230 20 Scaling Up and Down => A5.7.7

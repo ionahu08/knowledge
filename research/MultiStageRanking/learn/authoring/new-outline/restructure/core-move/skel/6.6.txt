@@ -1,0 +1,16 @@
+# section-6-evaluation-production/6.6-production-serving-infrastructure.md  (block level h3)
+1 2 (preamble)
+3 18 Serving Architecture
+21 21 Model Deployment
+42 20 Retraining Schedule
+62 38 Monitoring & Alerting
+100 43 Disaster Recovery
+143 25 Deployment Workflow (Release Checklist)
+168 49 Cost Optimization
+217 47 Partial Retraining and Online Learning
+264 47 Training at Scale: Data and Model Parallelism
+311 30 Model Health: Calibration, Feature Coverage and Negative Feedback
+341 40 Train -> Publish -> Serve: the Model Registry
+381 44 Training Hardware: CPU vs GPU, Synchronous vs Asynchronous, Parameter Servers
+425 30 Online vs Offline Retraining Compared
+455 47 Back-of-Envelope Sizing

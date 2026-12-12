@@ -1,0 +1,17 @@
+# section-4-ranking-stage/4.5-ranking-architecture-dcnv2.md  (block level h3)
+1 2 (preamble) => DROP
+3 34 Why Ranking Architecture Differs from Retrieval => A5.1.3
+37 37 DCNv2 Architecture Overview => A5.3.3
+74 63 Explicit Interactions (Cross Network) => A5.3.4
+108 CUT Efficiency: low-rank factorization, why low rank works, layer count and rank => A5.3.6
+137 27 Implicit Interactions (Deep Network) => A5.3.7
+164 22 Concatenation: Why Cross + Deep? => A5.3.8
+186 31 Multi-Task Heads (Shared Representations) => A5.3.8
+205 CUT Loss function of the three heads => A5.4.2
+215 CUT Loss weights and blend weights are different numbers => A5.5.3
+217 24 Scoring at Serving Time => A5.5.1
+241 13 Choosing the Blend Weights => A5.5.3
+254 42 Wide and Deep, and How DCNv2 Differs => A5.3.2
+296 18 DCNv2 vs Alternatives => A5.3.10
+314 55 How Layers Build Higher-Order Interactions => A5.3.5
+369 25 Stacked vs Parallel: Two Ways to Join the Cross and Deep Networks => A5.3.3

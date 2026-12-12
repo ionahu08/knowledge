@@ -1,0 +1,7 @@
+# section-3-retrieval-stage/3.6-cold-start-handling.md  (block level h3)
+1 2 (preamble)
+3 40 Which Sources Are Even Available?
+43 23 New Videos (New Content)
+66 20 New Users (New Accounts)
+86 34 New Creators (New Channels)
+120 28 Lookalike Users and Initializing a New Item's ID Row

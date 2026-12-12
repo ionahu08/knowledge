@@ -1,150 +1,159 @@
 # Core Knowledge Index
 
-**Purpose:** Canonical reference index for consolidated textbook-style knowledge, organized by topic and section.
+Core is organized in two parts, in the order a system is built. Part A is the recommender framework, Part B the ML fundamentals it uses. Each module is one file, `<Section>-*/<An.m>-*.md`, and matches module An.m of the outline (`learn/authoring/new-outline/`) and of the overview (`learn/html/overview.html`).
 
-**Organization:** 8 sections, 41 modules total. Each section is a folder containing module files (x.y-topic-name.md format).
+Moved 2026-12-11 from the old 8-section layout (REORG-PLAN.md, Phase 3). `MAPPING.md` at the repository root maps every old section to its new place. qa/, review/ and weakness/ keep the old numbers.
 
-**Learning notes:** an illustrated version of this material, taught in order, is at `learn/html/index.html` (source in `learn/md/`). The notes are derived from core, and core stays the authority. See "The Learning Notes" in `../CLAUDE.md`.
+**Teaching status** is still recorded by old module (CLAUDE.md, Current State). The line "Moved ... from old core" at the top of each file names its old modules.
 
----
+## A1 Problem clarification and system shape
 
-## Complete Structure
+What is being built, for whom, at what scale and for which goal, and why must the answer be a funnel of stages?
 
-### Section 1: Foundation & Theory (4 modules)
-**Folder:** `section-1-foundation/` | **Status:** [x] Complete
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A1.1 Clarifying questions | `A1-problem/A1.1-clarifying-questions.md` | 1.1 | 93 |
+| A1.2 Objectives: signals, labels and business goals | `A1-problem/A1.2-objectives-signals-labels-and-business-goals.md` | 1.1 | 149 |
+| A1.3 Scale and the funnel: three stages | `A1-problem/A1.3-scale-and-the-funnel-three-stages.md` | 1.1, 7.1, 6.3, 6.6 | 211 |
+| A1.4 A working baseline first | `A1-problem/A1.4-a-working-baseline-first.md` | 1.1 | 32 |
 
-| Module | File | Topics |
-|--------|------|--------|
-| 1.1 | `1.1-problem-definition-business-objectives.md` | Scale problem, business objectives, 3-stage rationale, offline vs online |
-| 1.2 | `1.2-neural-network-fundamentals.md` | Activations (ReLU, sigmoid, softmax), normalization, regularization, optimization, learning rate scheduling |
-| 1.3 | `1.3-contrastive-learning-retrieval.md` | Cross-entropy vs contrastive loss, InfoNCE formula, in-batch negatives, temperature parameter, cold-start embeddings |
-| 1.4 | `1.4-multitask-learning-signal-combination.md` | Signal combination problem, positive/negative transfer, detecting conflicts, task weighting strategies |
+## A2 Training data and labels
 
----
+What data and labels does the system learn from, and what goes wrong with logged data?
 
-### Section 2: Data Pipeline & Features (6 modules)
-**Folder:** `section-2-data-pipeline/` | **Status:** [x] Complete
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A2.1 Raw data, collection and sampling | `A2-data-labels/A2.1-raw-data-collection-and-sampling.md` | 2.1, 2.5, 7.1 | 183 |
+| A2.2 Labels | `A2-data-labels/A2.2-labels.md` | 2.4 | 207 |
+| A2.3 Class imbalance | `A2-data-labels/A2.3-class-imbalance.md` | 4.7, 2.1 | 172 |
+| A2.4 Bias in logged data | `A2-data-labels/A2.4-bias-in-logged-data.md` | 2.5, 1.1 | 164 |
+| A2.5 Drift | `A2-data-labels/A2.5-drift.md` | 2.5, 7.2 | 126 |
+| A2.6 Offline-online consistency: splits, leakage and skew | `A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md` | 2.6, 6.1, 1.1 | 167 |
 
-| Module | File | Topics |
-|--------|------|--------|
-| 2.1 | `2.1-data-pipeline-at-scale.md` | Raw data sources (500M users, 50M creators, 3B videos), pipeline stages, stratified sampling |
-| 2.2 | `2.2-feature-taxonomy.md` | 55 user + 235 video + 10 context = 300 features, importance hierarchy, sparse vs dense |
-| 2.3 | `2.3-feature-engineering-techniques.md` | Embedding dimension formula, log/min-max scaling, text/image encodings |
-| 2.4 | `2.4-labeling-strategy.md` | Different labels per stage (retrieval: click, ranking: multi-task), feedback delay, online training |
-| 2.5 | `2.5-data-quality-issues.md` | Feedback delay, position bias, selection bias |
-| 2.6 | `2.6-data-split-leakage-prevention.md` | Temporal split (correct), random split (wrong), why it matters for recommendations |
+## A3 Feature engineering
 
----
+Which features describe the user, the video and the context, and how is each kind encoded?
 
-### Section 3: Retrieval Stage (8 modules)
-**Folder:** `section-3-retrieval-stage/` | **Status:** [x] Complete
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A3.1 Feature categories | `A3-features/A3.1-feature-categories.md` | 2.2 | 197 |
+| A3.2 Categorical features: one-hot, sparse and dense, embeddings | `A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md` | 2.3, 2.2 | 130 |
+| A3.3 Numeric features: scaling and missing values | `A3-features/A3.3-numeric-features-scaling-and-missing-values.md` | 2.3, 7.1 | 121 |
+| A3.4 Sequence features: watch history with a transformer | `A3-features/A3.4-sequence-features-watch-history-with-a.md` | 8.1 | 379 |
+| A3.5 Text, image and video: pre-trained encoders | `A3-features/A3.5-text-image-and-video-pretrained-encoders.md` | 8.2, 2.3 | 313 |
 
-| Module | File | Topics |
-|--------|------|--------|
-| 3.1 | `3.1-scale-problem-solution.md` | 3B video bottleneck, ANN/FAISS solution, 50ms latency budget, latency breakdown |
-| 3.2 | `3.2-two-tower-neural-network.md` | Two-tower architecture (user tower + item tower), embedding layers, MLP layers, dot product scoring |
-| 3.3 | `3.3-vector-search-faiss.md` | How FAISS works, algorithm selection (IVF_FLAT vs IVF_PQ vs HNSW), troubleshooting |
-| 3.4 | `3.4-collaborative-filtering.md` | Four CF types, stability dynamics, production mix weights (TTNN 0.35, item-CF 0.15, content 0.25, popularity 0.15, social 0.10) |
-| 3.5 | `3.5-multiple-retrieval-sources.md` | TTNN alone 50% recall, multiple sources ~65% recall, blending formula |
-| 3.6 | `3.6-cold-start-handling.md` | New video strategy (content+popularity), new user strategy (gradual TTNN ramp) |
-| 3.7 | `3.7-hard-negatives-retrieval.md` | Hard negatives: mix a small mined fraction, never train on them alone |
-| 3.8 | `3.8-retrieval-architectures-beyond-two-tower.md` | Added 2026-12-07 from review R02 #8, not yet taught. Multi-interest, late interaction, tree-based index, generative retrieval, the pre-ranking stage and how it changes the funnel |
+## A4 Modeling: retrieval
 
----
+How does the system cut billions of videos to a few hundred candidates in tens of milliseconds, including for new users and new videos?
 
-### Section 4: Ranking Stage (8 modules)
-**Folder:** `section-4-ranking-stage/` | **Status:** [x] Complete
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A4.1 Why retrieval exists and its budget | `A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md` | 3.1 | 69 |
+| A4.2 Collaborative filtering | `A4-retrieval/A4.2-collaborative-filtering.md` | 1.1, 3.4, 7.1 | 333 |
+| A4.3 The two-tower model | `A4-retrieval/A4.3-the-twotower-model.md` | 3.4, 7.1, 3.2 | 150 |
+| A4.4 Training the two-tower model: InfoNCE | `A4-retrieval/A4.4-training-the-twotower-model-infonce.md` | 1.3, 3.2 | 333 |
+| A4.5 Negatives: in-batch, random and hard | `A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md` | 3.7, 1.3 | 156 |
+| A4.6 ANN index and serving | `A4-retrieval/A4.6-ann-index-and-serving.md` | 1.2, 3.3 | 238 |
+| A4.7 Multiple retrieval sources | `A4-retrieval/A4.7-multiple-retrieval-sources.md` | 1.1, 3.5, 6.4 | 363 |
+| A4.8 Cold start: new users, videos and creators | `A4-retrieval/A4.8-cold-start-new-users-videos-and.md` | 3.6, 1.3, 3.2 | 203 |
+| A4.9 Retrieval architectures beyond two-tower | `A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md` | 3.8, 3.1 | 59 |
+| A4.10 Debugging low recall | `A4-retrieval/A4.10-debugging-low-recall.md` | 3.3, 3.7 | 64 |
 
-| Module | File | Topics |
-|--------|------|--------|
-| 4.1 | `4.1-ranking-problem-formulation.md` | Recall -> precision transition, three engagement signals (CTR, watch time, engagement) |
-| 4.2 | `4.2-ranking-objectives-multitask-learning.md` | Multi-task architecture, loss functions, per-signal metrics, why multi-task helps |
-| 4.3 | `4.3-multitask-weight-tuning-ab-testing.md` | Serving blend weight A/B test (one model, several blend configs), hypothesis definition, metrics strategy (primary/secondary/business), decision framework |
-| 4.4 | `4.4-alternative-ranking-strategies.md` | Strategy 1: multi-task (recommended), Strategy 2: composite label, Strategy 3: learning-to-rank |
-| 4.5 | `4.5-ranking-architecture-dcnv2.md` | Why TTNN fails for ranking, DCNv2 overview, cross network, deep network, concatenation, multi-task heads, serving-time blending |
-| 4.6 | `4.6-deep-network-details-implicit-interaction-learning.md` | Deep network complement, 300->1024->512->256->128 architecture, ReLU choice, implicit interactions, gradient flow, regularization |
-| 4.7 | `4.7-full-training-loop-end-to-end.md` | Data pipeline -> features -> forward pass -> loss -> backward pass -> optimization -> serving, production checklist |
-| 4.8 | `4.8-ab-testing-production-experimentation.md` | Why A/B testing, experiment design, sample size, metrics strategy, running experiments, statistical concepts, analysis & decision |
+## A5 Modeling: ranking
 
----
+How does one model score each candidate on click, watch time and engagement, and turn three scores into one order?
 
-### Section 5: Re-Ranking Stage (3 modules)
-**Folder:** `section-5-reranking-stage/` | **Status:** Complete - all three modules taught, checkpointed and consolidated. The only section past 4 to have been through the full learning loop
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A5.1 The ranking problem | `A5-ranking/A5.1-the-ranking-problem.md` | 4.1, 4.5 | 82 |
+| A5.2 Multi-task structure and task conflict | `A5-ranking/A5.2-multitask-structure-and-task-conflict.md` | 1.4, 4.2, 2.4, 4.1, 4.4, 7.1 | 465 |
+| A5.3 Ranking architecture: DCNv2 and alternatives | `A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md` | 4.4, 4.5, 4.6, 1.2, 7.1 | 601 |
+| A5.4 Training the ranker: losses, task weights and settings | `A5-ranking/A5.4-training-the-ranker-losses-task-weights.md` | 4.7, 4.5, 1.4, 4.2, 7.1, 4.6 | 654 |
+| A5.5 Serving: from three heads to one order | `A5-ranking/A5.5-serving-from-three-heads-to-one.md` | 4.5, 4.7, 1.4, 7.1, 4.3 | 215 |
+| A5.6 Debugging the ranker | `A5-ranking/A5.6-debugging-the-ranker.md` | 4.6 | 63 |
+| A5.7 Scaling the ranker: Wukong | `A5-ranking/A5.7-scaling-the-ranker-wukong.md` | 8.3 | 252 |
 
-| Module | File | Status |
-|--------|------|--------|
-| 5.1 | `5.1-reranking-purpose-framing.md` | Why a pointwise scorer cannot do set-level objectives, selection vs sorting, when ordering matters, cross-domain pattern |
-| 5.2 | `5.2-reranking-mmr-algorithm.md` | MMR formula, alpha direction, greedy trace through slot 3, why max not mean, monotonicity, greedy's NP-hard cost, debugging when diversity does not move, degenerate pool, cross-domain (search/summarization/RAG), why MMR and entropy are not connected |
-| 5.3 | `5.3-reranking-results.md` | What Shannon entropy measures and how to read it (ceiling then control), the three diversity metrics and what each is blind to, entropy as a general tool, reporting both halves of the A/B, alpha tuning and why the peak is not the diversity maximum, diversity as instrument not goal, metric drift when config is unchanged, nudge vs guarantee for business constraints, e-commerce transfer |
+## A6 Modeling: re-ranking
 
----
+Why does the final slate need a separate set-level step, how does it work, and how is it measured and tuned?
 
-### Section 6: Evaluation & Production (6 modules)
-**Folder:** `section-6-evaluation-production/` | **Status:** 6.1 complete (Q101-Q126). 6.2 taught through validity checks, 6.3/6.4/6.5 taught and checkpointed. 6.6 deferred by the user, audited with findings in `weakness/06`
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A6.1 Why a re-ranking stage exists | `A6-reranking/A6.1-why-a-reranking-stage-exists.md` | 5.1 | 87 |
+| A6.2 What re-ranking does: selection, then ordering | `A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md` | 5.1 | 141 |
+| A6.3 The MMR algorithm | `A6-reranking/A6.3-the-mmr-algorithm.md` | 5.2, 7.1 | 209 |
+| A6.4 Measuring diversity | `A6-reranking/A6.4-measuring-diversity.md` | 5.3, 5.2 | 229 |
+| A6.5 Tuning alpha and reading the A/B test | `A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md` | 5.3 | 115 |
+| A6.6 Business constraints: nudge or guarantee | `A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md` | 5.2, 5.3 | 78 |
+| A6.7 Debugging re-ranking | `A6-reranking/A6.7-debugging-reranking.md` | 5.2, 5.3 | 78 |
+| A6.8 Cross-domain transfer | `A6-reranking/A6.8-crossdomain-transfer.md` | 5.1, 5.2, 5.3 | 107 |
 
-| Module | File | Status |
-|--------|------|--------|
-| 6.1 | `6.1-evaluation-offline.md` | Offline/online/production terminology; eval-set construction; the missing-label problem with worked six-item case, three biases, IPW derived in full, reject inference across five domains; Recall@K / Precision@K / nDCG@K / MRR with their ceilings and averaging; fixed-slot vs threshold metrics; why the threshold is swept at all; ROC-AUC vs PR-AUC with the threshold sweep, class-balance invariance, the downsampling trap, and why both are reported; PR-AUC vs nDCG; calibration and log loss; popularity baseline and coverage; temporal splits and feature leakage; offline significance; debugging a moved metric |
-| 6.2 | `6.2-evaluation-online.md` | Experiment design, sample size, power/MDE, experiment phases, p-value interpretation |
-| 6.3 | `6.3-production-latency.md` | End-to-end budget (50+100+10+50+80 = 290ms), p50/p95/p99, optimization techniques |
-| 6.4 | `6.4-production-retrieval-sources.md` | Five sources and weights, blending arithmetic, coverage by user segment |
-| 6.5 | `6.5-production-caching-strategy.md` | What to cache, TTLs, tiered caching (local/Redis/DB), cold-start on cache miss |
-| 6.6 | `6.6-production-serving-infrastructure.md` | Request path, canary + rollout, retraining schedule, monitoring/alerting, disaster recovery, cost |
+## A7 Evaluation: offline and online
 
----
+How do you know a new model is better, offline before launch and online with real users?
 
-### Section 7: Reflection & Integration (2 modules)
-**Folder:** `section-7-reflection-integration/` | **Status:** Taught and defect-fixed (Q142-Q143). Checkpoints skipped by the user, so understanding is untested. **7.2 still carried the reorder-a-fixed-slate defect that four other files had been corrected for, and the guard rule did not catch it - see `CLAUDE.md`**
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A7.1 Why offline good does not mean online good | `A7-evaluation/A7.1-why-offline-good-does-not-mean.md` | 6.1, 1.1, 6.2, 4.8 | 140 |
+| A7.2 The offline eval set and missing labels | `A7-evaluation/A7.2-the-offline-eval-set-and-missing.md` | 6.1 | 97 |
+| A7.3 Ranking metrics | `A7-evaluation/A7.3-ranking-metrics.md` | 6.1, 6.4 | 218 |
+| A7.4 Classification metrics | `A7-evaluation/A7.4-classification-metrics.md` | 6.1 | 240 |
+| A7.5 Calibration and log loss | `A7-evaluation/A7.5-calibration-and-log-loss.md` | 6.1 | 102 |
+| A7.6 The metric menu per stage, with baselines | `A7-evaluation/A7.6-the-metric-menu-per-stage-with.md` | 6.1 | 80 |
+| A7.7 Making offline numbers trustworthy | `A7-evaluation/A7.7-making-offline-numbers-trustworthy.md` | 6.1 | 90 |
+| A7.8 A/B experiment design | `A7-evaluation/A7.8-ab-experiment-design.md` | 6.2, 4.8 | 223 |
+| A7.9 Validity checks | `A7-evaluation/A7.9-validity-checks.md` | 6.2 | 112 |
+| A7.10 Analysis and decision | `A7-evaluation/A7.10-analysis-and-decision.md` | 4.8, 6.2 | 141 |
+| A7.11 Offline up, online flat: the full checklist | `A7-evaluation/A7.11-offline-up-online-flat-the-full.md` | 6.1, 1.1 | 122 |
 
-| Module | File | Status |
-|--------|------|--------|
-| 7.1 | `7.1-reflection-design-choices.md` | TTNN vs MF, DCNv2 vs Wide&Deep vs LTR, weighting strategy, MMR vs learned re-ranking, scaling choices |
-| 7.2 | `7.2-reflection-lessons-integration.md` | Lessons learned, cross-stage information flow, retrieval ceiling, monitoring the full pipeline |
+## A8 Deployment and operations
 
----
+How does the system meet its latency budget, ship safely, stay fresh and stay healthy?
 
-### Section 8: Special Topics (4 modules)
-**Folder:** `section-8-special-topics/` | **Status:** Deferred by the user. 8.1 draft, 8.2 reviewed but never questioned. First defect pass 2026-09-16 (8.1 frozen-encoder constraint and residuals, 8.2 stored-vector design)
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A8.1 The request path and the latency budget | `A8-deployment/A8.1-the-request-path-and-the-latency.md` | 6.4, 6.6, 7.2, 6.3, 4.7 | 164 |
+| A8.2 Making the system faster | `A8-deployment/A8.2-making-the-system-faster.md` | 6.3, 4.6 | 224 |
+| A8.3 Caching and pre-computation | `A8-deployment/A8.3-caching-and-precomputation.md` | 6.5 | 312 |
+| A8.4 Releasing a model | `A8-deployment/A8.4-releasing-a-model.md` | 4.7, 6.6, 4.8, 6.2 | 190 |
+| A8.5 Retraining schedule | `A8-deployment/A8.5-retraining-schedule.md` | 3.2, 6.6, 2.4, 3.3 | 199 |
+| A8.6 Training infrastructure | `A8-deployment/A8.6-training-infrastructure.md` | 6.6 | 96 |
+| A8.7 Monitoring and alerting | `A8-deployment/A8.7-monitoring-and-alerting.md` | 7.2, 6.6, 6.3 | 141 |
+| A8.8 Disaster recovery | `A8-deployment/A8.8-disaster-recovery.md` | 6.6 | 48 |
+| A8.9 Cost | `A8-deployment/A8.9-cost.md` | 6.6 | 54 |
 
-| Module | File | Status |
-|--------|------|--------|
-| 8.1 | `8.1-sequence-features-encoding.md` | DRAFT (locked design, implementation deferred; production ships mean-pool) |
-| 8.2 | `8.2-text-image-encoders.md` | BERT vs ResNet vs CLIP-Text vs CLIP-Image: pre-training, cross-modal alignment, selection, 512->64 projection, precompute-at-upload |
-| 8.3 | `8.3-wukong-scaling-law.md` | DRAFT. Wukong paper (ICML 2024): scaling laws, sparse vs dense scaling, why DLRM and MLPs stop scaling, stacked FM layers (FMB + LCB), optimized and attentive FM, order doubling per layer, the Sec. 3.9 arguments, shapes through one layer. Q145-Q161 |
-| 8.4 | `8.4-interformer.md` (not yet created) | Started 2026-10-04. InterFormer paper (Meta, arXiv 2411.09852): interleaved learning of sequence and non-sequence features. Core file is written only from the Q&A |
+## A9 The system as a whole
 
----
+With every stage understood, how do the stages depend on each other, which design fits which situation, and what was learned?
 
-## Navigation
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| A9.1 How the stages work together | `A9-system/A9.1-how-the-stages-work-together.md` | 7.2 | 104 |
+| A9.2 Choosing a design for the situation | `A9-system/A9.2-choosing-a-design-for-the-situation.md` | 7.1, 7.2 | 59 |
+| A9.3 Lessons and the improvement cycle | `A9-system/A9.3-lessons-and-the-improvement-cycle.md` | 7.2 | 109 |
 
-**By Learning Stage:**
-- Foundation (Section 1) -> prerequisites for everything
-- Data (Section 2) -> feeds all subsequent stages
-- Retrieval (Section 3) -> candidate generation
-- Ranking (Section 4) -> scoring & precision
-- Re-Ranking (Section 5) -> diversity & constraints
-- Evaluation & Production (Section 6) -> validation & deployment
-- Reflection (Section 7) -> design trade-offs
-- Special Topics (Section 8) -> focused deep-dives
+## B1 Training a neural network
 
-**By Completeness:**
-- [x] Complete: Sections 1-4 (25 modules, all content word-for-word from consolidated Parts), plus 3.8 added from review R02 and not yet taught
-- Complete: Section 5 (3 modules, all taught and checkpointed; Q85-Q100 logged)
-- Complete: Module 6.1 (Q101-Q126), Modules 6.3-6.5, Section 7 (Q142-Q143)
-- Deferred by the user: 6.2.3-6.2.4, Module 6.6
-- Deferred by the user: Section 8 (8.2 reviewed but unquestioned; 8.1 draft, transformer design locked, implementation deferred)
-- In progress: 8.3 Wukong paper reading (Q145-Q161), draft, not checkpointed
-- In progress: 8.4 InterFormer paper reading, started 2026-10-04, no Q&A yet
+How does a network turn a loss into weight updates, and which choices keep that training stable and stop it from overfitting?
 
----
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| B1.1 Loss, backpropagation and the update | `B1-training/B1.1-loss-backpropagation-and-the-update.md` | 1.2, 4.7 | 167 |
+| B1.2 Activation functions | `B1-training/B1.2-activation-functions.md` | 1.2, 4.6 | 136 |
+| B1.3 Vanishing and exploding gradients, and normalization | `B1-training/B1.3-vanishing-and-exploding-gradients-and-normalization.md` | 1.2, 4.6, 4.7 | 145 |
+| B1.4 Regularization and overfitting | `B1-training/B1.4-regularization-and-overfitting.md` | 1.2, 4.6 | 183 |
+| B1.5 Optimizers | `B1-training/B1.5-optimizers.md` | 1.2, 4.7 | 171 |
+| B1.6 Learning rate schedule and batch size | `B1-training/B1.6-learning-rate-schedule-and-batch-size.md` | 1.2, 4.7 | 127 |
+| B1.7 Attention and transformers | `B1-training/B1.7-attention-and-transformers.md` | 1.2 | 43 |
 
-**Summary:**
-- **Total modules:** 41 (26 in sections 1-4 + 11 in sections 5-7 + 4 in section 8; 8.1 and 8.3 are drafts, 8.4 is started)
-- **Total sections:** 8
-- **Organization:** Topic-based, with x.y.z module numbering (Section.Module.Part)
-- **Format:** Each section is a folder; each module is an .md file with ## Part X headers
+## B2 Statistics for experiments
 
-*Last updated: 2026-09-16*
-*Structure: Sections 1-5 complete and questioned against. Module 6.1 complete. 6.2-6.5 taught and checkpointed; 6.6 and Section 7 taught without a checkpoint. Section 8 deferred.*
-*2026-09-16: a full read found defects in content marked complete, in Sections 1-8, and they were fixed without teaching. See CLAUDE.md Current State.*
-*Note: treat "written" as untested until a checkpoint has been run against it. Running the loop on Section 5 produced three core defects in content marked complete. Running it on 6.1 produced seven more defects and fourteen gaps in a module that had already been corrected once and passed the citation script.*
+How does an A/B test tell a real effect from noise, how many users does it need, and which reading habits break it?
+
+| Module | File | From old core | Lines |
+|---|---|---|---|
+| B2.1 Hypothesis test basics | `B2-statistics/B2.1-hypothesis-test-basics.md` | 6.2, 4.8 | 82 |
+| B2.2 Sample size, power and MDE | `B2-statistics/B2.2-sample-size-power-and-mde.md` | 4.8, 6.2 | 115 |
+| B2.3 Variance reduction with CUPED | `B2-statistics/B2.3-variance-reduction-with-cuped.md` | 6.2 | 25 |
+| B2.4 Pitfalls: peeking and multiple comparisons | `B2-statistics/B2.4-pitfalls-peeking-and-multiple-comparisons.md` | 4.8, 6.2 | 71 |
+

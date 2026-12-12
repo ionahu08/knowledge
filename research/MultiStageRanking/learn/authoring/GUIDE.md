@@ -2,10 +2,18 @@
 
 This guide is the contract for every page in `learn/md/`. Read all of it before writing. Then read
 `learn/authoring/example.md`, which is one finished topic (2.2.6 Temperature) written to this guide.
-Then read `learn/md/01-problem-and-system-shape.md`, the first full page. On 2026-12-07 the reader
+Then read `archive/learn-md-2026-12-11/01-problem-and-system-shape.md`, the first full page. On 2026-12-07 the reader
 read it and asked for the same depth and format on every page: "keep this depth", "follow the
 current formats". It is the reference for page, module and topic structure, depth, sentence style,
 callouts, Check yourself questions and figures. Match it.
+
+**Numbering since 2026-12-11.** The notes follow the reorganized structure: Part A (A1-A9) and Part B
+(B1, B2), one page per section, one module per core file. Where this guide writes `N`, `N.M` or
+`N.M.K`, read a section code such as `A4`, `A4.3` or `A4.3.2`; links are written "See A4.3.2", and
+figure ids are `viz-A4-3-2-short-name`. The topic list is `learn/authoring/new-outline/<An>.md`
+(see `overview.html`), and core is `core/<An>-*/<An.m>-*.md`. The page named above is archived in
+`archive/learn-md-2026-12-11/`; its topics now sit in A1, A5 and A7. `example.md` still uses the old
+numbers (2.2.6 is now A4.4.6).
 
 ## 1. What the notes are, and who reads them
 
@@ -26,13 +34,13 @@ them in a browser to build a structured mental model of a multi-stage recommende
 
 | Path | What it is |
 |---|---|
-| `learn/md/NN-name.md` | the source you write. Files sharing the prefix `NN` form one page, in name order (`04a-...`, `04b-...`) |
+| `learn/md/An-name.md` | the source you write. Files sharing the section prefix (`A4`, `B1`) form one page, in name order (`A4a-...`, `A4b-...`) |
 | `learn/html/` | the built site. Never edit it by hand |
 | `learn/build.py` | `python3 learn/build.py` builds every page |
-| `learn/check.py` | `python3 learn/check.py --page NN --render --shots DIR` checks your page |
-| `learn/authoring/outline-X.md` | the topic list for every section, with the points each topic must cover |
+| `learn/check.py` | `python3 learn/check.py --page A4 --render --shots DIR` checks your page |
+| `learn/authoring/new-outline/An.md` | the topic list for every section, with the points each topic must cover |
 
-Only the first file of a page starts with the `# N Title` line. A second file (`04b-...`) starts
+Only the first file of a page starts with the `# N Title` line. A second file (`A4b-...`) starts
 directly with its first `##` module.
 
 The markdown subset is listed at the top of `learn/build.py`. In short: headings, paragraphs, bold,

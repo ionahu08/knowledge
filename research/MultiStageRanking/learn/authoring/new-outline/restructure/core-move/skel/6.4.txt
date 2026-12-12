@@ -1,0 +1,9 @@
+# section-6-evaluation-production/6.4-production-retrieval-sources.md  (block level h3)
+1 2 (preamble)
+3 58 Why Multiple Sources Matter
+61 77 Five Retrieval Sources
+138 60 Two Designs, and "Weight" Means Something Different in Each
+198 31 Blending at Runtime
+229 19 Coverage by User Segment
+248 23 Production Tuning
+271 37 Candidate Preparation: Vector Index, Sharded KV Store and Feature Hydration

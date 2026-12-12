@@ -1,0 +1,8 @@
+# section-3-retrieval-stage/3.7-hard-negatives-retrieval.md  (block level h3)
+1 8 (preamble)
+9 20 Why Not: Retrieval and Ranking Need Different Negatives
+29 12 The Cost-Benefit of Going All-In
+41 18 Diagnosing Low Recall Before Fixing It
+59 18 What to Do Instead When Recall Is Too Low
+77 33 Mixed Negatives: In-Batch, Random and Hard in One Setup
+110 25 When the Model Needs Hard Negatives

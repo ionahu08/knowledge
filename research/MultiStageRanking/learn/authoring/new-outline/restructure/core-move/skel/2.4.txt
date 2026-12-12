@@ -1,0 +1,9 @@
+# section-2-data-pipeline/2.4-labeling-strategy.md  (block level h3)
+1 2 (preamble)
+3 46 4.1 Why Different Labels Per Stage
+49 36 4.2 Watch Time Metric & Normalization
+85 56 4.3 Multi-Task vs Composite Labels
+141 70 4.4 Feedback Delay & Online Training
+211 34 4.5 Defining Positives and Explicit Negatives
+245 39 4.6 Explicit vs Implicit Feedback, and Graded Labels
+284 26 4.7 Human Labels and Label Quality

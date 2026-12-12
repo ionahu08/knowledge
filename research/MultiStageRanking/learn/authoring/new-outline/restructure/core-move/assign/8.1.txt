@@ -1,0 +1,13 @@
+# section-8-special-topics/8.1-sequence-features-encoding.md  (block level h2)
+1 4 (preamble) => A3.4
+5 21 Overview => A3.4.1
+26 88 Why Transformer for Sequences? => A3.4.2
+68 CUT Short-Term and Long-Term Sequence Models in Industry => A3.4.3
+89 CUT Target Attention (DIN): History Weighted by the Candidate => A3.4.4
+114 61 Architecture: Locked Design => A3.4.5
+175 76 Training Strategy: Pretrain + Freeze => A3.4.6
+234 CUT Constraint: the frozen encoder and the retrained item tower => A3.4.7
+251 71 Technical Details (Deferred Implementation) => A3.4.5
+297 CUT Pretraining Loss => A3.4.6
+322 40 Integration with Ranking Model => A3.4.8
+362 15 Current Status & Next Steps => A3.4.1
