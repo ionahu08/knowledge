@@ -27,7 +27,7 @@ reorder defect by quoting it, and tripped its own rule.
 
 Usage:  python3 check-constants.py     (from the MultiStageRanking directory)
 """
-import re, sys, pathlib
+import html, re, sys, pathlib
 # A claim is stale unless a SUPERSEDED note follows within 25 lines.
 RULES = [
  ("re-ranking SELECTS 50->10; it never reorders a fixed 10", r"10 -> 10|100 -> 10 reorder"),
@@ -296,6 +296,23 @@ CORE_RULES = [
 SKIP_KINDS = ("FIXED", "PITFALL", "WEAK")
 
 
+def static_pages():
+    """Pages of the notes kept as HTML with no md source (A1 since 2026-12-11). They hold the
+    taught text, so they are scanned like learn/md."""
+    md = {f.name[:2] for f in pathlib.Path("learn/md").glob("[AB][0-9]*.md")}
+    return [f for f in sorted(pathlib.Path("learn/html").glob("[AB][0-9]-*.html")) if f.name[:2] not in md]
+
+
+def html_lines(text):
+    """The text of a static page, one block per line. The callouts that quote an old or wrong
+    claim on purpose (SKIP_KINDS) are dropped, as in learn/md."""
+    m = re.search(r'<main class="doc">(.*)</main>', text, flags=re.S)
+    t = m.group(1) if m else text
+    t = re.sub(r'<aside class="co co-(fixed|pitfall|weak)">.*?</aside>', "", t, flags=re.S)
+    t = re.sub(r"</(p|li|h[1-4]|tr|div|figcaption|summary|pre|aside|text)>|<br\s*/?>", "\n", t)
+    return html.unescape(re.sub(r"<[^>]+>", "", t)).splitlines()
+
+
 def quoted(d, lines):
     """Indexes of lines no rule should judge. In core/, qa/ and review/ that is every '>'
     line: a correction note, or a wrong belief quoted from the user. In learn/md every
@@ -303,6 +320,8 @@ def quoted(d, lines):
     skipped. Before 2026-12-07 every '>' line in learn/md was skipped, which hid all
     callouts and EXAMPLE tables (91 lines on the section 1 page) from every rule."""
     skip, kind = set(), None
+    if d == "learn/html":      # html_lines() already dropped the quoting callouts
+        return skip
     for i, ln in enumerate(lines):
         s = ln.lstrip()
         if not s.startswith(">"):
@@ -328,12 +347,14 @@ fail = False
 # learn/authoring outlines guide the page writers, so a stale claim there reappears in a
 # page. Their FIXED(...) markers quote the old claim on purpose, so those lines are skipped.
 SCAN = (("core", "*.md"), ("qa", "*.md"), ("review", "*.md"), ("learn/md", "*.md"),
-        ("learn/authoring/new-outline", "[AB][0-9].md"))   # the outline the notes follow since 2026-12-11
+        ("learn/authoring/new-outline", "[AB][0-9].md"),   # the outline the notes follow since 2026-12-11
+        ("learn/html", None))                              # pages kept as HTML with no md source
 FIXNOTE = re.compile(r"\((Fixed|Clarified|Aligned|Revised) 20\d\d-\d\d-\d\d|^\s*\*(Fixed|Aligned|Clarified) 20\d\d-")
 for d, glob in SCAN:   # learn/md and the outlines are derived from core, so they get CORE_RULES too
-    files = pathlib.Path(d).glob(glob) if d.startswith("learn/authoring") else pathlib.Path(d).rglob(glob)
+    files = static_pages() if d == "learn/html" else \
+        pathlib.Path(d).glob(glob) if d.startswith("learn/authoring") else pathlib.Path(d).rglob(glob)
     for f in sorted(files):
-        lines = f.read_text().splitlines()
+        lines = html_lines(f.read_text()) if d == "learn/html" else f.read_text().splitlines()
         skip = quoted(d, lines)
         if d.startswith("learn/authoring"):
             skip |= {i for i, ln in enumerate(lines) if "FIXED(" in ln}
@@ -348,7 +369,7 @@ for d, glob in SCAN:   # learn/md and the outlines are derived from core, so the
         for i, ln in enumerate(lines):
             if i in skip:                              # a correction note or a quoted wrong claim
                 continue
-            for what, pat in RULES + (CORE_RULES if d in ("core", "learn/md") or d.startswith("learn/authoring") else []):
+            for what, pat in RULES + (CORE_RULES if d in ("core", "learn/md", "learn/html") or d.startswith("learn/authoring") else []):
                 if re.search(pat, ln):
                     window = "\n".join(lines[i:i+25])
                     # an annotated original is allowed: a correction note, or a

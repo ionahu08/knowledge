@@ -1,6 +1,6 @@
 ## A6.3 The MMR algorithm
 
-Module A6.2 showed that re-ranking must select 10 videos from a pool of 50. The slate is the list of 10 videos served together, and the pool is the 50 candidates that ranking forwards. Only a change of the set changes the diversity metrics (See A6.2.2). This module shows how the selection is made. The method is MMR, short for maximal marginal relevance (Carbonell and Goldstein, SIGIR 1998). MMR fills the slate one slot at a time. For each slot, it scores every remaining candidate on two things: its relevance, and how much it repeats a video already selected. One number, alpha, sets the balance between the two. The module gives the formula and runs it on the five example videos (See A6.1.1). Then it shows why candidates get harder to admit, why the penalty uses the largest similarity, and what the one-slot-at-a-time method costs.
+Module A6.2 showed that re-ranking must select 10 videos from a pool of 50. The slate is the list of 10 videos served together, and the pool is the 50 candidates that ranking forwards. Only a change of the set changes the diversity metrics (See A6.2.2). This module shows how the selection is made, with MMR, short for maximal marginal relevance (Carbonell and Goldstein, SIGIR 1998). MMR fills the slate one slot at a time. For each slot, it scores every remaining candidate on two things: its relevance, and how much it repeats a video already selected. One number, alpha, sets the balance between the two. The module gives the formula and runs it on the five example videos (See A6.1.1). Then it shows why candidates get harder to admit, why the penalty uses the largest similarity, what greedy selection costs, and why no learned model replaces it.
 
 ### A6.3.1 The trade-off and the formula
 
@@ -489,7 +489,90 @@ The system accepts the approximation because latency and interpretability matter
 
 ### A6.3.6 MMR vs learned re-ranking
 
-> NOTE: Not in the notes yet. Core A6.3 and the outline cover this topic (overview.html).
+**The question.** Why does re-ranking use a fixed rule, MMR, instead of a trained model for diversity?
+
+A learned diversity model needs diversity labels, and nobody can define one. "How diverse should this user's feed be?" has no ground truth to train against. MMR needs no labels. It takes one parameter, alpha, set by an A/B test. For an objective with no ground truth, an explicit rule with a tunable parameter beats a model. The model has nothing to learn from.
+
+> EXAMPLE: The five videos of A6.1.1, and what the logs record about them.
+>
+> | Video | Relevance | Category | Creator |
+> |---|---|---|---|
+> | Video_A | 0.92 | sports | creator_1 |
+> | Video_B | 0.91 | sports | creator_1 |
+> | Video_C | 0.88 | comedy | creator_4 |
+> | Video_D | 0.87 | sports | creator_9 |
+> | Video_E | 0.85 | music | creator_7 |
+>
+> Greedy MMR at alpha = 0.5 serves Video_A, Video_C and Video_E (See A6.3.2). To train a model instead, every slate needs a label: was {Video_A, Video_B, Video_D}, three sports videos, too repetitive for this user? The logs hold a click, a watch time and an engagement for each video shown. No logged field says how diverse the user's slate should have been.
+
+Each option needs certain inputs before it can run. Four steps show what MMR needs, and where each input comes from.
+
+1. **The ranking model** supplies a relevance score for each of the 50 candidates. These scores exist already.
+2. **The video embeddings** supply the similarity between two videos. These exist already too.
+3. **An A/B test** sets alpha. This system runs alpha = 0.6, from an alpha sweep (See A6.5.3).
+4. **The re-ranker** runs greedy MMR: about 50 x 10 = 500 comparisons, inside the 10 ms re-ranking budget. Nothing is trained.
+
+A learned re-ranker would also need four things.
+
+1. **Diversity labels.** A label per slate or per candidate that says how diverse it should be. No such label exists, and "how diverse should this feed be" has no ground truth.
+2. **A model run at re-rank time.** Inference adds latency to a stage whose budget is 10 ms.
+3. **A retrain to change behaviour.** MMR changes when someone edits alpha in config. A model changes only when it is retrained.
+4. **Hard rules on top.** Business rules, such as ads and promotions, dominate the diversity objective. A guarantee such as "exactly one ad in the top 10" needs a hard rule, such as a reserved slot. A score adjustment changes what is likely, and only a hard rule changes what is possible (See A6.6.1). So the rules are needed with either option, and MMR plus the rules is simpler and faster.
+
+<figure class="viz" id="viz-A6-3-6-prereq">
+<svg viewBox="0 0 720 330" role="img" aria-label="What each option needs. MMR needs relevance scores, similarity and one alpha, which all exist, and no training. A learned re-ranker needs diversity labels, which do not exist, plus inference latency, a retrain for every change, and the same hard business rules">
+<line x1="360" y1="8" x2="360" y2="276" stroke="var(--line)"/>
+<text x="180" y="24" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">MMR</text>
+<text x="540" y="24" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">Learned re-ranker</text>
+<g fill="var(--panel)" stroke="var(--line)"><rect x="10" y="40" width="340" height="40" rx="6"/><rect x="10" y="88" width="340" height="40" rx="6"/><rect x="10" y="136" width="340" height="40" rx="6"/><rect x="10" y="184" width="340" height="40" rx="6"/><rect x="10" y="232" width="340" height="40" rx="6"/></g>
+<rect x="370" y="40" width="340" height="40" rx="6" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)" stroke-width="2"/>
+<g fill="var(--panel)" stroke="var(--line)"><rect x="370" y="88" width="340" height="40" rx="6"/><rect x="370" y="136" width="340" height="40" rx="6"/><rect x="370" y="184" width="340" height="40" rx="6"/><rect x="370" y="232" width="340" height="40" rx="6"/></g>
+<g font-size="13" fill="var(--ink)"><text x="20" y="65">relevance scores, from the ranker</text><text x="20" y="113">similarity, from video embeddings</text><text x="20" y="161">alpha: one number, set by A/B test</text><text x="20" y="209">training</text><text x="20" y="257">compute: about 500 comparisons</text></g>
+<g font-size="13" font-weight="700" text-anchor="end"><text x="340" y="65" fill="var(--c4)">exists</text><text x="340" y="113" fill="var(--c4)">exists</text><text x="340" y="161" fill="var(--c4)">0.6 here</text><text x="340" y="209" fill="var(--c4)">none</text><text x="340" y="257" fill="var(--c4)">fits 10 ms</text></g>
+<g font-size="13" fill="var(--ink)"><text x="380" y="65">diversity labels</text><text x="380" y="113">a model run at re-rank time</text><text x="380" y="161">a change of behaviour</text><text x="380" y="209">ads and promotions</text><text x="380" y="257">gain over a top-10 list</text></g>
+<g font-size="13" font-weight="700" text-anchor="end"><text x="700" y="65" fill="var(--c3)">no ground truth</text><text x="700" y="113" fill="var(--mute)">adds latency</text><text x="700" y="161" fill="var(--mute)">needs a retrain</text><text x="700" y="209" fill="var(--mute)">still hard rules</text><text x="700" y="257" fill="var(--mute)">small</text></g>
+<text x="8" y="302" font-size="14" fill="var(--c2)">The first row decides it: without labels the model has nothing to learn from.</text>
+<text x="8" y="322" font-size="14" fill="var(--c2)">MMR needs only inputs that already exist. No benchmark between the two was run.</text>
+</svg>
+<figcaption>Read across each row. Every input MMR needs already exists. The learned re-ranker's first input, diversity labels, does not exist, and its other rows are costs.</figcaption>
+</figure>
+
+| | MMR | Learned re-ranker |
+|---|---|---|
+| What it learns | nothing; one alpha for every user | could learn a user's preference for diversity |
+| What it needs | relevance scores, similarity, alpha | diversity labels, which are hard to define |
+| Latency | about 500 comparisons, within the 10 ms budget | adds model inference at re-rank time |
+| How to change it | edit alpha, a config value | retrain |
+| Interpretability | alpha has a direction a person can follow | a trained model |
+| Weakness | greedy, so the slate may not be the optimal one (See A6.3.5); does not learn user preference | needs labels nobody can define; small benefit over a top-10 list |
+
+A learned model that reads the whole candidate set is a listwise model. Listwise models are a real architecture. They are also slower, change only with a retrain, and cannot score the candidates in parallel (See A6.1.3).
+
+**The rule.** Before asking which option is better, ask what each option requires, and whether you have it. MMR requires relevance scores, similarities and one alpha, and all three exist. A learned re-ranker requires diversity labels, and they do not exist. So the system uses MMR plus hard business rules.
+
+**What goes wrong.** MMR has two costs, and the choice accepts both. One alpha serves every user, so MMR does not learn that one user wants more variety than another. And greedy selection gives no guarantee of the best slate.
+
+> KEY: MMR needs only inputs that exist: relevance scores, similarities and one alpha set by A/B test. A learned re-ranker needs diversity labels, and "how diverse should this feed be" has no ground truth. For an objective with no ground truth, a rule with a tunable parameter beats a model.
+
+> PITFALL: Saying that learned re-ranking was tested against MMR and lost. No such comparison was run. The argument is about the labels that exist, not about a benchmark result.
+
+**Same pattern elsewhere.** The same question chose other parts of this system. The two-tower retrieval model (TTNN) won over matrix factorization, because matrix factorization needs interaction history that a new video lacks. The DCNv2 ranker won over Wide and Deep, because Wide and Deep needs feature crosses that an engineer lists in advance (See A5.3.2). Fixed loss weights won over dynamic ones, because a dynamic method needs loss values, and at step 0 there are none. Log scaling won over min-max scaling, because min-max needs the smallest and largest value of a feature, and those bounds may be unknown (See A3.3.3). The general principle: choose the option whose prerequisites exist (See A9.2.1).
+
+#### Check yourself
+
+1. Walk through what MMR needs to serve the five videos at alpha = 0.6. For each input, say where it comes from. Then say which input a learned re-ranker would need that does not exist.
+2. A job site wants to stop showing a seeker ten openings from the same employer. A teammate proposes training a diversity model. What would the model's label be, does it exist, and what would you use instead?
+3. A colleague writes in a design review: "We tried learned re-ranking, and MMR won." What is wrong with the sentence, and what is the accurate statement?
+
+<details><summary>Answers</summary>
+
+1. The ranking model supplies the relevance scores: 0.92, 0.91, 0.88, 0.87 and 0.85. The video embeddings supply the similarities, such as 0.95 between Video_A and Video_B. An alpha sweep in an A/B test supplies alpha = 0.6. Then the re-ranker runs greedy MMR, with no training. A learned re-ranker would also need a diversity label for each slate: how diverse this user's slate should be. No such label exists, so the model would have nothing to learn from.
+2. The label would say how much variety across employers each seeker's list should have. No logged field records that, and it has no ground truth. The axis along which redundancy hurts the seeker is the employer, as the creator is for videos. So use MMR with a similarity that reflects the employer, and an alpha set by an A/B test. A guarantee, such as at most two openings per employer, needs a hard rule: a quota check.
+3. No comparison of learned re-ranking against MMR was run. The accurate statement: "We chose MMR, because a learned re-ranker needs diversity labels, and nobody can define them. The argument is about the labels that exist, not a benchmark."
+
+</details>
+
+*Source: core A6.3 (Re-Ranking: MMR vs Learning-Based; Why MMR Works, and What It Costs); core A9.2 (Every design choice made the same trade); core A9.3 (Lesson 4: Diversity is a Business Decision, Not a Model Decision); core A6.1 (Why More Capacity and Better Labels Do Not Fix This); core A6.6 (Business Constraints: What MMR Can and Cannot Guarantee); qa Q142.*
 
 #### What to remember
 
@@ -500,3 +583,4 @@ The system accepts the approximation because latency and interpretability matter
 - A waiting candidate's score can only stay or fall: 0.360, 0.260, 0.260, 0.160 in the trace for Z.
 - The average rule admits the near-duplicate Video_B (+0.2467 against +0.2150). The largest rule rejects it (-0.0200).
 - Choosing 10 of 50 has about 10 billion possible sets, and the general problem is NP-hard. Greedy MMR makes about 500 comparisons, with no optimality guarantee.
+- MMR needs relevance scores, similarities and one alpha, and all three exist. A learned re-ranker needs diversity labels, and "how diverse should this feed be" has no ground truth. So a rule with a tunable parameter is used. No benchmark between the two was run.

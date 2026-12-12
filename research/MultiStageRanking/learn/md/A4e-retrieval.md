@@ -87,7 +87,7 @@ The table gives the shapes of the two designs that keep the index, next to the t
 
 **The rule.** Pre-ranking changes the least. It leaves retrieval alone, and its cost is bounded by the candidate count chosen for it. Tree-based and generative retrieval remove the dot-product limit entirely. Their cost is replacing the index.
 
-**What goes wrong.** Two moves solve a problem this system does not have. The first is adding pre-ranking to a funnel that retrieves 100. There are no thousands of candidates to cut. The stage would also add a model call to a request with about 10ms unallocated (See A1.3.2). The second is replacing the index only to get richer crosses. The ranker already crosses all 100 candidates, and the cost of a tree or a generative model is a new index.
+**What goes wrong.** Two moves solve a problem this system does not have. The first is adding pre-ranking to a funnel that retrieves 100. There are no thousands of candidates to cut. The stage would also add a model call to a request with about 10ms unallocated (See A1.2.3). The second is replacing the index only to get richer crosses. The ranker already crosses all 100 candidates, and the cost of a tree or a generative model is a new index.
 
 **Same pattern elsewhere.** ColBERT keeps one vector per token on both sides, so it suits text: a search query scored against text documents. The rule that limits the two-tower model holds there too. Each document's vectors must be computable without the query, or they cannot be precomputed and indexed. In every domain, these designs trade how much of retrieval they replace against how rich an interaction they allow.
 

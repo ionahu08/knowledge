@@ -2,7 +2,7 @@
 
 The ranking model scores 100 candidates for each request. For every candidate it outputs three predictions. They are the chance of a click, the chance of a watch past 30 seconds, and four engagement probabilities. Re-ranking needs one ordered list, so the three predictions must become one number per candidate. This module comes after training (See A5.4), because it acts on the outputs of the trained model, and its weights are a second set, separate from the loss weights. First it shows the blend formula, and the one term that is easy to get backwards. Then it explains why each head is calibrated before the blend. After that it shows where the blend weights come from, and how a quarterly A/B test keeps them current. How the ranker spends its 100ms budget is covered with the request path (See A8.1.3).
 
-**Builds on:** the three signals and the A/B test tiers (See A1.2), and why loss weights are not blend weights (See A5.4.4).
+**Builds on:** the three signals and the A/B test tiers (See A1.3), and why loss weights are not blend weights (See A5.4.4).
 
 ### A5.5.1 Score compositing
 
@@ -25,7 +25,7 @@ Five steps turn these outputs into an order.
 2. **The three heads** each read those 428 numbers. They output raw scores, called logits: one for click, one for watch, and four for engagement (See B1.1.2).
 3. **The activations** turn the logits into probabilities. A sigmoid turns the click logit into p_ctr and the watch logit into p_watch. A softmax turns the four engagement logits into four probabilities that sum to 1.
 4. **The blend** computes one score per candidate with the serving blend weights 0.5 / 0.3 / 0.2. The engagement term uses 1 - P(none), which is the chance of any engagement.
-5. **The ranker** sorts the 100 candidates by score and forwards the top 50 to re-ranking (See A1.3.3).
+5. **The ranker** sorts the 100 candidates by score and forwards the top 50 to re-ranking (See A1.2.4).
 
 ```
 p_ctr   = sigmoid(ctr_logit)
@@ -357,7 +357,7 @@ The test runs in five steps.
 |---|---|---|
 | Primary | CTR, watch time, engagement rate | what the change targets, and what can move within the test |
 | Guardrail | DAU, session length, D7 retention, churn | what the change does not target but must not damage; checked for harm only |
-| Business | revenue, creator satisfaction | the goals left over, after DAU and retention became guardrails (See A1.2.2); must not drop |
+| Business | revenue, creator satisfaction | the goals left over, after DAU and retention became guardrails (See A1.3.4); must not drop |
 
 DAU is a guardrail for a ranking change, for three reasons. First, it catches damage the primary metrics miss: watch time per user can rise while fewer users come back. Second, one ranking change rarely moves DAU measurably in two weeks, because most users return out of habit. As a primary metric, almost every test would read "no effect". Third, DAU moves slowly, like D7 retention. The tier belongs to the experiment, not to the metric. For a change meant to bring users back, DAU or retention is the primary metric.
 
@@ -488,7 +488,7 @@ The three treatments end differently.
 
 ## A5.6 Debugging the ranker
 
-Modules A5.1 to A5.5 built the ranker, trained it and turned its outputs into one score. This module asks what to do when ranking quality drops after a retrain. Which measurement finds the cause first? Many causes produce the same drop: a fault in serving, an unstable training run, or a path of the network that stopped contributing. So the module orders the measurements, so that each one removes some suspects before the next one runs. It comes after the modules that built the ranker, because each measurement reads a part that they described: the two paths of DCNv2 (See A5.3.3), the training signals (See A5.4.8) and the serving step (See A5.5). Retrieval has the same kind of ladder for low recall (See A4.10.2). When the ranker becomes slow instead, profile it against its latency budget (See A8.1.3, A8.2.3). The release checklist is in A8.4.1.
+Modules A5.1 to A5.5 built the ranker, trained it and turned its outputs into one score. This module asks what to do when ranking quality drops after a retrain. Which measurement finds the cause first? Many causes produce the same drop: a fault in serving, an unstable training run, or a path of the network that stopped contributing. So the module orders the measurements, so that each one removes some suspects before the next one runs. It comes after the modules that built the ranker, because each measurement reads a part that they described: the two paths of DCNv2 (See A5.3.3), the training signals (See A5.4.8) and the serving step (See A5.5). Retrieval has the same kind of ladder for low recall (See A4.10.2). Topic A5.6.1 ablates the two paths. Topic A5.6.2 orders seven measurements, latency included, from the cheapest to the costliest. The release checklist is in A8.4.1.
 
 **Builds on:** the two paths of DCNv2 (See A5.3.3), and the training settings (See A5.4.8).
 
@@ -605,7 +605,86 @@ Removing the deep path costs 0.08, and removing the cross path costs 0.01. So mo
 
 ### A5.6.2 The ranker debugging ladder: measure before ablating
 
-> NOTE: Not in the notes yet. Core A5.6 and the outline cover this topic (overview.html).
+**The question.** Ranking quality, or latency, got worse after a retrain. Which measurements separate the causes, and in which order should they run?
+
+Every cause shows the same lower metric. So measure the inputs to that metric, cheapest first, and leave the model for last. Seven measurements form a ladder. Steps 1 to 5 each cost one query or one replay. Step 6, the ablation of A5.6.1, costs two extra training runs. So it runs only after steps 1 to 5 come out clean.
+
+> EXAMPLE: After the weekly retrain, the ranker's offline nDCG@10 is 0.68, against 0.72 for the last good model (illustrative numbers). Four different causes each give this same drop.
+>
+> | Cause | The measurement that separates it | Step |
+> |---|---|---|
+> | the eval set changed: a new label definition or a new filter | the old model, scored on the new eval set, also drops | 1 |
+> | engagement labels were joined before they arrived | the engagement positive rate is low on the last days of the training window | 3 |
+> | an upstream job broke one feature | the feature's coverage is 60% instead of 99% | 4 |
+> | the deep path stopped learning | its gradient norms jump, or fall toward 0, against the last good run | 6 |
+>
+> Looking at nDCG@10 again cannot tell these apart. Each one needs its own measurement.
+
+The ladder has seven steps. In each one, the engineer on call takes one measurement, and the reading points at one group of causes.
+
+1. **Data or model?** The engineer scores the old model on the new eval set. An old model that also drops means the eval window, the label definition, the label join or a filter changed. No model is involved (See A7.7.3).
+2. **Which head?** The engineer reads AUC and log loss per head, and each head's mean predicted probability against its observed rate. One head down points at its labels or its loss weight (See A5.4.4). All heads down points at the shared layers or the inputs. AUC flat with calibration off points at a calibrator that was not refit, or at a changed training positive rate from downsampling. Then the blended order shifts while no ranking metric changes (See A5.5.2).
+3. **Labels.** The engineer compares the label join rate and the positive rate per head with the last good run. The comparison runs per day of the training window. Low values on the last days mean delayed labels were joined before they arrived. So late positives became negatives (See A2.1.4). Engagement arrives last, 1 hour or more after the play, so its head shows this first.
+4. **Features.** The engineer compares each feature's coverage and distribution with the last good run. Coverage is the share of rows where the feature is not at its default value. A feature at 60% coverage instead of 99% means an upstream job broke. The model reads the default and raises no error (See A8.7.2).
+5. **Serving against offline.** The engineer replays logged requests through the offline model. Then the engineer compares its scores with the scores served for the same rows. A difference points at the serving path, where four causes fit.
+   - Training-serving skew: a feature is computed one way in training and another way at serving (See A2.6.5).
+   - BatchNorm normalizes over the request's 100 candidates instead of its saved statistics (See A5.3.9).
+   - Serving runs a wrong model version or a wrong calibrator version. A calibrator maps a head's raw probability to a calibrated one (See A5.5.2).
+   - Serving runs a quantized model, whose weights are stored at lower precision (See A8.2.3).
+6. **Model internals.** Only now does the engineer ablate: cross path only, deep path only (See A5.6.1). The engineer also compares per-layer gradient norms and the dead-unit rate with the last good run.
+7. **Latency.** For a ranker that got slower, the engineer compares each stage's time with the 90 ms plan. The stages are feature load, preprocessing, forward pass, and score and rank. Queue depth and the wait to fill a batch are read too. A slower forward pass means profiling the cross path, about 2 ms, against the deep path, about 45 ms. A slower feature load points at the feature store or its cache (See A8.3.1). A longer queue at peak points at capacity, not the model.
+
+<figure class="viz" id="viz-A5-6-2-ladder">
+<svg viewBox="0 0 720 420" role="img" aria-label="Seven rungs of the ranker debugging ladder, from scoring the old model on the new eval set down to latency. Rungs 1 to 5 each cost one query or one replay, rung 6 costs two training runs. A dashed arrow shows the shortcut from rung 1 to rungs 4 and 5 when offline metrics are flat and online metrics fell">
+<defs><marker id="arr-5-6-2-ladder" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--c2)"/></marker></defs>
+<text x="8" y="20" font-size="14" fill="var(--ink)">Measure the inputs first and the model last. Each rung splits the causes in two.</text>
+<g fill="var(--panel)" stroke="var(--line)"><rect x="40" y="34" width="480" height="44" rx="6"/><rect x="40" y="86" width="480" height="44" rx="6"/><rect x="40" y="138" width="480" height="44" rx="6"/><rect x="40" y="190" width="480" height="44" rx="6"/><rect x="40" y="242" width="480" height="44" rx="6"/></g>
+<rect x="40" y="294" width="480" height="44" rx="6" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<rect x="40" y="346" width="480" height="44" rx="6" fill="var(--panel)" stroke="var(--mute)" stroke-dasharray="5 4"/>
+<g font-size="14" font-weight="700" fill="var(--ink)"><text x="52" y="53">1. Data or model?</text><text x="52" y="105">2. Which head?</text><text x="52" y="157">3. Labels</text><text x="52" y="209">4. Features</text><text x="52" y="261">5. Serving against offline</text><text x="52" y="313">6. Model internals</text><text x="52" y="365">7. Latency, when the ranker got slower</text></g>
+<g font-size="13" fill="var(--ink)"><text x="52" y="71">score the old model on the new eval set</text><text x="52" y="123">AUC, log loss, mean predicted against observed, per head</text><text x="52" y="175">join rate and positive rate per head, per day</text><text x="52" y="227">coverage and distribution per feature</text><text x="52" y="279">replay logged requests through the offline model</text><text x="52" y="331">ablation, gradient norms, dead-unit rate</text><text x="52" y="383">each stage's time against the 90 ms plan</text></g>
+<g font-size="13" text-anchor="end"><text x="510" y="53" fill="var(--c4)">one query</text><text x="510" y="105" fill="var(--c4)">one query</text><text x="510" y="157" fill="var(--c4)">one query</text><text x="510" y="209" fill="var(--c4)">one query</text><text x="510" y="261" fill="var(--c4)">one replay</text><text x="510" y="313" fill="var(--c3)">two training runs</text><text x="510" y="365" fill="var(--mute)">stage timings</text></g>
+<line x1="22" y1="40" x2="22" y2="330" stroke="var(--mute)" stroke-width="2" marker-end="url(#arr-5-6-2-ladder)"/>
+<text x="22" y="410" font-size="13" fill="var(--mute)" text-anchor="middle">cost</text>
+<path d="M522 56 C 600 56, 600 212, 526 212" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-5-6-2-ladder)"/>
+<path d="M522 56 C 620 56, 620 264, 526 264" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-5-6-2-ladder)"/>
+<g font-size="13" fill="var(--c2)"><text x="612" y="120">offline flat,</text><text x="612" y="138">online down:</text><text x="612" y="156">skip 2 and 6,</text><text x="612" y="174">go to 4 and 5</text></g>
+</svg>
+<figcaption>Rungs 1 to 5 each cost one query or one replay. Rung 6, in orange, needs two extra training runs, so it comes after the cheap rungs are clean. The dashed magenta arrows are the shortcut for a drop that shows only online. Rung 7 applies when the ranker got slower.</figcaption>
+</figure>
+
+**Why this order.** Steps 1 to 5 each take one query or one replay, and each separates one group of causes from the rest. Step 6 needs two extra training runs, one with the cross path only and one with the deep path only. Suppose the eval set changed and the team starts with ablation. Then both runs are spent on a model that is not broken, and step 1 would have shown that with one query.
+
+**Two readings that send people the wrong way.**
+
+- **Offline flat, online down.** Skip steps 2 and 6, and go to steps 4 and 5. A model that scores well offline and badly online points at the serving path (See A5.6.1).
+- **"Nobody changed the model."** Steps 1, 3 and 4 still apply. Data, labels and features change on their own, with no change to the code or the settings (See A7.7.3).
+
+**The rule.** Every cause of a ranker drop shows the same lower number. So measure the inputs to that number, cheapest first: the eval set, the heads, the labels, the features, the serving path. Ablate the model only after these are clean. Use stage timings against the 90 ms plan when the problem is latency.
+
+**What goes wrong.** Starting with step 6 costs two training runs before one query has been made. With a changed eval set, both runs measure a model that is fine. Reading only nDCG@10 after each fix shows whether the number came back. It does not show which cause was real, because every cause moves the same number.
+
+> WEAK: These two are easy to confuse: "nobody changed the config" and "the model is not the problem". In a past checkpoint, watch time drifted with no config change, and the question went unanswered. The first statement is a reason to suspect the data and every tuned constant. A tuned constant was measured on old data, so it can stop fitting when the data changes. Data, labels and features change on their own, so steps 1, 3 and 4 still apply. The skill is the discrimination step: the measurement that separates two causes with the same symptom.
+
+> KEY: Measure the inputs to the number, cheapest first, and leave the model for last. Steps 1 to 5 cost one query or one replay each. Step 6, the ablation, costs two training runs. Offline flat and online down means steps 4 and 5.
+
+**Same pattern elsewhere.** Retrieval has the same ladder for low recall. Its first step also scores the old model on the new eval set. Its later steps check the index, each candidate source and the cold-start weights (See A4.10.2). A search engine whose click rate fell would start the same way. It would check its relevance labels and its query features before it retrains anything. The general principle: when one number falls, list the causes, and for each pair find a measurement that comes out differently.
+
+#### Check yourself
+
+1. After a retrain, offline AUC of the engagement head fell, and the click and watch heads are unchanged. Walk down the ladder. Which steps do you run, and what do you expect each to show?
+2. A store's product ranker has normal offline nDCG, but clicks in production fell 4% after the release. Where on the ladder do you start, and which two measurements come first?
+3. The ranker's p99 latency, the time that 99% of requests stay under, rose from 85 ms to 110 ms after a release. Offline metrics are unchanged. Which step applies, and what do the three possible readings point at?
+
+<details><summary>Answers</summary>
+
+1. Step 1 first: score the old model on the new eval set. An old model whose engagement AUC also fell means the data changed, and no model is involved. Otherwise, step 2 has already shown one head down, which points at that head's labels or its loss weight. Step 3 then checks the engagement positive rate per day. Engagement arrives last, 1 hour or more after the play. So low rates on the last days mean the labels were joined before they arrived. Ablation, step 6, comes only if these are clean.
+2. Offline is flat and online is down, so skip steps 2 and 6 and start at steps 4 and 5. Step 4 compares feature coverage and distributions with the last good run. Step 5 replays logged requests through the offline model and compares the scores with the served scores. A difference points at the serving path: skew, BatchNorm over the request's candidates, a wrong model or calibrator version, or quantization.
+3. Step 7: compare each stage's time with the 90 ms plan. A slower forward pass means profiling the cross path, about 2 ms, against the deep path, about 45 ms. A slower feature load points at the feature store or its cache. A longer queue at peak points at capacity, and the model is not the cause.
+
+</details>
+
+*Source: core A5.6 (Debugging a Ranker: the Measurement Ladder; Isolating Cross vs Deep: the ablation protocol); core A7.7 (Debugging); core A8.1 (latency breakdown of the ranking stage); review R02 #48; weakness 05 (Production debugging under time pressure).*
 
 #### What to remember
 
@@ -614,3 +693,5 @@ Removing the deep path costs 0.08, and removing the cross path costs 0.01. So mo
 - Ablation trains three models: A with both paths, B with the cross path only, C with the deep path only. A much better than B means the deep path carries the quality. A much better than C means the cross path does.
 - A ~ B ~ C means neither path is the cause. The search moves upstream, to the features, the labels and the pipeline.
 - Fixes such as more weight decay or a lower learning rate come last, after the measurements.
+- The ladder runs cheapest first: old model on the new eval set, metrics and calibration per head, labels per day, feature coverage (99% -> 60% means a broken job), a serving replay, then ablation, which costs two training runs. Latency is read against the 90 ms plan: cross path about 2 ms, deep path about 45 ms.
+- Offline flat and online down means steps 4 and 5, the features and the serving path. "Nobody changed the model" does not clear the data, the labels or the features.

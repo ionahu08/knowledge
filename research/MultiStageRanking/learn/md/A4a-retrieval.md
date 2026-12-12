@@ -2,7 +2,7 @@
 
 Retrieval cuts 3 billion videos down to about 100 candidates in about 50ms. This section explains the two-tower model, how it is trained, the index that searches its vectors, the other sources, cold start, and how to debug low recall.
 
-**How this section fits.** A1 showed that no model can score 3 billion videos for every request (See A1.3.1). So a cheap first stage must cut the catalog to a short list (See A1.3.2). A2 defined the positives and negatives that retrieval trains on (See A2.2.4). A3 described the features, including the embedding tables that the towers look up (See A3.2) and the content encoders behind new videos (See A3.5). This section answers one question: how does retrieval find about 100 good candidates among 3 billion videos in about 50ms?
+**How this section fits.** A1 showed that no model can score 3 billion videos for every request (See A1.2.1). So a cheap first stage must cut the catalog to a short list (See A1.2.2). A2 defined the positives and negatives that retrieval trains on (See A2.2.4). A3 described the features, including the embedding tables that the towers look up (See A3.2) and the content encoders behind new videos (See A3.5). This section answers one question: how does retrieval find about 100 good candidates among 3 billion videos in about 50ms?
 
 - Module A4.1 sets the budget, and A4.2 compares the ways to apply collaborative filtering.
 - Modules A4.3 to A4.5 build the two-tower model, its loss and its negatives. Module A4.6 covers the index that searches the video vectors.
@@ -11,9 +11,9 @@ Retrieval cuts 3 billion videos down to about 100 candidates in about 50ms. This
 
 ## A4.1 Why retrieval exists and its budget
 
-A1 showed that the full catalog cannot be scored for every request (See A1.3.1). This module makes that concrete for retrieval itself. Why can retrieval not score every video, and where does its time actually go? Retrieval holds one vector for the user and 3 billion vectors for the videos, and it has about 50ms. The first topic computes the cost of comparing the user with every video. It then shows the approximate search that replaces this comparison. The second topic splits the 50ms into its parts and finds the part that uses most of it. The third topic chooses how many candidates retrieval sends to ranking. The module comes first, because later choices in this section must fit this budget. Examples are the index type and its settings.
+A1 showed that the full catalog cannot be scored for every request (See A1.2.1). This module makes that concrete for retrieval itself. Why can retrieval not score every video, and where does its time actually go? Retrieval holds one vector for the user and 3 billion vectors for the videos, and it has about 50ms. The first topic computes the cost of comparing the user with every video. It then shows the approximate search that replaces this comparison. The second topic splits the 50ms into its parts and finds the part that uses most of it. The third topic chooses how many candidates retrieval sends to ranking. The module comes first, because later choices in this section must fit this budget. Examples are the index type and its settings.
 
-**Builds on:** the scale problem: why the full catalog cannot be scored per request (See A1.3).
+**Builds on:** the scale problem: why the full catalog cannot be scored per request (See A1.2).
 
 ### A4.1.1 Why exact search is impossible
 
@@ -124,7 +124,7 @@ Finding the 10 nearest of 1 million centroids is a cost of its own. Production p
 
 **What goes wrong.** Every setting that opens fewer groups makes the second error more common. Opening fewer groups is faster, so it looks like a free saving on a latency dashboard. It is not free: the missed videos cannot come back in any later stage (See A4.6.2, A8.2.2).
 
-> FIXED: Earlier versions gave about 40ms as the time of the IVF search itself. The index compute is about 0.73M operations per query, under 1ms. The about 40ms is the budget for the whole vector-search call, which also covers the request to the index servers, queueing and memory reads. Core has not measured how that time splits.
+> FIXED: Earlier versions gave about 40ms as the time of the IVF search itself. The index compute is about 0.73M operations per query, under 1ms. The about 40ms is the budget for the whole vector-search call, which also covers the request to the index servers, queueing and memory reads. How that time splits has not been measured.
 
 > KEY: Exact search reads all 3 billion vectors, 768GB, for every request and takes about 1-10 seconds on a CPU. IVF compares the user with the centroids, opens the 10 nearest of 1 million groups and scans about 30,000 videos. Its compute is under 1ms, inside a vector-search call budgeted at about 40ms, and it returns 50-70% of the true top 100.
 
@@ -205,7 +205,7 @@ RPC stands for remote procedure call. One service asks another service, over the
 <figcaption>Retrieval time by part, with every part at the low end of its range (top) and at the high end (bottom). Vector search is more than half of each bar. The dashed line is the 50ms budget.</figcaption>
 </figure>
 
-**What the 30-40ms is.** Comparing one user vector with 3 billion video vectors is the cost that forces an approximate index: 192 billion multiply-adds per request (See A4.1.1). After ANN, the index compute is under 1ms (See A4.6.3). So the 30-40ms is the budget for the whole vector-search call. It covers the request to the index servers, queueing at peak load and memory reads, as well as the compute. Core has not measured how the call's time splits. So the team measures that split on serving hardware at peak load before it tunes nprobe for latency.
+**What the 30-40ms is.** Comparing one user vector with 3 billion video vectors is the cost that forces an approximate index: 192 billion multiply-adds per request (See A4.1.1). After ANN, the index compute is under 1ms (See A4.6.3). So the 30-40ms is the budget for the whole vector-search call. It covers the request to the index servers, queueing at peak load and memory reads, as well as the compute. How the call's time splits has not been measured. So the team measures that split on serving hardware at peak load before it tunes nprobe for latency.
 
 > FIXED: Earlier versions explained the 30-40ms by the scan of about 30,000 videos. The scan cannot take that long, because the whole index compute is about 0.73M operations, under 1ms. The 30-40ms is the budget for the whole call to the index.
 
@@ -247,7 +247,93 @@ The settings that change the index work are nprobe and nlist, because they set h
 
 ### A4.1.3 Choosing K: why 100, not 50 or 300
 
-> NOTE: Not in the notes yet. Core A4.1 and the outline cover this topic (overview.html).
+**The question.** K is the number of candidates that retrieval sends to ranking. This system uses K = 100. How is that number chosen, and why not 50 or 300?
+
+No formula gives K. The team chooses it by measurement. Changing K barely changes retrieval time, and it changes ranking time almost in proportion. So K is set by the recall it buys against the ranker time it costs.
+
+> EXAMPLE: Three values of K, with numbers this system already has.
+>
+> | K | Retrieval: index compute per query | Ranking: forward pass | Ranking forwards to re-ranking |
+> |---|---|---|---|
+> | 50 | 701,156 operations, 4.1% less | about 25ms | all 50, so it filters nothing |
+> | 100 | 731,156 operations | 50ms, as measured | its top 50 of the 100 |
+> | 300 | 778,705 operations, 6.5% more | about 150ms | its top 50 of the 300 |
+>
+> The forward-pass times for 50 and 300 assume that the time grows in proportion to the number of candidates. That is an approximation, because batching on the hardware changes it.
+
+**What K changes, step by step.** Four parts of the system see K.
+
+1. **The IVF index** scans about 30,000 videos per query at any K, because nprobe = 10 sets how many groups it opens (See A4.1.1). While it scans, it keeps a list of the best K videos found so far, called a heap. Only this list depends on K. Each scanned video costs at most log2(K) steps in it. At K = 100 that is 30,000 x log2(100) = 199,316 of the 731,156 operations per query. At K = 50 it is 169,316.
+2. **The ranker** scores every candidate. Its forward pass takes 50ms for 100 candidates. Its whole plan is 90ms of a 100ms budget: 10ms to load features, 5ms to preprocess, 50ms for the forward pass, 20ms to score and sort, and 5ms to return (See A8.1.3). So only 10ms is spare.
+3. **The ranker's output** is its top 50, which go to re-ranking (See A6.2.3). At K = 100, ranking drops its 50 lowest-scored candidates. At K = 50 it has nothing to drop.
+4. **Recall@K** counts the videos a user engaged with, and gives the share of them among the K candidates (See A7.3.2). It always rises with K, because the top 200 contain the top 100. So the recall curve has no peak.
+
+<figure class="viz" id="viz-A4-1-3-k">
+<div class="ctl"><label for="k413">K</label><input type="range" id="k413" min="0" max="5" step="1" value="1"><output id="o413"></output></div>
+<svg viewBox="0 0 700 300" role="img" aria-label="Retrieval index compute and ranker time at the chosen K, against the 100ms ranking budget"></svg>
+<figcaption>Move K. The index compute bar barely changes. The ranker bar grows with K: the forward pass grows in proportion (an approximation), and the other steps are drawn at their 40ms for K = 100, although feature loading grows with K too.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A4-1-3-k'),svg=f.querySelector('svg'),r=f.querySelector('#k413'),o=f.querySelector('#o413');
+const Ks=[50,100,150,200,300,500],B0=731156,X=200,W=440,S=W/300;
+const T=(x,y,s,c,b,a)=>`<text x="${x}" y="${y}" fill="${c||'var(--ink)'}" font-size="14"${b?' font-weight="700"':''}${a?` text-anchor="${a}"`:''}>${s}</text>`;
+const draw=()=>{const K=Ks[+r.value];o.textContent=K;
+const ops=128000+163840+240000+30000*Math.log2(K),d=100*(ops-B0)/B0,ms=ops/1e6,dm=Math.abs(ms-B0/1e6);
+const fw=0.5*K,tot=fw+40;
+let h=T(8,20,'Retrieval: index compute per query, at 1 billion operations per second','var(--ink)',1);
+h+=T(8,50,'index compute','var(--mute)')+`<rect x="${X}" y="34" width="${(W*ms).toFixed(1)}" height="24" rx="3" fill="var(--c1)" fill-opacity="0.55"/>`+T(X+W*ms+8,51,ms.toFixed(2)+'ms');
+h+=`<line x1="${X+W}" y1="30" x2="${X+W}" y2="62" stroke="var(--mute)" stroke-dasharray="4 3"/>`+T(X+W,78,'1ms','var(--mute)',0,'middle');
+h+=T(8,112,'Ranking: time for K candidates','var(--ink)',1);
+h+=T(8,138,'ranker','var(--mute)')+`<rect x="${X}" y="122" width="${(fw*S).toFixed(1)}" height="24" fill="var(--c2)" fill-opacity="0.7"/><rect x="${(X+fw*S).toFixed(1)}" y="122" width="${(40*S).toFixed(1)}" height="24" fill="var(--c1)" fill-opacity="0.3"/>`+T(Math.max(X+tot*S,X+100*S)+8,139,tot+'ms');
+h+=`<line x1="${X+100*S}" y1="116" x2="${X+100*S}" y2="152" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>`+T(X+100*S+6,112,'100ms budget');
+h+=`<line x1="${X}" y1="156" x2="${X+W}" y2="156" stroke="var(--mute)"/>`;
+[0,50,100,150,200,250,300].forEach(v=>{const x=X+v*S;h+=`<line x1="${x}" y1="156" x2="${x}" y2="161" stroke="var(--mute)"/>`+`<text x="${x}" y="176" fill="var(--mute)" font-size="13" text-anchor="middle">${v}</text>`});
+h+=`<rect x="${X}" y="186" width="12" height="12" fill="var(--c2)" fill-opacity="0.7"/>`+T(X+18,197,'forward pass','var(--ink)')+`<rect x="${X+130}" y="186" width="12" height="12" fill="var(--c1)" fill-opacity="0.3"/>`+T(X+148,197,'other steps, as at K = 100','var(--ink)');
+h+=T(8,226,`Forward pass ${fw}ms + other steps 40ms = ${tot}ms: ${tot<=100?'within':'over'} the 100ms ranking budget.`);
+h+=T(8,250,K===100?'Index compute at K = 100: the setting of this system.':`Index compute against K = 100: ${d>0?'+':''}${d.toFixed(1)}%, about ${dm.toFixed(2)}ms, in a call budgeted at 30-40ms.`);
+h+=T(8,274,K===50?'Ranking forwards all 50 candidates, so it filters nothing.':`Ranking forwards its top 50 and drops ${K-50} of the ${K} candidates.`);
+h+=T(8,296,'Recall@K rises with K. Its values come from measurement, so none is drawn here.','var(--mute)');
+svg.innerHTML=h};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Why not 50.** The saving is the difference in the heap: 199,316 - 169,316 = 30,000 operations. That is about 4% of an index compute that is under 1ms, so about 0.03ms. The vector-search call is budgeted at 30-40ms (See A4.1.2), so the saving does not show in the latency. The cost is permanent. Ranking cannot score a video that retrieval did not return, and re-ranking cannot select it (See A8.2.2). And ranking now forwards all 50 candidates it receives, unfiltered.
+
+**Why not 300.** At about 0.5ms per candidate, 200 candidates need about 100ms of forward pass. That is the whole ranking budget before any feature is loaded. 300 candidates need about 150ms, and feature loading per candidate grows too. The stage budgets sum to 290ms of the 300ms end-to-end budget. Ranking at 150ms instead of 100ms makes that sum 340ms (See A8.1.2). So K = 300 does not fit this ranker. A system with 300 or more candidates adds a pre-ranking stage. That stage is a small model that cuts the candidates before the full ranker runs (See A4.9.1).
+
+**How the team chooses K.** The procedure has five steps.
+
+1. The team measures Recall@K offline at several K, for example 50, 100, 200 and 500. The retrieval metric report already tracks Recall@100 and Recall@500 (See A7.6.1).
+2. It measures the ranker's latency at the same values of K, on serving hardware.
+3. It picks the K where the recall gained per extra candidate no longer pays for the ranker time. The curve has no peak, so the choice is the point where it flattens.
+4. An A/B test confirms the choice. An A/B test splits live users between two versions of the system. It is needed because offline recall is measured on logged data, which has labels only for the videos the old system showed (See A7.2.2).
+5. The team reads the curve per user segment. Cold users depend on breadth, so their curve can keep rising after the warm-user curve has flattened.
+
+**K counts unique videos.** The five retrieval sources each return their quota, and a merge step removes copies. In one example, five sources asked for 20 videos each return 65 unique videos, not 100. Quotas of 31 each, 155 requested, give about 101 unique (See A4.7.4). So the team sets the quotas so that the merged pool reaches K.
+
+**The rule.** Choose K from two measured curves: Recall@K, and ranker latency at each K. Retrieval time hardly depends on K, so it does not enter the choice.
+
+**What goes wrong.** A team cuts K to save latency. That saves ranking time and almost no retrieval time, and the recall loss is permanent. It shows up as Recall@K falling offline and as a slow decline in click rate online, worst for cold users. It does not show up on a latency dashboard, so it is easy to approve. When the ranking budget is tight, the measured alternative is to quantize the ranker: store each weight in 1 byte instead of 4. Here that takes the ranker from 100ms to 75ms, for nDCG 0.72 -> 0.71 (See A8.2.3). nDCG is a ranking-quality score between 0 and 1 that gives more credit to good videos near the top (See A7.3.5).
+
+> FIXED: An earlier version said that cutting K from 100 to 50 saves about 1.6% of the search cost. It also compared that saving with 3ms of a 50ms search. Both treated the vector-search call as index compute, and the 1.6% counted 64 multiply-adds per scanned video. This system scans PQ codes: each video's 64 numbers compressed to 8 bytes, read with 8 table lookups (See A4.6.4). So the saving is at most about 4% of an index compute under 1ms.
+
+> KEY: K = 100 is a measured choice. Cutting K to 50 saves about 0.03ms of retrieval and loses recall for good. Raising it to 300 needs about 150ms of forward pass in a 100ms ranking budget, so it needs a pre-ranking stage. Choose K where Recall@K flattens, per segment, counted after deduplication.
+
+#### Check yourself
+
+1. Walk through what changes in retrieval and in ranking when K goes from 100 to 50. Give the index operations, the forward pass and what ranking forwards. What is saved, and what is lost?
+2. An online store retrieves 200 products for a ranker whose forward pass takes 40ms for 200 products, inside an 80ms ranking budget. A teammate proposes K = 600 "for more recall". Under the same approximation, how long is the forward pass, and what would the store need? How should it choose K instead?
+3. Each of five sources is asked for 20 videos, and the team reports K = 100. After the merge, 65 unique videos reach ranking. What is K really, and what do you change?
+
+<details><summary>Answers</summary>
+
+1. Retrieval scans the same 30,000 videos. Only the heap changes: 30,000 x log2(50) = 169,316 operations instead of 199,316. The saving is 30,000 of 731,156 operations, about 4%, so about 0.03ms. The forward pass falls from 50ms to about 25ms. Ranking then forwards all 50 candidates, so it filters nothing. The recall lost is permanent, because no later stage can score or select a video that retrieval did not return.
+2. 600 is 3 times 200, so the forward pass becomes about 3 x 40 = 120ms. That alone is over the 80ms budget, before any feature is loaded. The store would need a pre-ranking stage: a small model that cuts the 600 to a number the ranker can score. To choose K, measure Recall@K at several K and the ranker's latency at each. Pick the point where the recall curve flattens, confirm it by an A/B test, and read the curve per segment.
+3. K is 65, because K counts the unique candidates that reach ranking. Raise the quotas until the merged pool reaches 100. In the same example, quotas of 31 each give about 101 unique videos. Then count each source's share after deduplication.
+
+</details>
+
+*Source: core A4.1 (Choosing K: Why 100, Not 50 or 300); core A8.2 (Latency Optimization: Reduce candidates returned); core A8.1 (Latency Budget & Breakdown; Latency budget (100ms total)); core A4.6 (Index Sizing and Parameter Tuning); core A4.7 (Deduplication silently changes the allocation, and not evenly); review R02 #47, R02 #48.*
 
 #### What to remember
 
@@ -258,6 +344,7 @@ The settings that change the index work are nprobe and nlist, because they set h
 - Ranking re-scores the candidates and drops the wrong ones, but no stage recovers a video the index missed.
 - Vector search is 30-40ms of the 45-70ms of retrieval. That is the budget for the whole call to the index, not the scan. The user tower's 5ms is about 10% of the budget.
 - The 50ms is a budget. Requests at 70ms exceed it, and production manages them with caching and a lower nprobe.
+- K = 100 is a measured choice. K = 50 saves about 0.03ms of retrieval and loses recall for good. K = 300 needs about 150ms of forward pass in a 100ms ranking budget, so it needs a pre-ranking stage. K counts unique candidates after the merge.
 
 ## A4.2 Collaborative filtering
 

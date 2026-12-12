@@ -1,6 +1,6 @@
 ## A5.3 Ranking architecture: DCNv2 and alternatives
 
-Module A5.2 fixed what the ranker predicts: three heads for click, watch>30s and engagement, trained with one weighted loss. This module builds the network under those heads. Topic A5.1.3 showed why the ranker cannot reuse the retrieval model. Its user and video features meet only in a dot product, and the ranker needs feature interactions. A feature interaction is a combination of features that predicts more than each feature alone. The ranker scores only about 100 candidates, so its latency budget allows a network that multiplies its inputs together. That network is DCNv2. Its cross path builds products of features explicitly, and its deep path learns combinations in ReLU units. The module also shows how the two paths are joined, which normalization keeps training stable, and when a simpler architecture is enough.
+Module A5.2 fixed what the ranker predicts: three heads for click, watch>30s and engagement, trained with one weighted loss. This module builds the network under those heads. It first compares the families of models that can rank, and Wide and Deep, which DCNv2 replaced. Topic A5.1.3 showed why the ranker cannot reuse the retrieval model. Its user and video features meet only in a dot product, and the ranker needs feature interactions. A feature interaction is a combination of features that predicts more than each feature alone. The ranker scores only about 100 candidates, so its latency budget allows a network that multiplies its inputs together. That network is DCNv2. Its cross path builds products of features explicitly, and its deep path learns combinations in ReLU units. The module also shows how the two paths are joined, which normalization keeps training stable, and when a simpler architecture is enough.
 
 **Builds on:** the three heads and their shared layers (See A5.2.1), and why the two-tower model is not the ranker (See A5.1.3).
 
@@ -8,11 +8,293 @@ Module A5.2 fixed what the ranker predicts: three heads for click, watch>30s and
 
 ### A5.3.1 Model families: LR, trees, random forest, GBDT and neural networks
 
-> NOTE: Not in the notes yet. Core A5.3 and the outline cover this topic (overview.html).
+**The question.** Any model that maps features to a probability can rank. Which families are common, how do bagging and boosting differ, and when does each family fit?
+
+Five families are common: logistic regression (LR), one decision tree, random forest, gradient-boosted decision trees (GBDT) and neural networks. They differ in three things: how interactions arise, which inputs they accept, and how they are updated. This system must embed 500M user IDs and 3B video IDs and train continually. Only a neural network does both, so the ranker is a network, DCNv2.
+
+> EXAMPLE: Suppose a click depends on user_age x video_length: young users click short videos. Each family handles this interaction in its own way.
+>
+> | Family | How it can use user_age x video_length |
+> |---|---|
+> | LR | only if an engineer adds the product as a hand-made cross feature, because LR's logit is a weighted sum of its inputs |
+> | One decision tree | a root-to-leaf path such as "age < 25 AND length < 60 s" is a conjunction rule, and its leaf holds the click rate of those rows |
+> | Random forest | many deep trees of this kind, each on a different sample of rows, averaged |
+> | GBDT | shallow trees added one after another, each correcting the errors of the trees before it |
+> | Neural network | learns it from embeddings and ReLU units, with no list; DCNv2's cross path builds the product explicitly (See A5.3.4) |
+>
+> The rule "age < 25 AND length < 60 s" is an illustration.
+
+| Family | How interactions arise | Strengths | Weaknesses | Role here |
+|---|---|---|---|---|
+| Logistic regression (LR) | only through hand-made crosses (See A5.3.2) | fast; interpretable; convex; calibrated in the mean | no non-linearity; collinear features make the weights unstable | the baseline (See A1.5.1) |
+| One decision tree | each root-to-leaf path is a conjunction rule | interpretable; needs no scaling or encoding; handles missing values | one tree overfits, and it changes with small changes in the data | not used alone |
+| Random forest (bagging) | many deep trees, averaged | trees train in parallel; lower variance than one tree | keeps the bias of one tree; a large model | rare in ranking |
+| GBDT or XGBoost (boosting) | shallow trees added in sequence | strong on dense tabular features | splits on raw values, so no embeddings for IDs, text or images; hard to update incrementally | feature transform (GBDT + LR, below); small or dense-feature tasks |
+| Neural network | learned from embeddings | embeddings for 500M user IDs and 3B video IDs; sequences and content; continual training; several heads | needs much data; hard to inspect; more tuning | this system's ranker, DCNv2 |
+
+**Bagging, step by step.** Random forest is the bagging family.
+
+1. **The trainer** draws B bootstrap samples. A bootstrap sample draws rows from the training set with replacement, as many as the set holds.
+2. **The trainer** fits one deep tree on each sample, independently, so the trees train in parallel. Random forest also samples a subset of features at each split.
+3. **The forest** averages the outputs of its B trees at prediction time.
+4. **The average** keeps the bias of one tree, because every tree has the same bias. The variance falls instead. Say one tree's prediction has variance sigma^2, and two trees' predictions have correlation rho. The average of B trees has variance `rho x sigma^2 + (1 - rho) x sigma^2 / B`.
+
+With sigma^2 = 1 and rho = 0.5, the variance is 0.55 at 10 trees, 0.505 at 100 and 0.501 at 500. So it stops near rho x sigma^2 = 0.5, however many trees are added. Feature sampling makes the trees less alike, which lowers rho. At rho = 0.2, 100 trees give 0.208. The slider sets rho.
+
+<figure class="viz" id="viz-A5-3-1-bagging">
+<div class="ctl"><label for="r531">Correlation between trees, rho</label><input type="range" id="r531" min="0" max="5" step="1" value="4"><output id="o531"></output></div>
+<svg viewBox="0 0 700 330" role="img" aria-label="Variance of an average of B trees against B on a logarithmic axis, for a chosen correlation rho; the curve falls toward the floor rho x sigma squared"></svg>
+<figcaption>Variance of the forest's average, with one tree's variance sigma^2 = 1 (an illustration). More trees move the curve down to the dashed floor rho x sigma^2 and no further. Only a lower rho moves the floor.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A5-3-1-bagging'),svg=f.querySelector('svg'),r=f.querySelector('#r531'),o=f.querySelector('#o531');
+const RH=[0,0.1,0.2,0.3,0.5,0.8],V=(p,B)=>p+(1-p)/B,X=B=>70+Math.log10(B)/Math.log10(500)*590,Y=v=>250-210*v,T=(x,y,t,a)=>`<text x="${x}" y="${y}" ${a}>${t}</text>`,f3=v=>String(+v.toFixed(4));
+const draw=()=>{const p=RH[+r.value];o.textContent=p;
+let s=T(8,22,`One tree: variance sigma^2 = 1. Correlation between two trees: rho = ${p}.`,'font-size="14" fill="var(--ink)"');
+[0,0.25,0.5,0.75,1].forEach(v=>{s+=`<line x1="70" y1="${Y(v)}" x2="660" y2="${Y(v)}" stroke="var(--line)"/>`+T(62,Y(v)+5,v,'text-anchor="end" font-size="13" fill="var(--mute)"')});
+[1,10,100,500].forEach(B=>{s+=`<line x1="${X(B)}" y1="250" x2="${X(B)}" y2="256" stroke="var(--mute)"/>`+T(X(B),272,B,'text-anchor="middle" font-size="13" fill="var(--mute)"')});
+s+=T(365,292,'number of trees B (logarithmic axis)','text-anchor="middle" font-size="13" fill="var(--mute)"');
+s+=`<line x1="70" y1="${Y(p)}" x2="660" y2="${Y(p)}" stroke="var(--c2)" stroke-width="2" stroke-dasharray="6 4"/>`;
+let d='';for(let i=0;i<=120;i++){const B=Math.pow(500,i/120);d+=(i?'L':'M')+X(B).toFixed(1)+' '+Y(V(p,B)).toFixed(1)}
+s+=`<path d="${d}" fill="none" stroke="var(--c1)" stroke-width="3"/>`;
+[10,100,500].forEach(B=>{const v=V(p,B);s+=`<circle cx="${X(B)}" cy="${Y(v)}" r="5" fill="var(--c1)"/>`+T(B===500?X(B)-8:X(B)+8,Y(v)-10,f3(v),`${B===500?'text-anchor="end" ':''}font-size="13" fill="var(--ink)"`)});
+s+=T(8,318,`Floor rho x sigma^2 = ${p}. 10 trees: ${f3(V(p,10))}. 100 trees: ${f3(V(p,100))}. 500 trees: ${f3(V(p,500))}.`,'font-size="14" fill="var(--c2)"');
+svg.innerHTML=s};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Boosting, step by step.** GBDT is the boosting family.
+
+1. **The trainer** starts every row at one constant prediction, such as the mean target.
+2. **The trainer** fits a new shallow tree to the negative gradient of the loss at the current predictions. For MSE that is the residual, target minus prediction.
+3. **The trainer** adds the new tree's output, scaled by a shrinkage factor eta, to every row's prediction.
+4. **The trainer** repeats steps 2 and 3. Each tree corrects what the trees before it got wrong.
+
+> EXAMPLE: Three rows with targets 3, 5 and 10, MSE, eta = 0.5. The trees here are illustrations.
+>
+> | Round | Predictions | Residuals | Tree's leaf values | Training MSE |
+> |---|---|---|---|---|
+> | start | 6, 6, 6 | -3, -1, 4 | - | 8.67 |
+> | tree 1: rows 1-2 against row 3 | 5, 5, 8 | -2, 0, 2 | -2, -2, 4 | 2.67 |
+> | tree 2: row 1 against rows 2-3 | 4, 5.5, 8.5 | -1, -0.5, 1.5 | -2, 1, 1 | 1.17 |
+
+Each round lowers the training error, so boosting mainly reduces bias. Each round also fits more of the noise in the training rows. So too many rounds overfit and raise the variance. Shrinkage, shallow trees, row and column subsampling, and early stopping on a validation set limit this. Early stopping ends training when the validation metric stops improving.
+
+**Why GBDT is hard to update.** In the example, tree 2 was fit to the residuals that tree 1 left. New data that changes tree 1 also changes tree 2's targets. So a change to an early tree makes every later tree wrong, and new data means a refit or more trees appended. A neural network takes one more gradient step from its current weights.
+
+**XGBoost and GBDT.** GBDT is the method. XGBoost (Chen and Guestrin 2016) is an implementation of it that adds four things.
+
+1. Second-order steps: the split gain and the leaf weights use the first and second derivatives of the loss at each row.
+2. A regularized objective: a penalty gamma per leaf plus 0.5 x lambda x the sum of squared leaf weights. A split is kept only if its gain exceeds gamma.
+3. Sparsity-aware split finding: each split learns a default direction for rows with a missing value (See A3.3.4).
+4. Shrinkage and column subsampling, against overfitting.
+
+**Calibration by family.** A head is calibrated when its predicted probability matches the observed rate.
+
+- LR trained on log loss with an intercept is calibrated in the mean on its training data. At the optimum, the intercept's gradient sum(p - y) is 0. So on 1,000 rows with 85 clicks, the predictions sum to 85, and their mean is 0.085.
+- GBDT trained on log loss is usually close.
+- Random forests average tree votes, which pulls their scores away from 0 and 1.
+- Boosted trees trained on exponential loss (AdaBoost) show an S-shaped distortion. Platt scaling fixes it: `sigmoid(a x z + b)`, fit on held-out data (Niculescu-Mizil and Caruana 2005, check against the paper).
+- Large neural networks can be over-confident (Guo et al. 2017, check against the paper).
+
+In this system a larger distortion comes from negative downsampling and pos_weight, and these affect every family. The training set keeps one non-click per click, so its click rate is 50%, against 8.5% in the product (See A2.1.5). An LR trained on it is calibrated in the mean at 50%. So measure the reliability diagram for any family, and calibrate before the blend (See A7.5.3). A reliability diagram buckets the predictions and plots each bucket's mean prediction against its observed rate (See A7.5.2).
+
+**GBDT + LR** (He et al. 2014, Facebook ads) uses trees to build features for an LR.
+
+1. **Boosted trees** are trained in batch on the dense features.
+2. **Each tree** sends the row to one leaf. The leaf index becomes a one-hot feature: one slot per leaf, with a 1 in the slot of that leaf.
+3. **The row** becomes a binary list with one 1 per tree.
+4. **An LR** is trained on that list. Each leaf is a learned conjunction rule, so the trees do the crossing and binning that LR cannot.
+
+| Step | Input | Output (illustration: 3 trees of 4 leaves) |
+|---|---|---|
+| boosted trees, trained in batch | the row's dense features | 3 leaf indices: leaf 2, leaf 4, leaf 1 |
+| one-hot per tree | 3 leaf indices | 12 numbers: [0,1,0,0, 0,0,0,1, 1,0,0,0], three of them 1 |
+| LR, trained online | 12 numbers | 1 logit -> sigmoid -> P(click) |
+
+Compare this with DCNv2. In DCNv2 the cross path builds the crosses from x_0 inside one network, trained end to end. In GBDT + LR the trees build the crosses, and the LR only weights the leaves. The paper reports normalized entropy (NE): the model's log loss divided by the log loss of always predicting the base rate. Lower is better. Relative to trees alone, NE was 96.58% for LR + trees and 99.43% for LR alone. The trees were retrained daily or every couple of days, and the LR was trained online in near real time. So the LR added the freshness that the trees lack.
+
+**The rule.** Choose by the inputs and the update rate.
+
+- Small data, or dense numeric features with no IDs: GBDT is the strong default, and LR is the baseline.
+- High-cardinality IDs, sequences or content embeddings: a neural network, because trees cannot learn an embedding per ID.
+- Frequent updates: LR or a neural network, which continue from their current weights. GBDT needs a refit.
+- A tight CPU latency per row: LR, or a small GBDT, which needs one root-to-leaf walk per tree.
+
+**Is linearity enough?** LR's logit is linear in the features. So a click that depends on user_age x video_length needs a hand-made cross. That is enough for a baseline. It is also enough when the inputs are already crosses, such as GBDT leaves or the wide part of Wide and Deep. In this system the useful crosses are not known in advance, and they change with the catalog. So the ranker learns them. More depth helps only while the validation metric improves, and the ranker's deep path has 4 layers.
+
+**What goes wrong.**
+
+- A GBDT ranker cannot give each of 3B video IDs its own learned weights, because it splits on raw values. So it cannot learn per-video taste from IDs.
+- Adding trees to a random forest stops helping at the floor: at rho = 0.5, 500 trees give 0.501 against 0.505 for 100.
+- Boosting without early stopping keeps lowering the training error and starts to fit noise.
+- A head trained on downsampled data and fed raw into the blend is off by the downsampling, whatever its family.
+
+> KEY: Bagging averages independent trees. The bias stays. The variance falls to rho x sigma^2 + (1 - rho) x sigma^2 / B, so only a lower rho lowers the floor. Boosting fits each tree to the negative gradient, scaled by eta. So it mainly lowers bias, and it overfits after too many rounds. This ranker is a neural network, because it must embed 500M users and 3B videos and update continually.
+
+> PITFALL: Saying that boosting reduces both bias and variance. It mainly reduces bias. Each extra round also fits noise, so too many rounds raise the variance.
+
+**Same pattern elsewhere.** The same choice appears wherever a model scores rows. A credit or fraud model on a few hundred dense numeric features fits GBDT, with LR as the baseline. A store's search ranker with millions of product IDs needs embeddings, so it needs a neural network. GBDT + LR is the ads case: trees refit every day or two, with an LR on top that updates in near real time. The general principle: the inputs, the update rate and the latency per row narrow the choice of family first.
+
+#### Check yourself
+
+1. Walk through one more boosting round on the three-row example, after tree 2. The predictions are 4, 5.5 and 8.5. A third tree puts rows 1 and 2 in one leaf and row 3 in the other. What are the residuals, the leaf values, the new predictions and the training MSE?
+2. A bank scores loan applications from 200 dense numeric features, with no IDs, and retrains every month. A video app scores 3B videos for 500M users and retrains continually. Which family fits each, and why?
+3. A random forest of 100 trees has rho = 0.5. A teammate proposes 1,000 trees to cut the variance. What do you expect, and what would lower it instead?
+
+<details><summary>Answers</summary>
+
+1. The residuals are 3 - 4 = -1, 5 - 5.5 = -0.5 and 10 - 8.5 = 1.5. The tree's leaf for rows 1 and 2 holds their mean residual, -0.75, and the leaf for row 3 holds 1.5. With eta = 0.5 the predictions become 3.625, 5.125 and 9.25. The residuals are then -0.625, -0.125 and 0.75. The training MSE is (0.3906 + 0.0156 + 0.5625) / 3 = 0.32, down from 1.17. The training error keeps falling, so watch the validation metric and stop when it stops improving.
+2. The bank fits GBDT: small dense tabular data with no IDs, and a monthly refit is cheap. LR is its baseline. The video app needs a neural network: trees cannot learn an embedding per ID, and the app updates continually from current weights.
+3. The variance goes from 0.5 + 0.5 / 100 = 0.505 to 0.5 + 0.5 / 1,000 = 0.5005. The floor is rho x sigma^2 = 0.5, so more trees cannot help. Lower rho instead: sample fewer features at each split, so the trees are less alike.
+
+</details>
+
+*Source: core A5.3 (Model Families for Ranking: LR, Trees, Ensembles, Neural Networks); core A7.5 (log loss, NE, reliability diagram, Platt scaling); core A2.1 (Note on the label rates); review R02 #47.*
 
 ### A5.3.2 Wide and Deep
 
-> NOTE: Not in the notes yet. Core A5.3 and the outline cover this topic (overview.html).
+**The question.** Wide and Deep has a wide part and a deep part. What does each part contribute, how do they train together, and how does DCNv2 replace the wide part?
+
+Wide and Deep (Cheng et al. 2016, check against the paper) is one model whose two outputs add into one logit. The wide part memorizes crosses that an engineer listed. The deep part generalizes through embeddings. DCNv2 keeps the deep part and replaces the hand-listed crosses with a cross network that learns them.
+
+> EXAMPLE: Three (user, video) pairs and one listed cross, `AND(user_top_category = cooking, video_category = cooking)`. A cross-product feature is 1 only when every listed condition holds.
+>
+> | Pair | The cross | Wide part | Deep part |
+> |---|---|---|---|
+> | a cooking fan and a cooking video, seen in many logged rows | 1 | the cross has its own weight, learned from those rows: memorization | embeddings of the user and the video |
+> | a cooking fan and a baking video, with no rows for that cross | nobody listed it | no weight, so no help | nearby embeddings for cooking and baking give a sensible score: generalization |
+> | two values with no real relation, whose embeddings happen to be near | nobody listed it | no weight | can give a high score: over-generalization |
+>
+> The baking video is an illustration.
+
+The forward pass has four steps.
+
+1. **The wide part**, a linear model, reads the raw features x and the listed crosses phi(x). It outputs one number, `w_wide . [x, phi(x)]`. Each cross has its own weight, learned only from the rows where that cross is 1.
+2. **The deep part** turns the sparse features into embeddings, concatenates them with the dense features, and passes them through ReLU layers. Its last hidden layer, a_final, gets one weight per number, so the deep part also outputs one number, `w_deep . a_final`.
+3. **The sum** adds the two numbers and a bias b into one logit.
+4. **A sigmoid** turns the logit into the prediction: `P(y = 1 | x) = sigmoid(w_wide . [x, phi(x)] + w_deep . a_final + b)`.
+
+Say the wide part gives 0.6 and the deep part -1.0, with b = 0. The logit is -0.4, so P = sigmoid(-0.4) = 0.401. The numbers are an illustration.
+
+**Joint training.** Both parts train on one loss. Say the user clicked. Then the gradient of the loss at the logit is p - y = 0.401 - 1 = -0.599. That one gradient updates the wide weights and the deep weights in the same step. An ensemble differs: each model trains alone, and only the predictions are combined. Under joint training, the wide part needs crosses only for the cases the deep part gets wrong, so it can be small. The paper trains the wide part with FTRL and L1 regularization and the deep part with AdaGrad (check against the paper).
+
+**Shapes.** For comparison, the table gives Wide and Deep the input and the deep path of this system's DCNv2.
+
+| Step | Input | Output |
+|---|---|---|
+| wide part | the raw features x and k listed crosses, each 0 or 1; k is however many an engineer listed | 1 number |
+| deep part: embeddings, then 300 -> 1,024 -> 512 -> 256 -> 128 | x_0: 300 numbers | a_final: 128 numbers |
+| deep output weights | 128 numbers | 1 number |
+| add both numbers and b | 2 numbers | 1 logit |
+| sigmoid | 1 logit | P(click) |
+| DCNv2, for comparison | x_0: 300 numbers | cross path 300 and deep path 128, concatenated into 428, then three heads |
+
+<figure class="viz" id="viz-A5-3-2-widedeep">
+<svg viewBox="0 0 720 352" role="img" aria-label="Left: Wide and Deep, where a wide part with hand-listed crosses and a deep MLP each give one number, which are added into one logit. Right: DCNv2, where a cross path with learned crosses and a deep path are concatenated into 428 numbers that feed three heads">
+<defs><marker id="arr-5-3-2-wd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<line x1="360" y1="8" x2="360" y2="344" stroke="var(--line)"/>
+<text x="180" y="22" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">Wide and Deep</text>
+<text x="540" y="22" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">DCNv2</text>
+<rect x="95" y="34" width="170" height="30" rx="6" fill="var(--panel)" stroke="var(--line)"/>
+<text x="180" y="54" font-size="13" fill="var(--ink)" text-anchor="middle">input features x</text>
+<rect x="455" y="34" width="170" height="30" rx="6" fill="var(--panel)" stroke="var(--line)"/>
+<text x="540" y="54" font-size="13" fill="var(--ink)" text-anchor="middle">x_0: 300 numbers</text>
+<rect x="10" y="96" width="160" height="80" rx="6" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<text x="90" y="116" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Wide part</text>
+<text x="90" y="136" font-size="13" fill="var(--ink)" text-anchor="middle">x and listed crosses</text>
+<text x="90" y="154" font-size="13" fill="var(--mute)" text-anchor="middle">AND(cooking, cooking)</text>
+<text x="90" y="170" font-size="13" fill="var(--ink)" text-anchor="middle">-&gt; 1 number</text>
+<rect x="190" y="96" width="160" height="80" rx="6" fill="var(--c4)" fill-opacity="0.15" stroke="var(--c4)"/>
+<text x="270" y="116" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Deep part</text>
+<text x="270" y="136" font-size="13" fill="var(--ink)" text-anchor="middle">embeddings, MLP</text>
+<text x="270" y="154" font-size="13" fill="var(--mute)" text-anchor="middle">300 -&gt; ... -&gt; 128</text>
+<text x="270" y="170" font-size="13" fill="var(--ink)" text-anchor="middle">-&gt; 1 number</text>
+<rect x="370" y="96" width="160" height="80" rx="6" fill="var(--c1)" fill-opacity="0.15" stroke="var(--c1)"/>
+<text x="450" y="116" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Cross path</text>
+<text x="450" y="136" font-size="13" fill="var(--ink)" text-anchor="middle">6 layers</text>
+<text x="450" y="154" font-size="13" fill="var(--mute)" text-anchor="middle">crosses learned by W_l</text>
+<text x="450" y="170" font-size="13" fill="var(--ink)" text-anchor="middle">-&gt; 300 numbers</text>
+<rect x="550" y="96" width="160" height="80" rx="6" fill="var(--c4)" fill-opacity="0.15" stroke="var(--c4)"/>
+<text x="630" y="116" font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">Deep path</text>
+<text x="630" y="136" font-size="13" fill="var(--ink)" text-anchor="middle">embeddings, MLP</text>
+<text x="630" y="154" font-size="13" fill="var(--mute)" text-anchor="middle">300 -&gt; ... -&gt; 128</text>
+<text x="630" y="170" font-size="13" fill="var(--ink)" text-anchor="middle">-&gt; 128 numbers</text>
+<rect x="105" y="206" width="150" height="32" rx="6" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+<text x="180" y="227" font-size="13" fill="var(--ink)" text-anchor="middle">add, plus b: 1 logit</text>
+<rect x="455" y="206" width="170" height="32" rx="6" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+<text x="540" y="227" font-size="13" fill="var(--ink)" text-anchor="middle">concatenate: 428</text>
+<rect x="105" y="264" width="150" height="30" rx="6" fill="var(--panel)" stroke="var(--line)"/>
+<text x="180" y="284" font-size="13" fill="var(--ink)" text-anchor="middle">sigmoid -&gt; P(click)</text>
+<rect x="440" y="264" width="200" height="30" rx="6" fill="var(--panel)" stroke="var(--line)"/>
+<text x="540" y="284" font-size="13" fill="var(--ink)" text-anchor="middle">3 heads: 1, 1 and 4 logits</text>
+<g stroke="var(--mute)" stroke-width="1.5" fill="none" marker-end="url(#arr-5-3-2-wd)"><path d="M150 64 L100 94"/><path d="M210 64 L260 94"/><path d="M510 64 L460 94"/><path d="M570 64 L620 94"/><path d="M90 176 L160 204"/><path d="M270 176 L200 204"/><path d="M450 176 L520 204"/><path d="M630 176 L560 204"/><path d="M180 238 V262"/><path d="M540 238 V262"/></g>
+<text x="180" y="322" font-size="13" fill="var(--c3)" text-anchor="middle">crosses chosen by an engineer, before training</text>
+<text x="180" y="340" font-size="13" fill="var(--c3)" text-anchor="middle">highest order: the longest listed cross</text>
+<text x="540" y="322" font-size="13" fill="var(--c1)" text-anchor="middle">crosses chosen by the weights, in training</text>
+<text x="540" y="340" font-size="13" fill="var(--c1)" text-anchor="middle">highest order: 7 with 6 layers</text>
+</svg>
+<figcaption>The two models share the deep MLP. They differ in the other path and in the join. Wide and Deep adds two numbers into one logit. DCNv2 concatenates two lists into 428 numbers for three heads.</figcaption>
+</figure>
+
+| | Wide and Deep | DCNv2 |
+|---|---|---|
+| Explicit crosses | AND features on raw sparse values, listed by hand | `x_{l+1} = x_0 * (W_l x_l + b_l) + x_l`, over every entry of x_0 (See A5.3.4) |
+| Who picks the crosses | an engineer, before training | the weights W_l, during training |
+| Highest order | the longest listed cross | layer count + 1: 7 with 6 layers (See A5.3.5) |
+| A useful cross nobody listed | never learned | learned if the data supports it |
+| Deep part | MLP over embeddings | MLP over embeddings |
+| How the parts combine | the two logits are added | the cross and deep outputs are concatenated before the heads (See A5.3.8) |
+| Training | joint, one loss | joint, one loss |
+
+Without the deep part, the wide part is logistic regression with hand-made crosses. That is the working baseline that comes before any deep model (See A1.5.1).
+
+**DeepFM: a factorization machine in place of the wide part.** DeepFM (Guo et al. 2017, check against the paper) sits between the two models. Its two parts read the same field embeddings, and their outputs add before one sigmoid: `y = sigmoid(y_FM + y_DNN)`. A field is one input feature, such as the video's category.
+
+1. **The FM part** (factorization machine) has a bias, one weight per feature, and one dot product per pair of features: `y_FM = w0 + sum_i w_i x_i + sum_{i<j} <v_i, v_j> x_i x_j`. Each field has one active value, so x_i = 1. The pair term is then the sum of the dot products between every two field embeddings.
+2. **The deep part** concatenates the same field embeddings and passes them through an MLP to one number, y_DNN. It learns higher-order interactions implicitly, as DCNv2's deep path does (See A5.3.7).
+3. **The sum** y_FM + y_DNN goes through one sigmoid.
+
+A pair of values that never occurred together in training still gets a pair weight. Each value's embedding is trained on every row where that value appears, so their dot product exists. The wide part has no weight for such a pair.
+
+**The O(kn) trick.** Summed pair by pair, n fields with k-number embeddings cost O(k n^2). At 300 fields that is 44,850 pairs. The same sum equals `0.5 x sum over dims f of [ (sum_i v_if x_i)^2 - sum_i v_if^2 x_i^2 ]`, which costs O(kn).
+
+> EXAMPLE: Three fields with k = 2: v_1 = [1, 2], v_2 = [3, 0], v_3 = [0, 1].
+>
+> | Method | Arithmetic | Result |
+> |---|---|---|
+> | pair by pair | v_1 . v_2 + v_1 . v_3 + v_2 . v_3 = 3 + 2 + 0 | 5 |
+> | the trick | sums per dimension [4, 3]; sums of squares [10, 5]; 0.5 x ((16 - 10) + (9 - 5)) | 5 |
+
+**Shared embeddings are DeepFM's main design choice.** Wide and Deep's wide part takes separate hand-made crosses. FNN pre-trains an FM and starts from its embeddings. DeepFM trains one embedding table for both parts, end to end, so it needs no hand-made crosses and no pre-training. The cost: an FM dot product needs every field embedded at the same size k. This system embeds IDs at 64 numbers and small categorical features at 2 to 15 numbers. So DeepFM here would need one k for all fields, or a projection per field. DCNv2 accepts mixed embedding sizes (Wang et al. 2021).
+
+DeepFM's explicit crosses are pairs only, order 2. Higher orders exist only implicitly, in its MLP. The paper predicts one CTR, so using DeepFM for this system's three heads is a design extension that the paper does not cover.
+
+**The rule.** Wide and Deep adds a memorizing wide part, with crosses an engineer lists, to a generalizing deep part. One loss trains both. DCNv2 keeps the deep part and learns the crosses, up to order 7 with 6 layers. DeepFM learns every pair with no list, but only pairs.
+
+**What goes wrong.** A useful cross that nobody listed is never learned by the wide part. A cross with no training rows has no trained weight, so the wide part does not generalize to new combinations. The useful crosses also change with the catalog, so a hand-written list limits how fast the model adapts. The deep part alone can score an unrelated pair high, because nearby embeddings give similar scores. The paper adds the wide part for this reason (check against the paper).
+
+> FIXED: An older comparison said that Wide and Deep "can't learn interactions automatically". Its deep part does learn interactions, implicitly. What it cannot learn is an explicit cross that nobody listed. DCNv2 was chosen because it needs no list.
+
+> KEY: Wide and Deep adds two logits: a linear wide part over hand-listed crosses, which memorizes, and an MLP over embeddings, which generalizes. One loss trains both. DCNv2 keeps the MLP and replaces the list with cross layers that reach order 7 with 6 layers.
+
+**Same pattern elsewhere.** An app store could list the cross AND(installed app = X, shown app = Y) for pairs it sees often. A deep part would cover the rest. That is the wide part's job: an exact weight for a frequent pair. In this system, DCNv2's cross path does the same job with no list (See A5.3.10). The general principle: a memorizing part gives exact weights to frequent combinations, and a generalizing part covers the rare ones.
+
+#### Check yourself
+
+1. Walk one cooking fan through Wide and Deep, for a cooking video and then a baking video. Which part supplies each score, and what does the wide part give for the baking video?
+2. A music service builds Wide and Deep with the listed cross AND(user_top_genre = jazz, song_genre = jazz). A new genre, lo-fi jazz, launches. What does the wide part give a jazz fan for a lo-fi jazz song, and how would DCNv2 differ?
+3. Take v_1 = [2, 0], v_2 = [1, 1] and v_3 = [0, 3]. Compute the FM pair term pair by pair, and with the trick. Why does DeepFM here need one embedding size for all fields?
+
+<details><summary>Answers</summary>
+
+1. For the cooking video, the cross AND(cooking, cooking) is 1. The wide part adds that cross's weight, learned from many logged rows, which is memorization. The deep part adds its own number from the embeddings. For the baking video, nobody listed AND(cooking, baking), so the wide part adds nothing for that pair. The deep part can still score it sensibly, because the embeddings for cooking and baking are near. That is generalization.
+2. The lo-fi jazz cross was never listed, and it has no training rows. So the wide part gives it no weight. Only the deep part, through the embeddings, can score it. DCNv2's cross layers multiply the entries of x_0 with learned weights. So the data can teach a cross between the user's genre and the song's genre, and nobody has to list it.
+3. Pair by pair: v_1 . v_2 = 2, v_1 . v_3 = 0, v_2 . v_3 = 3, so the sum is 5. With the trick, the sums per dimension are [3, 4] and the sums of squares are [5, 10]. Then 0.5 x ((9 - 5) + (16 - 10)) = 5. A dot product needs two lists of the same length. This system embeds IDs at 64 numbers and small categories at 2 to 15. So DeepFM would need one k for every field, or a projection per field.
+
+</details>
+
+*Source: core A5.3 (Wide and Deep, and How DCNv2 Differs; DeepFM Internals: the FM Part and the Deep Part; Ranking Stage: Why DCNv2 Over Wide & Deep?; DCNv2 vs Alternatives); core A1.4 (A Working Baseline First); review R02 #44, R02 #47.*
 
 ### A5.3.3 DCNv2 overview
 
@@ -784,6 +1066,7 @@ The number of cross layers can be tested the same way, with a control arm and ar
 
 #### What to remember
 
+- Bagging keeps one tree's bias and cuts the variance to rho x sigma^2 + (1 - rho) x sigma^2 / B. Boosting fits each tree to the negative gradient and mainly cuts bias. The ranker is a neural network, because it must embed 500M users and 3B videos and train continually. Wide and Deep adds hand-listed crosses to an MLP; DCNv2 learns the crosses instead.
 - DCNv2 reads x_0 of 300 numbers. The cross path has 6 layers of 300 numbers at rank 32, and the deep path goes 300 -> 1,024 -> 512 -> 256 -> 128. The concatenation has 428 numbers, and the heads have 1, 1 and 4 outputs.
 - One cross layer is `x_{l+1} = x_0 * (W_l x_l + b_l) + x_l`. The table gives each position its own mix, the multiply by x_0 creates the products, and + x_l keeps the lower orders. A weight list (DCN v1) only rescales x_0.
 - Order counts input features, and weights do not count. Each layer adds one order, so 6 layers reach order 7. That costs 115,200 parameters, against about 4.0 x 10^13 for one weight per combination.

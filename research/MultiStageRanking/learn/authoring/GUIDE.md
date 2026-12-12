@@ -15,6 +15,12 @@ figure ids are `viz-A4-3-2-short-name`. The topic list is `learn/authoring/new-o
 `archive/learn-md-2026-12-11/`; its topics now sit in A1, A5 and A7. `example.md` still uses the old
 numbers (2.2.6 is now A4.4.6).
 
+**Tree pages since 2026-12-11.** A1 is a tree page: one root, one parent per topic, no reference to
+material not yet taught, a map at the top and a graph of the links at the end, and no md source. Read
+`learn/authoring/LEARNING-DESIGN.md` before converting or editing a tree page. Where it disagrees with
+this guide, it wins for that page. Its rules will reach the other pages one at a time, after the reader
+reviews A1.
+
 ## 1. What the notes are, and who reads them
 
 The notes are detailed learning material for one reader: the owner of this repository. They teach
@@ -57,6 +63,7 @@ paragraph. No `|` inside a table cell. No other block (code, table, callout) ins
    shows this paragraph.
 3. One paragraph headed `**How this section fits.**`. What the previous sections established, what
    question this section answers, and what later sections need from it. Use "See 3" style references.
+   A tree page drops this paragraph (LEARNING-DESIGN.md, R6): it starts with the map instead.
 
 ### The module (`## N.M Title`)
 

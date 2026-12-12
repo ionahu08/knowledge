@@ -1,6 +1,6 @@
 ## A4.5 Negatives: in-batch, random and hard
 
-A4.4 trained the towers with InfoNCE, using the other videos in the batch as negatives. This module asks which negatives the model should learn from. In-batch negatives are mostly random videos, so they teach broad preference but rarely a fine distinction. Mined hard negatives teach the fine distinction, but alone they lose broad recall. So the module asks when hard negatives are needed, how many to use, and how the kinds are mixed. It comes after A4.4, because a negative is only a term in the InfoNCE denominator. Its effect depends on the loss and the temperature. The written topics show why hard negatives alone fail, and how a small mined share is added to the loss.
+A4.4 trained the towers with InfoNCE, using the other videos in the batch as negatives. This module asks which negatives the model should learn from. In-batch negatives are mostly random videos, so they teach broad preference but rarely a fine distinction. Mined hard negatives teach the fine distinction, but alone they lose broad recall. So the module asks when hard negatives are needed, how many to use, and how the kinds are mixed. The module first puts every kind of negative on one page. Then it asks when hard negatives are needed, why they fail alone, and how a small mined share is added to the loss. It ends with the full mix of in-batch, random and hard negatives, and with false negatives, temperature and what to watch. It comes after A4.4, because a negative is only a term in the InfoNCE denominator.
 
 **Builds on:** retrieval's positives and negatives, and why "not clicked" usually means "not shown" (See A2.2.4); InfoNCE, in-batch negatives, the logQ correction and temperature (See A4.4).
 
@@ -15,9 +15,9 @@ The table puts every kind of negative on one page. Each row links to where it is
 | Kind | Where it comes from | Cost | What it teaches | Noise | Taught in |
 |---|---|---|---|---|---|
 | In-batch | the other rows' clicked videos: B - 1 = 255 per row at B = 256 | free: the videos are already embedded as positives of their own rows | broad preference: sports against cooking | small: "not clicked" usually means "not shown", but most random videos are of a different type. Popular videos are pushed away too often, and the logQ correction removes that bias | See A2.2.4, A4.4.3, A4.4.4 |
-| Random | uniform draws from the whole catalog, shared by the batch (illustrative: 500) | one draw per batch, encoded once | the long tail and new videos, which never appear as another row's click | they are still easy negatives, so they do not replace hard ones | core A4.5 only, not in the notes yet (A4.5.5) |
+| Random | uniform draws from the whole catalog, shared by the batch (illustrative: 500) | one draw per batch, encoded once | the long tail and new videos, which never appear as another row's click | they are still easy negatives, so they do not replace hard ones | See A4.5.5 |
 | Mined hard | the current model's ANN index: the user's top-scoring videos, minus the ones the user interacted with, sampled from a band below the top | a mining index rebuilt every N steps. Shared mining needs 612 tower passes per batch, against 26,112 with per-row mining (B = 256, M = 100). All-in costs about 2x training time | fine distinctions inside a category: 5-minute against 10-minute pasta | large: they are chosen for being close to what the user likes | See A4.5.3, A4.5.4, A4.10.3 |
-| False negatives | any kind: a video the user would have liked, used as a negative because it was not shown | none extra | the wrong lesson: the loss lowers the score of a video the user wants | most likely at the top of the mined list | See A2.2.4, A4.5.4 |
+| False negatives | any kind: a video the user would have liked, used as a negative because it was not shown | none extra | the wrong lesson: the loss lowers the score of a video the user wants | most likely at the top of the mined list | See A2.2.4, A4.5.4, A4.5.6 |
 
 **How to read it.**
 - **Down the rows, the negatives get harder.** Each kind teaches a finer distinction than the one above it. The mined kind also carries the most risk of false negatives.
@@ -43,7 +43,69 @@ The table puts every kind of negative on one page. Each row links to where it is
 
 ### A4.5.2 When the model needs hard negatives
 
-> NOTE: Not in the notes yet. Core A4.5 and the outline cover this topic (overview.html).
+**The question.** Retrieval's recall is too low, and a teammate proposes hard negatives. When do they fix the problem, and when do they not?
+
+Hard negatives teach fine boundaries: which of two similar videos the user prefers. So add them only when the failure is a fine-boundary failure. Other failures look the same on a recall dashboard and need other fixes. So the team first runs the measurement ladder, which finds where recall is lost (See A4.10.2).
+
+> EXAMPLE: Two training rows at T = 0.1, each with one positive and three in-batch negatives.
+>
+> | Row | Positive's score | Negatives' scores | Positive's share | Loss | Total push on negatives |
+> |---|---|---|---|---|---|
+> | U1 (See A4.4.2) | 0.30 | 0.20, 0.10, -0.10 | 0.657 | 0.420 | 0.343 |
+> | an easy row | 0.60 | 0.20, 0.10, -0.10 | 0.975 | 0.026 | 0.025 |
+>
+> In the easy row the positive already beats every negative by a wide gap. So the row pushes its negatives with 0.025 in total, about 14 times less than U1's row.
+
+**Three symptoms that point to easy negatives.** Each one shows that the in-batch negatives have become too easy.
+
+1. **The training loss is near 0 early.** The in-batch top-1 accuracy is near 100%. That accuracy is the share of rows in which the positive scores above every in-batch negative. Most rows then look like the easy row above, so the batch carries little gradient.
+2. **Recall is fine by category and low by item.** Category-level recall counts a held-out positive as found when any of the top K videos shares its category. Item-level recall needs the video itself. Suppose 4 users each have one held-out cooking video. The top 100 of all 4 contain cooking videos, so category-level recall is 100%. Only 1 of the 4 lists contains the user's exact video, so item-level recall is 25%. The broad preference is learned, and the boundary inside the category is not.
+3. **The ranker receives many near-miss candidates.** They have the right topic and a low predicted watch. Retrieval cannot separate near neighbours, so they fill the 100 ranking slots.
+
+All three are fine-boundary failures. A small share of mined hard negatives is the fix (See A4.5.4).
+
+**Failures that hard negatives do not fix.** Each has its own signal.
+
+| Failure | Signal | Fix |
+|---|---|---|
+| Popularity skew | popular videos are under-scored against the log | the logQ correction (See A4.4.4) |
+| Cold-start recall | recall is low only for new users or new videos | content features and more sources (See A4.7.1, A4.8.1) |
+| Index loss | the exact-vs-ANN Recall@K gap on the same embeddings is larger than at the last good model | index settings, or a rebuild (See A4.6.6) |
+| K too small | recall still rises steadily with K | raise K within the latency budget (See A4.1.3) |
+
+The index row needs one more step. Exact search compares the user with every video. The index has an ANN recall of 50-70%, so exact search always finds more. A gap alone therefore proves nothing. The test compares today's gap with the gap at the last good model. In an illustrative case, the last good model had Recall@100 of 50% through the index and 56% exact, a gap of 6 points. After the retrain it has 40% and 55%, a gap of 15 points. The gap grew by 9 points, so the index is losing videos.
+
+> FIXED: An earlier rule said "exact beats ANN, so blame the index". Exact search always beats an index with 50-70% ANN recall, so that rule blames the index every time. The corrected test asks whether the gap grew since the last good model.
+
+**The rule.** Add hard negatives when recall is right by category and wrong by item: the broad preference is learned, and the boundary inside a category is not. Run the measurement ladder first, because four other failures lower recall too.
+
+**Check the fix.** After mining starts, three signals decide.
+
+1. Warm-user recall should rise. That is the gain the mined negatives are for.
+2. Broad and cold-user recall should not fall.
+3. A jump in training loss is expected, because the new negatives are harder. In U1's row, one mined video raises the loss from 0.420 to 0.850 (See A4.5.4).
+
+Warm recall up with cold recall down is the all-in failure starting. So lower the hard share. A4.5.6 covers what else to watch.
+
+**What goes wrong.** Hard negatives added for the wrong failure cost a mining index and fix nothing. For example, take a two-tower model whose recall is 15% for new users. Hard negatives teach boundaries inside categories the user already watches. A new user has no such categories yet. So the mining cost buys nothing for that segment. A hard share that is too large also lowers broad recall, which new users depend on most.
+
+> KEY: Hard negatives fix fine-boundary failures: a loss near 0 early, recall right by category and wrong by item, and near-miss candidates. Popularity skew, cold start, index loss and a small K need other fixes. After mining starts, warm recall should rise while cold recall holds.
+
+#### Check yourself
+
+1. The easy row has scores 0.60 against 0.20, 0.10 and -0.10 at T = 0.1. Walk through why a loss of 0.026 means the batch teaches little. What would a mined negative change?
+2. A music app's retriever returns the right genre and the wrong songs. Genre-level recall is 90%, and song-level recall is 20%. Are hard negatives the right fix? What do you check first?
+3. After a retrain, Recall@100 is 40% through the index and 55% with exact search. A teammate says the gap proves the index is broken and proposes hard negatives instead. What do you check, and what decides it?
+
+<details><summary>Answers</summary>
+
+1. The positive's share is 0.975, so the loss is -log(0.975) = 0.026. The push on all three negatives together is 1 - 0.975 = 0.025, against 0.343 in U1's row. So each step changes the towers very little. A mined negative scores close to the positive, so it takes a large share of the denominator. The loss rises, and most of the push goes to that one look-alike.
+2. Right genre and wrong song is a fine-boundary failure, so a small mined share fits. Run the measurement ladder first. Check that the exact-vs-index gap has not grown since the last good model, and read recall by user segment. If the low recall comes from new users only, the fix is content features and more sources.
+3. Exact search always beats an index with 50-70% ANN recall, so a 15-point gap alone proves nothing. Compare it with the gap at the last good model. If that gap was about 6 points, the gap grew, and the index is losing videos: fix the index settings or rebuild. If the gap was about the same, the index is fine. Hard negatives help neither case unless the failure is a fine boundary.
+
+</details>
+
+*Source: core A4.5 (When the Model Needs Hard Negatives; Adding Mined Hard Negatives: the Mechanics); core A4.10 (Diagnosing Low Recall Before Fixing It); core A7.3 (Coverage by User Segment); review R02 #46, R02 #48.*
 
 ### A4.5.3 Why hard negatives alone fail
 
@@ -326,19 +388,208 @@ Applying the correction anyway would raise the logits of rare mined videos for n
 
 ### A4.5.5 Mixed negatives: in-batch, random and hard in one setup
 
-> NOTE: Not in the notes yet. Core A4.5 and the outline cover this topic (overview.html).
+**The question.** One row can take negatives from three places: the other rows of the batch, the whole catalog, and mining. How does one setup combine them? What must be set so that the three groups work together?
+
+The setup keeps all three groups, because each teaches something different. It uses many easy negatives and a few hard ones. Three settings make the groups work together: a logQ correction for each sampler, a ratio of easy to hard, and a mask for accidental hits. Then the team chooses how the hard negatives enter the loss.
+
+> EXAMPLE: One row at B = 256. The counts are illustrative.
+>
+> | Group | Source | Count per positive | Teaches | logQ correction |
+> |---|---|---|---|---|
+> | In-batch | the other rows' positives | B - 1 = 255 | broad preference | yes |
+> | Random | uniform draws from the whole catalog, shared by the batch | 500 | the long tail and new videos | yes, one constant |
+> | Hard | mined, or chosen by a rule | 8 | fine boundaries | none |
+>
+> The row's softmax has 1 + 255 + 500 + 8 = 764 classes. Uniform means that every video in the catalog has the same chance to be drawn.
+
+<figure class="viz" id="viz-A4-5-5-row">
+<svg viewBox="0 0 700 268" role="img" aria-label="One row's softmax at B = 256: 1 positive, 255 in-batch, 500 random and 8 hard negatives, drawn in proportion, with the logit each group uses">
+<text x="8" y="20" font-size="14" font-weight="700" fill="var(--ink)">One row's softmax at B = 256: 764 classes, widths in proportion (counts illustrative)</text>
+<g stroke-width="1.5">
+<rect x="110" y="34" width="4" height="34" fill="var(--c2)" fill-opacity="0.85" stroke="var(--c2)"/>
+<rect x="114" y="34" width="190" height="34" fill="var(--c1)" fill-opacity="0.35" stroke="var(--c1)"/>
+<rect x="304" y="34" width="373" height="34" fill="var(--c4)" fill-opacity="0.3" stroke="var(--c4)"/>
+<rect x="677" y="34" width="6" height="34" fill="var(--c3)" fill-opacity="0.85" stroke="var(--c3)"/>
+</g>
+<text x="100" y="56" font-size="13" fill="var(--ink)" text-anchor="end">1 positive</text>
+<g stroke="var(--mute)" stroke-width="1"><path d="M209 68 V84"/><path d="M490 68 V84"/><path d="M680 68 V84"/></g>
+<g font-size="13" fill="var(--ink)" text-anchor="middle">
+<text x="209" y="100" font-weight="700">255 in-batch</text>
+<text x="209" y="118">s/T - log(B x p_j)</text>
+<text x="209" y="136" fill="var(--mute)">broad preference</text>
+<text x="470" y="100" font-weight="700">500 random</text>
+<text x="470" y="118">s/T - log(M / N) = s/T + 15.6</text>
+<text x="470" y="136" fill="var(--mute)">the long tail, new uploads</text>
+</g>
+<g font-size="13" fill="var(--ink)" text-anchor="end">
+<text x="690" y="100" font-weight="700">8 hard</text>
+<text x="690" y="118">s/T, no correction</text>
+<text x="690" y="136" fill="var(--mute)">fine boundaries</text>
+</g>
+<g font-size="14" fill="var(--ink)">
+<text x="8" y="182">Easy to hard: 755 to 8, about 94 to 1.</text>
+<text x="8" y="206">Accidental hit: the row's own positive among its negatives. Its logit is set to -inf, so its exp is 0.</text>
+<text x="8" y="230">Each sampled group is corrected by its own expected count. The mined group was chosen by score,</text>
+<text x="8" y="250">so it gets no correction.</text>
+</g>
+</svg>
+<figcaption>The 755 easy negatives fill almost the whole row, and the 8 hard ones are the thin orange slice at the right end. Under each group is the logit it uses: s is the score, and the two sampled groups each get their own correction.</figcaption>
+</figure>
+
+**Setting up the mix, step by step.**
+
+1. **Random negatives cover what the batch never shows.** An in-batch negative is some row's positive. A video that nobody engaged with in the training window never appears as one. So the model is never trained to score it low. The long tail and the about 100k videos added each day are such videos. ANN search scores all 3 billion videos at serving. So a video that was never pushed down can score high by accident. Uniform draws from the whole catalog cover these videos. This is called mixed negative sampling (Yang et al., WWW 2020; check against the paper). Random negatives are still easy, so they do not replace hard ones.
+2. **Each sampler gets its own logQ correction.** The correction subtracts the log of each video's expected count among the row's negatives (See A4.4.4). The two samplers give different counts.
+   - In-batch: a video with stream frequency p_j is expected B x p_j times. At p_j = 1e-6 and B = 256 that is 0.000256. So the correction adds -log(0.000256) = 8.27 to its logit.
+   - Random: every video has the same expected count, M / N, with M = 500 draws and N = 3 billion videos. So the correction adds -log(M / N) = 15.6 to every random video's logit.
+   - Exactly, a video can arrive by either route, so its expected count is B x p_j + M / N.
+3. **Both sampled groups must be corrected.** A4.4.4 showed that multiplying every p by one constant changes nothing. That holds within one group only. Suppose only the in-batch group is corrected. At equal scores, each in-batch video's term is then exp(8.27) = 3,906 times larger than a random video's. The 500 random videos get about 0.05% of the row's share, so they teach almost nothing. Correct only the random group, and the in-batch group gets less than one millionth. The hard group gets no correction, because it was selected by score (See A4.5.4).
+4. **Accidental hits are masked.** Two rows can share a popular positive. The random sampler can also draw a row's own positive. Then the positive also sits in its own denominator, and the loss pushes it down. For example, U1 and U5 both clicked the 5-minute pasta video in one batch. U1's row then holds pasta twice, at the same logit 3. The positive's share falls from 0.657 to 0.397, and the copy pushes pasta down by 0.397. The mask sets the copy's logit to -inf, so its exp is 0, and the row is as before.
+5. **Easy negatives far outnumber hard ones.** Facebook's EBR paper reports about 100:1 easy to hard as its best blend (check against the paper). The row above has 255 + 500 = 755 easy against 8 hard, about 94:1. The ratio is a hyperparameter. The team tunes it on Recall@K by user segment, because too many hard negatives bring back the all-in failure (See A4.5.3).
+6. **The hard negatives enter the loss in one of two ways.**
+   - In the same softmax row, as in A4.5.4. This is simple. Hard negatives score high, so at a low T most of the row's push goes to them, and T must be tuned again (See A4.5.6).
+   - As a separate term: L = L_InfoNCE + lambda x L_triplet. L_triplet is the mean over the row's hard negatives of max(0, margin - s_pos + s_hard) (See A4.4.8). The softmax keeps only the in-batch and random negatives, so T does not concentrate the push on the hard ones. Each hard negative gets a fixed push until the positive leads it by the margin, and then none. The cost is two more settings: lambda, the weight of the triplet term, and the margin.
+7. **Hard negatives come after the model ranks sensibly.** Training starts with in-batch and random negatives only. An untrained model's top-scored videos are close to random. So its "hard" negatives are random too, and the mining cost buys nothing. This order is called a curriculum.
+
+**Where hard negatives come from.** Four sources differ in hardness and cost.
+
+| Source | Hardness | Cost | Problem |
+|---|---|---|---|
+| ANN mining (See A4.5.4) | high | a mining index rebuilt every N steps | the top of the list holds false negatives, so use a band below the top |
+| The highest-scoring in-batch videos | medium | none: they are already scored | limited to the videos in the batch |
+| Impressions shown but not clicked | high: the old ranker chose them | none: they are in the log | noisy, because a skip is not a dislike. They reflect the old system's choices (See A7.2.2). EBR reports worse recall with them than with random negatives (check against the paper) |
+| A rule: same category or creator, no engagement | medium | a lookup | catches only the confusions the rule names |
+
+**The rule.** Keep the three groups in one setup. Correct each sampled group by its own expected count, and leave the mined group uncorrected. Mask accidental hits. Keep easy negatives far more numerous than hard ones, and add the hard ones after the model ranks sensibly.
+
+**What goes wrong.** Each setting has its failure.
+
+- **The random group left uncorrected.** The 500 random videos get about 0.05% of the share. So the long tail is still almost never pushed down, although that is the job of the group.
+- **No mask.** A popular video is a positive in many rows. In each row that holds a copy, the loss pushes the video down as well as up.
+- **Too many hard negatives.** Broad recall falls, as in the all-in case.
+- **Mining from the first step.** The mined videos are random, and the mining index costs time for nothing.
+
+> KEY: A mixed setup has in-batch, random and hard negatives, about 94 easy to 1 hard in the illustrative row. Random negatives cover videos never seen as a click. Each sampled group gets its own logQ correction, and mined negatives get none. Mask accidental hits. Add hard negatives in the same row with T retuned, or as a separate triplet term, after the model ranks sensibly.
+
+#### Check yourself
+
+1. Walk through the logQ correction for one random video and for one in-batch video with p_j = 1e-6, at B = 256, M = 500 and N = 3 billion. What happens if only the in-batch group is corrected?
+2. A store trains its product retriever with in-batch negatives only. Products that nobody bought in the training window sometimes appear near the top for unrelated shoppers. Why? Which group of negatives fixes it, and what correction does that group need?
+3. U1 and U5 both clicked the 5-minute pasta video in the same batch. What happens to U1's row without a mask? What does the mask do?
+
+<details><summary>Answers</summary>
+
+1. The random video's expected count is M / N = 500 / 3 billion, so its correction is -log(M / N) = 15.6. The in-batch video's expected count is B x p_j = 256 x 1e-6 = 0.000256, so its correction is 8.27. If only the in-batch group is corrected, each in-batch term is 3,906 times larger than a random term at equal scores. The 500 random videos then get about 0.05% of the row's share, and they teach almost nothing.
+2. An in-batch negative is another row's purchase. A product nobody bought never appears as one, so the model is never trained to score it low. At serving, the index scores every product, so such a product can score high by accident. Random negatives drawn uniformly from the catalog fix it. They need their own logQ correction, one constant for every random product: -log(M / N).
+3. Pasta is U1's positive, and it also appears among U1's negatives as U5's positive. Both copies have logit 3. So the positive's share falls from 0.657 to 0.397, and the copy pushes pasta down by 0.397. The loss now pushes the same video up and down in one row. The mask sets the copy's logit to -inf. Its exp is 0, so the row returns to a share of 0.657.
+
+</details>
+
+*Source: core A4.5 (Mixed Negatives: In-Batch, Random and Hard in One Setup; Adding Mined Hard Negatives: the Mechanics); core A4.4 (Popularity Bias from In-Batch Negatives: logQ Correction; InfoNCE, Sampled Softmax, BCE and Triplet Loss Compared); review R02 #46.*
 
 ### A4.5.6 False negatives, temperature, and what to watch
 
-> NOTE: Not in the notes yet. Core A4.5 and the outline cover this topic (overview.html).
+**The question.** Mined hard negatives bring two risks. Some of them are false negatives: videos the user would have liked, used as negatives because they were not shown. And the temperature T sets how much of the push each negative gets. How do the two risks interact? What must the team watch once mining runs?
+
+The largest push in a row goes to the highest-scoring negative. False negatives are most likely at the top of the mined list, where scores are highest. A lower T sends even more of the push to that one video. So three defences work together: a band below the top, a retuned T, and a set of signals to watch.
+
+> EXAMPLE: U1's row from A4.4.2 at T = 0.1, plus one mined video, in two cases.
+>
+> | Case | Mined video's score | Positive's share | Mined video's share | Its part of the push on all negatives |
+> |---|---|---|---|---|
+> | From the band: the 10-minute pasta video | 0.28, below the positive | 0.427 | 0.350 | 61% |
+> | From the top: a video U1 would have liked but never saw | 0.33, above the positive | 0.348 | 0.470 | 72% |
+
+**How the two risks combine, step by step.**
+
+1. **The mining index returns the videos the model scores highest.** "Not clicked" usually means "not shown" (See A2.2.4). So the top of the list holds the videos the user would most likely have liked.
+2. **The softmax gives the largest push to the highest-scoring negative.** Each negative's push equals its share (See A4.4.2). In the second case the false negative gets 0.470, more than the positive's own share of 0.348. So the row mostly teaches the model to score a liked video lower.
+3. **A lower T concentrates the push further.** Dividing by a smaller T widens the gaps between the logits. So the top negative's part of the push grows.
+
+| T | From the band (0.28): its part of the push | From the top (0.33): its part of the push |
+|---|---|---|
+| 1.0 | 29% | 30% |
+| 0.1 | 61% | 72% |
+| 0.07 | 71% | 84% |
+| 0.05 | 81% | 92% |
+| 0.03 | 93% | 99% |
+| 0.02 | 98% | 99.8% |
+
+At T = 0.02, almost all of each row's push goes to one video. Such updates are called spiky: each row's step depends on a single negative. If that negative is a false one, the whole step pushes a liked video down.
+
+<figure class="viz" id="viz-A4-5-6-temp">
+<div class="ctl"><button type="button" id="b4506a">From the band: 0.28</button><button type="button" id="b4506b">From the top: 0.33</button><label for="t4506">T</label><input type="range" id="t4506" min="0" max="7" step="1" value="4"><output id="o4506"></output></div>
+<svg viewBox="0 0 700 290" role="img" aria-label="Softmax shares in U1's row with one mined video, at the chosen temperature, for a mined video from the band or from the top of the list"></svg>
+<figcaption>Pick a case, then lower T. The mined video's part of the push grows toward 100%. From the top, that push goes to a video the user would have liked.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A4-5-6-temp'),svg=f.querySelector('svg'),r=f.querySelector('#t4506'),o=f.querySelector('#o4506'),ba=f.querySelector('#b4506a'),bb=f.querySelector('#b4506b');
+const Ts=[0.02,0.03,0.05,0.07,0.1,0.2,0.5,1.0];let mode='a';
+const draw=()=>{const T=Ts[+r.value],fn=mode==='b';o.textContent=T;
+const names=['5-minute pasta (positive)',fn?'liked, never shown (mined)':'10-minute pasta (mined)','baking bread','guitar lesson','football highlights'];
+const s=[0.30,fn?0.33:0.28,0.20,0.10,-0.10],e=s.map(x=>Math.exp(x/T)),z=e.reduce((a,b)=>a+b,0),p=e.map(x=>x/z),neg=1-p[0],part=100*p[1]/neg,L=-Math.log(p[0]);
+const col=['var(--c2)','var(--c3)','var(--c1)','var(--c1)','var(--c1)'];
+let h=`<text x="8" y="18" fill="var(--mute)" font-size="13">video</text><text x="215" y="18" fill="var(--mute)" font-size="13">score</text><text x="270" y="18" fill="var(--mute)" font-size="13">share of the softmax at T = ${T}</text>`;
+s.forEach((v,i)=>{const y=28+i*34,w=Math.max(2,p[i]*330);
+h+=`<text x="8" y="${y+19}" fill="var(--ink)" font-size="14">${names[i]}</text><text x="215" y="${y+19}" fill="var(--ink)" font-size="14">${v.toFixed(2)}</text>`+
+`<rect x="270" y="${y+3}" width="${w.toFixed(1)}" height="22" rx="4" fill="${col[i]}" fill-opacity="${i===0?0.85:(i===1?0.75:0.45)}"/><text x="${(278+w).toFixed(1)}" y="${y+19}" fill="var(--ink)" font-size="14">${p[i].toFixed(3)}</text>`});
+h+=`<text x="8" y="222" fill="var(--ink)" font-size="14">The mined video takes ${part<99.5?part.toFixed(0):part.toFixed(1)}% of the push on the four negatives.</text>`;
+h+=`<text x="8" y="246" fill="var(--ink)" font-size="14">Positive's share ${p[0].toFixed(3)}, loss ${L.toFixed(3)}.</text>`;
+h+=`<text x="8" y="270" fill="var(--c2)" font-size="14">${fn?'A false negative: the largest push goes to a video the user would have liked.':'A real hard negative: the push teaches 5-minute against 10-minute pasta.'}</text>`;
+svg.innerHTML=h;ba.setAttribute('aria-pressed',String(!fn));bb.setAttribute('aria-pressed',String(fn))};
+ba.addEventListener('click',()=>{mode='a';draw()});bb.addEventListener('click',()=>{mode='b';draw()});r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Why the score alone cannot separate them.** A hard negative and a false negative look the same in the log: a high score and no click (See A4.5.3). Both become more likely toward the top of the list. So the defences use the rank and the later log, and they do not rely on the score alone.
+
+**The three defences.** Each one works at a different point.
+
+1. **Before the loss: a band below the top.** The training job samples from a band below the top of the mined list. It also drops any video the user interacted with later in the log (See A4.5.4). This keeps the likeliest false negatives out of the row.
+2. **In the loss: retune T.** A change in the mix changes the denominator, so the old T no longer fits. No direction is established, because the batch size, the mined share and T interact. So the team reads the training curves (See A4.4.6, A4.4.7).
+3. **Or move the hard negatives out of the softmax.** As a separate triplet term (See A4.5.5), they no longer share the softmax, so T cannot concentrate the push on them. The margin also stops the push on a false negative once the positive leads it.
+
+**What to watch.** Five signals tell the team whether mining works.
+
+| Signal | Expected or warning | What it means | Action |
+|---|---|---|---|
+| The training loss jumps when mining starts | expected | the new negatives are harder: 0.420 -> 0.850 in U1's row | none |
+| Warm-user recall rises | expected | the gain the mined negatives are for | keep the setup |
+| Cold-user or broad recall falls | warning | broad recall is being lost: the all-in failure starting | lower the hard share |
+| Overall recall falls after mining from the very top | warning | false negatives: liked videos are pushed down | move the band lower, and drop later interactions |
+| Recall stays flat while the loss keeps decreasing | warning | T is too low | retune T (See A4.4.7) |
+
+**The rule.** Keep false negatives out with a band below the top and the later log. Retune T whenever the mix changes, or move the hard negatives to a separate term. Then read warm and cold recall separately.
+
+**What goes wrong.** A team mines each user's top 5 unclicked videos and lowers T to 0.03 "to focus on the hard negatives". At T = 0.03 a top mined video takes about 99% of its row's push. Many of those videos are ones the users would have liked. So the model learns to reject good videos, and recall drops after the retrain.
+
+> KEY: False negatives are most likely at the top of the mined list, and the softmax gives the top negative the largest push. A lower T concentrates it further: one mined video takes 61% of the push at T = 0.1 and 98% at T = 0.02. Sample from a band below the top, retune T from the curves, and watch warm and cold recall separately.
+
+#### Check yourself
+
+1. Walk through the band case at T = 0.1 and at T = 0.02. What part of the push goes to the 10-minute pasta video, and what does "spiky" mean here?
+2. A job site mines hard negatives for its posting retriever. At the top of one candidate's mined list is a posting the candidate would have applied to but never saw. It scores above the posting the candidate applied to. What does the loss do with it at a low T, and what should the team change?
+3. After mining is added, the team lowers T from 0.07 to 0.03. Recall stays flat while the training loss keeps decreasing. What do you read from this, and what do you do?
+
+<details><summary>Answers</summary>
+
+1. At T = 0.1, the mined video's share is 0.350 of the 0.573 on all negatives, which is 61%. At T = 0.02, the gaps between logits are 5 times wider. The mined video then takes 0.268 of the 0.273 on all negatives, which is 98%. Spiky means that each row's step depends almost entirely on that one video. If it were a false negative, the whole step would push a liked video down.
+2. The softmax gives the largest push to the highest-scoring negative, and a lower T concentrates it further. So most of that row's push lowers a posting the candidate wanted. The team should sample from a band below the top, drop postings the candidate applied to later in the log, and retune T. Moving the hard negatives to a separate triplet term would also limit the push.
+3. Recall flat while the loss keeps decreasing is the sign of a T that is too low. At T = 0.03 one mined video can take over 90% of its row's push, so the steps are spiky. Retune T by reading the curves. No direction is established, because the batch size, the mined share and T interact.
+
+</details>
+
+*Source: core A4.5 (Adding Mined Hard Negatives: the Mechanics; Mixed Negatives: In-Batch, Random and Hard in One Setup; When the Model Needs Hard Negatives); core A4.4 (Temperature Parameter; Why Temperature Matters Here But Not in Classification; Temperature vs Learning Rate); review R02 #14, R01 #19; weakness 03.*
 
 #### What to remember
 
 - Mix a small share of mined hard negatives into mostly in-batch negatives. Hard negatives alone give retrieval the ranking objective: about 2x training time for 5-10 points on familiar categories, and broad recall lost.
+- Add hard negatives only for a fine-boundary failure: a loss near 0 early, recall right by category and wrong by item, near-miss candidates. Popularity skew, cold start, index loss and a small K need other fixes.
 - The closest unclicked videos are the most likely false negatives, so take mined negatives from a band below the top.
 - Mined negatives are extra denominator terms. Share them across the batch: 612 against 26,112 encodings at B = 256 and M = 100, about 43x.
 - Mine from the current model's index, rebuilt every N steps (ANCE). Do not apply the logQ correction to mined negatives, and tune T again.
 - After mining starts, warm-user recall should rise, and a jump in training loss is expected. A drop in cold-user recall is the warning.
+- Random negatives from the whole catalog cover videos that never appear as a click. Each sampled group gets its own logQ correction, mined negatives get none, and accidental hits are masked. Easy negatives far outnumber hard ones: about 94 to 1 in the illustrative row.
+- False negatives sit at the top of the mined list, where the push is largest, and a lower T concentrates it: one mined video takes 61% of the push at T = 0.1 and 98% at T = 0.02. Use the band, retune T, and read warm and cold recall separately.
 
 ## A4.6 ANN index and serving
 
@@ -684,7 +935,7 @@ total                         ~64.6M                    ~0.73M
 
 - **With a flat list,** step 1 is 99% of the work. So raising nprobe from 1 to 10 changes the total by under 1%.
 - **With HNSW,** steps 2 to 4 are most of the work, so nprobe sets the cost. nprobe = 1 gives about 0.19M operations, and nprobe = 10 about 0.73M.
-- **At an illustrative 1 billion simple operations per second** on one core, 0.73M operations take under 1ms. So the about 40ms of the production setting is the budget for the whole vector-search call (See A4.1.2).
+- **At an illustrative 1 billion simple operations per second** on one CPU, 0.73M operations take under 1ms. So the about 40ms of the production setting is the budget for the whole vector-search call (See A4.1.2).
 
 **What goes wrong.** Without the second index, the step that chooses where to look costs 64 million operations. The scan of the 30,000 chosen videos costs 1.92 million. So nearly all of the work goes to the step that exists to save work. Raising nlist further makes this worse, because the centroid step grows in proportion to nlist.
 
@@ -756,7 +1007,7 @@ svg.innerHTML=h})();
 
 The cost of PQ is precision. The stored code stands for a center, and the video's exact numbers are gone. So every dot product in the scan is approximate. This compression noise costs about 20 points of ANN recall: from about 90% with IVF_FLAT to about 70%.
 
-The system accepts that cost because ranking re-scores the candidates with its own, much richer model (See A5.1.1). A video that the noise lets in by mistake gets a low ranking score and is dropped. The true neighbors that the noise pushes out do not come back. No later stage can add a video that retrieval missed (See A1.3.2). Those are the ~20 points of ANN recall that the system gives up.
+The system accepts that cost because ranking re-scores the candidates with its own, much richer model (See A5.1.1). A video that the noise lets in by mistake gets a low ranking score and is dropped. The true neighbors that the noise pushes out do not come back. No later stage can add a video that retrieval missed (See A1.2.2). Those are the ~20 points of ANN recall that the system gives up.
 
 **HNSW** is a graph index, a hierarchical small-world graph. It works in two steps:
 

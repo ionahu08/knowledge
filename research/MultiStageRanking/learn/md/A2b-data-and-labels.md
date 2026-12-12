@@ -1,6 +1,6 @@
 ## A2.4 Bias in logged data
 
-Even with correct labels, how does the logged data misrepresent what users want? A2.2 and A2.3 made each label correct and handled rare positives. The data can still mislead, because the old system decided what was logged. This module shows two ways it does, each with its mechanism and its fix. Position bias: the slot where a video was shown changes its click rate, whatever the video. Selection bias: the log holds labels only for what the old system chose to show. Repeated at every retrain, selection bias becomes a feedback loop, and offline AUC rises while the platform gets worse. Both biases are among the reasons an offline gain can fail online. A7.1.3 lists all of the reasons, and A7.2.2 covers the evaluation side (See A7.1.3, A7.2.2). The next module covers a third distortion, drift, where the users themselves change (See A2.5).
+Even with correct labels, how does the logged data misrepresent what users want? A2.2 and A2.3 made each label correct and handled rare positives. The data can still mislead, because the old system decided what was logged. Position bias: the slot where a video was shown changes its click rate, whatever the video. Selection bias: the log holds labels only for what the old system showed. Repeated at every retrain, it becomes a feedback loop, and offline AUC rises while the platform gets worse. Three more biases follow: popularity, the network effect and recency. The last topic teaches the common fix, exploration traffic: where it is served, which policy picks the videos, what it costs and what is logged. A7.1.3 lists every reason an offline gain can fail online (See A7.1.3). The next module covers drift (See A2.5).
 
 **Builds on:** how a logged impression becomes a labelled row (See A2.1.1), and the click label (See A2.2.1).
 
@@ -266,7 +266,7 @@ In every such system, an earlier decision chose what gets observed. A model trai
 
 **3. Two more changes once the model is live**
 
-Selection bias is one way the data after launch differs from the training log. Two more follow: drift and label delay. Label delay is taught in full in A2.1.4. Drift has its own module (See A2.5), but its kinds, detection and handling are taught for now only in this block.
+Selection bias is one way the data after launch differs from the training log. Two more follow: drift and label delay. Label delay is taught in full in A2.1.4. Drift has its own module, where A2.5.1 to A2.5.3 teach its kinds, detection and handling in full (See A2.5.1). A short form follows.
 
 **Temporal drift.** User interests, item popularity and the data itself change over time.
 
@@ -286,7 +286,7 @@ Selection bias is one way the data after launch differs from the training log. T
 
 - **What it is:** watch time takes 5-30 minutes to arrive, and engagement an hour or more. Online, new requests are served before the label exists.
 - **Example:** an impression from 10 minutes ago is recorded as "no like", but the user may still like it (See A2.1.4).
-- **Detect:** core has no separate detector. Each label's delay is known in advance.
+- **Detect:** no separate detector exists. Each label's delay is known in advance, from its collection window.
 - **Fix:** offline training waits for complete labels. Online training uses clicks only. Evaluation leaves a gap before the test period.
 - **Watch out:** the risk is in the 0 labels. A 1 is final when it happens. A 0 is final only after the window closes.
 
@@ -312,36 +312,474 @@ Selection bias is one way the data after launch differs from the training log. T
 
 ### A2.4.3 Popularity bias, network effect and recency bias
 
-> NOTE: Not in the notes yet. Core A2.4 and the outline cover this topic (overview.html).
+**The question.** A2.4.1 and A2.4.2 covered position bias and selection bias. Which other biases does logged data carry? Three more: popularity bias, the network effect and recency bias. How does each one form, and what fixes it?
+
+**1. Popularity bias**
+
+> EXAMPLE: Two videos with the same click rate, 8.5% (illustrative). The old model showed video A 10,000 times and video B 100 times.
+>
+> | Video | Impressions | Clicks | Positive training rows | View count feature |
+> |---|---|---|---|---|
+> | A | 10,000 | 850 | 850 | 10,000 |
+> | B | 100 | 8.5 on average | 8.5 on average | 100 |
+
+The two videos earn clicks at the same rate. But A has 100 times as many positive rows, and a view count 100 times as large. The loop has four steps:
+
+1. Serving shows popular videos more, so they get more impressions.
+2. More impressions bring more clicks, so the training data holds more positive rows for them.
+3. The next model trains on those rows and on popularity features such as view counts and trending rank (See A3.1.5). So it scores the popular videos higher.
+4. Higher scores bring more impressions in the next round, and step 1 repeats.
+
+<figure class="viz" id="viz-A2-4-3-loop">
+<svg viewBox="0 0 720 300" role="img" aria-label="The popularity loop as a cycle of four steps, with the fixes placed at the step where each acts, and logQ shown outside the loop">
+<defs><marker id="arr-A2-4-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<g stroke="var(--line)" fill="var(--soft)">
+<rect x="20" y="20" width="250" height="56" rx="8"/><rect x="450" y="20" width="250" height="56" rx="8"/><rect x="450" y="176" width="250" height="56" rx="8"/><rect x="20" y="176" width="250" height="56" rx="8"/>
+</g>
+<g font-size="14" fill="var(--ink)" text-anchor="middle">
+<text x="145" y="44">1. Serving shows popular</text><text x="145" y="64">videos more often</text>
+<text x="575" y="44">2. More impressions bring</text><text x="575" y="64">more clicks</text>
+<text x="575" y="200">3. More positive rows and</text><text x="575" y="220">higher view counts</text>
+<text x="145" y="200">4. The next model scores</text><text x="145" y="220">popular videos higher</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-A2-4-3)"><path d="M272 48 H446"/><path d="M575 78 V172"/><path d="M448 204 H274"/><path d="M145 174 V80"/></g>
+<g font-size="13" text-anchor="middle">
+<text x="360" y="104" fill="var(--c4)">fixes at step 1: exploration slots,</text>
+<text x="360" y="122" fill="var(--c4)">MMR diversity, per-creator caps</text>
+<text x="360" y="148" fill="var(--c4)">tracked: long-tail coverage, top-1% share</text>
+</g>
+<text x="20" y="262" font-size="13" fill="var(--mute)">Outside the loop: logQ corrects how often popular videos appear as in-batch negatives during</text>
+<text x="20" y="282" font-size="13" fill="var(--mute)">retrieval training. It does not change what serving shows, so steps 1 to 4 continue.</text>
+</svg>
+<figcaption>The popularity loop. The fixes act on step 1, what serving shows. The tracked numbers show whether the loop is running.</figcaption>
+</figure>
+
+**Part of popularity is real quality.** Some videos are popular because users like them. So the target is the share of exposure that comes from past exposure, and not popularity itself.
+
+**Symptoms.** Two numbers rise across retrains, and one falls (See A1.3.5).
+
+- **The top-1% share** is the share of all impressions that go to the top 1% of videos or creators.
+- **The Gini coefficient of exposure** measures how unequally impressions are spread. It is 0 when every creator gets the same number of impressions, and close to 1 when one creator gets all of them.
+- **Catalog coverage**, the share of the catalog shown to at least one user, falls.
+
+**The logQ correction does not fix it.** In retrieval training, each row's negatives are the other rows' clicked videos. A popular video appears as a negative in many rows, so training pushes its score down more often. The logQ correction removes that sampling effect (See A4.4.4). It acts only inside training. The exposure loop above runs through what serving shows, so logQ leaves it untouched.
+
+**2. Network effect**
+
+Users and creators are connected, so one exposure changes what others see.
+
+- **Creator side.** More followers give more visibility, through the social retrieval source and the following feed (See A4.7.2). That visibility brings more followers. So established creators grow, and new ones stay invisible.
+- **Social spread.** A shared video reaches the sharer's followers. So one user's exposure changes other users' behaviour.
+- **Interference in A/B tests.** A treatment user shares a video with a control user. Or the treatment raises a creator's counts, which the control model also reads. Then the two arms are not independent, and a test randomized by user is biased (See A7.9.4).
+
+The fixes: exploration and quotas for new creators (See A4.8.4, A6.6.2). For tests, randomize by cluster, such as a region or a group of connected users, so that most interactions stay inside one arm. Or run a switchback test, which alternates the whole system between the variants over time (See A7.9.4).
+
+**3. Recency bias**
+
+Recency-weighted training and short-term features over-react to recent behaviour (See A2.2.3). One evening of cooking videos fills the next day's feed with cooking. The fix keeps long-term profile features, such as category affinity over weeks, next to the short-term ones. Then one session does not replace the profile. Tune the recency half-life on the period after the training window (See A2.2.3). The item side has the same problem: too strong a freshness boost hides older videos that still satisfy users (See A3.1.4).
+
+**All five biases in one table.**
+
+| Bias | Mechanism | Fix |
+|---|---|---|
+| Position | the slot changes the click rate 5x for the same video (See A2.4.1) | propensity weighting, or the slot as a training feature fixed at serving |
+| Selection and feedback loop | only shown videos get labels, repeated across retrains (See A2.4.2) | exploration traffic, coverage tracked, retention as a guardrail |
+| Popularity | exposure creates clicks, and clicks create exposure | exploration slots (See A2.4.4), diversity in MMR (See A6.3.1), per-creator caps (See A6.6.2), long-tail coverage tracked |
+| Network effect | followers create visibility, and shares spread exposure | exploration and quotas for new creators; cluster-randomized or switchback tests |
+| Recency | recent actions outweigh the lasting profile | long-term features next to short-term ones; the half-life tuned on the following period |
+
+**The rule.** Each bias has one variable that distorts the log or feeds back into it: the slot, the shown set, past exposure, followers or recent actions. Name that variable first. Then fix it where it enters: in what serving shows, in the features, or in the test design.
+
+**What goes wrong.** Without these fixes, the platform concentrates. In the example, A keeps 100 times B's positive rows at the same click rate, and the next round widens the gap. New creators get no audience and stop uploading. A user-randomized test of a social feature reports an effect that is biased by the shares between arms.
+
+> KEY: Popularity bias is the feedback loop with past exposure as the variable. The fix acts on what serving shows; logQ acts only on in-batch negatives in training. Network effects spread one exposure to other users, and recency bias lets one session replace the profile.
+
+#### Check yourself
+
+1. Walk through the popularity loop with videos A and B. At which step does the logQ correction act, and why does it not stop the loop?
+2. A podcast app recommends shows partly by follower count, and its social tab shows what friends played. Which bias does each create, and what is one fix for each?
+3. A user watched cooking videos for one evening. The next day the whole feed is cooking. Which bias is this, and what change to the features fixes it?
+
+<details><summary>Answers</summary>
+
+1. Serving showed A 10,000 times and B 100 times. At the same 8.5% click rate, A collected 850 positive rows and B about 8.5. The next model scores A higher, so serving shows A even more. logQ acts inside retrieval training: it reduces how often a popular video is pushed down as an in-batch negative. It does not change what serving shows, so the loop continues.
+2. Follower count creates the creator-side network effect: shows with many followers get visibility, which brings more followers. Exploration and quotas for new shows are one fix. The social tab spreads one user's plays to friends, so in an A/B test the arms interfere. Randomizing by cluster, or a switchback test, is the fix for the test.
+3. Recency bias: short-term features and recency weighting over-react to one session. Keep long-term profile features, such as category affinity over weeks, next to the short-term ones, so the evening does not replace the profile.
+
+</details>
+
+*Source: core A2.4 (Popularity Bias, Network Effect and Recency Bias); core A1.2 (Exposure Concentration); core A4.4 (logQ Correction); core A7.9 (interference between arms); review R02 #47.*
 
 ### A2.4.4 Exploration traffic: serving, policies, cost and logging
 
-> NOTE: Not in the notes yet. Core A2.4 and the outline cover this topic (overview.html).
+**The question.** Exploration traffic shows some videos that the ranker would not choose. A2.4.2 and A2.4.3 name it as the fix. Where is it served, which policy picks the videos, what does it cost, and what must be logged with it?
+
+**What it is for.** Three uses.
+
+1. **Data the model did not choose.** Without it, every label comes from the old model's picks. Then the feedback loop narrows the catalog at each retrain (See A2.4.2).
+2. **A propensity above 0.** Propensity weighting divides each click by P(shown), the chance that the system showed the video. A deterministic top-K gives each video a P(shown) of 0 or 1, so it cannot correct a video it never shows (See A7.2.3).
+3. **First impressions for new videos and creators.** The two-tower model needs about 100 clicks before it learns a new video (See A4.8.3).
+
+**Where it is served.** The re-ranking stage reserves one slot on a share of requests, in the same way it reserves the ad slot (See A6.6.2). A reserved slot is a guarantee. A new-creator boost inside MMR is only a nudge, because a boosted video can still lose to the other candidates. The slot is filled from an exploration pool. The pool holds new uploads and low-confidence videos that pass moderation and eligibility. Content-based retrieval matches them to the user (See A4.8.1). A pool drawn uniformly from all 3 billion videos would show mostly irrelevant videos: a high cost for little information.
+
+**Policies.** A policy decides which pool video fills the slot. Three policies follow. They differ in how they use the evidence so far.
+
+- **Epsilon-greedy.** With probability epsilon, the slot shows a pool video drawn at random. Otherwise it shows the ranked choice. P(shown) is known exactly. With a pool of M videos, each pool video's P(shown) in the slot is epsilon / M. For example, epsilon = 0.1 and M = 1,000 give 0.0001 (illustrative). The cost: it explores weak videos as often as promising ones.
+- **UCB (upper confidence bound).** The slot shows the video with the highest `mean click rate + c x sqrt(ln N / n_i)`. Here n_i is the video's impressions, N is the total, and c is a tuned constant. A video with few impressions gets a large bonus, and the bonus shrinks as n_i grows. At N = 10,000, sqrt(ln N / n_i) is 0.68 at 20 impressions, 0.21 at 200 and 0.03 at 10,000. UCB is deterministic, so it gives no P(shown) for weighting unless randomness is added.
+- **Thompson sampling.** The policy keeps, for each video, a Beta(1 + clicks, 1 + non-clicks) distribution. A Beta distribution here is a spread of possible click rates: centred near the observed rate, and narrower with more impressions. For each request, the policy draws one rate from each video's distribution and shows the video with the highest draw.
+
+> EXAMPLE: Thompson sampling for one new video against one established video (illustrative).
+>
+> | Video | Evidence | Distribution | Mean | Spread (standard deviation) | New video's draw is higher |
+> |---|---|---|---|---|---|
+> | Established | 850 clicks in 10,000 impressions | Beta(851, 9151) | 0.085 | 0.003 | - |
+> | New, early | 1 click in 20 impressions | Beta(2, 20) | 0.09 | 0.06 | about 46% of the time |
+> | New, later | 10 clicks in 200 impressions | Beta(11, 191) | 0.054 | 0.016 | about 4% of the time |
+
+Follow the new video through the policy.
+
+1. After 20 impressions, the policy knows little about the new video. Its distribution is wide, so its draw is often high. It wins the slot about 46% of the time.
+2. After 200 impressions, the evidence shows a click rate near 5.4%. The distribution narrows around 5.4%, below the established video's 8.5%. So the new video wins only about 4% of the time.
+3. So exploration falls as evidence grows, with no rule written for it. A video with good early clicks keeps winning draws, and a weak one stops.
+
+P(shown) exists for Thompson sampling, but no formula gives it. It must be computed by simulation at the moment of the decision.
+
+<figure class="viz" id="viz-A2-4-4-thompson">
+<div class="ctl"><button type="button" data-k="0">new video: 1 click in 20</button><button type="button" data-k="1">new video: 10 clicks in 200</button></div>
+<svg viewBox="0 0 720 250" role="img" aria-label="The middle 90 percent of the click-rate distributions of a new video and an established video, and how often the new video's draw is higher"></svg>
+<figcaption>Illustration. Each band holds the middle 90% of a video's possible click rates, from the 5th to the 95th percentile; the tick is the mean. The share of wins is computed from the two Beta distributions.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-4-4-thompson'),svg=f.querySelector('svg');
+const lg=x=>{const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)};
+const N=8000,hi=0.4,dx=hi/N;
+const dens=(a,b)=>{const lb=lg(a)+lg(b)-lg(a+b),d=[];for(let i=0;i<N;i++){const x=(i+0.5)*dx;d.push(Math.exp((a-1)*Math.log(x)+(b-1)*Math.log(1-x)-lb))}return d};
+const cum=d=>{const F=[];let s=0;for(let i=0;i<N;i++){s+=d[i]*dx;F.push(s)}return F};
+const qt=(F,p)=>{for(let i=0;i<N;i++)if(F[i]>=p)return (i+0.5)*dx;return hi};
+const est=[851,9151],dE=dens(...est),FE=cum(dE);
+const cases=[{n:'1 click in 20 impressions',a:2,b:20},{n:'10 clicks in 200 impressions',a:11,b:191}];
+const X=r=>110+r*1600;
+const band=(y,a,b,F,col,name)=>{const m=a/(a+b),sd=Math.sqrt(a*b/((a+b)*(a+b)*(a+b+1))),q1=qt(F,0.05),q2=qt(F,0.95);
+return `<text x="8" y="${y+18}" font-size="14" fill="var(--ink)">${name}</text><rect x="${X(q1)}" y="${y}" width="${Math.max(2,X(q2)-X(q1))}" height="26" rx="4" fill="${col}" fill-opacity="0.35" stroke="${col}"/><line x1="${X(m)}" y1="${y-4}" x2="${X(m)}" y2="${y+30}" stroke="var(--ink)" stroke-width="2"/><text x="${X(0.25)+24}" y="${y+18}" font-size="13" fill="var(--mute)">mean ${m.toFixed(3)}, sd ${sd.toFixed(3)}</text>`};
+const draw=k=>{const c=cases[k],dN=dens(c.a,c.b),FN=cum(dN);let win=0;for(let i=0;i<N;i++)win+=dN[i]*FE[i]*dx;
+let s=`<text x="8" y="22" font-size="15" fill="var(--ink)">New video after ${c.n}, against an established video</text>`;
+s+=band(50,c.a,c.b,FN,'var(--c2)','new video');
+s+=band(104,est[0],est[1],FE,'var(--c1)','established');
+const ticks=[0,0.05,0.1,0.15,0.2,0.25].map(t=>`<line x1="${X(t)}" y1="156" x2="${X(t)}" y2="164" stroke="var(--mute)"/><text x="${X(t)}" y="182" text-anchor="middle" font-size="13" fill="var(--mute)">${t.toFixed(2)}</text>`).join('');
+s+=`<line x1="${X(0)}" y1="160" x2="${X(0.25)}" y2="160" stroke="var(--mute)"/>${ticks}<text x="${X(0.125)}" y="200" text-anchor="middle" font-size="13" fill="var(--mute)">click rate</text>
+<text x="8" y="236" font-size="15" fill="var(--c2)" font-weight="700">The new video's draw is higher in about ${Math.round(win*100)}% of requests.</text>`;
+svg.innerHTML=s;f.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.k===k)))};
+f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.dataset.k)));draw(0)})();
+</script>
+</figure>
+
+**How much.** A small reserved share, for example 1% of slots (illustrative). The explore/exploit share of A4.8.4, 20%, is a different quantity. It is the share of new-creator traffic that goes to low-confidence content (See A4.8.4).
+
+**What it costs.** Each exploration slot replaces a ranked video with one that the model rates lower. Illustrative: 1% of impressions are exploration, and explored videos are clicked at 5% instead of 8.5%. Then the product click rate is 0.99 x 8.5% + 0.01 x 5% = 8.465%, about 8.47%. That is a relative drop of 0.41%.
+
+- **Measure the cost directly.** Run an A/B test with and without exploration slots. Or compare the click rate of exploration slots with ordinary slots at the same position.
+- **Limit the cost** with a capped share, a pool filtered for relevance, and a bandit that stops exploring a video once its evidence is enough. A bandit is a policy that updates its choices as clicks arrive, as UCB and Thompson sampling do.
+- **The benefit shows slowly.** Catalog coverage and new-creator retention improve over months. A two-week test does not show it (See A7.10.3).
+
+**Logging.** The serving system logs P(shown) and the policy version with the impression, at the moment of the decision (See A2.1.3).
+
+1. P(shown) depends on that second's pool and policy. So it cannot be recomputed later. If it was not logged, the exploration data cannot be reweighted.
+2. On the exploration slots alone, every pool video has the same P(shown). So that slice is an unbiased sample of the pool, and it needs no reweighting.
+3. Propensity weighting is needed when exploration rows are mixed with ordinary rows, whose P(shown) is close to 1 (See A7.2.3).
+4. The slot's position also changes its clicks. So the slot is logged too, and corrected for (See A2.4.1).
+
+**The new-video ramp.** A4.8.3 sets which source serves a new video at each level of evidence. Content-based retrieval comes first, then an exploration slice, then the two-tower model after about 100 clicks (See A4.8.3). Exploration is the mechanism behind the slice. A bandit runs the ramp for each video: a video with good early clicks gets more exploration traffic, and a weak one gets less.
+
+**The rule.** Reserve a small, capped share of slots for exploration, filled from a relevance-filtered pool. Choose the video with a policy that uses the evidence, and log P(shown), the policy version and the slot at decision time.
+
+**What goes wrong.**
+
+- **No exploration.** The feed narrows at each retrain. Propensity weighting cannot correct videos that were never shown. New videos never get their first clicks.
+- **Too much exploration, or a uniform pool.** The click rate falls for little information.
+- **P(shown) not logged.** The exploration rows cannot be reweighted later, because the propensity depended on that moment's pool and policy.
+
+> KEY: Exploration is a reserved slot on a small share of requests, filled from a filtered pool. Epsilon-greedy knows P(shown) exactly; UCB is deterministic; Thompson sampling explores a video less as its evidence grows, from 46% of wins to 4% in the example. At 1% of slots, the illustrative cost is 8.5% -> 8.47% clicks.
+
+#### Check yourself
+
+1. Walk through Thompson sampling for the new video. Why does it win about 46% of draws after 20 impressions and about 4% after 200?
+2. A music app reserves 1 of its 20 daily playlist tracks for songs from new artists. Explored songs are played to the end at half the usual rate. Which numbers must it log for each explored track, and how should it measure the cost?
+3. A team mixes exploration rows with ordinary rows in one training set, and did not log P(shown). Why can it not fix this later?
+
+<details><summary>Answers</summary>
+
+1. After 20 impressions with 1 click, the new video's distribution, Beta(2, 20), has mean 0.09 and a spread of 0.06. So its draw is often above the established video's 0.085, which has a spread of only 0.003. That happens in about 46% of draws. After 200 impressions with 10 clicks, Beta(11, 191) has mean 0.054 and spread 0.016. Most of its draws now fall below 0.085, so it wins only about 4%.
+2. It must log, with each explored track, the probability that the policy showed that track, the policy version and the track's position in the playlist. To measure the cost, it can run an A/B test with and without the reserved track. Or it can compare the completion rate of explored tracks with ordinary tracks at the same position.
+3. P(shown) depended on the pool and the policy at the moment of each decision, and neither is stored. The ordinary rows have P(shown) close to 1, and the exploration rows far less. Without the logged values, the training set cannot weight the two kinds correctly.
+
+</details>
+
+*Source: core A2.4 (Exploration Traffic; Selection Bias; The Feedback Loop Trap); core A4.8 (new-video ramp); core A6.6 (reserved slots); core A7.2 (P(shown) and IPW); review R02 #48.*
 
 #### What to remember
 
-- Position changes the click rate 5x for the same video and user: relative rates 1.0 at position 1, 0.6 at position 5 and 0.2 at position 10. So raw clicks partly record where the old ranker put each video.
-- The 8.5% product click rate is an average over all slots, so slot 1 is above it and slot 10 is below it.
+- Position changes the click rate 5x for the same video and user: relative rates 1.0 at position 1, 0.6 at position 5 and 0.2 at position 10. The 8.5% product click rate is an average over all slots.
 - Position bias has two fixes: propensity weighting, which needs probabilities logged at serving time (See A7.2.3), and the slot as a training feature, set to one fixed value at serving.
 - The log has rows only for what the old model showed. "No row" means "never shown", so a new model learns the old model's choices, such as "action is good".
-- Exploration fills a small random slice of impressions with videos the model did not choose. Those impressions get fewer clicks and less watch time.
 - Selection bias repeated across retrains is the feedback loop: 500 / 500 slots on day 1 become 950 / 50 by day 30, while offline AUC rises at every retrain. Track catalog coverage and exposure diversity, and use retention as an A/B guardrail.
+- Popularity bias is the feedback loop with past exposure as the variable. Its fixes act on what serving shows; the logQ correction acts only on in-batch negatives in training, so it leaves the loop running.
+- The network effect makes user-randomized tests biased, so social features need cluster-randomized or switchback tests. Recency bias needs long-term profile features next to the short-term ones.
+- Exploration reserves one re-ranking slot on a small share of requests, filled from a relevance-filtered pool. Log P(shown), the policy version and the slot at decision time. Illustrative cost at 1% of slots: clicks 8.5% -> 8.47%.
+- Thompson sampling explores a video less as its evidence grows: a new video wins about 46% of draws after 1 click in 20 impressions, and about 4% after 10 clicks in 200.
 
 ## A2.5 Drift
 
-Why does a model get worse when nothing has failed, and how do you tell the causes apart? A2.4 showed how the old system's choices distort the log. This module covers a distortion that needs no choice at all: the world changes after the data is logged. User interests, the feature inputs and the overall click rate can all change. A model trained on the old data then gets worse, although no code changed and no job failed. The module names the kinds of drift, how each is detected and how each is handled. Its written topic separates concept drift from overfitting. The two give the same training curve, and they need opposite fixes. Drift is also one of the reasons an offline gain can fail online. A7.1.3 lists all of them (See A7.1.3).
+Why does a model get worse when nothing has failed, and how do you tell the causes apart? A2.4 showed how the old system's choices distort the log. This module covers a distortion that needs no choice at all: the world changes after the data is logged. User interests, the feature inputs and the overall click rate can all change. A model trained on the old data then gets worse, although no code changed and no job failed. A2.5.1 names four kinds of drift and two look-alikes. A2.5.2 shows how fast and slow checks tell them apart, and A2.5.3 how each kind is handled. A2.5.4 separates concept drift from overfitting, which give the same training curve and need opposite fixes. A7.1.3 lists every reason an offline gain can fail online (See A7.1.3).
 
 ### A2.5.1 Kinds of drift
 
-> NOTE: Taught for now in A2.4.2, part 3, "Temporal drift": concept drift, feature drift and base-rate drift (See A2.4.2). Core A2.5 covers this topic, including prediction drift, which the notes do not teach yet.
+**The question.** What can change between the data a model was trained on and the data it serves? Drift means the data being served moves away from the training data. The model then gets worse, and nothing reports an error. This topic names the four kinds of drift, two problems that look like drift, and how one kind is measured.
+
+**Why drift matters.** Three facts make it dangerous.
+
+- Nothing breaks visibly. The model runs, and its old test-set scores still look good.
+- The damage shows slowly, as online metrics fall over weeks. It is often blamed on the season.
+- "Nobody changed anything" is the typical report. The code stayed the same, and the data around it moved.
+
+> EXAMPLE: Four changes after a model ships, one of each kind.
+>
+> | Kind | What changed | Example |
+> |---|---|---|
+> | Input drift | the inputs look different | more new users arrive, or new creators change the video features |
+> | Concept drift | the same inputs now mean something different | during Aug 1-24 these users preferred action videos; from Aug 26, back-to-school season, the same users with the same features prefer educational videos |
+> | Base-rate drift | how often the positive happens | the click rate falls from 8.5% to 6% |
+> | Prediction drift | the model's scores look different | the average predicted click rate rises |
+
+Write x for a row's features and y for its label. Each kind changes a different part.
+
+1. **Input drift** changes the distribution of x: feature values, the traffic mix or the content mix. What x predicts stays the same. Input drift is also called feature drift. It lowers accuracy, because the feature ranges the model learned no longer describe the incoming data. The response is to retrain on recent data.
+2. **Concept drift** changes what the same x predicts. The inputs can look exactly as before. It lowers accuracy, and the response is to retrain more often. A2.5.4 separates it from overfitting (See A2.5.4).
+3. **Base-rate drift** changes the rate of y, such as clicks 8.5% -> 6%. The order of the scores can stay right. When the rate falls, every predicted probability stays at the old level, so all of them are too high together. That breaks calibration: the predicted probabilities no longer match the real rates (See A7.5.1). PR-AUC also changes with the model unchanged, because a random model's PR-AUC equals the positive rate (See A7.6.2). The response is to recalibrate. No retraining is needed for this kind alone.
+4. **Prediction drift** changes the distribution of the model's scores. It is a symptom. One of the kinds above, or a bug, produces it. So the response is to find which one.
+
+**Two look-alikes.** Two problems give the same symptoms, and neither is drift.
+
+- **Training-serving skew.** The same feature is computed one way in training and another way at serving. Nothing changed over time. The fix is in the pipeline, and retraining does not help (See A2.6.5).
+- **The feedback loop.** The model trains on data that its own recommendations produced, so the system slowly narrows. The fix is exploration traffic (See A2.4.2, A9.1.3).
+
+**Other names for the same kinds.** Other texts use other names. The mapping:
+
+| Name in other texts | What changes | Name in these notes |
+|---|---|---|
+| data drift, feature drift, covariate shift | the distribution of x; what x predicts stays the same | input drift |
+| label drift, prior shift | the rate of y | base-rate drift |
+| concept drift | what the same x predicts | concept drift |
+| prediction drift, score drift | the distribution of the scores | prediction drift |
+| model drift, model decay | the model's accuracy falls | a symptom of any kind above |
+| content drift, catalog drift | the mix of items in the catalog or the candidate pool | input drift on the item side (See A6.7.3) |
+
+"Data drift" is used in two ways. Some texts mean input drift only. Others mean any change in the data, label drift included. So ask which one is meant. "Model drift" names a symptom. The model did not change; the data did. So it calls for measuring the inputs, the scores and the base rate one at a time (See A2.5.2).
+
+**Measuring input drift.** A monitoring job compares a bucketed histogram of each feature now against the training window. Two distance scores are common. Write a_i for the current share of bucket i, and e_i for its share in the training window.
+
+```
+KL divergence:  KL(a, e) = sum over buckets of a_i x ln(a_i / e_i)            not symmetric
+PSI:            PSI      = sum over buckets of (a_i - e_i) x ln(a_i / e_i)     = KL(a, e) + KL(e, a)
+```
+
+PSI is the population stability index. It equals the sum of KL in both directions, so swapping the two histograms gives the same PSI.
+
+> EXAMPLE: The user mix by history depth (illustrative). In the training window, 10% of requests come from new users, 70% from regular users and 20% from warm users. This week it is 25%, 60% and 15%.
+>
+> | Bucket | Training share e | This week a | (a - e) x ln(a / e) |
+> |---|---|---|---|
+> | new | 0.10 | 0.25 | 0.15 x 0.916 = 0.137 |
+> | regular | 0.70 | 0.60 | -0.10 x -0.154 = 0.015 |
+> | warm | 0.20 | 0.15 | -0.05 x -0.288 = 0.014 |
+> | PSI | | | 0.167 |
+>
+> KL(a, e) = 0.093 and KL(e, a) = 0.074. Their sum is the PSI, 0.167.
+
+<figure class="viz" id="viz-A2-5-1-psi">
+<div class="ctl"><label for="p251">New users this week</label><input type="range" id="p251" min="0" max="5" step="1" value="3"><output id="o251"></output></div>
+<svg viewBox="0 0 720 250" role="img" aria-label="The user mix in the training window against this week, at the chosen share of new users, with PSI and KL in both directions"></svg>
+<figcaption>Illustration: the user mix by history depth. Move the share of new users away from the training window's 10%. PSI grows, and it is the sum of the two KL directions. No label enters either score.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-5-1-psi'),svg=f.querySelector('svg'),r=f.querySelector('#p251'),o=f.querySelector('#o251');
+const E=[10,70,20],A=[[10,70,20],[15,67,18],[20,64,16],[25,60,15],[30,56,14],[40,48,12]],nm=['new','regular','warm'];
+const draw=()=>{const a=A[+r.value].map(v=>v/100),e=E.map(v=>v/100);o.textContent=A[+r.value][0]+'%';
+let psi=0,k1=0,k2=0;a.forEach((v,i)=>{psi+=(v-e[i])*Math.log(v/e[i]);k1+=v*Math.log(v/e[i]);k2+=e[i]*Math.log(e[i]/v)});
+let s=`<rect x="420" y="10" width="14" height="12" fill="var(--c1)" fill-opacity="0.55"/><text x="440" y="21" font-size="13" fill="var(--ink)">training window</text><rect x="560" y="10" width="14" height="12" fill="var(--c2)" fill-opacity="0.6"/><text x="580" y="21" font-size="13" fill="var(--ink)">this week</text>`;
+nm.forEach((n,i)=>{const x=60+i*130,h1=e[i]*190,h2=a[i]*190;
+s+=`<rect x="${x}" y="${170-h1}" width="44" height="${h1}" fill="var(--c1)" fill-opacity="0.55"/><text x="${x+22}" y="${164-h1}" text-anchor="middle" font-size="13" fill="var(--ink)">${Math.round(e[i]*100)}%</text>
+<rect x="${x+50}" y="${170-h2}" width="44" height="${h2}" fill="var(--c2)" fill-opacity="0.6"/><text x="${x+72}" y="${164-h2}" text-anchor="middle" font-size="13" fill="var(--ink)">${Math.round(a[i]*100)}%</text>
+<text x="${x+47}" y="190" text-anchor="middle" font-size="14" fill="var(--ink)">${n}</text>`});
+s+=`<line x1="50" y1="170" x2="410" y2="170" stroke="var(--mute)"/>
+<text x="440" y="80" font-size="15" fill="var(--c2)" font-weight="700">PSI = ${psi.toFixed(3)}</text>
+<text x="440" y="108" font-size="14" fill="var(--ink)">KL(this week, training) = ${k1.toFixed(3)}</text>
+<text x="440" y="132" font-size="14" fill="var(--ink)">KL(training, this week) = ${k2.toFixed(3)}</text>
+<text x="440" y="156" font-size="14" fill="var(--mute)">sum of the two KL values = ${(k1+k2).toFixed(3)}</text>
+<text x="8" y="232" font-size="14" fill="var(--mute)">Both scores read only the inputs. A change in what the inputs predict leaves them at 0.</text>`;
+svg.innerHTML=s};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+Both scores read only x. So neither can find concept drift, where x looks the same and only what it predicts has changed (See A2.5.2).
+
+**The rule.** Name the kind before choosing a fix. Input drift moves x, concept drift moves what x predicts, and base-rate drift moves the rate of y. Prediction drift is a symptom of one of them or of a bug. Skew and the feedback loop look like drift and need their own fixes.
+
+**What goes wrong.** Each kind breaks something different, so a single response fails.
+
+| Kind | What it breaks | Wrong response, and why |
+|---|---|---|
+| Input drift | accuracy | waiting for labels before looking: a histogram finds it the same day |
+| Concept drift | accuracy | stronger regularization: data from the training period still does not describe the later period |
+| Base-rate drift | calibration and PR-AUC; the order can stay right | a full retrain: recalibration alone is enough |
+| Prediction drift | nothing by itself | treating it as a cause: it points to another kind or to a bug |
+| Skew (look-alike) | accuracy at serving | retraining: the new model learns from the same mismatched values |
+| Feedback loop (look-alike) | catalog coverage and exposure diversity | trusting offline AUC: it rises at every retrain |
+
+> KEY: Drift is the served data moving away from the training data, and it reports no error. Input drift moves x, concept drift moves what x predicts, base-rate drift moves the rate of y, and prediction drift is a symptom. PSI = KL(a, e) + KL(e, a), read from feature histograms only, so it cannot find concept drift.
+
+#### Check yourself
+
+1. Walk through the PSI of the user-mix example. Which bucket contributes most, and why does PSI not change if you swap the two histograms?
+2. After interest rates rise, a credit-risk model sees applicants whose incomes and histories look the same as before, but more of them default. Which kinds of drift are these?
+3. A fraud model: a new merchant category brings larger transaction amounts, while fraudsters keep the same tactics. Which kind of drift is it, and which check finds it first?
+
+<details><summary>Answers</summary>
+
+1. The new-user bucket contributes most: (0.25 - 0.10) x ln(2.5) = 0.137 of the 0.167. The regular and warm buckets add 0.015 and 0.014. Swapping a and e flips the sign of both (a - e) and ln(a / e), so each term stays the same. PSI is the sum of KL in both directions, 0.093 + 0.074.
+2. Concept drift, because the same inputs now lead to more defaults. And base-rate drift, because defaults are more common overall. The inputs look the same, so a histogram of incomes and histories finds neither. Accuracy and the predicted against the actual default rate on recent loans find them.
+3. Input drift: the inputs moved, and what they predict did not. A histogram of transaction amounts against the training window finds it first. It needs no labels, so it works the same day.
+
+</details>
+
+*Source: core A2.5 (Drift Names and How They Map; Drift: Kinds and Detection); core A7.4 (a random model's PR-AUC equals the positive rate); review R01 #11, R02 #31, #38.*
 
 ### A2.5.2 Detecting drift and telling the kinds apart
 
-> NOTE: Taught for now in A2.4.2, part 3, "Temporal drift", the "Detect, by kind" list (See A2.4.2). Core A2.5 covers this topic.
+**The question.** A metric is falling, and no job failed. Which checks find drift, and how do you read them together to tell the kinds apart?
+
+Every kind of drift produces the same falling online number. So the falling number cannot say which kind is at work. The kinds separate only when the inputs, the scores and the base rate are checked one at a time.
+
+> EXAMPLE: Five incidents (illustrative). In each, an online metric is falling.
+>
+> | Incident | Feature histograms | Score histogram | Accuracy on recent labels | Predicted vs actual rate | Reading |
+> |---|---|---|---|---|---|
+> | 1 | new-user share 10% -> 25% (PSI 0.167) | shifted | down | - | input drift |
+> | 2 | unchanged | - | down | - | concept drift |
+> | 3 | unchanged | average predicted click rate up 30% overnight, no retrain | - | - | a bug or training-serving skew |
+> | 4 | unchanged | unchanged | unchanged | predicted 8.5%, actual 6% | base-rate drift |
+> | 5 | - | - | offline AUC rising at every retrain | - | catalog coverage falling: a feedback loop |
+
+The checks run at two speeds.
+
+1. **Fast checks, with no labels.** A monitoring job compares each important feature's histogram this week with the training window, using a distance score such as PSI (See A2.5.1). It does the same for the score histogram. It also tracks the share of each user segment and device. None of these needs a label, so they run the same day.
+2. **Slow checks, with labels.** An evaluation job computes accuracy on recent days, as AUC and log loss. It also compares the actual positive rate with the mean predicted rate. These wait for the labels, and the labels arrive late: an engagement label takes an hour or more (See A2.1.4).
+3. **Across retrains.** A platform-wide job tracks catalog coverage and exposure diversity, the share of the catalog shown and how evenly impressions are spread (See A2.4.2). These numbers fall in a feedback loop, while offline AUC rises.
+
+**Read them together.**
+
+| Inputs | Scores | Accuracy | Calibration | Most likely | Response |
+|---|---|---|---|---|---|
+| shifted | - | down | - | input drift | retrain on recent data |
+| stable | - | down | - | concept drift | retrain more often |
+| stable | shifted | any | - | a bug or training-serving skew | fix the pipeline; do not retrain |
+| stable | - | stable | off | base-rate drift | recalibrate |
+| coverage and exposure diversity falling across retrains | - | looks fine | - | feedback loop | exploration traffic |
+
+Here "calibration off" means the mean predicted rate no longer matches the actual rate.
+
+**Why feature histograms can never find concept drift.** In concept drift the inputs look the same. Only what they predict has changed. So every feature histogram matches the training window, and PSI stays near 0. Only labels show it: accuracy on recent labelled data falls while the inputs are stable.
+
+**Why scores shifted with stable inputs point to a bug.** The model is a fixed function of its inputs. If the inputs did not move and no retrain happened, its scores cannot move by themselves. So something between the inputs and the scores changed. That is a bug, or a feature computed differently at serving than in training, which is training-serving skew (See A2.6.5). Check the serving path before retraining anything.
+
+**The rule.** Run the fast checks first: feature histograms, the score histogram and segment shares. Then read the slow checks when the labels arrive: accuracy and predicted against actual rate. Diagnose from the combination. Do not diagnose from the falling online number alone.
+
+**What goes wrong.** The falling number looks the same under every cause, so a team that studies only that number can name causes and cannot choose between them. A team that retrains on incident 3 learns from the same broken values. A team that retrains on incident 4 pays for a full retrain where recalibration alone was enough.
+
+> WEAK: These two are easy to confuse: naming a possible cause of a falling metric, and telling the possible causes apart. Naming input drift, concept drift or a bug is easy. The useful step is the measurement that separates them. The falling metric cannot be that measurement, because it looks the same under every cause. The rule that separates them: measure the inputs, not the output. Check the feature histograms, the score histogram and the base rate one at a time.
+
+> KEY: Fast checks need no labels: feature and score histograms and segment shares. Slow checks need labels: accuracy and predicted against actual rate. Inputs shifted with accuracy down is input drift. Inputs stable with accuracy down is concept drift. Scores shifted with stable inputs is a bug or skew. Only calibration off is base-rate drift.
+
+#### Check yourself
+
+1. Walk through incident 4. The click rate falls from 8.5% to 6%, and the feature histograms are unchanged. Which checks show it, which kind is it, and what is the cheapest correct fix?
+2. An online store's purchase model loses accuracy in December. Feature histograms show many more first-time buyers than in the training window. Which reading comes first, and what do you do?
+3. Inputs and accuracy are stable, but PR-AUC fell this month. A teammate says the model got worse. What else could explain it, and which check decides?
+
+<details><summary>Answers</summary>
+
+1. The feature histograms are unchanged, so it is not input drift. Accuracy is unchanged too. The check that shows it is the actual rate against the mean predicted rate: the model still predicts about 8.5% on average, and the actual rate is 6%. So it is base-rate drift. The order of the scores can still be right, while every probability is too high. The cheapest correct fix is recalibration on recent data, with no retrain.
+2. Inputs shifted and accuracy down reads as input drift. The fast check found it without labels. Retrain on recent data that includes the new mix of buyers.
+3. Base-rate drift: a random model's PR-AUC equals the positive rate, so PR-AUC moves when the positive rate moves, with the model unchanged. The check that decides is the actual positive rate against the mean predicted rate over the same month. If the rate fell, recalibrate.
+
+</details>
+
+*Source: core A2.5 (Drift: Kinds and Detection); core A6.7 (When a Tuned Constant Stops Working: measure the inputs, not the output); review R01 #11, R02 #31; weakness 05 (production debugging: the discrimination step).*
 
 ### A2.5.3 Handling drift
 
-> NOTE: Taught for now in A2.4.2, part 3, "Temporal drift", the "Handle it" list (See A2.4.2). Core A2.5 covers this topic.
+**The question.** Drift has been found and its kind named (See A2.5.2). Which methods keep the model current? "Temporal drift", also called temporal dynamics, is the umbrella name for user interests, item popularity and the data changing over time. Under it, the kinds stay separate, because each kind has its own fix.
+
+> EXAMPLE: Two changes on a food delivery app.
+>
+> | Change | Repeats? | How it is handled |
+> |---|---|---|
+> | more orders every Friday evening | yes, every week | the model learns it from time features, so it is no longer drift |
+> | 500 new restaurants sign up this month | no | input drift on the item side: detect it with feature histograms, then retrain |
+
+The same split holds for videos. Viewing changes by time of day and by day of week, and those patterns repeat. Back-to-school in late August is a new pattern for the model, so it needs fresh data (See A2.5.4).
+
+**Predictable change: model the time.** A change that repeats is learned by the model once it has the right features. Then it is no longer drift.
+
+| Method | What it does | Watch out |
+|---|---|---|
+| Time-aware features | time of day, day of week, season (See A3.1.2) | handles only patterns that repeat in the training data |
+| Freshness score | `freshness = exp(-lambda x dt)`, with dt the time since upload or since the last activity. A feature, or a boost at re-ranking | lambda sets how fast it decays, and it is tuned |
+| Trending score | the recent engagement rate, such as likes, comments and shares per hour. A feature, or a boost at re-ranking (See A3.1.5) | compute it only from data before the row's time, or it leaks the label (See A2.6.3) |
+| Sequence models | encode the user's recent actions in order, so short-term interest enters each request (See A3.4.1) | they cost more at serving than aggregate features |
+
+**Unpredictable change: update the model.**
+
+| Method | What it does | Watch out |
+|---|---|---|
+| Frequent retraining | per stage: retrieval every 6-12 hours, the ranker weekly (See A8.5.1) | a monthly retrain is too slow for a feed |
+| Recency-weighted loss | multiplies each row's loss by `w = exp(-lambda x dt)`, with dt the row's age, so recent behaviour counts more | a sample weight, not a feature. Too large a lambda throws away most of the data |
+| Online learning | updates the model on each new event, for example FTRL for linear models | not used in this system. Its "online training" is batch retraining every 6-12 hours on clicks (See A8.5.2) |
+| Recalibration | refits the map from score to probability on recent data | the fix for base-rate drift alone. No retraining is needed |
+
+**Recency weighting, worked.** The recency weight of A2.2.3 and this loss weight are the same curve. A half-life h gives `lambda = ln 2 / h`. So a 30-day half-life is lambda = 0.693 / 30 = 0.0231 per day. A row 30 days old then gets exp(-0.0231 x 30) = 0.5, and a row 90 days old gets 0.125. Too large a lambda, such as a 7-day half-life, gives a 30-day-old row 0.051. Rows spread evenly over 90 days then average about 0.12 of a full weight, so most of the data barely counts (See A2.2.3).
+
+**The procedure.** Four steps, each with its actor.
+
+1. **The monitoring job detects the kind first** (See A2.5.2). Feature drift and base-rate drift are not changes in user interest, so a model that handles time well still needs detection.
+2. **The team picks the response by kind.** Input drift: retrain on recent data. Concept drift: retrain more often. Base-rate drift: recalibrate. A bug or skew: fix the pipeline.
+3. **An evaluation job watches validation loss as an early warning.** The test set shows the problem too late.
+4. **The online A/B test is the ground truth.** Offline metrics are computed on a period that has already passed.
+
+**The rule.** Detect by kind first, then pick the response. Model repeating change with time features. Update the model for change that does not repeat, and recalibrate when only the base rate moved.
+
+**What goes wrong.** Merging the kinds into one "temporal drift" loses two things.
+
+- **Base-rate drift needs only recalibration.** Treated as general drift, it gets a full retrain, and the cost of that retrain is wasted.
+- **Input drift is found the same day, without labels.** Treated as general drift, it may wait for labels before anyone looks.
+
+Two more failures follow from the tables. A retrain once a month is too slow for a feed where trends change within hours. And time features cannot help with a new event, because they learn only patterns that repeat in the training data.
+
+> KEY: Repeating change is modelled with time features, freshness and trending scores, and sequence models. Change that does not repeat needs an update: retraining (retrieval every 6-12 hours, the ranker weekly), a recency-weighted loss, or recalibration when only the base rate moved. Detect the kind before choosing.
+
+#### Check yourself
+
+1. The click rate falls from 8.5% to 6%, and the feature histograms are unchanged. Walk through which kind this is and what the cheapest correct fix is.
+2. A team uses a recency-weighted loss with lambda = 0.099 per day. What is the half-life, and what weight does a 30-day-old row get?
+3. A model with time-of-day and season features loses accuracy during a new kind of event it never saw. Why did the time features not help, and what does?
+
+<details><summary>Answers</summary>
+
+1. The inputs are stable and the overall rate moved, so it is base-rate drift. The ranking order can still be right, but the probabilities are too high. Recalibrate on recent data; no retrain is needed.
+2. The half-life is ln 2 / lambda = 0.693 / 0.099 = 7 days. A 30-day-old row gets exp(-0.099 x 30) = 0.051. So last month's rows barely count, and the model forgets lasting tastes.
+3. Time features learn only patterns that repeat in the training data. A new event has no earlier example, so the change does not repeat. Retraining on recent data handles it, with monitoring to detect it.
+
+</details>
+
+*Source: core A2.5 (Handling Temporal Drift; Concept Drift (Temporal Overfitting): How to handle drift); core A3.1 (Freshness Features: lambda = ln 2 / half-life); review R02 #38.*
 
 ### A2.5.4 Concept drift vs overfitting
 
@@ -448,15 +886,17 @@ svg.innerHTML=s})();
 
 #### What to remember
 
-- Overfitting means the model learned the noise in its training rows. Concept drift means it learned a true pattern of its period, and then the world changed.
-- Both give the same curve: training loss decreases while validation loss rises. Their fixes are opposite: regularize for overfitting, and retrain more often on recent data for drift.
+- Drift is the served data moving away from the training data, with no error. Input drift moves the features x, concept drift moves what x predicts, base-rate drift moves the rate of the label, and prediction drift is a symptom. Skew and the feedback loop only look like drift.
+- PSI = KL(a, e) + KL(e, a) compares feature histograms: a user mix of 10 / 70 / 20 that moves to 25 / 60 / 15 gives PSI 0.167. It reads only the inputs, so it cannot find concept drift.
+- Fast checks need no labels: feature and score histograms, segment shares. Slow checks need labels: AUC, log loss, predicted against actual rate. Inputs shifted with accuracy down: input drift. Inputs stable with accuracy down: concept drift. Scores shifted with stable inputs: a bug or skew. Only calibration off: base-rate drift.
+- Repeating change is learned from time features, freshness and trending scores, and sequence models. Other change needs an update: retraining, a recency-weighted loss, or recalibration when only the base rate moved. Detect the kind first.
+- Overfitting means the model learned the noise in its training rows. Concept drift means it learned a true pattern of its period, and then the world changed. Both give the same curve; regularize for overfitting, and retrain more often for drift.
 - A held-out slice from the training period separates them. Overfitting: 0.20, 0.45, 0.47. Drift: 0.30, 0.31, 0.45.
-- Concept drift changes what the same inputs predict, so feature histograms cannot detect it. Accuracy on recent labeled data decreases instead.
 - Here the retrieval model retrains every 6-12 hours on clicks, and the ranker weekly on complete labels. Clickbait drift is a different problem: the users stay the same, and the click-only retrains change the model.
 
 ## A2.6 Offline-online consistency: splits, leakage and skew
 
-How is data split so that an offline score predicts production? A2.5 showed that the world changes from one period to the next. Production always predicts the future from the past, so the evaluation must do the same, in two ways. First, A2.6.1 splits the rows by date, with a gap day for labels that arrive late. Second, A2.6.3 shows that a correct split of the rows is not enough. Features and upstream models can still carry information from after the split date. This is called leakage. Its cost has been measured: one leaking setup scored AUC 0.92 offline and 0.65 in production. A2.6.3 also names two related gaps: a test set that does not represent the users served, and a feature computed differently in training and at serving. So this module holds some of the reasons an offline gain can fail online. A7.1.3 lists all of them (See A7.1.3).
+How is data split so that an offline score predicts production? A2.5 showed that the world changes from one period to the next. Production always predicts the future from the past, so the evaluation must do the same. A2.6.1 splits the rows by date, with a gap day for labels that arrive late. A2.6.2 replaces k-fold cross-validation with folds that move forward in time. A2.6.3 shows that a correct split is not enough: features and upstream models can still carry information from after the split date. This is called leakage, and one leaking setup scored AUC 0.92 offline and 0.65 in production. A2.6.4 teaches the fix, point-in-time correctness. A2.6.5 and A2.6.6 cover two related gaps: a feature computed differently at serving, and a test set unlike the users served. A7.1.3 lists every reason an offline gain can fail online (See A7.1.3).
 
 **Builds on:** the split job of the pipeline (See A2.1.1), label delay (See A2.1.4), and drift (See A2.5).
 
@@ -539,7 +979,89 @@ A split by time is necessary, and it is not sufficient. Features and upstream mo
 
 ### A2.6.2 Rolling (walk-forward) validation instead of k-fold
 
-> NOTE: Not in the notes yet. Core A2.6 and the outline cover this topic (overview.html).
+**The question.** Why does k-fold cross-validation leak on logged data? What replaces it, and how are settings chosen under a split by time?
+
+k-fold cross-validation splits the rows into k groups, called folds. It trains on k - 1 folds and tests on the remaining one, k times, so every fold is tested once.
+
+> EXAMPLE: August logs, 5 folds.
+>
+> | Version | How the folds are made | Test fold 3 holds | Its training rows include |
+> |---|---|---|---|
+> | Shuffled 5-fold | rows shuffled, then cut into 5 folds | rows from every day of August | rows from after every test row's date |
+> | Blocked 5-fold | consecutive days: Aug 1-6, 7-12, 13-18, 19-24, 25-31 | Aug 13-18 | Aug 1-12 and Aug 19-31 |
+
+**Why k-fold leaks here.**
+
+1. **Shuffled k-fold** puts rows from after a test row's date into training. A test row from user U on Aug 2 is then scored by a model that trained on U's sessions from Aug 10-30. That is the random split of A2.6.3, case 1, repeated k times. So it inflates the offline score in the same way: AUC 0.92 offline and 0.65 in production in the measured case (See A2.6.3).
+2. **Blocked k-fold** does not fix it. A middle block, such as Aug 13-18, is tested with training blocks on both sides. So the model still trains on Aug 19-31, its future.
+
+**The rolling-origin backtest.** Train on the past, test on the next period, then move the cutoff forward (illustrative weeks):
+
+```
+fold 1:  train weeks 1-4   gap   test week 5
+fold 2:  train weeks 1-5   gap   test week 6
+fold 3:  train weeks 1-6   gap   test week 7
+```
+
+1. **Every fold tests only on the future of its training data.** Production always predicts the future from the past, so each fold imitates production (See A2.6.1).
+2. **Each fold leaves a gap before its test period.** The gap is as long as the label window, so the last training rows have complete labels (See A2.1.4). Features are computed point-in-time in every fold (See A2.6.4).
+3. **The window can expand or slide.** The example expands the training window. A sliding window keeps its length fixed, such as the last 4 weeks. Match the window to how production retrains.
+4. **The cutoff steps by the retrain cadence.** The ranker retrains weekly, so a weekly step tests the model as it will be used (See A8.5.1).
+5. **The evaluation job reports the mean and the spread across folds.** A result that holds in one fold only describes that period.
+
+<figure class="viz" id="viz-A2-6-2-rolling">
+<svg viewBox="0 0 720 300" role="img" aria-label="Shuffled k-fold, blocked k-fold and a rolling-origin backtest on a time axis, with training rows in blue, test rows in magenta and gaps dashed"></svg>
+<figcaption>Blue: training rows. Magenta: test rows. Dashed: the gap. Only the rolling-origin folds keep every training row before every test row.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-6-2-rolling'),svg=f.querySelector('svg');
+const X=d=>150+(d-1)*18;let s='';
+s+=`<text x="8" y="40" font-size="14" fill="var(--ink)">Shuffled 5-fold</text><text x="8" y="58" font-size="13" fill="var(--mute)">one fold, August</text>`;
+for(let d=1;d<=31;d++){s+=`<rect x="${X(d)}" y="28" width="17" height="22" fill="var(--c1)" fill-opacity="0.5"/><rect x="${X(d)}" y="50" width="17" height="6" fill="var(--c2)" fill-opacity="0.8"/>`}
+s+=`<text x="${X(1)}" y="74" font-size="13" fill="var(--c2)">test rows on every day, and training rows on every day</text>`;
+s+=`<text x="8" y="104" font-size="14" fill="var(--ink)">Blocked 5-fold</text><text x="8" y="122" font-size="13" fill="var(--mute)">fold 3, August</text>`;
+for(let d=1;d<=31;d++){const t=d>=13&&d<=18;s+=`<rect x="${X(d)}" y="92" width="17" height="28" fill="${t?'var(--c2)':'var(--c1)'}" fill-opacity="${t?0.6:0.5}"/>`}
+s+=`<text x="${(X(13)+X(19))/2}" y="140" text-anchor="middle" font-size="13" fill="var(--ink)">test Aug 13-18</text><text x="${(X(19)+X(32))/2}" y="140" text-anchor="middle" font-size="13" fill="var(--c2)">training after the test block</text>`;
+s+=`<text x="8" y="176" font-size="14" fill="var(--ink)">Rolling origin</text><text x="8" y="194" font-size="13" fill="var(--mute)">weeks 1 to 7</text>`;
+const W=w=>150+(w-1)*72;
+for(let w=1;w<=7;w++)s+=`<text x="${W(w)+35}" y="292" text-anchor="middle" font-size="13" fill="var(--mute)">week ${w}</text>`;
+[4,5,6].forEach((n,i)=>{const y=172+i*36;
+s+=`<rect x="${W(1)}" y="${y}" width="${W(n+1)-W(1)-1}" height="26" fill="var(--c1)" fill-opacity="0.5"/>`;
+s+=`<rect x="${W(n+1)+0.5}" y="${y+0.5}" width="11" height="25" fill="none" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+s+=`<rect x="${W(n+1)+12}" y="${y}" width="59" height="26" fill="var(--c2)" fill-opacity="0.6"/>`;
+s+=`<text x="${W(n+2)+8}" y="${y+18}" font-size="13" fill="var(--ink)">fold ${i+1}</text>`});
+svg.innerHTML=s})();
+</script>
+</figure>
+
+**Choosing settings under a split by time.** Settings such as the learning rate or a half-life are chosen on validation periods. They are never chosen on the test period (See B1.6.3).
+
+- **With one split.** Train on Aug 1-24, and choose the settings on Aug 26-28. Then retrain on Aug 1-27 with the chosen settings, leave Aug 28 out as the gap, and score Aug 29-31 once.
+- **With rolling folds.** Choose the setting with the best mean across the folds' validation periods. Prefer a setting that wins in most folds over one that wins by a large margin in one fold.
+- **Time-dependent settings need this most.** These are the recency half-life (See A2.2.3), the length of the training window, and the decay rate of freshness features (See A3.1.4).
+
+**When the folds are worth their cost.** Each fold is a full training run, so 3 folds cost 3 trainings. At this scale, one temporal split already has a small spread from sampling users (See A7.7.2). So use folds for small datasets, to check that a setting holds across seasons, and to find a result that holds in one period only.
+
+**The rule.** Every evaluated row must be later than every training row of its fold, with a gap as long as the label window. So use a rolling-origin backtest instead of k-fold, step it by the retrain cadence, and report the mean and spread across folds. Choose settings on validation periods only.
+
+**What goes wrong.** Shuffled k-fold is a random split repeated k times, so it inflates the offline score in the same way. In the measured random-split case, AUC was 0.92 offline and 0.65 in production. Blocked k-fold still trains its middle folds on their future. A setting chosen on the test period makes the final test score optimistic, because the test period has then been used twice.
+
+> KEY: k-fold leaks on logged data, shuffled or blocked, because a test fold has training rows from after its dates. A rolling-origin backtest trains on the past, leaves a gap, tests on the next period and moves the cutoff forward by the retrain cadence.
+
+#### Check yourself
+
+1. Walk through blocked 5-fold for fold 3 of August. Which training rows come from after the test block, and why does that leak?
+2. A news app validates a click model with 5-fold cross-validation over one month of logs. What goes wrong, and what should it use instead?
+3. A team retrains weekly and wants to tune the recency half-life. Describe a three-fold backtest, and how it picks the half-life.
+
+<details><summary>Answers</summary>
+
+1. Fold 3 tests on Aug 13-18 and trains on Aug 1-12 and Aug 19-31. The Aug 19-31 rows come from after the test block. So the model has seen the same users' later sessions, which a real request on Aug 13 could not have. The offline score is too high, as in the random split.
+2. Shuffled folds put rows from after a test fold's dates into training, so the model sees its own future, and the score is inflated. Use a rolling-origin backtest: train on the past, leave a gap as long as the label window, test on the next period, and move the cutoff forward.
+3. Fold 1 trains on weeks 1-4 and tests on week 5. Fold 2 trains on weeks 1-5 and tests on week 6. Fold 3 trains on weeks 1-6 and tests on week 7. Each fold leaves a gap before its test week. Each half-life is trained and scored in every fold. The team picks the half-life with the best mean, and prefers one that wins in most folds over one that wins by a large margin once.
+
+</details>
+
+*Source: core A2.6 (Rolling (Walk-Forward) Validation Instead of k-Fold; Random Split (Wrong for Recommendation)); review R02 #47.*
 
 ### A2.6.3 Three typical leakage cases
 
@@ -627,7 +1149,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 **Same pattern elsewhere.** A fraud model reads "chargebacks per merchant" on the day the data was exported. So old rows count chargebacks filed after each row's time, possibly the row's own label. The test is the same in every domain: every input to a row must be computable from data that existed before that row's timestamp.
 
-**Two more gaps between training data and serving.** These two are not leakage. Their own topics, A2.6.6 and A2.6.5, are not written yet, so both are taught here. They give the same symptom: a model that looks better offline than it is online.
+**Two more gaps between training data and serving.** These two are not leakage. Their own topics teach them in full (See A2.6.5, A2.6.6). A short form of each follows. They give the same symptom: a model that looks better offline than it is online.
 
 **Sample vs population**
 
@@ -668,22 +1190,270 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 ### A2.6.4 Point-in-time correctness: the fix
 
-> NOTE: Taught for now in A2.6.3, case 2 and the paragraph after it, and the fix of case 3 (See A2.6.3). Core A2.6 covers this topic.
+**The question.** A2.6.3 showed two ways features leak: a feature computed after the cutoff, and an upstream model trained on all data (See A2.6.3). How is every feature computed so that it cannot leak?
+
+**The fix in one sentence.** Every input to a row must be computable from data that existed strictly before that row's timestamp, its event time. The standard term is **point-in-time correctness**. A feature store, the service that keeps feature values for training and serving, exists to provide it.
+
+> EXAMPLE: Video V from A2.6.3. It had about 2,000 views on Aug 3, went viral on Aug 20, and had 5,000,000 views by Sept 1. A feature job computes V's total views every night at 00:00 and stores each value with its timestamp.
+>
+> | Training row | Leaking join: one value computed on Sept 1 | Point-in-time join: the last value stored before the row |
+> |---|---|---|
+> | V shown at 12:00 on Aug 3 | 5,000,000 | the value stored at 00:00 on Aug 3: about 2,000 |
+> | V shown at 18:00 on Aug 20 | 5,000,000 | the value stored at 00:00 on Aug 20: the count before the viral day |
+
+**The point-in-time join, step by step.**
+
+1. **The feature job stores a history.** Every night it computes the feature for every video and writes the value with its timestamp to the offline store. It never overwrites the old values.
+2. **Each training row carries its own timestamp**, the moment of the impression.
+3. **The training join reads, for each row, the most recent stored value whose timestamp is before the row's timestamp.** The Aug 3 row at 12:00 reads the value stored at 00:00 on Aug 3. It does not read the value stored at 00:00 on Aug 4, because that one counts views from after 12:00 on Aug 3.
+4. **Serving reads the latest value.** At a real request on Aug 3 at 12:00, the latest stored value is also the one from 00:00 on Aug 3. So training and serving see the same number for the same moment.
+
+<figure class="viz" id="viz-A2-6-4-asof">
+<svg viewBox="0 0 720 230" role="img" aria-label="Nightly stored values of a video's total views on a timeline, two training rows, the point-in-time join that reads the last value before each row, and the leaking join that reads the value from Sept 1"></svg>
+<figcaption>Each dot is a value stored at 00:00 by the nightly job. Green: the point-in-time join reads the last dot before the row. Magenta, dashed: the leaking join copies the Sept 1 value onto every row.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-6-4-asof'),svg=f.querySelector('svg');
+const X=d=>40+(d-1)*20;let s=`<defs><marker id="arr-A2-6-4g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--c4)"/></marker><marker id="arr-A2-6-4m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--c2)"/></marker></defs>`;
+s+=`<text x="8" y="20" font-size="14" font-weight="700" fill="var(--ink)">Stored values of V's total views, one per night</text>`;
+s+=`<line x1="${X(1)}" y1="64" x2="${X(32)}" y2="64" stroke="var(--mute)"/>`;
+for(let d=1;d<=32;d++)s+=`<circle cx="${X(d)}" cy="64" r="3.5" fill="var(--c1)" fill-opacity="0.8"/>`;
+[[1,'Aug 1'],[3,'Aug 3'],[20,'Aug 20']].forEach(([d,t])=>{s+=`<text x="${X(d)}" y="48" text-anchor="middle" font-size="13" fill="var(--mute)">${t}</text>`});
+s+=`<text x="${X(32)+4}" y="48" text-anchor="end" font-size="13" fill="var(--mute)">Sept 1: 5,000,000</text>`;
+const rows=[[3.5,'Aug 3, 12:00 row: reads about 2,000',148],[20.75,'Aug 20, 18:00 row',196]];
+rows.forEach(([d,t,y])=>{const fl=Math.floor(d);
+s+=`<rect x="${X(d)-6}" y="${y-12}" width="12" height="12" fill="var(--ink)"/><text x="${X(d)-6}" y="${y+18}" font-size="13" fill="var(--ink)">${t}</text>`;
+s+=`<path d="M${X(d)-6} ${y-10} L${X(fl)+3} 70" fill="none" stroke="var(--c4)" stroke-width="2" marker-end="url(#arr-A2-6-4g)"/>`;
+s+=`<path d="M${X(32)-2} 70 L${X(d)+6} ${y-12}" fill="none" stroke="var(--c2)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr-A2-6-4m)"/>`});
+svg.innerHTML=s})();
+</script>
+</figure>
+
+**The computation time decides whether a feature leaks. The feature's type does not.** A creator's follower count from a nightly job, joined to each row by the last value before the row, is safe. The same job run once on Sept 1, with its output copied back to every date, leaks like the view count above. So the fix is never to drop the feature. The fix is to recompute it as of the correct moment.
+
+**The same rule covers time itself.** A feature such as a video's age, or the time since the user's last visit, is a function of "now". In training, "now" is the row's impression time. At serving, it is the request time. A video's age computed at the export date makes every old row look older than it was at the impression (See A3.1.4).
+
+**Upstream models follow the same cutoff.** The ranker uses item embeddings from the two-tower model as features. If the two-tower model trained on all of August, its embeddings already learned the clicks of the validation and test days (See A2.6.3, case 3). So any model that produces a feature trains only on data before the cutoff. For a ranker trained on Aug 1-24, the two-tower model behind its features also trains on Aug 1-24 only.
+
+**New features need a point-in-time backfill.** The serving system logs the feature values it used, with each impression (See A2.1.3). A new feature has no such log yet. So its past values are computed for each old row from data before that row's timestamp only.
+
+**The rule.** For every row, compute every input from data that existed strictly before the row's timestamp. Store feature values as a history with timestamps, and join each row to the last value before it. Train every upstream model only on data before the cutoff.
+
+**What goes wrong.**
+
+- **One value computed after the cutoff.** The Aug 3 row reads 5,000,000 views where about 2,000 was true. The model learns from each video's future popularity, and the offline score is too high.
+- **A window that crosses the boundary.** "Sports videos watched this week", computed at the end of the test week, counts watches from the test week.
+- **An upstream model trained on all data.** The ranker's test rows read embeddings that were trained on their own labels.
+- **Dropping the feature.** The team loses a useful input, while the leak came from when it was computed.
+
+> KEY: Point-in-time correctness: every input to a row comes from data strictly before the row's timestamp. A feature store keeps a timestamped history, so training reads the last value before each row and serving reads the latest. Upstream models train only on data before the cutoff.
+
+#### Check yourself
+
+1. Walk through the point-in-time join for V's row at 12:00 on Aug 3. Which stored value does it read, and why not the value stored at 00:00 on Aug 4?
+2. A ranker uses "days since the user's last visit". The training export computes it on the export day, with the export day as "now" and the user's latest visit before it. Is that a leak, and what is the fix?
+3. A ranker trains on Aug 1-24. Its item embeddings come from a two-tower model that was retrained on Aug 1-31. The time split of the ranker's rows is correct. Is the evaluation safe?
+
+<details><summary>Answers</summary>
+
+1. It reads the value stored at 00:00 on Aug 3, about 2,000 views, because that is the last value stored before 12:00 on Aug 3. The value stored at 00:00 on Aug 4 counts views from the rest of Aug 3, after the impression. A real request at 12:00 on Aug 3 could not have read it.
+2. Yes. The latest visit before the export day can come after the row's impression. So an old row reads whether the user came back later, which a real request could not know. The fix uses the row's impression time as "now", and the user's last visit before that time.
+3. No. The embeddings learned the clicks of Aug 26-31, which are the ranker's validation and test labels. So the test rows read features that were trained on their own labels. Retrain the two-tower model on Aug 1-24 only.
+
+</details>
+
+*Source: core A2.6 (Splitting the rows is not enough - features leak too; Temporal Split (Correct); Preventing Training-Serving Skew: point-in-time reads); core A2.1 (Feature logging at serving ("log and wait")); core A3.1 (Freshness Features: point-in-time rule); qa Q124; review R01 #1.*
 
 ### A2.6.5 Training-serving skew
 
-> NOTE: Taught for now in A2.6.3, "Two more gaps between training data and serving", the "Training-serving skew" block (See A2.6.3). Core A2.6 covers this topic.
+**The question.** Why can a model with correct data and no leakage still score worse in production than offline? Training-serving skew is one reason: the same feature is computed one way in training and another way at serving. How does skew arise, why does the offline test miss it, and how is it prevented?
+
+> EXAMPLE: The feature "views in the last 7 days" for one video (illustrative). The video was uploaded at 00:00 on Aug 9 and gets 1,000 views every hour. Consider the moment 12:00 on Aug 10.
+>
+> | Side | Where the value comes from | Value at 12:00 on Aug 10 |
+> |---|---|---|
+> | Training | a nightly batch job, last run at 00:00 on Aug 10, so up to one day old | 24 hours x 1,000 = 24,000 |
+> | Serving | a real-time counter | 36 hours x 1,000 = 36,000 |
+
+The model learned what the feature means from training values, which lag by up to a day. At serving, it receives current values, which run higher for a growing video. So the model learned one meaning of the feature and receives another.
+
+**How skew forms.** Four steps.
+
+1. **Two code paths compute one feature.** A batch job computes it for training. A service computes it at serving.
+2. **The two paths differ.** The difference can be the freshness, as above. It can be the window edge, the default for a missing value, or the preprocessing constants.
+3. **The offline test uses the training path.** So offline, training and test values match, and the score looks good.
+4. **The serving path appears only in production.** So the drop shows up online only.
+
+<figure class="viz" id="viz-A2-6-5-paths">
+<div class="ctl"><button type="button" data-s="0">Two code paths</button><button type="button" data-s="1">One feature store</button></div>
+<svg viewBox="0 0 720 270" role="img" aria-label="How the feature views in the last 7 days reaches training and serving: with two code paths the values differ, with one feature store both read the same value"></svg>
+<figcaption>Illustration, the video from the example at 12:00 on Aug 10. With two code paths, training and serving read different values for the same moment. With one computation written to two stores, they read the same value.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-6-5-paths'),svg=f.querySelector('svg');
+const box=(x,y,w,t1,t2,c)=>`<rect x="${x}" y="${y}" width="${w}" height="52" rx="8" fill="var(--soft)" stroke="${c||'var(--line)'}"/><text x="${x+w/2}" y="${y+22}" text-anchor="middle" font-size="14" fill="var(--ink)">${t1}</text><text x="${x+w/2}" y="${y+41}" text-anchor="middle" font-size="13" fill="var(--mute)">${t2}</text>`;
+const ar=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="var(--mute)" stroke-width="2" marker-end="url(#arr-A2-6-5)"/>`;
+const draw=k=>{let s=`<defs><marker id="arr-A2-6-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>`;
+if(k===0){
+s+=`<text x="8" y="22" font-size="14" font-weight="700" fill="var(--ink)">Two code paths</text>`;
+s+=box(8,40,230,'nightly batch job','SQL, last run 00:00 Aug 10')+ar(240,66,290,66)+box(292,40,150,'value: 24,000','up to one day old','var(--c1)')+ar(444,66,494,66)+box(496,40,216,'training rows','the model learns 24,000');
+s+=box(8,140,230,'real-time counter','service code')+ar(240,166,290,166)+box(292,140,150,'value: 36,000','current','var(--c2)')+ar(444,166,494,166)+box(496,140,216,'ranker at serving','the model receives 36,000');
+s+=`<text x="8" y="236" font-size="14" fill="var(--c2)">Same video, same moment, two values: the model learned one meaning and receives another.</text>
+<text x="8" y="258" font-size="13" fill="var(--mute)">The offline test reads the training path only, so it cannot show the gap.</text>`}
+else{
+s+=`<text x="8" y="22" font-size="14" font-weight="700" fill="var(--ink)">One feature store</text>`;
+s+=box(8,90,200,'one feature definition','one streaming job')+ar(210,104,290,66)+ar(210,128,290,166);
+s+=box(292,40,170,'online store','latest value: 36,000','var(--c1)')+ar(464,66,494,66)+box(496,40,216,'ranker at serving','reads the latest value');
+s+=box(292,140,170,'offline store','value with timestamp','var(--c1)')+ar(464,166,494,166)+box(496,140,216,'training rows','read the value as of 12:00: 36,000');
+s+=`<text x="8" y="236" font-size="14" fill="var(--c4)">One computation, written twice: both sides read 36,000 for the same moment.</text>
+<text x="8" y="258" font-size="13" fill="var(--mute)">Logging the served values with each impression goes further: training reads exactly what serving used.</text>`}
+svg.innerHTML=s;f.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===k)))};
+f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.dataset.s)));draw(0)})();
+</script>
+</figure>
+
+**Detection.** A logging job saves the feature values that serving used, with each impression. A comparison job then reads the training values for the same rows and compares the two (See A7.11.2). For the example video, the comparison shows 24,000 in training against 36,000 at serving. Feature histograms against the training window are a different check, for input drift (See A2.5.1).
+
+**Do not retrain.** A new model trains on the same mismatched values, so it learns the same wrong meaning. The fix is in the pipeline.
+
+**Prevention.** Skew appears whenever two code paths compute the same feature. So prevention removes the second path. Four causes, four preventions.
+
+| Cause | Example | Prevention |
+|---|---|---|
+| Two implementations of one feature | training counts views with a SQL job; serving counts them in the service code, with a different window edge | one feature definition, run in the batch job and in the streaming job (See A2.1.2) |
+| Different freshness | the example above: a nightly value in training, a real-time counter at serving | a feature store: one stored history serves both sides. Serving reads the latest value; training reads the value as of each row's timestamp (See A2.6.4) |
+| Preprocessing that differs | min-max constants recomputed at serving: with bounds 18-75, age 35 scales to (35 - 18) / 57 = 0.30; with bounds 18-100, to 17 / 82 = 0.21. Also vocabularies or hash tables rebuilt, or a different default for a missing value | ship the preprocessing constants and the vocabulary with the model, as one versioned artifact (See A3.3.2, A3.3.4) |
+| Values recomputed after the fact | training recomputes a feature months later from tables that have changed since | log the served feature values with the impression, and train on them (See A2.1.3) |
+
+**The feature store, in one line.** A streaming or batch job computes each feature once and writes it twice. The online store gets the latest value, for serving. The offline store gets the value with its timestamp, for training. One computation feeds both stores, so the two sides cannot differ in code.
+
+**Logging served features is the strongest prevention.** Training then uses exactly what serving used. The cost is storage. And a new feature has no logged history, so its past values must be computed point-in-time (See A2.6.4).
+
+**Prevention does not remove detection.** A shared code path can still read a stale input. For example, a streaming job that lags behind the log leaves its counters frozen (See A3.1.5). So keep the comparison of logged and training values on a sample of rows.
+
+**Skew among the other offline-online gaps.** Several reasons make a model look better offline than online. Only some of them are consistency problems, where the training data differs from what serving sees.
+
+| Reason | Consistency problem? |
+|---|---|
+| Training-serving skew | yes, by definition |
+| Feature leakage | yes, closely related: training sees data that serving cannot (See A2.6.3) |
+| Survivorship bias, sample vs population | partly: the training data does not look like serving data, but the pipeline is consistent (See A2.6.6) |
+| Missing labels, position ignored, label is not the goal | no: the offline test measures the wrong thing |
+| Feedback loop, concept drift, feature drift, label delay | no: the world changes after the model ships |
+
+Skew is a bug found by comparing logged feature values. The other reasons need an A/B test, exploration traffic, drift monitoring or retraining.
+
+**The rule.** Compute each feature once, in one code path, and let training and serving read the same stored values. Log the served values with each impression. Ship the preprocessing constants with the model. Keep comparing logged and training values on a sample of rows.
+
+**What goes wrong.**
+
+- **Retraining to fix skew.** The new model learns from the same mismatched values.
+- **Trusting the offline score.** The offline test reads the training path, so it reports no problem.
+- **Removing detection after prevention.** A lagging streaming job still serves stale values from the shared path.
+
+> KEY: Skew is one feature computed two ways. The offline test cannot see it, because it reads the training path. Detect it by comparing served and training values for the same rows. Prevent it with one code path, a feature store, preprocessing shipped with the model, and logged served features. Retraining does not fix it.
+
+#### Check yourself
+
+1. Walk through the example. Why does the model receive 36,000 where it learned from 24,000-style values, and why does the offline test not show it?
+2. A search ranker's training job maps query words to ids with a vocabulary built last month. The serving service rebuilds its vocabulary every day. What problem is this, and what is the prevention?
+3. A team moved to a feature store and removed the comparison of logged and training values. What can still go wrong?
+
+<details><summary>Answers</summary>
+
+1. Training reads the nightly batch value, computed at 00:00 on Aug 10: 24 hours of views, 24,000. Serving reads the real-time counter at 12:00: 36 hours of views, 36,000. The offline test reads the training path for both its training and test rows, so its values match, and the gap appears only at serving.
+2. Training-serving skew from preprocessing that differs: the same word can map to different ids in training and at serving. Ship the vocabulary with the model, as one versioned artifact, so serving uses the same mapping as training.
+3. The shared code path can still read a stale input. For example, a streaming job that lags behind the log leaves its counters frozen, so serving reads old values. Only the comparison of logged and training values on a sample of rows shows it.
+
+</details>
+
+*Source: core A2.6 (Training-serving skew, example; Preventing Training-Serving Skew); core A3.3 (Min-Max Scaling); core A7.11 (Why Offline Gains Fail Online: The Full List); core A2.1 (Feature logging at serving ("log and wait")); review R02 #30, #47.*
 
 ### A2.6.6 Sample vs population
 
-> NOTE: Taught for now in A2.6.3, "Two more gaps between training data and serving", the "Sample vs population" block (See A2.6.3). Core A2.6 covers this topic.
+**The question.** An offline score is an average over the rows of the test set. What if those rows come from different users or videos than the ones production serves? This is the gap between the sample, the rows the test set holds, and the population, the traffic production serves. How does it mislead, and how is it found?
+
+> EXAMPLE: Two retrieval models, scored by recall on three user segments. A user's segment depends on how much history the user has: warm users have 500 or more interactions, regular users 10-499 and new users fewer than 10. Production traffic is about 20% warm, 70% regular and 10% new.
+>
+> | Model | Warm | Regular | New | Overall in production |
+> |---|---|---|---|---|
+> | A | 75% | 65% | 45% | 0.2 x 75 + 0.7 x 65 + 0.1 x 45 = 65% |
+> | B | 90% | 66% | 10% | 0.2 x 90 + 0.7 x 66 + 0.1 x 10 = 65.2% |
+>
+> Now suppose the test set holds almost no new users (illustrative). With warm and regular users in their production ratio, 2 to 7, A scores 67.2% and B scores 71.3%. Offline, B looks 4 points better. In production, the two tie, and B fails new users.
+
+The overall number is a weighted mix of the segments. The weights are the segments' shares of the rows. So the same models give different overall numbers on test sets with different mixes.
+
+**How the gap misleads.** Four steps.
+
+1. **The logs over-represent some users.** For example, the logs are dominated by urban users aged 20-30, while production also serves rural users aged 50 and over.
+2. **The test set inherits that mix.** It is cut from the same logs.
+3. **The offline score weights each segment by its share of the test rows.** A segment that is rare in the test set barely moves the score.
+4. **Production weights each segment by its share of traffic.** So the offline score describes the test users, and not everyone served.
+
+<figure class="viz" id="viz-A2-6-6-mix">
+<div class="ctl"><label for="k266">New users in the test set</label><input type="range" id="k266" min="0" max="3" step="1" value="0"><output id="o266"></output></div>
+<svg viewBox="0 0 720 240" role="img" aria-label="Overall recall of models A and B on a test set with the chosen share of new users, against their overall recall at the production mix"></svg>
+<figcaption>Illustration. Per-segment recall stays fixed: A is 75, 65 and 45; B is 90, 66 and 10. Only the test set's mix changes. At 10% new users the test mix matches production, and the two models tie.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-6-6-mix'),svg=f.querySelector('svg'),r=f.querySelector('#k266'),o=f.querySelector('#o266');
+const S=[0,0.02,0.05,0.10],A=[75,65,45],B=[90,66,10];
+const tot=(m,w)=>m[0]*w[0]+m[1]*w[1]+m[2]*w[2];
+const X=v=>200+(v-40)*12;
+const bar=(y,v,col,lab)=>`<text x="8" y="${y+17}" font-size="14" fill="var(--ink)">${lab}</text><rect x="${X(40)}" y="${y}" width="${X(v)-X(40)}" height="24" fill="${col}" fill-opacity="0.55"/><text x="${X(v)+6}" y="${y+17}" font-size="14" fill="var(--ink)">${v.toFixed(1)}%</text>`;
+const draw=()=>{const s=S[+r.value],w=[(1-s)*2/9,(1-s)*7/9,s],P=[0.2,0.7,0.1];o.textContent=Math.round(s*100)+'%';
+const ta=tot(A,w),tb=tot(B,w);
+let t=`<text x="8" y="22" font-size="14" font-weight="700" fill="var(--ink)">Test set: ${Math.round(w[0]*100)}% warm, ${Math.round(w[1]*100)}% regular, ${Math.round(s*100)}% new</text>`;
+t+=bar(36,ta,'var(--c1)','model A, offline')+bar(66,tb,'var(--c2)','model B, offline');
+t+=`<text x="8" y="126" font-size="14" font-weight="700" fill="var(--ink)">Production: 20% warm, 70% regular, 10% new</text>`;
+t+=bar(140,tot(A,P),'var(--c1)','model A, production')+bar(170,tot(B,P),'var(--c2)','model B, production');
+t+=`<text x="8" y="226" font-size="14" fill="${tb-ta>0.5?'var(--c2)':'var(--c4)'}">${tb-ta>0.5?'Offline, B leads by '+(tb-ta).toFixed(1)+' points; in production the two tie.':'The test mix matches production: offline and production agree.'}</text>`;
+svg.innerHTML=t};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Detection: report by segment.** The evaluation job reports the metric for each segment, next to the overall number (See A7.3.2). Per-segment numbers do not depend on the test set's mix. In the example, B's 10% for new users shows at once, whatever the mix.
+
+**Two more facts about the overall number.**
+
+- **It is weighted by traffic, so it is not the plain mean of the segments.** For A, the plain mean of 75, 65 and 45 is 61.7%, while the traffic-weighted overall is 65%. An overall number can never exceed its best segment.
+- **A gain in a small segment is hard to see in it.** Lifting new-user recall from 45% to 65% moves the overall number by 0.10 x 20 = 2 points. That is inside the normal week-to-week variation.
+
+**Survivorship bias: the same gap on the video side.** The training data holds only videos that passed moderation and lived long enough to get views. Production also serves new, unvetted videos. So the model never saw the failure cases it must now score. For a watch-time model, a video that failed early has no watch time to learn from. No separate detector exists. Report the metrics for new videos as their own segment. The fix sends new videos through content-based retrieval and exploration traffic until the two-tower model has their clicks (See A4.8.3, A2.4.4).
+
+**How this gap differs from skew.** Sample vs population and survivorship bias are only partly consistency problems. The pipeline is consistent, and every feature is computed the same way in training and at serving. But the rows do not look like the traffic served (See A2.6.5).
+
+**The rule.** State the segment with every metric. Report each segment next to the overall number, and give the overall number at the production mix. Fix a weak segment directly, as with new users or new videos.
+
+**What goes wrong.**
+
+- **One overall number.** It hides a broken segment, as with model B's 10% for new users.
+- **A test set with a different mix.** The offline ranking of two models can differ from their production ranking, as in the example.
+- **A small-segment gain judged by the overall number.** A 20-point gain for new users reads as noise.
+
+> KEY: An offline score describes the users and videos in the test set. Production weights the segments by traffic. Report every metric by segment, next to the overall number: per-segment numbers do not depend on the mix. Survivorship bias is the same gap for videos, so report new videos as their own segment.
+
+#### Check yourself
+
+1. Walk through the example with a test set of 0% new users. Why does B look 4 points better offline, and why do the two tie in production?
+2. A food delivery app evaluates its ranker on orders from three large cities. It launches in small towns. What gap is this, and what should the team report?
+3. A watch-time model was trained on videos that survived moderation and got views. It does well offline and poorly on new uploads. Which bias is this, and what serves new videos meanwhile?
+
+<details><summary>Answers</summary>
+
+1. With no new users, the test set is 22% warm and 78% regular. B's warm recall, 90%, beats A's 75%, and their regular recall is nearly equal, so B leads by about 4 points. Production adds 10% new users, where B gets 10% and A gets 45%. That loss cancels B's lead, so both come to about 65%.
+2. Sample vs population: the test set describes city users, and production now also serves small-town users. The team should report the metrics per segment, with small towns as a segment of their own, and fix that segment directly.
+3. Survivorship bias: the model never saw the videos that failed early, and production serves them. Report metrics for new videos as their own segment. Content-based retrieval and exploration traffic serve new videos until the two-tower model has their clicks.
+
+</details>
+
+*Source: core A7.11 (Why Watch-Time Models Fail Online Specifically: survivorship bias, sample vs population mismatch; Why Offline Gains Fail Online: The Full List); core A7.3 (Core Metrics: report recall by segment; Coverage by User Segment); core A2.6 (Training-serving skew, example: which reasons are consistency problems); review R01 #18, R02 #30.*
 
 #### What to remember
 
-- Split by time: train Aug 1-24 (about 77%), leave Aug 25 out as the gap, validate Aug 26-28 (about 10%) and test Aug 29-31 (about 10%). Production always predicts the future from the past.
-- The gap exists because the engagement label arrives an hour or more late, and the offline retrain waits about 24 hours for it. It costs one day of training data.
-- Leakage means the model sees, in training or offline testing, information it will not have at serving time.
-- Case 1, random split: a user's Aug 10-30 sessions train the model that is tested on the user's Aug 2 click. Fix: split the rows by time.
-- Case 2, a feature computed after the cutoff: an Aug 3 row shows 5,000,000 views in place of 2,000. Fix: point-in-time correctness. The computation time decides whether a feature leaks, not the feature's type.
-- Case 3, an upstream model trained on all data: its embeddings already learned the test-period clicks. Fix: train it only on data before the cutoff.
-- The symptom is offline far better than production: AUC 0.92 offline and 0.65 in production in the random-split example. A test set that does not represent the users served, and training-serving skew, give the same symptom.
+- Split by time: train Aug 1-24 (about 77%), leave Aug 25 out as the gap, validate Aug 26-28 (about 10%) and test Aug 29-31 (about 10%). The gap exists because the engagement label arrives an hour or more late, and the offline retrain waits about 24 hours for it.
+- k-fold leaks on logged data, shuffled or blocked, because a test fold has training rows from after its dates. A rolling-origin backtest trains on the past, leaves a gap, tests on the next period and steps by the retrain cadence. Choose settings on validation periods only.
+- Leakage means the model sees, in training or offline testing, information it will not have at serving time. Three cases: a random split, a feature computed after the cutoff, and an upstream model trained on all data.
+- The symptom is offline far better than production: AUC 0.92 offline and 0.65 in production in the random-split example.
+- Point-in-time correctness: every input to a row comes from data strictly before the row's timestamp. The Aug 3 row reads about 2,000 views, not the 5,000,000 of Sept 1. The computation time decides whether a feature leaks, not the feature's type.
+- Training-serving skew is one feature computed two ways, and the offline test cannot see it. Detect it by comparing served and training values for the same rows. Prevent it with one code path and logged served features; retraining does not fix it.
+- An offline score describes the test set's users. At 20% warm, 70% regular and 10% new users, both 75 / 65 / 45 and 90 / 66 / 10 give about 65% overall, so report every metric by segment. Survivorship bias is the same gap for new videos.

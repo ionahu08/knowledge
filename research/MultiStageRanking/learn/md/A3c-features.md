@@ -1,6 +1,6 @@
 ## A3.5 Text, image and video: pre-trained encoders
 
-How are a video's title and thumbnail turned into model inputs, and which pre-trained encoder gives a new video a useful embedding? A3.4 encoded the user side: the watch history. This module turns to the item side, and to a video with no history at all. A new video's embedding is weak, because its ID part has had no training (See A4.8.2). On its first day, the system has only what the video shows: its title and its thumbnail. A pre-trained encoder turns them into numbers. This module compares three encoders: BERT, ResNet-50 and CLIP. Then it explains why this system chose CLIP for cold start, and when another product should choose differently. Finally it shows how the encoder's output enters the item tower without slowing serving, and what the choice costs.
+How are a video's title and thumbnail turned into model inputs, and which pre-trained encoder gives a new video a useful embedding? A3.4 encoded the user side: the watch history. This module turns to the item side, and to a video with no history at all. A new video's embedding is weak, because its ID part has had no training (See A4.8.2). On its first day, the system has only what the video shows: its title and its thumbnail. A pre-trained encoder turns them into numbers. This module compares three encoders: BERT, ResNet-50 and CLIP. Then it explains why this system chose CLIP for cold start, and when another product should choose differently. Then it shows how the encoder's output enters the item tower without slowing serving, and what the choice costs. The last topic adds the video itself: frames sampled over time, pooled and stored at upload.
 
 ### A3.5.1 Why content encoders matter here
 
@@ -550,7 +550,7 @@ bs.forEach(b=>b.addEventListener('click',()=>draw(+b.dataset.e)));draw(0)})();
 </script>
 </figure>
 
-> FIXED: Earlier notes said that FAISS searches the index in about 40ms. The 30-40ms is the budget for the whole vector-search call. The index compute is under 1ms, and core has not measured how the rest of the call's time splits (See A4.1.2).
+> FIXED: Earlier notes said that FAISS searches the index in about 40ms. The 30-40ms is the budget for the whole vector-search call. The index compute is under 1ms, and no measurement yet shows how the rest of the call's time splits (See A4.1.2).
 
 **Why the encoder cannot run at serving.** An encoder takes about 10-50ms per item. At 10ms per item, encoding 3 billion videos takes 30 million seconds. That is about 347 days, for one request. No setting or code speed-up turns 347 days into a few milliseconds. So the encoder runs once per video, at upload, and its output is stored. The serving path never calls the encoder.
 
@@ -665,15 +665,121 @@ The costs, one at a time:
 
 ### A3.5.7 Video content: frames over time
 
-> NOTE: Not in the notes yet. Core A3.5 and the outline cover this topic (overview.html).
+**The question.** The title and the thumbnail are two inputs. The video itself is a sequence of frames, an audio track and on-screen text. How do frames over time become one stored input, and what does each extra frame cost?
+
+> EXAMPLE: A 45-second video. Its thumbnail, the one frame the creator chose, is a close-up of the creator's face. The video itself shows a pasta recipe: chopping, boiling, plating. The spoken words name the dish. These details are an illustration.
+
+The thumbnail says "a person". The frames say "cooking". A thumbnail can differ from the content, so frames from the whole video add signal that the thumbnail lacks.
+
+**The pipeline, run once at upload.**
+
+1. **The upload job samples frames.** It uses a fixed rate, one frame per N seconds, or a fixed count spread over the video.
+2. **The CLIP image tower encodes each frame into 512 numbers.** Using the same image tower as for the thumbnail puts the frames in the same space as the title and the thumbnail (See A3.5.3).
+3. **A pooling step turns the frames into one vector over time.** The simple choice is a mean of the frame vectors. A small temporal transformer is the learned choice. A video model that reads several frames jointly is the more expensive option. An LSTM over frame features is an older design, now considered legacy.
+4. **The audio and on-screen text go to the text encoder.** A speech-to-text step turns the audio into a transcript. OCR (optical character recognition) reads the text shown on screen. Both enter the text encoder, like the title.
+5. **The upload job stores the pooled vector.** The item tower projects it to 64 numbers, like the other encoder outputs (See A3.5.5).
+
+The shapes, with 16 frames per video as an illustration:
+
+| Step | Shape per video |
+|---|---|
+| Sampled frames | 16 images |
+| CLIP image tower, per frame | 512 numbers |
+| All frames before pooling | 16 x 512 |
+| After mean pooling, stored | 512 |
+| After the projection in the item tower | 64 |
+
+**The sampling rate sets the cost.** Three rates on the 45-second example:
+
+| Sampling | Frames for the 45-second video | What it gives |
+|---|---|---|
+| one frame per 60 seconds | 1 | no more than the thumbnail: every video shorter than 60 seconds gets one frame |
+| a fixed count of 16 | 16 | one frame every 2.8 seconds |
+| about one frame per second | 45 | the densest of the three |
+
+Short-video systems sample about one frame per second, or a fixed count per video. This practice is not confirmed, so check it before relying on it.
+
+Frames per video multiply the encoder cost. The figures below are illustrations, with 16 frames per video and 10-50ms per frame, the per-item encoder time:
+
+```
+new uploads   100,000 per day x 16 = 1.6 million encodings per day
+              = 16,000-80,000 GPU-seconds, about 4.4-22 GPU-hours per day
+backfill      3 billion x 16 = 48 billion encodings, 16 times the single-image backfill
+```
+
+At 10ms per frame, the backfill is 480 million seconds of encoder time. That is about 5,556 days for a single encoder, 16 times the 347 days of A3.5.6.
+
+<figure class="viz" id="viz-A3-5-7-frames">
+<div class="ctl"><label for="f357">Frames per video</label><input type="range" id="f357" min="0" max="5" step="1" value="3"><output id="o357"></output></div>
+<svg viewBox="0 0 700 316" role="img" aria-label="Frames sampled from a 45-second video for the chosen frame count, the daily encoding cost for new uploads, the backfill, and the storage of per-frame vectors against one pooled vector"></svg>
+<figcaption>Frames sampled from the 45-second example, and what that count costs across 3 billion videos. The pooled vector costs the same storage at every frame count. Per-frame vectors grow with the count.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A3-5-7-frames'),svg=f.querySelector('svg'),r=f.querySelector('#f357'),o=f.querySelector('#o357');
+const F=[1,4,8,16,32,45],x0=60,x1=640,T=45,TB=3e9*512*2/1e12,sx=460/140;
+const h=v=>v<10?v.toFixed(1):String(Math.round(v)),tb=v=>v<10?v.toFixed(1):String(Math.round(v)),fm=v=>v.toLocaleString('en-US');
+const draw=()=>{const n=F[+r.value];o.textContent=n;const gap=T/n,lo=1e5*n*0.01/3600,hi=1e5*n*0.05/3600,per=TB*n;
+let s=`<text x="8" y="20" font-size="15" fill="var(--ink)">${n} frame${n>1?'s':''} per video: ${n>1?'one frame every '+gap.toFixed(1)+' s of the 45-second video':'no more than the thumbnail'}</text>`;
+s+=`<rect x="${x0}" y="34" width="${x1-x0}" height="26" rx="4" fill="var(--soft)" stroke="var(--line)"/>`;
+for(let i=0;i<n;i++){const x=x0+(i+0.5)*gap/T*(x1-x0);s+=`<rect x="${x-4}" y="38" width="8" height="18" rx="2" fill="var(--c1)"/>`}
+s+=`<text x="${x0}" y="76" font-size="13" fill="var(--mute)">0 s</text><text x="${x1}" y="76" text-anchor="end" font-size="13" fill="var(--mute)">45 s</text>`;
+s+=`<text x="8" y="106" font-size="14" fill="var(--ink)">New uploads: 100,000 x ${n} = ${fm(1e5*n)} encodings per day, ${lo.toFixed(1)}-${h(hi)} GPU-hours per day.</text>`;
+s+=`<text x="8" y="130" font-size="14" fill="var(--ink)">Backfill: 3 billion x ${n} = ${3*n} billion encodings, ${n>1?n+' times':'the same as'} the single-image backfill.</text>`;
+s+=`<text x="8" y="164" font-size="14" font-weight="700" fill="var(--ink)">Storage for 3 billion videos, float16</text>`;
+const row=(y,lab,v,col)=>`<text x="8" y="${y+15}" font-size="13" fill="var(--ink)">${lab}</text><rect x="150" y="${y}" width="${Math.max(2,v*sx)}" height="20" rx="3" fill="${col}" fill-opacity="0.75"/><text x="${150+Math.max(2,v*sx)+6}" y="${y+15}" font-size="13" fill="var(--ink)">${tb(v)} TB</text>`;
+s+=row(176,'one pooled vector',TB,'var(--c4)')+row(206,'per-frame vectors',per,'var(--c3)');
+s+=`<text x="8" y="256" font-size="13" fill="var(--ink)">Per frame: 3 billion x ${n} x 512 numbers x 2 bytes. Pooled: 3 billion x 512 x 2 bytes.</text>`;
+const L=n>1?['A mean is computed at upload, so only the pooled vector is stored.','A learned temporal model needs every frame stored.']:['With one frame there is nothing to pool.','The one frame adds little beyond the thumbnail.'];
+s+=L.map((t,i)=>`<text x="8" y="${280+i*22}" font-size="13" fill="var(--c2)">${t}</text>`).join('');
+svg.innerHTML=s};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**What to store: the mean, or every frame.** A3.5.5 set a rule: store only what does not change at a retrain. The two pooling choices meet that rule differently.
+
+1. **The mean pooling step runs at upload.** The frozen CLIP outputs never change, so their mean never changes either. The store keeps one 512-number vector per video, about 3.1 TB at float16 for 3 billion videos (See A3.5.6).
+2. **A temporal model trained with the item tower changes at every retrain,** like the projection. So its output cannot be stored. Each retrain must run it again over the per-frame vectors, so the store must keep every frame: 3 billion x 16 x 512 x 2 bytes, about 49 TB at float16.
+
+So start with the mean. The learned temporal model costs 16 times the storage.
+
+**The rule.** Encode frames once at upload with the same image tower as the thumbnail, and route speech and on-screen text to the text encoder. Choose the sampling rate as a cost decision, because each frame multiplies the upload cost, the backfill and, for a learned temporal model, the storage. Start with a mean stored at upload.
+
+**What goes wrong.**
+
+- **One frame per 60 seconds on short videos.** Every video under 60 seconds gets one frame, no more than the thumbnail.
+- **Frames without a cost plan.** 16 frames per video turn a 347-day single-encoder backfill into about 5,556 days, and 100,000 daily uploads into 1.6 million encodings.
+- **A temporal model with only the pooled vectors stored.** The model has no per-frame inputs to read at the next retrain. Keeping them costs about 49 TB in place of 3.1 TB.
+- **Thumbnail only.** A thumbnail that differs from the content gives the video the wrong content signal, and no other frame corrects it.
+
+> PITFALL: Encoding frames with a different image encoder from the thumbnail's. The frames then lie in a different space, and the item tower must learn the link from clicks. The CLIP image tower keeps frames, thumbnail and title in one space.
+
+> KEY: Frames are sampled at upload, encoded by the CLIP image tower into 512 numbers each, pooled over time and stored. Frames per video multiply the cost: 16 frames give 1.6 million encodings per day and a 48-billion-encoding backfill. Store the mean (about 3.1 TB). Per-frame vectors for a learned temporal model take about 49 TB.
+
+**Same pattern elsewhere.** The watch history of A3.4.2 is the same problem on the user side: a variable-length list becomes one vector. Mean pooling is the cheap default there too, and a learned sequence model is the upgrade that must earn its cost. The generic principle: pool a sequence with a mean first, and measure before paying for a learned model over it.
+
+#### Check yourself
+
+1. Walk the 45-second example through the pipeline at 16 frames. Give the shape after each step, say what is stored, and say what the item tower reads.
+2. A news-video app gets 50,000 uploads a day, and most videos are 30 seconds long. It samples one frame per 60 seconds. What does each video get, and what would 16 frames per video cost per day at 10-50ms per frame?
+3. A team wants a small temporal transformer, trained with the item tower, in place of the mean. What must the store keep, why, and what does it cost for 3 billion videos at 16 frames?
+
+<details><summary>Answers</summary>
+
+1. The upload job samples 16 frames, one every 2.8 seconds. The CLIP image tower encodes each into 512 numbers, so 16 x 512. The mean pools them into 512 numbers, and the store keeps that vector. The speech and any on-screen text go to the text encoder. At each retrain, the item tower projects the stored 512 numbers to 64.
+2. One frame per 60 seconds gives each 30-second video one frame, no more than the thumbnail. 16 frames give 50,000 x 16 = 800,000 encodings per day. At 10-50ms each, that is 8,000-40,000 GPU-seconds, about 2.2-11.1 GPU-hours per day.
+3. The store must keep every frame's 512 numbers. The temporal model retrains with the item tower, so its output changes at each retrain and must be computed again from the frames. At 16 frames and float16 that is 3 billion x 16 x 512 x 2 bytes, about 49 TB, against about 3.1 TB for the pooled mean.
+
+</details>
+
+*Source: core A3.5 (Video Content: Frames Over Time; Integration at Scale; Costs to plan for); review R02 #47.*
 
 #### What to remember
 
 - On day one a new video's ID part is untrained, so its title and thumbnail are its only specific signal. The encoder that reads them sets cold-start recall.
-- BERT learned language from books and Wikipedia (768 numbers). ResNet-50 learned object classes from 1.2M ImageNet photos (2048 numbers). Each one has its own space.
-- CLIP learned to match about 400M web images to their captions. It used the same contrastive setup as the retrieval two-tower model, at batch 32,768. Its text and image towers output 512 numbers each, in one shared space.
+- BERT (768 numbers, from books and Wikipedia) and ResNet-50 (2048 numbers, from 1.2M ImageNet photos) each have their own space. CLIP learned to match about 400M web images to their captions, with the retrieval two-tower model's contrastive setup at batch 32,768. Its text and image towers output 512 numbers each, in one shared space.
 - BERT + ResNet-50 give the item tower 2816 numbers from two unrelated spaces, and only click training links them. CLIP's link comes from pretraining, so it holds from item number one.
 - CLIP's advantage is concentrated on cold start and on comparing text with images. For warm videos the learned embedding dominates, and on specialized domain text a fine-tuned BERT wins.
 - CLIP runs once at upload, at about 10-50ms per item, and its 512-number outputs are stored. The projection to 64 and L2 normalization retrain with the item tower every 6-12 hours. Serving never calls the encoder.
 - The CLIP store is about 6.1 TB (3.1 TB at float16), against 768 GB of item embeddings and a 36 GB index. Switching encoders re-encodes all 3 billion videos, so budget days. CLIP stays frozen.
 - Prove the choice with cold-start Recall@100 by item age (0-24h, 1-7d, 7d+), time to first impression and catalog coverage. Aggregate recall is dominated by warm videos, so it changes very little.
+- Video frames are sampled at upload and encoded by the CLIP image tower, 512 numbers each. 16 frames per video give 1.6 million encodings per day and a 48-billion-encoding backfill. Store the mean, about 3.1 TB; per-frame vectors for a learned temporal model take about 49 TB.

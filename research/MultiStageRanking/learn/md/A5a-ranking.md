@@ -2,7 +2,7 @@
 
 Ranking scores the 100 candidates from retrieval and forwards the best 50 to re-ranking, within about 100ms. This section covers what the ranker predicts, how one network learns three signals, how it is built and trained, and how its three outputs become one score.
 
-**How this section fits.** A1 split the work into three stages and gave ranking the job of precision (See A1.3.2). It also named the three signals the system learns from: click, watch time and engagement (See A1.2.1). A2 defined the ranker's three labels and when each one is final (See A2.2). A3 described the features that the ranker reads (See A3.1). A4 produced the 100 candidates (See A4). This section answers one question: how does the ranker order those 100 well enough to pick the best 50?
+**How this section fits.** A1 split the work into three stages and gave ranking the job of precision (See A1.2.2). It also named the three signals the system learns from: click, watch time and engagement (See A1.3.1). A2 defined the ranker's three labels and when each one is final (See A2.2). A3 described the features that the ranker reads (See A3.1). A4 produced the 100 candidates (See A4). This section answers one question: how does the ranker order those 100 well enough to pick the best 50?
 
 - Module A5.1 states the ranker's job and what it predicts. Module A5.2 decides how one model learns three signals, and what happens when two of them conflict.
 - Module A5.3 builds the network, DCNv2. Module A5.4 follows one training step, sets the task loss weights, and chooses the training settings.
@@ -29,14 +29,14 @@ The ranker scores all 100 candidates again with a much heavier model. Then it so
 > | Good videos in the first 10 places of the merged list | 1 |
 > | Good videos in the ranker's top 10, in the best case | 6 |
 
-Precision@10 is the share of the top 10 that the user engages with (See A1.3.2). In the example it rises from 1 / 10 = 10% before ranking to 6 / 10 = 60% after it. Six steps produce that change.
+Precision@10 is the share of the top 10 that the user engages with (See A1.2.2). In the example it rises from 1 / 10 = 10% before ranking to 6 / 10 = 60% after it. Six steps produce that change.
 
 1. **Candidate generation merges five lists.** Each retrieval source fills its own quota of the 100 places (See A4.7.3). The two-tower model fills 35, content-based 25, item-CF 15, popularity 15 and social 10.
 2. **The merged list has no shared score.** A two-tower dot product, a view count and a follow flag measure different things. So their scores cannot be compared, and nothing yet orders the 100. In the example, only 1 of the first 10 places holds a good video.
 3. **The ranker loads features for every candidate.** For each user-video pair it reads about 300 features: 55 about the user, 235 about the video and 10 about the context (See A3.1.2). Context means time of day, device and position in the feed.
 4. **DCNv2 scores all 100 in one forward pass.** The model reads the 100 rows of features as one batch (See A5.3.3). For each candidate it outputs three predictions: click, watch>30s and engagement (See A5.1.2).
 5. **A blend turns the three predictions into one score** (See A5.5.1). The ranker sorts the 100 candidates by that score.
-6. **The ranker forwards places 1 to 50 to re-ranking,** which selects the 10 that are served (See A1.3.3). Places 51 to 100 are dropped.
+6. **The ranker forwards places 1 to 50 to re-ranking,** which selects the 10 that are served (See A1.2.4). Places 51 to 100 are dropped.
 
 The figure shows both lists. The slider changes how many of the user's 8 good videos retrieval found.
 
@@ -82,16 +82,16 @@ r.addEventListener('input',draw);draw();})();
 | Output per video | 1 similarity score | 3 predictions |
 | Judged on | Recall@100 | Precision@10, nDCG@10 |
 
-The heavy model is affordable only on a short list. At 1ms per candidate, 100 candidates take 100ms. The same model on 3 billion videos would take about 35 days (See A1.3.1). So retrieval uses a model whose video side is computed in advance, once per video. User and video then meet only in a dot product, and context can enter only the user side (See A4.3.4). So a cross such as time of day x video category never gets an explicit term. The ranker scores only 100 pairs. So it can feed user, video and context features into one network that crosses them freely (See A5.1.3).
+The heavy model is affordable only on a short list. At 1ms per candidate, 100 candidates take 100ms. The same model on 3 billion videos would take about 35 days (See A1.2.1). So retrieval uses a model whose video side is computed in advance, once per video. User and video then meet only in a dot product, and context can enter only the user side (See A4.3.4). So a cross such as time of day x video category never gets an explicit term. The ranker scores only 100 pairs. So it can feed user, video and context features into one network that crosses them freely (See A5.1.3).
 
-**Retrieval's two mistakes cost different amounts.** Retrieval can let in a weak video, or it can miss a good one (See A1.3.2). The ranker repairs the first mistake and not the second.
+**Retrieval's two mistakes cost different amounts.** Retrieval can let in a weak video, or it can miss a good one (See A1.2.2). The ranker repairs the first mistake and not the second.
 
 1. A weak video among the 100 gets its own three predictions. For a clickbait video, the watch head predicts a low P(watch>30s), so its blended score is low (See A2.2.1). The ranker sorts it below place 50, and it is dropped.
 2. A good video outside the 100 has no features loaded and no score. No later stage can add it back.
 
 So retrieval is tuned to include, and the ranker is tuned to order. Each stage optimizes its own objective: recall for retrieval, and precision of the order for ranking.
 
-**The rule.** Two stages exist because the heavy model can only run on a few items. Retrieval scales to billions with simple embeddings, and it optimizes recall. Ranking scales to hundreds with deep features and their interactions, and it optimizes precision. Its budget of about 100ms per request allows the heavier model (See A8.1.3). Re-ranking after it is covered in A6 (See A6), and the funnel as a whole in A1 (See A1.3).
+**The rule.** Two stages exist because the heavy model can only run on a few items. Retrieval scales to billions with simple embeddings, and it optimizes recall. Ranking scales to hundreds with deep features and their interactions, and it optimizes precision. Its budget of about 100ms per request allows the heavier model (See A8.1.3). Re-ranking after it is covered in A6 (See A6), and the funnel as a whole in A1 (See A1.2).
 
 **What goes wrong.** Each stage fails when it is built for the other stage's goal.
 
@@ -137,7 +137,7 @@ The click and watch labels are binary. Watch time is measured in seconds, and it
 
 Now train the ranker on each signal alone, and follow what rises to the top of its list.
 
-1. **Click alone.** The model learns which videos get clicked. A shocking thumbnail gets clicks, and then the user leaves after a few seconds. So clickbait rises to the top. In the example of A1.2.1, the clickbait video gets 20 clicks per 100 views against 5 for the honest video. It gets one tenth of the honest video's watch time (See A1.2.1).
+1. **Click alone.** The model learns which videos get clicked. A shocking thumbnail gets clicks, and then the user leaves after a few seconds. So clickbait rises to the top. In the example of A1.3.2, the clickbait video gets 20 clicks per 100 views against 5 for the honest video. It gets one tenth of the honest video's watch time (See A1.3.2).
 2. **Watch time alone.** Watch time is the best single primary metric. A misleading thumbnail can produce a click, but it does not produce 4 minutes of watching. So watch time measures satisfaction, and a click measures only curiosity. The failure of watch time is discovery. Users keep watching videos close to what they already watch, and they do not explore. So a model trained only on watch time keeps showing more of the same, and new kinds of videos do not reach the top. Its labels also arrive later: 5 to 30 minutes after the impression, against about 5 minutes for a click label.
 3. **Engagement alone.** Likes, shares and rewatches are the strongest sign of value. But they occur on only 2-5% of views, and on 2% of training rows. So a batch of 256 training rows, the ranker's batch size, holds only about 5.12 engagement positives. That is too few to learn from alone. The labels also arrive an hour or more after the impression.
 
@@ -213,7 +213,7 @@ So time_of_day and comedy never sit in one layer together. They can meet only th
 
 The rank of a table is the number of truly different patterns in its rows (See A4.3.4). Each user's row of scores mixes the same 64 patterns. So the table of all user-video scores has rank at most 64. Small tables that show rank come later, in module A5.3 (See A5.3.6). In the last row of the table, W splits into two tables, and each tower's last linear layer absorbs one of them. So `u^T W v` is still a plain dot product.
 
-All of these limits come from one requirement. The video vector must be computable without the user. That lets the system compute 3 billion video vectors offline and search them with an index. An MLP that reads both vectors must run once for every user-video pair. For 3 billion videos per request, that is the naive scoring of A1 (See A1.3.1).
+All of these limits come from one requirement. The video vector must be computable without the user. That lets the system compute 3 billion video vectors offline and search them with an index. An MLP that reads both vectors must run once for every user-video pair. For 3 billion videos per request, that is the naive scoring of A1 (See A1.2.1).
 
 **One score against three predictions.** The two-tower model outputs one similarity score. The ranker needs P(click), P(watch>30s) and P(engagement), and the three interact. A video with high P(click) and low P(watch>30s) is clickbait (See A5.1.2). One similarity score cannot show that split.
 

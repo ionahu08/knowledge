@@ -1,6 +1,6 @@
 ## A3.4 Sequence features: watch history with a transformer
 
-How can a user's watch history become one fixed-size input that keeps its order and the patterns between videos? A3.2 and A3.3 encoded features that hold one value per row. A watch history holds a list, and its length differs from user to user. A model layer needs the same number of inputs every time. Production solves this with mean pooling: it averages the videos' embeddings into one list of 64 numbers. The average loses the order of the videos and any pattern between them. This module covers a Transformer encoder designed to keep both. The design is locked: its architecture, sizes and training plan are fixed. It is not implemented, and it ships only if an A/B test against mean pooling shows a gain (See A7.8). Some details are open, and each open point is marked where it appears.
+How can a user's watch history become one fixed-size input that keeps its order and the patterns between videos? A watch history holds a list, and its length differs from user to user. A model layer needs the same number of inputs every time. Production uses mean pooling: it averages the videos' embeddings into one list of 64 numbers. The average loses the order and any pattern between videos. Two topics then cover published designs. Industry systems encode a long history offline and a short one per request. Target attention weights the history by each candidate. The rest of the module covers a Transformer encoder designed to keep order and patterns. Its design is locked, but it is not implemented. It ships only if an A/B test against mean pooling shows a gain (See A7.8). Its open points are marked where they appear.
 
 ### A3.4.1 The problem, and what ships today
 
@@ -231,11 +231,211 @@ In this system, the conditions make the Transformer a candidate, not the shipped
 
 ### A3.4.3 Short-term and long-term sequence models in industry
 
-> NOTE: Not in the notes yet. Core A3.4 and the outline cover this topic (overview.html).
+**The question.** A user can have thousands of past actions, and the ranker has a fixed latency budget. How do published industry systems use a long history without encoding all of it at every request?
+
+> EXAMPLE: One user has 5,000 past actions over two years. The last 50 are from today. The table shows how many pairs self-attention compares for histories of three lengths. Self-attention compares every position with every other, so a history of L actions gives L x L pairs.
+>
+> | History length L | Pairs, once per request | If it depended on the candidate: x 100 candidates |
+> |---|---|---|
+> | 50 | 2,500 | 250,000 |
+> | 500 | 250,000 | 25,000,000 |
+> | 5,000 | 25,000,000 | 2,500,000,000 |
+
+Going from 50 to 500 actions multiplies the cost by 100, because the cost grows with the square of the length. So one encoder cannot read all 5,000 actions at every request inside the latency budget.
+
+**The split, step by step.** Published industry systems split the history into two parts:
+
+1. **A batch job encodes the long history offline.** Once a day it reads each user's thousands of actions and encodes them into one user embedding. PinnerFormer (Pinterest, 2022) is an example (check against the paper).
+2. **The batch job writes the embedding to a store.** At each request, the ranker reads it as one more precomputed user feature, like other cached user features (See A8.3.2).
+3. **The ranker encodes the short sequence per request.** The short sequence holds the recent actions, tens to hundreds of them, including actions from seconds ago. Its encoder sits inside the ranker and trains with the ranking loss. TransAct (Pinterest, 2023) is an example (check against the paper).
+4. **The ranker combines the two.** TransAct joins its real-time sequence with a batch user embedding of this kind (check against the paper).
+
+| Part | Length | Where it is encoded | How fresh | Example |
+|---|---|---|---|---|
+| Short real-time sequence | tens to hundreds of recent actions | inside the ranker, per request, trained with the ranking loss | includes actions from seconds ago | TransAct (Pinterest, 2023), check against the paper |
+| Long history | thousands of actions | offline, by a batch job, into one user embedding | refreshed daily | PinnerFormer (Pinterest, 2022), check against the paper |
+
+The shapes for this system follow. The short branch is the locked design of A3.4.5. The long branch does not exist yet, so the sources state no size for it.
+
+| Branch | Input | Output | When it runs |
+|---|---|---|---|
+| Short (the locked design) | at most 50 videos x 64 numbers | 64 numbers | once per request |
+| Long (not built) | thousands of actions | one user embedding; size not stated | once a day, offline |
+
+<figure class="viz" id="viz-A3-4-3-branches">
+<svg viewBox="0 0 720 300" role="img" aria-label="A user's history split into a long part, encoded once a day by a batch job into one embedding in a store, and a short recent part, encoded per request inside the ranker; both join the other features">
+<defs><marker id="arr-A3-4-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<text x="8" y="20" font-size="14" font-weight="700" fill="var(--ink)">One user's 5,000 actions, oldest on the left</text>
+<rect x="8" y="34" width="560" height="30" rx="4" fill="var(--c1)" fill-opacity="0.18" stroke="var(--c1)"/>
+<rect x="572" y="34" width="140" height="30" rx="4" fill="var(--c3)" fill-opacity="0.25" stroke="var(--c3)"/>
+<text x="288" y="54" text-anchor="middle" font-size="13" fill="var(--ink)">long history: thousands of actions</text>
+<text x="642" y="54" text-anchor="middle" font-size="13" fill="var(--ink)">last 50, today</text>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-A3-4-3)"><path d="M288 64 V92"/><path d="M642 64 V92"/><path d="M288 140 V168"/><path d="M288 212 V238"/><path d="M642 152 V238"/></g>
+<rect x="128" y="96" width="320" height="44" rx="8" fill="var(--soft)" stroke="var(--line)"/>
+<text x="288" y="115" text-anchor="middle" font-size="13" fill="var(--ink)">batch job, once a day</text><text x="288" y="132" text-anchor="middle" font-size="13" fill="var(--mute)">encodes the long history, offline</text>
+<rect x="128" y="172" width="320" height="40" rx="8" fill="var(--soft)" stroke="var(--line)"/>
+<text x="288" y="190" text-anchor="middle" font-size="13" fill="var(--ink)">store: one user embedding</text><text x="288" y="206" text-anchor="middle" font-size="13" fill="var(--mute)">read at each request like a cached feature</text>
+<rect x="540" y="96" width="172" height="56" rx="8" fill="var(--c3)" fill-opacity="0.12" stroke="var(--c3)"/>
+<text x="626" y="115" text-anchor="middle" font-size="13" fill="var(--ink)">short encoder</text><text x="626" y="131" text-anchor="middle" font-size="13" fill="var(--ink)">in the ranker,</text><text x="626" y="146" text-anchor="middle" font-size="13" fill="var(--mute)">per request</text>
+<rect x="128" y="242" width="584" height="48" rx="8" fill="var(--c2)" fill-opacity="0.1" stroke="var(--c2)"/>
+<text x="420" y="262" text-anchor="middle" font-size="13" fill="var(--ink)">ranker: both join the other features for each of the 100 candidates</text>
+<text x="420" y="280" text-anchor="middle" font-size="13" fill="var(--mute)">concatenation at the end, or exchange at every layer (InterFormer)</text>
+</svg>
+<figcaption>The long history is encoded once a day, offline, and read as a stored feature. Only the short recent sequence is encoded at request time.</figcaption>
+</figure>
+
+**Fusion: how the sequence meets the other features.** The usual design encodes the sequence on its own. Then it concatenates the result with the other features at the end. This is late fusion. InterFormer (Meta, 2024) lets the sequence features and the other features exchange information in both directions at every layer (check against the paper). For example, the user profile and the candidate can guide which past actions the sequence part attends to.
+
+**Encode once, or once per candidate.** The ranker scores about 100 candidates per request, one row per candidate (See A8.1.1). An encoding that does not depend on the candidate runs once per request. An attention that depends on the candidate runs once per candidate, so its cost is paid 100 times. For 50 actions that is 250,000 pairs in place of 2,500. So the long history is encoded offline, and only the short sequence is encoded at request time.
+
+**How the locked design relates.** The locked design of A3.4.5 is a short-term branch only: at most 50 videos, encoded once per request. It differs from the published designs in three ways:
+
+1. It is pretrained and then frozen (See A3.4.6). TransAct trains its encoder with the ranking loss (check against the paper).
+2. It joins the ranker by concatenation, the late fusion that InterFormer replaces.
+3. It has no long-history branch. Adding one would mean a daily batch user embedding read from a store. The request-time encoder would not change.
+
+**The rule.** Encode the long history offline into one stored user embedding, refreshed daily. Encode only the short recent sequence at request time. Keep candidate-dependent attention to short sequences, because its cost is paid once per candidate.
+
+**What goes wrong.**
+
+- **The full history at request time.** 5,000 actions give 25,000,000 pairs per request, 10,000 times the 2,500 of a 50-action sequence.
+- **Candidate-dependent attention over a long sequence.** Each candidate pays again: 500 actions x 100 candidates is 25,000,000 pairs.
+- **Long history only.** The daily embedding misses actions from today, such as a switch to football this session (See A3.1.1).
+- **Short sequence only.** Actions older than the recent window do not enter the sequence features, so interests from months ago are not read from the history.
+
+> PITFALL: Comparing sequence costs by length alone. Two questions set the cost: the square of the length, and whether the encoding runs once per request or once per candidate.
+
+> KEY: Industry systems split a history. A batch job encodes thousands of actions once a day into one stored embedding (PinnerFormer). The ranker encodes the recent tens to hundreds per request (TransAct). Self-attention costs L x L, so 50 actions give 2,500 pairs and 500 give 250,000, 100 times more.
+
+**Same pattern elsewhere.** The three layers of A3.1.1 split a user's features the same way. Long-term preference is computed in batch and read from a store. Short-term intent is read per request. The generic principle: compute slow-changing signals offline, and spend request-time compute only on what changed recently.
+
+#### Check yourself
+
+1. Walk through how the split serves a user with 5,000 actions, of which the last 50 are from today. What runs once a day, what runs per request, and how many self-attention pairs does each request compute?
+2. A music app has 3,000 past plays per listener and wants to use them in ranking. A teammate proposes a self-attention encoder over all 3,000 at every request. How many pairs is that, and what would the split do instead?
+3. A design encodes the last 50 videos with an attention that depends on the candidate. How many pairs per request is that for 100 candidates, and how does it compare with encoding once per request?
+
+<details><summary>Answers</summary>
+
+1. Once a day, a batch job encodes all 5,000 actions into one user embedding and writes it to a store. Per request, the ranker reads that embedding as a stored feature and encodes only the last 50 actions. Self-attention over 50 actions compares 50 x 50 = 2,500 pairs per request. The two results join the other features for each candidate.
+2. 3,000 x 3,000 = 9,000,000 pairs per request. The split encodes the 3,000 plays offline, once a day, into one listener embedding in a store. At request time, it encodes only the recent plays, tens to hundreds of them.
+3. 2,500 pairs per candidate, so 250,000 per request. Encoding once per request costs 2,500. The candidate-dependent version costs 100 times more, because each of the 100 candidates pays again.
+
+</details>
+
+*Source: core A3.4 (Short-Term and Long-Term Sequence Models in Industry); core A8.1 (Candidate Preparation); core A8.3 (cached user features); review R02 #46.*
 
 ### A3.4.4 Target attention (DIN): history weighted by the candidate
 
-> NOTE: Not in the notes yet. Core A3.4 and the outline cover this topic (overview.html).
+**The question.** Mean pooling, attention pooling and self-attention each give one history vector per user, the same for every candidate. A user who watches football and cooking is then the same input for a football candidate and a cooking candidate. How can the history vector depend on the candidate, and where can that run?
+
+Target attention makes the history vector depend on the candidate. DIN (Deep Interest Network, Zhou et al., Alibaba, KDD 2018) introduced it for click-through prediction (check against the paper).
+
+> EXAMPLE: A user's history holds four videos. The table shows 2 of the 64 numbers per video. In this illustration, number 1 is high for football and number 2 for cooking. The ranker scores three candidates: a football video, a cooking video and a music video. The weights are illustrations of what a trained activation unit could output.
+>
+> | History video | Numbers | Weight for football | Weight for cooking | Weight for music |
+> |---|---|---|---|---|
+> | football 1 | 1.0, 0.0 | 0.9 | 0.05 | 0.1 |
+> | football 2 | 0.9, 0.1 | 0.8 | 0.1 | 0.1 |
+> | cooking 1 | 0.1, 0.9 | 0.1 | 0.8 | 0.1 |
+> | cooking 2 | 0.0, 1.0 | 0.05 | 0.9 | 0.1 |
+> | History vector | | 1.63, 0.22 | 0.22, 1.63 | 0.20, 0.20 |
+> | Sum of the weights | | 1.85 | 1.85 | 0.40 |
+
+Mean pooling gives (0.50, 0.50) for all three candidates. Target attention gives three different history vectors, one per candidate.
+
+**The mechanism, step by step.**
+
+1. **The embedding lookup gives each history video its list of numbers:** e_1 to e_L for a history of L videos.
+2. **The activation unit gives each history video a weight for this candidate.** The activation unit is a small network. It reads one pair at a time: a history video's list e_j and the candidate's list c. For example, it reads their concatenation and their element-wise product, the product of the two lists position by position. It outputs one weight, w_j.
+3. **The ranker sums the weighted lists:** w_1 x e_1 + ... + w_L x e_L. This is the history vector for this candidate.
+4. **The ranker's later layers read that history vector next to the candidate's other features.** For the next candidate, steps 2 and 3 run again with that candidate's list.
+
+For the football candidate, step 3 gives 0.9 x (1.0, 0.0) + 0.8 x (0.9, 0.1) + 0.1 x (0.1, 0.9) + 0.05 x (0.0, 1.0) = (1.63, 0.22). The football videos dominate. For the cooking candidate the cooking videos dominate, and the result is (0.22, 1.63).
+
+The shapes, for this system's 64-number video lists:
+
+| Step | Shape |
+|---|---|
+| History | L x 64; L is about 10 in ranking today |
+| Candidate | 64 |
+| Activation unit input, per pair | 64 + 64 + 64 = 192: e_j, c and their element-wise product (one example form) |
+| Activation unit output, per pair | 1 weight; the sources state no inner sizes |
+| History vector, per candidate | 64 |
+| Per request | 100 candidates, so 100 history vectors of 64 |
+
+**The weights are not scaled to sum to 1.** DIN does not normalize them (check against the paper). So the size of the sum also carries how much of the history relates to the candidate. For football, the weights sum to 1.85, and the vector is large in number 1. For music, nothing in the history relates, so every weight is 0.1 and the vector is a small (0.20, 0.20). Scaled to sum to 1, the music weights would each be 0.25, and the vector would be (0.50, 0.50). That equals the mean, so the input would no longer show that nothing relates.
+
+<figure class="viz" id="viz-A3-4-4-din">
+<div class="ctl"><button type="button" data-c="foot">Football candidate</button><button type="button" data-c="cook">Cooking candidate</button><button type="button" data-c="music">Music candidate</button><button type="button" data-c="mean">Mean pooling</button><label><input type="checkbox" id="n344"> Scale weights to sum to 1</label></div>
+<svg viewBox="0 0 720 300" role="img" aria-label="Four history videos with two of their numbers, the weight each gets for the chosen candidate, and the resulting history vector"></svg>
+<figcaption>Two of each video's 64 numbers: number 1 is high for football, number 2 for cooking. The weights are illustrations. Switch the candidate and see the history vector change; scale the weights to see what normalizing removes.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A3-4-4-din'),svg=f.querySelector('svg'),cb=f.querySelector('#n344');
+const R=[['football 1',[1.0,0.0]],['football 2',[0.9,0.1]],['cooking 1',[0.1,0.9]],['cooking 2',[0.0,1.0]]];
+const C={foot:{n:'football candidate',w:[0.9,0.8,0.1,0.05]},cook:{n:'cooking candidate',w:[0.05,0.1,0.8,0.9]},music:{n:'music candidate',w:[0.1,0.1,0.1,0.1]},mean:{n:'mean pooling',w:[0.25,0.25,0.25,0.25]}};
+let c='foot';const S=90,XW=170,X1=330,X2=520,f2=v=>v.toFixed(2),f3=v=>v.toFixed(3);
+const bar=(x,y,v,col,o,lab)=>{const w=Math.max(2,v*S);return `<rect x="${x}" y="${y}" width="${w}" height="18" rx="3" fill="${col}" fill-opacity="${o}"/><text x="${x+w+6}" y="${y+14}" font-size="13" fill="var(--ink)">${lab}</text>`};
+const draw=()=>{const sc=cb.checked&&c!=='mean',raw=C[c].w,sum=raw.reduce((a,b)=>a+b,0),w=sc?raw.map(v=>v/sum):raw;
+const out=[0,1].map(j=>R.reduce((a,r,i)=>a+w[i]*r[1][j],0)),ws=w.reduce((a,b)=>a+b,0);
+let s=`<text x="10" y="20" font-size="15" font-weight="700" fill="var(--ink)">${c==='mean'?'Mean pooling: the same weights for every candidate':'History weighted for the '+C[c].n+(sc?', weights scaled':'')}</text>`;
+s+=`<text x="10" y="46" font-size="13" fill="var(--mute)">history video</text><text x="${XW}" y="46" font-size="13" fill="var(--mute)">weight</text><text x="${X1}" y="46" font-size="13" fill="var(--mute)">number 1: football</text><text x="${X2}" y="46" font-size="13" fill="var(--mute)">number 2: cooking</text>`;
+R.forEach((r,i)=>{const y=56+i*28;s+=`<text x="10" y="${y+14}" font-size="14" fill="var(--ink)">${r[0]}</text>`+bar(XW,y,w[i],'var(--c3)',0.7,sc?f3(w[i]):f2(w[i]))+r[1].map((v,j)=>bar(j?X2:X1,y,v,'var(--c1)',0.5,v.toFixed(1))).join('')});
+s+=`<line x1="10" y1="174" x2="710" y2="174" stroke="var(--line)"/><text x="10" y="198" font-size="14" font-weight="700" fill="var(--ink)">history vector</text><text x="${XW}" y="198" font-size="13" fill="var(--mute)">sum ${f2(ws)}</text>`+out.map((v,j)=>bar(j?X2:X1,184,v,'var(--c2)',0.8,f2(v))).join('');
+const N={foot:['The activation unit gives the two football videos the weights 0.9 and 0.8.','The football videos dominate the history vector for this candidate.'],
+cook:['The activation unit gives the two cooking videos the weights 0.8 and 0.9.','The same user gets a different history vector for this candidate.'],
+music:['No history video relates to music, so every weight is 0.1.','The small vector and the weight sum of 0.40 show that little of the history relates.'],
+mean:['Mean pooling gives every video 0.25, whatever the candidate.','Every candidate gets the same history vector, (0.50, 0.50).']}[c];
+const v=`(${out.map(f2).join(', ')})`;
+const M=sc?(c==='music'?['Scaled to sum to 1, each music weight becomes 0.25.',`The vector is ${v}, the same as mean pooling.`,'So its size no longer shows that nothing in the history relates.']:[`Scaled to sum to 1, each weight is divided by ${f2(sum)}.`,`The vector is ${v}: the same direction, a smaller size.`,'Its size no longer shows how much of the history relates.']):N;
+s+=M.map((t,i)=>`<text x="10" y="${236+i*22}" font-size="13" fill="${i?'var(--c2)':'var(--ink)'}">${t}</text>`).join('');
+svg.innerHTML=s;f.querySelectorAll('button[data-c]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===c)))};
+f.querySelectorAll('button[data-c]').forEach(b=>b.addEventListener('click',()=>{c=b.dataset.c;draw()}));cb.addEventListener('change',draw);draw()})();
+</script>
+</figure>
+
+**Only in ranking.** Retrieval searches an index of nearest neighbours (an ANN index). The index needs two conditions (See A4.3.4). Each video vector is computed without the user, and one user vector per request is computed without the video. A candidate-weighted history breaks the second condition, because the user-side vector now depends on the video. The ranker scores each of its 100 candidates separately, so it can compute one history vector per candidate. Retrieval's nearest equivalent is several user vectors per user, one per interest (multi-interest; See A4.9.1).
+
+**The cost.** The activation unit runs once per pair of history video and candidate.
+
+- 50 history videos x 100 candidates = 5,000 activation-unit runs per request.
+- Self-attention over the same 50 videos, run once per request, compares 2,500 pairs.
+- Today's ranking history of about 10 videos gives 10 x 100 = 1,000 runs.
+
+The cost grows with history length x candidates, so target attention is applied to a short recent history. A long history is encoded offline (See A3.4.3).
+
+**Relation to this system.** Ranking today mean-pools the last ~10 videos (See A3.4.1). Target attention would replace that mean with a candidate-weighted sum. It is a ranking-side change. It does not touch the locked transformer design, which encodes once per request (See A3.4.5).
+
+**The rule.** Weight the history by each candidate in ranking, where candidates are scored one at a time. Keep the history short, because the cost is history length x candidates. In retrieval, use several user vectors in place of a candidate-dependent one.
+
+**What goes wrong.**
+
+- **One history vector for every candidate.** A football-and-cooking user reads (0.50, 0.50) for football, cooking and music alike.
+- **Target attention in the retrieval user tower.** The user vector would depend on the video, so one query vector per request no longer exists, and the index cannot be searched.
+- **Normalized weights.** The music candidate reads (0.50, 0.50), the same as the mean, so the input no longer shows that nothing relates.
+- **A long history.** 500 videos x 100 candidates is 50,000 runs per request, 10 times the cost at 50.
+
+> PITFALL: Reading target attention as attention pooling with better weights. Attention pooling gives one weight per video for the whole request. Target attention gives one weight per video for each candidate, so the history vector changes from candidate to candidate.
+
+> KEY: Target attention (DIN) weights each history item by its relevance to the candidate, so one user has a different history vector per candidate. It runs in ranking only, because an ANN index needs a user vector computed without the video. It costs history length x candidates: 50 x 100 = 5,000 runs per request.
+
+**Same pattern elsewhere.** A store's click model uses the same idea. A shopper's history holds a tent, a sleeping bag, a laptop and a phone case. For a camping-stove candidate, the camping items get high weights. For a laptop-sleeve candidate, the laptop and the phone case do. The generic principle: when a ranker scores candidates one at a time, any part of the user's input can depend on the candidate.
+
+#### Check yourself
+
+1. Use the example history. Walk through the four steps for the cooking candidate, and compute its history vector. Then say what mean pooling gives, and why it is the same for every candidate.
+2. A news app ranks 100 articles per request from a reader's last 30 reads. It wants each article to see the reads most related to it. How many activation-unit runs is that per request? Why can it not do the same in its retrieval user tower?
+3. A teammate scales the DIN weights to sum to 1. What does the music candidate's history vector become, and what does the ranker lose?
+
+<details><summary>Answers</summary>
+
+1. Step 1 looks up the four lists. Step 2: the activation unit reads each pair with the cooking candidate and outputs 0.05, 0.1, 0.8 and 0.9. Step 3 sums 0.05 x (1.0, 0.0) + 0.1 x (0.9, 0.1) + 0.8 x (0.1, 0.9) + 0.9 x (0.0, 1.0) = (0.22, 1.63). Step 4: the ranker's later layers read it with the candidate's other features. Mean pooling gives (0.50, 0.50), because it weights every video 0.25 without reading the candidate.
+2. 30 reads x 100 articles = 3,000 runs per request. The retrieval index needs one user vector per request, computed without the article. A candidate-weighted vector depends on the article, so it cannot be searched in the index. Retrieval can use several user vectors per reader instead.
+3. Each weight becomes 0.25, so the vector becomes (0.50, 0.50), the same as mean pooling. The ranker loses the size of the sum. Unscaled, the sum of 0.40 and the small vector showed that little of the history relates to music.
+
+</details>
+
+*Source: core A3.4 (Target Attention (DIN): History Weighted by the Candidate; Deployment status); core A4.3 (What Can Be Crossed); core A4.9 (multi-interest); review R02 #47.*
 
 ### A3.4.5 The locked transformer design
 
@@ -690,9 +890,10 @@ svg.innerHTML=g})();
 
 #### What to remember
 
-- Production mean-pools the watch history in two places: the last ~5 videos in the retrieval user tower and the last ~10 in ranking. Mean pooling is about 10 times simpler than attention pooling and comes within 1-2% of it.
+- Production mean-pools the watch history in two places: the last ~5 videos in the retrieval user tower and the last ~10 in ranking. Mean pooling is about 10 times simpler than attention pooling and comes within 1-2% of it. So the Transformer is a candidate: it needs interaction patterns, recency and 10M+ examples, and an A/B test.
 - Mean pooling loses the order and counts every video alike. Attention pooling learns one weight per video. Self-attention gives each video a new list mixed from the others, so it can learn patterns such as "romance after comedy".
-- The Transformer is a candidate, not the shipped choice. It needs interaction patterns, recency and 10M+ examples, and it ships only after an A/B test shows a gain worth its cost.
+- Industry systems split a history. A batch job encodes thousands of actions once a day into one stored embedding, and the ranker encodes the recent tens to hundreds per request. Self-attention costs L x L: 50 actions give 2,500 pairs, 500 give 250,000.
+- Target attention (DIN) weights each history item by the candidate, so one user gets a different history vector per candidate. It runs in ranking only and costs history length x candidates: 50 x 100 = 5,000 runs per request.
 - The locked design: 3 layers, 4 heads of 16, hidden size 64, at most 50 videos, and a learned 50 x 64 position table. Each layer has two post-norm residual sub-blocks with LayerNorm. The mask removes PAD before the softmax, and the output is read at slot lengths - 1, never at index -1.
 - Training: pretrain on next-video prediction (about 100K iterations, 1-2 hours on a GPU, MSE from about 0.5 to 0.1), then freeze. Only the ranker's weights update.
 - A frozen encoder that reads a retrained item tower's embeddings gets worse with no alert. Option A keeps a snapshot table, and Option B re-pretrains on every release. The choice is open.

@@ -85,7 +85,7 @@ ids.forEach(([id,k])=>f.querySelector('#'+id).addEventListener('click',()=>draw(
 
 > KEY: Report both halves of a re-ranking test. Here the price is a 2.4% CTR drop. The diversity block shows what it bought: entropy 0.64 to 0.95, creator diversity 40% to 60%, and intra-list similarity 0.72 to 0.45.
 
-> NOTE: The clickbait example also uses 195 s, but as Monday's watch time per click (See A1.2.1 and A2.2.6). This table's 195 s is per session. The two examples are separate, so do not compare numbers across them.
+> NOTE: The clickbait example also uses 195 s, but as Monday's watch time per click (See A1.3.2 and A2.2.6). This table's 195 s is per session. The two examples are separate, so do not compare numbers across them.
 
 #### Check yourself
 
@@ -96,7 +96,7 @@ ids.forEach(([id,k])=>f.querySelector('#'+id).addEventListener('click',()=>draw(
 <details><summary>Answers</summary>
 
 1. The price is in the user block. CTR fell from 8.5% to 8.3%, a 2.4% drop, because MMR swapped in videos with lower ranking scores. The engagement rate also fell, by 0.1pp. What the price bought is in the diversity block. Entropy rose from 0.64 to 0.95, creator diversity rose from 40% to 60%, and intra-list similarity fell from 0.72 to 0.45. The decision says ship because watch time, the primary goal, rose 3.6%, and DAU showed no significant drop. Both checks need the test to show significance, at p < 0.05 for watch time.
-2. It must show both halves. The diversity half is brand diversity, the store's version of creator diversity, plus intra-list similarity on product embeddings (See A6.8.3). The role of watch time goes to the store's slower and more reliable signal: purchases that are not returned (See A1.2.1). The report must show whether that signal rose.
+2. It must show both halves. The diversity half is brand diversity, the store's version of creator diversity, plus intra-list similarity on product embeddings (See A6.8.3). The role of watch time goes to the store's slower and more reliable signal: purchases that are not returned (See A1.3.2). The report must show whether that signal rose.
 3. The change from 8.5% to 8.3% is a drop of 0.2 percentage points. Relative to 8.5%, it is a drop of 2.4%. "0.2%" mixes the two: it takes the point difference and gives it a percent sign. Write "0.2pp" or "2.4% relative".
 
 </details>
@@ -126,7 +126,7 @@ A proxy metric is a measurable signal used in place of what the platform cares a
 The CTR drop is not a loss here. The reason comes in four steps:
 
 1. CTR counts clicks per impression. A click comes seconds after the impression, so CTR is the fastest signal the platform has.
-2. A click can come without satisfying anyone. A shocking thumbnail gets the click, and the viewer leaves after 6 seconds. A model trained on clicks alone becomes a clickbait optimizer (See A1.2.1).
+2. A click can come without satisfying anyone. A shocking thumbnail gets the click, and the viewer leaves after 6 seconds. A model trained on clicks alone becomes a clickbait optimizer (See A1.3.2).
 3. Watch time measures what happens after the click. The platform sells watching, so watch time sits above CTR in the hierarchy.
 4. In the test, users clicked less and watched more. So the clicks that remained went to videos they wanted to watch. The metric the platform sells improved, while its proxy got worse.
 
@@ -149,7 +149,7 @@ DAU has a special role in step 3. A ranking change rarely moves DAU measurably i
 
 > KEY: CTR is a proxy, and watch time is what the platform sells. CTR down 2.4% with watch time up 3.6% means users click less and watch more. The case for shipping holds only because watch time rose and DAU did not drop.
 
-**Same pattern elsewhere.** An online store has the same hierarchy. Add-to-cart is fast and plentiful, so it is the store's proxy. A purchase that is not returned is the business result, and it is final only 37 days after the impression (See A1.2.1). A change that lowers add-to-cart and raises kept purchases reads like this test: the proxy fell, and the business result rose. In both systems the fastest signal is the proxy, and the slowest, most reliable signal is closest to the goal.
+**Same pattern elsewhere.** An online store has the same hierarchy. Add-to-cart is fast and plentiful, so it is the store's proxy. A purchase that is not returned is the business result, and it is final only 37 days after the impression (See A1.3.2). A change that lowers add-to-cart and raises kept purchases reads like this test: the proxy fell, and the business result rose. In both systems the fastest signal is the proxy, and the slowest, most reliable signal is closest to the goal.
 
 #### Check yourself
 
@@ -458,7 +458,7 @@ None of these rules needs retraining. Quotas, filters, reserved slots and alpha 
 
 Each guarantee gets a hard rule: a reserved slot for the ad, a filter for moderation, and a quota for counts. A nudge keeps its score adjustment. A guarantee built from a score adjustment fails in some slates. For moderation, those are the slates that the most people see.
 
-Two kinds of rule here have common names (See A1.3.2). A cap per creator, such as at most 2 of the 10, is a **fairness** rule: it stops one creator from taking the slate. A share of recent videos, such as at least 1 of the 10 under a day old, is a **freshness** rule. Both are counts over the slate, so both are guarantees and get a quota. Ranking can still use a video's age as a feature, but only the slate can guarantee the share.
+Two kinds of rule here have common names (See A1.2.4). A cap per creator, such as at most 2 of the 10, is a **fairness** rule: it stops one creator from taking the slate. A share of recent videos, such as at least 1 of the 10 under a day old, is a **freshness** rule. Both are counts over the slate, so both are guarantees and get a quota. Ranking can still use a video's age as a feature, but only the slate can guarantee the share.
 
 **Ads: a guarantee, so a hard rule.**
 
@@ -595,7 +595,7 @@ First, the symptom in numbers. Intra-list similarity is the average similarity o
 The team checks the four causes like this:
 
 1. Pool is homogeneous. An engineer computes the average similarity over all pairs of the 50 candidates, not only the served 10. A reading near 0.9 means that every candidate resembles every other. MMR then has nothing different to pick (See A6.7.2).
-2. Pool is too small. An engineer reads the logged candidate count at the input of re-ranking. A count of 10 means that the stage can only reorder those 10 videos. Then no alpha can change the set (See A6.2.2). This cause was a real defect in earlier versions of this knowledge base (See A6.2.2 and A1.3.3).
+2. Pool is too small. An engineer reads the logged candidate count at the input of re-ranking. A count of 10 means that the stage can only reorder those 10 videos. Then no alpha can change the set (See A6.2.2). This cause was a real defect in earlier versions of this knowledge base (See A6.2.2 and A1.2.4).
 3. Embeddings miss the axis. An engineer picks two videos that a person judges to be near-duplicates, and computes sim() on them by hand. A result of 0.3 means that the embedding does not encode the repetition that users see. MMR then finds no redundancy to penalize.
 4. Implementation bug. An engineer pushes a fixed test input through the stage. Then the engineer checks that the selected set differs from the top 10 by score. For example, the five videos at alpha = 0.6 must give Video_A, Video_C, Video_E. The top three by score are Video_A, Video_B, Video_C. An identical output means that MMR is not running, or that alpha is stuck at 1.0.
 
@@ -740,7 +740,7 @@ Press the second button to compare. With the five videos, the penalties range fr
 
 > WEAK: These two are easy to confuse: low MMR scores, and a changed order. "The MMR scores will be low" is true here, and it does not decide the output. The slate depends on the order of the scores, and a constant penalty keeps the order. The test: subtract 0.360 from 0.546, 0.528, 0.522 and 0.510, and check whether their order changes.
 
-**Where the fault is.** The fault is upstream of re-ranking. Either retrieval returned a homogeneous candidate set, or ranking forwarded too few candidates. This follows the rule that retrieval errors are unrecoverable. No later stage can score or select a video that retrieval never returned (See A1.3.2 and A8.2.2).
+**Where the fault is.** The fault is upstream of re-ranking. Either retrieval returned a homogeneous candidate set, or ranking forwarded too few candidates. This follows the rule that retrieval errors are unrecoverable. No later stage can score or select a video that retrieval never returned (See A1.2.2 and A8.2.2).
 
 **What goes wrong.** Lowering alpha does not help. At alpha = 0.3, the penalty is 0.7 x 0.90 = 0.630 for every clip. The scores become -0.357, -0.366, -0.369 and -0.375, still in ranking order. A lower alpha makes every score smaller, and it keeps the order.
 

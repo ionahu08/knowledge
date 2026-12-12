@@ -74,3 +74,11 @@ details summary{cursor:pointer;font:600 15px/1.4 system-ui,sans-serif}
 .doc a{color:var(--c1);text-decoration-thickness:1px;text-underline-offset:2px}
 .doc a.ref{font:600 0.92em/1 system-ui,sans-serif;text-decoration:none;border-bottom:1px dotted var(--c1);white-space:nowrap}
 .doc a.ref:hover{color:var(--c2);border-bottom-color:var(--c2)}
+/* tree pages (A1): the one topic a topic builds on, the source line, and the graph's info panel */
+.doc .dep{font:13px/1.4 system-ui,sans-serif;color:var(--mute);margin:0 0 14px}
+.doc p.src{font-size:14px;color:var(--mute)}
+figure.viz .info{font:14px/1.45 system-ui,sans-serif;margin:8px 0;padding:8px 12px;border-radius:6px;background:var(--soft);min-height:2.9em}
+figure.viz .info ul{margin:2px 0 6px;padding-left:20px}
+figure.viz .info li{max-width:none}
+figure.viz details.lst{margin-top:10px}
+figure.viz details.lst table{font-size:14px}

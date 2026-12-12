@@ -25,7 +25,7 @@ What happens in one training update, and how is the loss computed from the model
 3. **A sigmoid output takes BCE, not MSE** (See B1.1.1). The BCE gradient is p - y, because the log cancels the sigmoid's slope. The MSE gradient keeps that slope, so a confidently wrong prediction barely learns. At p = 0.0067 and y = 1, BCE gives -0.99 and MSE only -0.013.
 4. **The loss function owns the activation** (See B1.1.2). The heads output logits, and the fused losses compute the loss from them. A sigmoid stored in float32 becomes exactly 1.0 above z = 17.33, and then a loss computed by hand is inf or NaN.
 
-Backpropagation through many layers is taught in B1.3 (See B1.3.1). The optimizers that run the update are taught in B1.5 (See B1.5.2).
+Backpropagation through many layers is taught in B1.3 (See B1.3.1). The optimizers that run the update are taught in B1.5 (See B1.5.2). A head that predicts a number, such as seconds watched, uses a regression loss instead: MSE, MAE or Huber (See B1.1.3).
 
 ### B1.1.1 The three steps of one update
 
@@ -330,7 +330,118 @@ The softmax depends only on the differences between logits. So adding 100 to eve
 
 ### B1.1.3 Regression losses: MSE, MAE and Huber
 
-> NOTE: Not in the notes yet. Core B1.1 and the outline cover this topic (overview.html).
+**The question.** Some heads predict a number, such as seconds watched, a price or a rating. Which loss should train such a head? MSE, MAE and Huber treat a large error very differently. This topic shows how hard each loss lets one bad row pull the model, which number each loss makes the head predict, and when to use each one.
+
+Each row has a **residual**, its error: `e = y_hat - y`, the prediction minus the true value. An **outlier** is a row whose residual is far larger than the others, for example a video left playing for hours. The three losses turn each residual into a per-row loss:
+
+```
+MSE:    e^2                                         gradient 2e, which grows with the error
+MAE:    abs(e)                                      gradient +1 or -1: size 1 on every row
+Huber:  0.5 x e^2                  if abs(e) <= delta
+        delta x (abs(e) - 0.5 x delta)   otherwise    gradient e, capped at -delta and +delta
+```
+
+MSE, the mean squared error, averages `e^2` over the rows. MAE, the mean absolute error, averages `abs(e)`. Huber has one setting, delta: the error size where it switches from the squared shape to the straight one.
+
+> EXAMPLE: Five rows with residuals 1, 1, 1, 1 and 20 (an illustration). Row 5 is the outlier.
+>
+> | Loss | Rows 1-4: loss each | Row 5: loss | Row 5's share of the loss | Rows 1-4: gradient each | Row 5: gradient |
+> |---|---|---|---|---|---|
+> | MSE | 1 | 400 | 400 / 404 = 99% | 2 | 40 |
+> | MAE | 1 | 20 | 20 / 24 = 83% | 1 | 1 |
+> | Huber, delta = 1 | 0.5 | 19.5 | 19.5 / 21.5 = 91% | 1 | 1 |
+
+The mechanism has five steps.
+
+1. The head predicts y_hat for each row. The loss function computes each residual: 1, 1, 1, 1 and 20.
+2. The loss function turns each residual into a per-row loss. MSE squares it. MAE takes its size. Huber squares it up to delta and grows in a straight line beyond delta.
+3. Backpropagation computes each row's gradient with respect to its prediction (See B1.1.1). Under MSE that is 2e: 2 for the normal rows and 40 for row 5. Under MAE it is 1 on every row. Under Huber it is e capped at delta = 1, so also 1 on every row.
+4. The update moves the weights against the sum of the rows' gradients. So a row's gradient says how hard that row pulls the predictions.
+5. Under MSE, row 5 pulls 20 times as hard as each normal row. It is 40 of the total 48, which is 83% of the pull. Under MAE and Huber, row 5 pulls exactly as hard as each normal row: 1 of 5, which is 20%.
+
+Move the slider to change row 5's residual, and switch between the losses.
+
+<figure class="viz" id="viz-B1-1-3-pull">
+<div class="ctl"><button type="button" data-m="mse">MSE</button><button type="button" data-m="mae">MAE</button><button type="button" data-m="hub">Huber, delta = 1</button><label for="B113r">Row 5 residual</label><input type="range" id="B113r" min="1" max="40" step="1" value="20"><output id="B113o"></output></div>
+<svg viewBox="0 0 700 300" role="img" aria-label="Loss and gradient of five rows with residuals 1, 1, 1, 1 and the chosen residual for row 5, under MSE, MAE or Huber"></svg>
+<figcaption>Rows 1 to 4 have residual 1, and row 5 has the residual set by the slider. Left: each row's loss. Right: each row's gradient, which sets how hard the row pulls. Each panel has its own scale. Under MSE row 5's gradient grows with its residual; under MAE and Huber it stays at 1.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-B1-1-3-pull'),svg=f.querySelector('svg'),r=f.querySelector('#B113r'),o=f.querySelector('#B113o'),bs=[...f.querySelectorAll('button')];
+const L={mse:{n:'MSE',l:e=>e*e,g:e=>2*e},mae:{n:'MAE',l:e=>Math.abs(e),g:e=>Math.sign(e)},hub:{n:'Huber (delta = 1)',l:e=>Math.abs(e)<=1?0.5*e*e:Math.abs(e)-0.5,g:e=>Math.max(-1,Math.min(1,e))}};
+let m='mse';
+const fm=v=>String(+v.toFixed(2)),pc=v=>(100*v).toFixed(1)+'%';
+const draw=()=>{const R=+r.value,res=[1,1,1,1,R],k=L[m],ls=res.map(k.l),gs=res.map(k.g),sl=ls.reduce((a,b)=>a+b,0),sg=gs.reduce((a,b)=>a+b,0),ml=Math.max(...ls),mg=Math.max(...gs),ratio=gs[4]/gs[0];
+o.textContent=R;
+let g=`<text x="8" y="22" font-size="15" fill="var(--ink)">${k.n}: row 5 is ${pc(ls[4]/sl)} of the loss and ${pc(gs[4]/sg)} of the total gradient.</text>
+<text x="8" y="44" font-size="15" fill="var(--c2)">${ratio===1?'Its gradient, '+fm(gs[4])+', is the same as each other row\'s, so it pulls no harder.':'Its gradient, '+fm(gs[4])+', is '+fm(ratio)+' times each other row\'s gradient of '+fm(gs[0])+'.'}</text>
+<text x="110" y="74" font-size="13" fill="var(--mute)">loss per row</text><text x="430" y="74" font-size="13" fill="var(--mute)">gradient per row</text>`;
+res.forEach((e,i)=>{const y=86+i*34,wl=Math.max(2,ls[i]/ml*190),wg=Math.max(2,gs[i]/mg*180),c=i===4?'var(--c2)':'var(--c1)';
+g+=`<text x="8" y="${y+16}" font-size="13" fill="var(--ink)">row ${i+1}, e = ${e}</text>
+<rect x="110" y="${y}" width="${wl.toFixed(1)}" height="22" rx="3" fill="${c}" fill-opacity="0.6"/><text x="${(116+wl).toFixed(1)}" y="${y+16}" font-size="13" fill="var(--ink)">${fm(ls[i])}</text>
+<rect x="430" y="${y}" width="${wg.toFixed(1)}" height="22" rx="3" fill="${c}" fill-opacity="0.6"/><text x="${(436+wg).toFixed(1)}" y="${y+16}" font-size="13" fill="var(--ink)">${fm(gs[i])}</text>`});
+g+=`<line x1="405" y1="64" x2="405" y2="256" stroke="var(--line)"/><text x="8" y="286" font-size="13" fill="var(--mute)">Total loss ${fm(sl)}. Total gradient ${fm(sg)}. The update moves the weights against the total gradient.</text>`;
+svg.innerHTML=g;bs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)))};
+bs.forEach(b=>b.addEventListener('click',()=>{m=b.dataset.m;draw()}));r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+> PITFALL: Judging an outlier by its share of the loss. Under MAE, row 5 is still 83% of the loss. But its gradient is 1, the same as every other row's, so it supplies only 20% of the total gradient. The update uses the gradient, not the loss value.
+
+**The loss decides which number the head predicts.** Take five rows with the same features. Their watch times are 10, 20, 30, 40 and 900 seconds. The head gives all five the same prediction, c. The update keeps moving c until the five gradients add up to 0.
+
+| Loss | When the five gradients add up to 0 | Prediction c |
+|---|---|---|
+| MSE | each gradient is 2 x (c - y), so they add up to 0 when c is the average | (10 + 20 + 30 + 40 + 900) / 5 = 200 s, the mean |
+| MAE | each gradient is +1 when c is above the row and -1 when it is below, so they add up to 0 with as many rows above c as below | 30 s, the median, which is the middle value |
+| Huber, delta = 50 s | each gradient is c - y, capped at -50 and +50 | 37.5 s: the four normal rows give 27.5 + 17.5 + 7.5 - 2.5 = 50, and the 900 s row gives -50 |
+
+A real head sees rows with many different features. So it predicts this number separately for each combination of features. Under MSE that is the **conditional mean**, and under MAE the **conditional median**. "Conditional" means "among the rows with the same inputs". Huber gives a value between the two.
+
+Watch time in this system has mean 195 s and standard deviation 500 s (See B2.2). The standard deviation is the typical distance from the mean. Watch time cannot go below 0, so a spread this much larger than the mean comes from a few very long watches. This is a long right tail. The tail raises the mean. So an MSE head on seconds predicts well above the median, which is what an MAE head predicts.
+
+**MAE near the optimum.** MAE's gradient keeps size 1 even when the error is tiny. So at a fixed learning rate the prediction steps back and forth across the optimum. MSE's gradient, 2e, shrinks with the error, so MSE settles.
+
+> EXAMPLE: One row with true value 30 s. The prediction starts at 30.5 s, and both losses use the learning rate 0.4.
+>
+> | Update | MAE: prediction | MSE: prediction |
+> |---|---|---|
+> | start | 30.5 | 30.5 |
+> | 1 | 30.1 | 30.1 |
+> | 2 | 29.7 | 30.02 |
+> | 3 | 30.1 | 30.004 |
+> | 4 | 29.7 | 30.0008 |
+
+Each MAE step moves the prediction by 0.4 x 1 = 0.4, whatever the error. Each MSE step moves it by 0.4 x 2e, so the error shrinks to a fifth at every update. A learning rate that decays during training fixes MAE's back-and-forth, because its steps shrink with the rate (See B1.6.1).
+
+**When to use each.**
+
+| Loss | Use it when |
+|---|---|
+| MSE | errors are roughly symmetric, and a large error is truly costly. This is the default |
+| MAE | large residuals are noise, such as a logging fault or a video left playing for hours, or the median is the number wanted |
+| Huber | normal errors should count as under MSE, and an outlier should pull no harder than delta. Set delta near the error size beyond which a row counts as an outlier |
+
+**In this system.** The ranker's watch head avoids this choice. It predicts the binary label watch>30s with BCE (See A5.4.2). A head that predicted seconds would use MSE or Huber on a scaled target: log(1 + seconds), standardized (See A5.4.3).
+
+> KEY: MSE's gradient grows with the error, so one outlier can supply most of the update, and the head predicts the mean. MAE's gradient has size 1 on every row, so the head predicts the median, but at a fixed rate it steps back and forth near the optimum. Huber behaves like MSE inside delta and like MAE outside it.
+
+**Same pattern elsewhere.** A store that predicts a product's price, or an app that predicts a star rating, makes the same choice. A model can also regress a list of numbers, such as a video's 64-number embedding. Then MSE averages the squared differences over the list (See A3.4.6). The general principle: the loss's gradient sets how hard each row pulls, and so it sets which summary of the targets the model learns.
+
+#### Check yourself
+
+1. Take the residuals 1, 1, 1, 1 and 20. Walk through each row's loss and gradient under MSE and under Huber with delta = 1. What share of the total gradient does row 5 supply under each?
+2. A delivery app predicts minutes to arrival. Most deliveries take 20 to 40 minutes, but about 1% are logged at 600 minutes because a driver forgot to close the order. Which loss do you pick, and what would MSE do to the predictions?
+3. A head trained with MAE at a fixed learning rate reaches a validation loss and then moves up and down in a narrow band. Why does it not settle, and what fixes it?
+
+<details><summary>Answers</summary>
+
+1. Under MSE the losses are 1, 1, 1, 1 and 400, and the gradients are 2e: 2, 2, 2, 2 and 40. The total gradient is 48, so row 5 supplies 40 / 48 = 83%. Under Huber with delta = 1, the normal rows have loss 0.5 and gradient 1. Row 5 has loss 1 x (20 - 0.5) = 19.5, and its gradient is capped at 1. The total gradient is 5, so row 5 supplies 1 / 5 = 20%.
+2. The 600-minute rows are logging faults, so they are noise. Use MAE, or Huber with delta near the normal error size of a few minutes. Under MSE each 600-minute row would have a gradient hundreds of times larger than a normal row's. So the faults would supply much of the update, and the predictions would move toward the mean, which those rows raise. MAE predicts the median, which the 1% of faults barely changes.
+3. MAE's gradient has size 1 however small the error is. So at a fixed learning rate each step has the same length, and the prediction keeps jumping across the optimum, as in 30.1, 29.7, 30.1. A decaying learning rate shrinks the steps, so the prediction settles. Huber would also settle, because its gradient is e near the optimum.
+
+</details>
+
+*Source: core B1.1 (Regression Losses: MSE, MAE and Huber); core A5.4 (Watch Time as a Regression Head); review R02 #46.*
 
 #### What to remember
 
@@ -340,10 +451,11 @@ The softmax depends only on the differences between logits. So adding 100 to eve
 - The learning rate sets the step length. In the example, 0.01 covers only 57% of the way in 10 updates, and 0.26 diverges.
 - The heads output logits, and the loss owns the activation: BCEWithLogitsLoss for click and watch, CrossEntropyLoss for engagement. A float32 sigmoid is exactly 1.0 above z = 17.33, so a loss computed by hand becomes inf or NaN.
 - Sigmoid and softmax are applied outside the loss only at serving, where the blend needs probabilities.
+- For a number target, MSE's gradient 2e grows with the error, so an outlier of 20 among errors of 1 pulls 20 times as hard, and the head predicts the mean. MAE's gradient has size 1, so it predicts the median. Huber caps the gradient at delta.
 
 ## B1.2 Activation functions
 
-Why do layers need non-linear activations, and when is a ReLU that outputs zero a problem? B1.1 used a model with one weight and no hidden layer. A real network stacks layers, and each hidden unit passes its weighted sum through an activation function. This module explains why that function must bend, which function goes in the hidden layers, and which goes after the output. It comes after B1.1 because the activation's slope enters the gradient: Step 2 multiplies the gradient by that slope at every unit. It ends with ReLU zeros. About half of a layer's ReLU outputs are 0 on a batch, and that is normal. A unit that is 0 on every example is dead, and it cannot recover.
+Why do layers need non-linear activations, and when is a ReLU that outputs zero a problem? B1.1 used a model with one weight and no hidden layer. A real network stacks layers, and each hidden unit passes its weighted sum through an activation function. This module explains why that function must bend, which function goes in the hidden layers, and which goes after the output. It comes after B1.1 because the activation's slope enters the gradient: Step 2 multiplies the gradient by that slope at every unit. Then it covers ReLU zeros. About half of a layer's ReLU outputs are 0 on a batch, and that is normal. A unit that is 0 on every example is dead, and it cannot recover. It ends with two more functions, tanh and GELU, and a table of all five.
 
 **Builds on:** the three steps of one update, and the gradient p - y at the output (See B1.1.1).
 
@@ -568,7 +680,112 @@ The fixes act in other ways.
 
 ### B1.2.3 tanh and GELU
 
-> NOTE: Not in the notes yet. Core B1.2 and the outline cover this topic (overview.html).
+**The question.** ReLU and sigmoid are not the only activation functions. What do tanh and GELU compute? How do the five common functions compare, and which one belongs where?
+
+> EXAMPLE: sigmoid and tanh at seven inputs. The slope is the factor that backpropagation multiplies by at this unit (See B1.3.1).
+>
+> | x | sigmoid(x) | slope of sigmoid | tanh(x) | slope of tanh |
+> |---|---|---|---|---|
+> | -3 | 0.047 | 0.045 | -0.995 | 0.0099 |
+> | -2 | 0.119 | 0.105 | -0.964 | 0.071 |
+> | -1 | 0.269 | 0.197 | -0.762 | 0.420 |
+> | 0 | 0.500 | 0.250 | 0 | 1 |
+> | 1 | 0.731 | 0.197 | 0.762 | 0.420 |
+> | 2 | 0.881 | 0.105 | 0.964 | 0.071 |
+> | 3 | 0.953 | 0.045 | 0.995 | 0.0099 |
+
+**tanh.** The formula is `tanh(x) = (e^x - e^(-x)) / (e^x + e^(-x))`, which equals `2 x sigmoid(2x) - 1`. So tanh is a sigmoid stretched to the range -1 to 1 and centred on 0. Check it at x = 1: sigmoid(2) = 0.881, and 2 x 0.881 - 1 = 0.762, which is tanh(1) in the table.
+
+A tanh unit works in four steps.
+
+1. The unit computes its weighted sum z, like any unit (See B1.2.1).
+2. It outputs tanh(z), a number between -1 and 1. tanh(0) = 0, and the outputs take both signs, so tanh is called zero-centred. Sigmoid's outputs are all positive. So a sigmoid layer passes the next layer inputs that all have the same sign.
+3. Backpropagation multiplies the gradient at this unit by tanh's slope, `1 - tanh(z)^2`. At z = 0 the slope is 1, four times sigmoid's largest slope of 0.25.
+4. Away from 0 the slope falls toward 0 on both sides: 0.07 at z = 2 and 0.0099 at z = 3. So tanh saturates like sigmoid. A unit whose input is far from 0 passes almost no gradient back.
+
+Move the slider to compare the two functions at one input.
+
+<figure class="viz" id="viz-B1-2-3-tanh">
+<div class="ctl"><label for="B123x">x</label><input type="range" id="B123x" min="0" max="16" step="1" value="12"><output id="B123o"></output></div>
+<svg viewBox="0 0 700 290" role="img" aria-label="tanh and sigmoid with their slopes, the values at the chosen input, and what ten layers at that slope do to the gradient"></svg>
+<figcaption>Blue: tanh. Orange: sigmoid. Solid lines are the functions, dashed lines their slopes. tanh's slope peaks at 1 and sigmoid's at 0.25, and both fall toward 0 away from x = 0.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-B1-2-3-tanh'),svg=f.querySelector('svg'),r=f.querySelector('#B123x'),o=f.querySelector('#B123o');
+const sg=x=>1/(1+Math.exp(-x)),th=x=>Math.tanh(x),dsg=x=>sg(x)*(1-sg(x)),dth=x=>1-Math.tanh(x)**2;
+const X0=50,X1=400,Y0=262,Y1=62,px=x=>X0+(x+4)*(X1-X0)/8,py=v=>Y0-(v+1.1)*(Y0-Y1)/2.2;
+const pw=v=>v>=0.001?String(+v.toPrecision(3)):v.toExponential(1);
+const path=fn=>{let p='';for(let i=0;i<=160;i++){const x=-4+i/20;p+=(i?' L':'M')+px(x).toFixed(1)+' '+py(fn(x)).toFixed(1)}return p};
+const draw=()=>{const x=(+r.value-8)/2;o.textContent=x;
+let g=`<line x1="58" y1="20" x2="88" y2="20" stroke="var(--c1)" stroke-width="2.5"/><text x="94" y="25" font-size="13" fill="var(--ink)">tanh</text>
+<line x1="150" y1="20" x2="180" y2="20" stroke="var(--c3)" stroke-width="2.5"/><text x="186" y="25" font-size="13" fill="var(--ink)">sigmoid</text>
+<line x1="262" y1="20" x2="292" y2="20" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 4"/><text x="298" y="25" font-size="13" fill="var(--ink)">dashed: slope</text>`;
+[-1,0,1].forEach(v=>{g+=`<line x1="${X0}" y1="${py(v).toFixed(1)}" x2="${X1}" y2="${py(v).toFixed(1)}" stroke="${v?'var(--line)':'var(--mute)'}"/><text x="${X0-8}" y="${(py(v)+4).toFixed(1)}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`});
+[-4,-2,0,2,4].forEach(t=>{g+=`<line x1="${px(t)}" y1="${Y0}" x2="${px(t)}" y2="${Y0+5}" stroke="var(--mute)"/><text x="${px(t)}" y="${Y0+21}" text-anchor="middle" font-size="13" fill="var(--mute)">${t}</text>`});
+g+=`<line x1="${px(x)}" y1="${Y1-14}" x2="${px(x)}" y2="${Y0}" stroke="var(--hi)" stroke-width="6" stroke-opacity="0.7"/>
+<path d="${path(th)}" stroke="var(--c1)" stroke-width="2.5" fill="none"/><path d="${path(sg)}" stroke="var(--c3)" stroke-width="2.5" fill="none"/>
+<path d="${path(dth)}" stroke="var(--c1)" stroke-width="2" stroke-dasharray="6 4" fill="none"/><path d="${path(dsg)}" stroke="var(--c3)" stroke-width="2" stroke-dasharray="6 4" fill="none"/>
+<circle cx="${px(x)}" cy="${py(th(x)).toFixed(1)}" r="5" fill="var(--c1)"/><circle cx="${px(x)}" cy="${py(sg(x)).toFixed(1)}" r="5" fill="var(--c3)"/>
+<text x="430" y="72" font-size="15" fill="var(--ink)">x = ${x}</text>
+<text x="430" y="98" font-size="14" fill="var(--c1)">tanh(x) = ${th(x).toFixed(3)}, slope ${dth(x).toFixed(4)}</text>
+<text x="430" y="122" font-size="14" fill="var(--c3)">sigmoid(x) = ${sg(x).toFixed(3)}, slope ${dsg(x).toFixed(4)}</text>
+<text x="430" y="160" font-size="14" fill="var(--ink)">Ten layers, each at this slope,</text>
+<text x="430" y="182" font-size="14" fill="var(--ink)">multiply the gradient by:</text>
+<text x="430" y="206" font-size="14" fill="var(--c1)">tanh: ${pw(Math.pow(dth(x),10))}</text>
+<text x="430" y="230" font-size="14" fill="var(--c3)">sigmoid: ${pw(Math.pow(dsg(x),10))}</text>`;
+svg.innerHTML=g};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Where tanh goes.** tanh is used inside recurrent cells, and as the output layer when the target is scaled to (-1, 1). A recurrent network reads a sequence one element at a time and carries a state from each step to the next. An LSTM is a common recurrent cell. Its gates are numbers between 0 and 1 that set how much of the state to keep and how much to add, so the gates use sigmoid. Its candidate cell state, and the squashing of its cell output, use tanh. This ranker uses no tanh. Its hidden layers use ReLU, and its watch-history encoder is a Transformer (See A3.4.5).
+
+**GELU.** The formula is `GELU(x) = x * Phi(x)`. Phi(x) is the standard normal CDF: the share of a standard bell curve that lies below x. The standard bell curve is the normal distribution with mean 0 and standard deviation 1.
+
+| x | -2 | -1 | 0 | 1 | 2 |
+|---|---|---|---|---|---|
+| Phi(x) | 0.023 | 0.159 | 0.500 | 0.841 | 0.977 |
+| GELU(x) = x * Phi(x) | -0.046 | -0.159 | 0 | 0.841 | 1.954 |
+| ReLU(x) | 0 | 0 | 0 | 1 | 2 |
+
+- **For large x**, Phi(x) is close to 1, so GELU(x) is close to x: 1.954 at x = 2, where ReLU gives 2.
+- **For very negative x**, Phi(x) is close to 0, so GELU(x) is close to 0: -0.004 at x = -3.
+- **Just below 0**, GELU is slightly negative. Its smallest value is about -0.17, near x = -0.75.
+- **A close approximation** is `x * sigmoid(1.702 * x)`. At x = 1 it gives 0.846, against the exact 0.841.
+- **Its slope changes smoothly.** It has no sharp corner at 0, and its slope is not exactly 0 for negative inputs, so no unit is stuck at 0. GELU takes about 2 times as long as ReLU to compute. Transformers such as GPT and BERT use it in their hidden layers. For a ranking MLP, a stack of dense layers such as the ranker's deep path, it brings no benefit, so this ranker keeps ReLU (See A5.3.7). The figure in B1.2.1 draws GELU next to ReLU.
+
+**The five functions side by side.**
+
+| Function | Formula | Range | Slope far from 0 | Where it is used |
+|---|---|---|---|---|
+| ReLU | max(0, x) | [0, inf) | 1 for x > 0, 0 for x < 0 (dead units, See B1.2.2) | hidden layers; this ranker |
+| LeakyReLU | max(0.01x, x) | (-inf, inf) | 1 for x > 0, 0.01 for x < 0 | hidden layers, when dead units appear |
+| sigmoid | 1 / (1 + e^(-x)) | (0, 1) | near 0 on both sides | binary outputs; LSTM gates |
+| tanh | 2 x sigmoid(2x) - 1 | (-1, 1) | near 0 on both sides | recurrent cell states; outputs scaled to (-1, 1) |
+| GELU | x * Phi(x) | about [-0.17, inf) | 1 for large x, near 0 for very negative x | Transformer hidden layers (GPT, BERT) |
+
+**The rule.** Saturating functions, sigmoid and tanh, go where a bounded value is the purpose: outputs and gates. The hidden layers of a deep stack use ReLU-type functions: ReLU, LeakyReLU or GELU. Their slope is about 1 for positive inputs, so the gradient passes back through many layers.
+
+**What goes wrong.** Put sigmoid in every hidden layer, and each layer multiplies the gradient by at most 0.25. After 10 layers the factor is at most 0.25^10, about 0.000001 (See B1.3.1). tanh is better only near 0. Its slope is 1 at an input of exactly 0, but 0.0707 at an input of 2. Ten tanh layers with inputs near 2 multiply the gradient by 0.0707^10, about 3.1 x 10^-12.
+
+> KEY: tanh is a sigmoid rescaled to the range -1 to 1 and centred on 0, with slope 1 at 0. Both functions saturate: their slope falls toward 0 away from 0. So they belong at outputs and gates, and deep hidden layers use ReLU-type functions. GELU is a smooth ReLU used in Transformers, with smallest value about -0.17.
+
+**Same pattern elsewhere.** The placement rule holds in any network. An LSTM in a text model uses sigmoid where it needs a share between 0 and 1, and tanh where it needs a bounded value of either sign. A Transformer for text uses GELU in its deep stack. The general principle: a bounded function where the value must be bounded, and a function with slope about 1 wherever the gradient must pass through many layers.
+
+#### Check yourself
+
+1. One tanh unit receives z = 1, and another receives z = 3. Compute each output with tanh(z) = 2 x sigmoid(2z) - 1, and each slope. What would ten layers at the second slope do to the gradient?
+2. A fraud team builds a 12-layer MLP with tanh in every hidden layer, because tanh is zero-centred. The first layers barely learn. Why? What do they change, and what do they keep?
+3. Pick a function for each place: a click-probability output, an LSTM gate, an LSTM cell state, the hidden layers of a Transformer, and the ranker's deep path.
+
+<details><summary>Answers</summary>
+
+1. For z = 1, sigmoid(2) = 0.881, so tanh(1) = 2 x 0.881 - 1 = 0.762. Its slope is 1 - 0.762^2 = 0.420. For z = 3, sigmoid(6) = 0.9975, so tanh(3) = 2 x 0.9975 - 1 = 0.995. Its slope is 1 - 0.995^2 = 0.0099. Ten layers at 0.0099 multiply the gradient by 0.0099^10, about 9 x 10^-21, so the first layers get practically no gradient.
+2. tanh saturates. Its slope is 1 only at an input of 0, and it falls to 0.07 at 2 and 0.0099 at 3. Twelve layers multiply the gradient by twelve such slopes, so it vanishes before it reaches the first layers. Zero-centred outputs do not prevent this. They switch the hidden layers to ReLU, whose slope is 1 for positive inputs. They keep sigmoid after the output layer, where a probability is needed.
+3. Click probability: sigmoid. LSTM gate: sigmoid, because a gate is a share between 0 and 1. LSTM cell state: tanh. Transformer hidden layers: GELU. The ranker's deep path: ReLU.
+
+</details>
+
+*Source: core B1.2 (tanh, and the Activation Functions Side by Side; Activation Functions: GELU, Sigmoid); core A5.3 (Activation Functions: ReLU Choice); review R02 #40, #46.*
 
 #### What to remember
 
@@ -577,10 +794,11 @@ The fixes act in other ways.
 - Sigmoid's slope is at most 0.25, and about 0.007 at x = 5, so little gradient passes back through it. LeakyReLU and GELU are slower than ReLU, so this ranker keeps ReLU.
 - A ReLU zero on one example is normal. A unit is dead only when it is 0 on every example. Expect about 50% zeros, and keep dead units under about 5%.
 - A higher learning rate cannot revive a dead unit, because w - lr x 0 = w. A high rate is the usual cause. The fixes are L2 or weight decay, a lower learning rate, better initialization and LeakyReLU.
+- tanh = 2 x sigmoid(2x) - 1: range -1 to 1, centred on 0, slope 1 at 0 and 0.0099 at 3. It saturates like sigmoid, so it belongs in recurrent cells and bounded outputs. GELU = x * Phi(x) is a smooth ReLU used in Transformers.
 
 ## B1.3 Vanishing and exploding gradients, and normalization
 
-Why do gradients in deep networks vanish or explode, how do you see it, and how does normalization stop it? B1.1 computed the gradient of one weight with the chain rule. B1.2 showed that every unit multiplies the gradient by its activation slope on the way back. This module follows the gradient through many layers. Each layer multiplies it by one more factor, so the earliest layers get the longest product. The module shows when that product shrinks toward 0 or grows to Inf. Then it shows how per-layer gradient norms reveal the problem in training, and which fixes keep each factor near 1. It ends with the ranker's own backward pass, from its three heads back through the cross and deep paths.
+Why do gradients in deep networks vanish or explode, how do you see it, and how does normalization stop it? B1.1 computed the gradient of one weight with the chain rule. B1.2 showed that every unit multiplies the gradient by its activation slope on the way back. This module follows the gradient through many layers. Each layer multiplies it by one more factor, so the earliest layers get the longest product. The module shows when that product shrinks toward 0 or grows to Inf. Then it shows how per-layer gradient norms reveal the problem in training, and which fixes keep each factor near 1. The first topic ends with the ranker's own backward pass, from its three heads back through the cross and deep paths. The last two topics teach the checks and fixes in detail, including the update-to-weight ratio, and the three normalization layers, including RMSNorm.
 
 ### B1.3.1 Why deep gradients vanish or explode
 
@@ -886,11 +1104,246 @@ At 10 or more layers the first layers stop learning. This network avoids that in
 
 ### B1.3.2 Detecting and fixing unstable gradients
 
-> NOTE: Taught for now in B1.3.1, Step 4 (how to see it), Step 5 (how to fix it) and "Healthy gradient norms" (See B1.3.1). Core B1.3 covers this topic, including the update-to-weight ratio, which the notes do not teach yet.
+**The question.** During training, how do you see that the gradient vanishes or explodes in some layer? And which fix acts on which part of the problem?
+
+Backpropagation passes the gradient back one layer at a time. At each layer it multiplies the gradient by one factor: a weight times an activation slope. So the earliest layers get the product of the most factors. Factors below 1 make that product vanish toward 0, and factors above 1 make it explode toward Inf (See B1.3.1). The training job therefore measures the gradient of every layer, and it watches how each one changes over time.
+
+The measure is the layer's **gradient norm**: one number for the size of the layer's whole gradient. Square each entry, add the squares, and take the square root.
+
+| Entries of a layer's gradient | Squares | Sum | Norm |
+|---|---|---|---|
+| 0.03 and -0.04 | 0.0009 and 0.0016 | 0.0025 | 0.05 |
+
+> EXAMPLE: The gradient norms of a 4-layer deep path at three checks, next to the last good run of the same model (an illustration).
+>
+> | Layer | Last good run | Epoch 1 | Epoch 2 | Epoch 3 |
+> |---|---|---|---|---|
+> | Layer 1, the first | 0.05 | 0.05 | 0.004 | 0.0003 |
+> | Layer 4, the last | 0.05 | 0.05 | 0.05 | 0.05 |
+
+Detection has five steps.
+
+1. After each backward pass, the training job computes every layer's gradient norm. It logs one number per layer at each check, for example once per epoch.
+2. It compares each layer's number with the same layer in the last good run of the same model.
+3. It reads the pattern. Early layers trending toward 0 while the late layers keep their level means vanishing. In the example, layer 1 falls more than ten times per epoch, while layer 4 stays at 0.05.
+4. A norm that jumps by several powers of ten between two checks, for example from 0.1 to 1,000, means exploding.
+5. The job also logs each layer's update-to-weight ratio as a second check, explained below. A ratio that falls toward 0 means the layer has stopped learning.
+
+The figure shows the four patterns that the job can find.
+
+<figure class="viz" id="viz-B1-3-2-norms">
+<div class="ctl"><button type="button" data-k="ok">Healthy run</button><button type="button" data-k="van">Vanishing</button><button type="button" data-k="exp">Exploding</button><button type="button" data-k="other">Another model</button></div>
+<svg viewBox="0 0 700 322" role="img" aria-label="Per-layer gradient norms of four layers at the last good run and at four epochs, on a logarithmic scale, for the chosen pattern"></svg>
+<figcaption>An illustration, not measured data. The vertical scale is logarithmic: each grid line is 100 times the one below. Hollow dots are each layer's value in the last good run. The green band is the range observed in this ranker; another model can be healthy far outside it.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-B1-3-2-norms'),svg=f.querySelector('svg'),bs=[...f.querySelectorAll('button')];
+const S={ok:{b:[0.05,0.03,0.02,0.05],v:[[0.05,0.045,0.05,0.048],[0.03,0.032,0.028,0.03],[0.02,0.021,0.019,0.02],[0.05,0.052,0.049,0.05]],t:['Healthy run: every layer stays near its value in the last good run.','No action is needed.']},
+van:{b:[0.05,0.03,0.02,0.05],v:[[0.05,0.004,0.0003,0.00003],[0.03,0.008,0.002,0.0006],[0.02,0.015,0.012,0.01],[0.05,0.05,0.05,0.05]],t:['Vanishing: layer 1 falls from 0.05 to 0.00003, while layer 4 stays at 0.05.','The earliest layers get almost no gradient, so they stop learning.']},
+exp:{b:[0.05,0.03,0.02,0.05],v:[[0.05,0.06,0.1,1000],[0.03,0.03,0.05,300],[0.02,0.02,0.03,100],[0.05,0.05,0.06,50]],t:['Exploding: at epoch 4, layer 1 jumps from 0.1 to 1,000 between two checks.','That is four powers of ten. The next updates can make the weights Inf or NaN.']},
+other:{b:[2,1.5,1,3],v:[[2,1.9,2.1,2],[1.5,1.6,1.4,1.5],[1,1.05,0.95,1],[3,2.9,3.1,3]],t:['Another model: its norms are 1 to 3, far above this ranker\'s range.','Each layer matches its own last good run, so no action is needed.']}};
+const C=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'],XS=[120,220,320,420,520],Y0=290,Y1=88,py=v=>Y0-(Math.log10(v)+6)*(Y0-Y1)/10;
+let k='ok';
+const draw=()=>{const s=S[k];
+let g=`<text x="8" y="22" font-size="15" fill="var(--ink)">${s.t[0]}</text><text x="8" y="44" font-size="15" fill="var(--c2)">${s.t[1]}</text>`;
+g+=['layer 1 (first)','layer 2','layer 3','layer 4 (last)'].map((n,i)=>`<line x1="${70+i*150}" y1="66" x2="${96+i*150}" y2="66" stroke="${C[i]}" stroke-width="2.5"/><text x="${102+i*150}" y="71" font-size="13" fill="var(--ink)">${n}</text>`).join('');
+g+=`<rect x="100" y="${py(0.1).toFixed(1)}" width="440" height="${(py(0.01)-py(0.1)).toFixed(1)}" fill="var(--c4)" fill-opacity="0.12"/>
+<text x="550" y="${(py(0.03)-3).toFixed(1)}" font-size="13" fill="var(--c4)">this ranker's</text><text x="550" y="${(py(0.03)+13).toFixed(1)}" font-size="13" fill="var(--c4)">observed range</text>`;
+[-6,-4,-2,0,2,4].forEach(e=>{const y=py(Math.pow(10,e)).toFixed(1),lab=e===0?'1':e===-2?'0.01':e===2?'100':e===4?'10,000':'1e'+e;g+=`<line x1="100" y1="${y}" x2="540" y2="${y}" stroke="var(--line)"/><text x="92" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="13" fill="var(--mute)">${lab}</text>`});
+XS.forEach((x,i)=>{g+=`<text x="${x}" y="312" text-anchor="middle" font-size="13" fill="var(--mute)">${i?'epoch '+i:'last good run'}</text>`});
+s.v.forEach((row,j)=>{const pts=row.map((v,i)=>[XS[i+1],py(v)]);
+g+=`<path d="M${XS[0]} ${py(s.b[j]).toFixed(1)} L${pts[0][0]} ${pts[0][1].toFixed(1)}" stroke="${C[j]}" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>`;
+g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1].toFixed(1)).join(' ')}" stroke="${C[j]}" stroke-width="2.5" fill="none"/>`;
+g+=`<circle cx="${XS[0]}" cy="${py(s.b[j]).toFixed(1)}" r="5" fill="var(--panel)" stroke="${C[j]}" stroke-width="2"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1].toFixed(1)}" r="4" fill="${C[j]}"/>`).join('')});
+svg.innerHTML=g;bs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)))};
+bs.forEach(b=>b.addEventListener('click',()=>{k=b.dataset.k;draw()}));draw()})();
+</script>
+</figure>
+
+**Why each layer is compared with its own baseline.** The size of a gradient norm depends on the number of parameters, the scale of the loss and the layer. Two small computations show it.
+
+- **Parameter count.** 4 weights with gradient 0.01 each give a norm of sqrt(4 x 0.0001) = 0.02. 400 weights with the same gradient each give sqrt(400 x 0.0001) = 0.2, ten times larger.
+- **Loss scale.** A loss multiplied by 50 gives gradients 50 times larger. The ranker multiplies its engagement loss by 50.0 (See A5.4.2).
+
+So a fixed band from one model says nothing about another. In this ranker the norms were observed between 0.01 and 0.1 (See A5.6.1). That range describes this model only.
+
+> FIXED: Earlier notes called 0.01 to 0.1 the healthy band for per-layer gradient norms. That band is only the range observed in this ranker. A norm scales with the parameter count, the loss scale and the layer. The check is the change from the same model's last good run.
+
+**The update-to-weight ratio.** This second check divides the size of one update by the size of the weights it changes, layer by layer. Both sizes use the same norm as above.
+
+> EXAMPLE: A layer with two weights, 0.6 and 0.8. One update changes them by 0.0006 and -0.0008.
+>
+> | | Entries | Norm |
+> |---|---|---|
+> | The layer's weights | 0.6 and 0.8 | sqrt(0.36 + 0.64) = 1.0 |
+> | This update's change | 0.0006 and -0.0008 | 0.001 |
+> | Update-to-weight ratio | | 0.001 / 1.0 = 0.001 |
+
+So this update changes the layer by 0.1% of its size. Suppose the ratio reads 0.0001 at the next check and 0.00001 at the one after (an illustration). Then the updates are shrinking toward nothing next to the weights, so the layer has stopped learning.
+
+The two checks measure different things. The gradient norm measures the gradient. The ratio measures the change that the update actually makes in Step 3 (See B1.1.1). Plain gradient descent changes a weight by lr x gradient. Adam scales each weight's step by that weight's own gradient history (See B1.5.2). So the ratio reads the result of the update directly, as a share of the weights.
+
+**The fixes, each aimed at one factor.** Each fix controls one part of the product of factors.
+
+| Fix | What it controls | How |
+|---|---|---|
+| ReLU in hidden layers | the activation's slope | slope 1 for positive inputs, against sigmoid's 0.25 at most (See B1.2.3) |
+| Normalization, such as BatchNorm and LayerNorm | the size of each layer's values | rescales them to mean 0 and standard deviation 1 at every layer (See B1.3.3) |
+| Few layers | the number of factors | the ranker's deep path has 4 layers (See A5.3.7) |
+| Residual connection | a path that skips the product | the cross network's `+ x_l` passes the gradient back multiplied by 1 (See A5.3.4) |
+| Good initialization, lower learning rate | the size of the weights | the weights start small and do not jump |
+| Gradient clipping | caps a gradient that is too large | scales the gradient down to a limit c before the update (below) |
+
+**Gradient clipping, step by step.** Clipping is the only fix that acts on the gradient itself.
+
+1. `backward()` computes the gradient. Take two entries, 3 and 4. The norm is sqrt(9 + 16) = 5.
+2. The clipping call compares the norm with the limit, here c = 1. 5 is above 1.
+3. It multiplies every entry by c / norm = 1 / 5. The gradient becomes 0.6 and 0.8, with norm 1. Every entry shrinks by the same factor, so the direction of the step stays the same.
+4. `step()` updates the weights with the clipped gradient. In PyTorch the call is `torch.nn.utils.clip_grad_norm_(model.parameters(), c)`, placed between `backward()` and `step()`.
+
+A gradient whose norm is below c passes unchanged.
+
+**The rule.** Log every layer's gradient norm and update-to-weight ratio, and compare each one with the same layer in the model's last good run. Early layers trending toward 0 means vanishing: use ReLU, normalization, fewer layers or residual connections. A jump of several powers of ten means exploding: lower the learning rate, and clip the gradient.
+
+**What goes wrong.**
+
+- **Reading the norms against another model's band.** In the figure, the other model's norms of 1 to 3 are healthy for that model. Against the ranker's range they would raise a false alarm in every layer.
+- **Clipping a vanishing gradient.** A norm of 0.0003 is below any limit, so clipping leaves it unchanged, and layer 1 still does not learn.
+- **Missing an explosion.** Factors of 10 to 100 over 10 layers multiply to 3.6e16. One update with such a gradient makes the weights Inf or NaN, so training fails in one step (See B1.3.1).
+
+> KEY: A gradient norm is the square root of the sum of the squared entries. Compare each layer with its own value in the model's last good run, because a norm scales with the parameter count, the loss scale and the layer. Early layers falling toward 0 means vanishing, and a jump of powers of ten means exploding. The update-to-weight ratio checks that each layer still changes. Clipping helps only an exploding gradient.
+
+**Same pattern elsewhere.** The ranker's debugging steps after a bad retrain compare the per-layer norms with the last good run (See A5.6.1). The watch-history Transformer is checked the same way, layer by layer (See A3.4.5). The general principle: a training signal is read as a change from the same model's own baseline, never against a fixed number from another model.
+
+#### Check yourself
+
+1. Layer 1's gradient norm reads 0.05, 0.004 and 0.0003 over three epochs, while layer 4 stays at 0.05. Layer 1's update-to-weight ratio reads 0.001, 0.0001 and 0.00001. Walk through what is happening, and name two fixes. Would gradient clipping help?
+2. A speech team copies this ranker's observed range, 0.01 to 0.1, as a rule for its own model. Their model's norms are 2 to 5 in every layer, steady, and equal to those of last month's good run. Should they act? Why might their norms be larger?
+3. The clip limit is c = 1. What does clipping do to a gradient with entries 3 and 4, and to one with entries 0.3 and 0.4?
+
+<details><summary>Answers</summary>
+
+1. Layer 1's norm falls more than ten times per epoch, while layer 4 keeps its level. The update-to-weight ratio of layer 1 falls toward 0 as well, so layer 1 has stopped learning. This is a vanishing gradient. Fixes: normalization at every layer, residual connections, ReLU instead of a saturating activation, or fewer layers. Clipping would not help, because it only shrinks gradients above the limit.
+2. No. The check is the change from the model's own last good run, and every layer matches it. Their norms can be larger for several reasons: a layer with 100 times as many weights, each with the same gradient, has a norm 10 times larger, and a loss with a larger scale gives proportionally larger gradients.
+3. The first gradient has norm 5, above the limit. Clipping multiplies both entries by 1 / 5, so they become 0.6 and 0.8, with norm 1 and the same direction. The second has norm 0.5, below the limit, so it passes unchanged.
+
+</details>
+
+*Source: core B1.3 (Why Gradients Vanish or Explode: How to detect; The fixes, each aimed at one factor of the product); core A5.6 (Debugging Deep Network Issues); qa Q13; review R02 #43, #48.*
 
 ### B1.3.3 Normalization: BatchNorm and LayerNorm
 
-> NOTE: Taught for now in B1.3.1, from "Normalization keeps the values in range" to "BatchNorm's trap: train/test mismatch" (See B1.3.1). Core B1.3 covers this topic, including RMSNorm, which the notes do not teach yet.
+**The question.** A normalization layer rescales a group of numbers inside the network. BatchNorm and LayerNorm pick different groups. RMSNorm leaves out one of the two steps. What does each one compute, and which one fits a ranker, a Transformer, or a model that serves one example at a time?
+
+Normalization rescales a group of numbers to mean 0 and standard deviation 1. The mean is the average. The variance is the average squared distance from the mean, and the standard deviation is its square root. This keeps the activations, the values each layer outputs, in a workable range of roughly 0.1 to 10. So the next layer gets inputs in a stable range, and the gradient sizes stay consistent between layers (See B1.3.2).
+
+> EXAMPLE: Three users with two raw features (the figure in B1.3.1 draws this case).
+>
+> | User | age | watch_hours | BatchNorm, per column | LayerNorm, per row |
+> |---|---|---|---|---|
+> | 1 | 20 | 1 | [-1.22, -1.22] | [+1, -1] |
+> | 2 | 40 | 3 | [0, 0] | [+1, -1] |
+> | 3 | 60 | 5 | [+1.22, +1.22] | [+1, -1] |
+>
+> BatchNorm normalizes each column over the three users. The age column has mean 40 and standard deviation 16.33, so it becomes -1.22, 0 and +1.22. The watch_hours column has mean 3 and standard deviation 1.63, so it becomes the same. LayerNorm normalizes each row over its two numbers. User 1 has mean 10.5 and standard deviation 9.5, so [20, 1] becomes [+1, -1]. Users 2 and 3 also become [+1, -1].
+
+So BatchNorm keeps the users apart, and LayerNorm compares each user's age with the same user's watch hours. With only 2 numbers per row, LayerNorm leaves only the sign. With 300 features, much more survives (See B1.3.1).
+
+**BatchNorm in training, step by step.**
+
+1. A hidden layer outputs one batch of activations. In the ranker that is 256 rows, one per example, with one column per unit.
+2. The BatchNorm layer computes each column's mean and variance over the 256 rows.
+3. It subtracts the mean from each value and divides by sqrt(variance + eps). eps is a tiny constant that prevents dividing by 0.
+4. It multiplies each column by gamma and adds beta. gamma and beta are two learned numbers per column, and the optimizer updates them like any weight.
+5. It updates a running average of each column's mean and variance. Training saves these averages with the model.
+6. At serving, the BatchNorm layer uses the saved averages. It never computes statistics over the serving request.
+
+**LayerNorm** runs steps 2 to 4 on each row instead, over that row's features. It keeps no running averages, because it computes fresh statistics for every example, at training and at serving alike.
+
+**RMSNorm, step by step.** RMSNorm also works on one example's features, like LayerNorm.
+
+1. The RMSNorm layer computes the **RMS**, the root mean square: it squares each value, averages the squares, and takes the square root.
+2. It divides each value by the RMS, with eps added under the square root. It subtracts no mean.
+3. It multiplies by gamma. It usually has no beta.
+
+> EXAMPLE: One example with four features, x = [2, 4, 4, 6] (an illustration; gamma = 1, and eps is ignored).
+>
+> | | LayerNorm | RMSNorm |
+> |---|---|---|
+> | Statistic | mean 4; distances -2, 0, 0, 2; variance (4 + 0 + 0 + 4) / 4 = 2; standard deviation 1.414 | squares 4, 16, 16, 36; mean of squares 18; RMS 4.243 |
+> | Output | [-1.414, 0, 0, 1.414] | [0.471, 0.943, 0.943, 1.414] |
+
+Every RMSNorm output is positive, because RMSNorm subtracted no mean. So RMSNorm fixes the scale and keeps the offset. Move the sliders to shift or stretch the input.
+
+<figure class="viz" id="viz-B1-3-3-rms">
+<div class="ctl"><label for="B133s">Multiply by</label><input type="range" id="B133s" min="1" max="10" step="1" value="1"><output id="B133so"></output><label for="B133b">then add</label><input type="range" id="B133b" min="-8" max="10" step="1" value="0"><output id="B133bo"></output></div>
+<svg viewBox="0 0 700 300" role="img" aria-label="An input of four values, made from 2, 4, 4 and 6 by the chosen multiplier and shift, and its LayerNorm and RMSNorm outputs"></svg>
+<figcaption>The input is [2, 4, 4, 6] times the multiplier, plus the shift. gamma = 1, and eps is ignored. The LayerNorm output never changes, because LayerNorm removes both the mean and the scale. The RMSNorm output changes with the shift, because RMSNorm removes only the scale.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-B1-3-3-rms'),svg=f.querySelector('svg'),rs=f.querySelector('#B133s'),rb=f.querySelector('#B133b'),os=f.querySelector('#B133so'),ob=f.querySelector('#B133bo');
+const X=[2,4,4,6],BY=172,fm=v=>{const t=v.toFixed(2);return t==='-0.00'?'0.00':t};
+const col=(x0,vals,sc,c,title)=>{let g=`<text x="${x0+96}" y="72" text-anchor="middle" font-size="14" fill="var(--ink)">${title}</text><line x1="${x0}" y1="${BY}" x2="${x0+192}" y2="${BY}" stroke="var(--mute)"/>`;
+vals.forEach((v,i)=>{const h=Math.abs(v)*sc,x=x0+9+i*48,y=v>=0?BY-h:BY;g+=`<rect x="${x}" y="${y.toFixed(1)}" width="30" height="${Math.max(1,h).toFixed(1)}" rx="3" fill="${c}" fill-opacity="0.65"/><text x="${x+15}" y="${(v>=0?BY-h-6:BY+h+16).toFixed(1)}" text-anchor="middle" font-size="13" fill="var(--ink)">${fm(v)}</text>`});return g};
+const draw=()=>{const s=+rs.value,b=+rb.value,x=X.map(v=>s*v+b),n=x.length,m=x.reduce((a,c)=>a+c,0)/n,sd=Math.sqrt(x.reduce((a,c)=>a+(c-m)**2,0)/n),rms=Math.sqrt(x.reduce((a,c)=>a+c*c,0)/n),ln=x.map(v=>(v-m)/sd),rn=x.map(v=>v/rms),mx=Math.max(...x.map(Math.abs));
+os.textContent=s;ob.textContent=(b>0?'+':'')+b;
+const msg=m===0?'The input has mean 0, so RMSNorm gives the same output as LayerNorm.':b===0?'With no shift, RMSNorm keeps the same output at every multiplier. All its outputs stay positive.':'The shift changed the RMSNorm output but not the LayerNorm output.';
+let g=`<text x="8" y="22" font-size="15" fill="var(--ink)">Input [${x.join(', ')}]: mean ${fm(m)}, standard deviation ${fm(sd)}, RMS ${fm(rms)}</text>
+<text x="8" y="44" font-size="15" fill="var(--c2)">${msg}</text>`;
+g+=col(20,x,70/mx,'var(--mute)','input (scaled to fit)')+col(254,ln,50,'var(--c1)','LayerNorm: (x - mean) / sd')+col(488,rn,50,'var(--c3)','RMSNorm: x / RMS');
+g+=`<line x1="237" y1="60" x2="237" y2="268" stroke="var(--line)"/><line x1="471" y1="60" x2="471" y2="268" stroke="var(--line)"/><text x="8" y="292" font-size="13" fill="var(--mute)">LayerNorm subtracts the mean, then divides by the standard deviation. RMSNorm only divides by the RMS.</text>`;
+svg.innerHTML=g};
+rs.addEventListener('input',draw);rb.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**The three side by side.**
+
+| | BatchNorm | LayerNorm | RMSNorm |
+|---|---|---|---|
+| Normalizes | each feature, across the examples in the batch | each example, across its features | each example, across its features |
+| Removes | each feature's mean and scale in the batch | each example's mean and scale | each example's scale only |
+| Learned numbers | gamma and beta | gamma and beta | gamma; usually no beta |
+| Batch size | needs large batches for reliable statistics | any | any |
+| At serving | uses the averages saved in training | computes statistics for each example | computes the RMS for each example |
+| Gains | stabilizes training, allows higher learning rates, mild regularization | no train/test mismatch, any batch size | one statistic instead of two, and no beta, so cheaper |
+| Used in | MLPs, including this ranker | Transformers (GPT, BERT), small or variable batches | T5 and LLaMA (check against the papers) |
+
+Three entries need one more sentence each.
+
+- **Higher learning rates.** Each layer's inputs stay in a stable range, so one learning rate suits every layer. Without BatchNorm, a rate that is safe for one layer can make another layer's gradient explode (See A5.3.9).
+- **Mild regularization.** The mean and variance change a little from batch to batch. That adds a small amount of noise to each example's activations, which acts like a mild regularizer (See B1.4.1).
+- **Cheaper.** A large Transformer runs a normalization in every layer, for every position of its input. So one statistic instead of two saves real compute there. Zhang and Sennrich (2019) proposed RMSNorm. They argue that the rescaling gives LayerNorm its benefit, and the subtraction of the mean adds little (check against the paper).
+
+**The ranker uses BatchNorm.** It trains at batch 256, inside the range of 100 to 1,000 where batch statistics are reliable. LayerNorm and RMSNorm solve a problem the ranker does not have: unreliable statistics at small or variable batch sizes (See A5.3.9).
+
+**The rule.** Pick the group whose statistics are the same at training and at serving. Use BatchNorm in an MLP that trains with large batches, and save its statistics for serving. Use LayerNorm or RMSNorm when batches are small or vary in size, or when the model sees one example at a time. Then the statistics come from the example itself.
+
+**What goes wrong.**
+
+- **BatchNorm on a batch of one.** The mean of one number is that number, and the variance is 0. So step 3 gives (x - x) / sqrt(0 + eps) = 0 for every feature, and every output equals beta, whatever the input.
+- **BatchNorm on the serving request.** The ranker's ~100 candidates per request are one user's shortlist, not a random sample. Normalizing over them would shift every score. So serving uses the saved averages (See A5.3.9).
+- **LayerNorm across a few unrelated features.** In the example, every user became [+1, -1], so the next layer got the same input for all three.
+
+> FIXED: An earlier version said the range 0.1 to 10 held for activations and therefore for gradients. The range holds for activations only. Gradient norms are read against the same model's last good run (See B1.3.2).
+
+> KEY: BatchNorm normalizes each feature across the batch, and serving uses statistics saved in training. LayerNorm normalizes each example across its features, so it works at any batch size. RMSNorm divides each example by its root mean square, with no mean subtracted and usually no beta. So it is cheaper, and it keeps the offset. The ranker uses BatchNorm at batch 256.
+
+**Same pattern elsewhere.** The watch-history encoder is a Transformer, so it uses LayerNorm inside each block: `x = norm1(x + self_attention(x, mask))` (See A3.4.5). A text model that serves one sentence at a time faces the same choice as any model with batch size 1. The name "L2 normalization" means a different operation: it divides an embedding by its length, so [3, 4] becomes [0.6, 0.8] (See B1.3.1). The general principle: a normalization must compute the same statistics at training and at serving.
+
+#### Check yourself
+
+1. Walk LayerNorm and RMSNorm through x = [1, 2, 3], with gamma = 1 and eps ignored. Which output still shows that all three inputs are positive?
+2. A team trains an image MLP with BatchNorm at batch 512. At serving they recompute the BatchNorm statistics from each request, and each request holds one image. What does every BatchNorm output become? What is the fix?
+3. A language-model team replaces LayerNorm with RMSNorm in a 48-layer Transformer. What does each normalization now skip, and what does its output keep that LayerNorm's output removed?
+
+<details><summary>Answers</summary>
+
+1. LayerNorm: the mean is 2, the distances are -1, 0 and 1, the variance is 2 / 3 = 0.667, and the standard deviation is 0.816. The output is [-1.225, 0, 1.225]. RMSNorm: the squares are 1, 4 and 9, their mean is 4.667, and the RMS is 2.160. The output is [0.463, 0.926, 1.389]. The RMSNorm output keeps the offset, so every value stays positive.
+2. With one image, each feature's batch mean is the value itself, and the variance is 0. So every normalized value is 0, and every BatchNorm output equals its beta, whatever the image shows. The fix: training keeps running averages of the mean and variance, and serving uses those saved values. If the model must normalize per example, LayerNorm is the alternative.
+3. Each RMSNorm layer skips the mean: it computes one statistic, the RMS, instead of the mean and the standard deviation, and it has no beta. Its output keeps each example's offset, the part that the mean subtraction removed. Across 48 layers, and every position of every input, the saved statistic adds up.
+
+</details>
+
+*Source: core B1.3 (The Normalization Layers; RMSNorm; Normalization: Why Gradients Vanish or Explode); core A5.3 (Batch Normalization, and BatchNorm vs LayerNorm for ranking; Which one for the ranking model here? BatchNorm); review R02 #47, #48.*
 
 #### What to remember
 
@@ -898,5 +1351,7 @@ At 10 or more layers the first layers stop learning. This network avoids that in
 - Every fix keeps the factors near 1: ReLU, normalization, few layers, residual connections, small initial weights and a lower learning rate. Gradient clipping helps only an exploding gradient.
 - Per-layer gradient norms show the problem: early layers trending toward 0 means vanishing, and a jump of several powers of ten means exploding. Compare each layer with the same model's last good run; 0.01 to 0.1 is this ranker's observed range, not a rule.
 - Normalization keeps activations in about 0.1 to 10. BatchNorm normalizes each feature across the batch, and LayerNorm each sample across its features. The ranker uses BatchNorm at batch 256, with the training statistics saved for serving.
+- The update-to-weight ratio divides the size of one update by the size of the layer's weights. A ratio that falls toward 0 means the layer has stopped learning. Clipping scales a gradient of norm 5 down to the limit, so [3, 4] becomes [0.6, 0.8].
+- RMSNorm divides each example by its root mean square, with no mean subtracted and usually no beta. [2, 4, 4, 6] becomes [0.47, 0.94, 0.94, 1.41], where LayerNorm gives [-1.41, 0, 0, 1.41].
 - L2 normalization of embeddings is a different operation: it divides a vector by its length, so the dot product becomes cosine similarity.
 - In the ranker, the three head gradients meet at the 428 shared numbers, weighted by 2.0, 3.3 and 50.0. Then they split: 300 to the cross path and 128 to the deep path. The 4-layer deep path with BatchNorm and the cross layers' + x_l residuals keep the gradient from vanishing.

@@ -16,7 +16,7 @@ A personal learning repository on multi-stage ranking systems (retrieval -> rank
 | `review/` | Review discussions, one file each |
 | `weakness/` | Concepts that needed re-teaching |
 | `trajectory.md` | How to teach this learner |
-| `learn/` | Learning notes derived from core, one page per section (A1-A9, B1, B2): `md/` (source), `html/` (built site), `build.py`, `check.py`, `authoring/` (writing guide, outline, index script) |
+| `learn/` | Learning notes derived from core, one page per section (A1-A9, B1, B2): `md/` (source; A1 has none since 2026-12-11 and is edited as HTML), `html/` (built site), `build.py`, `check.py`, `authoring/` (writing guide, tree-page design, outline, index script) |
 | `papers/` | Reference papers (PDF) and paper notes |
 | `check-constants.py` | Guard for numbers that appear in more than one file |
 

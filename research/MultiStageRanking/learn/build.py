@@ -21,6 +21,10 @@ MARKDOWN SUBSET the sources may use
     the body IS converted as markdown (used for "Check yourself" answers).
   "See A4.4.3" (also "See A4.6 and A4.8", "See A7") is turned into a link to that heading,
     on whichever page holds it.
+
+STATIC PAGES. A page in html/ with no md source is kept as HTML (A1-problem.html since 2026-12-11; see
+authoring/LEARNING-DESIGN.md). The build never rewrites it. It only updates the page's two navigation bars,
+and the page's headings still count as targets for "See A1.2.3" on the other pages.
 """
 import html, pathlib, re, sys
 
@@ -262,6 +266,20 @@ TEMPLATE = """<!DOCTYPE html>
 """
 
 
+def static_pages(md_keys):
+    """Pages kept as HTML with no md source: their title, and their heading ids as link targets."""
+    out = []
+    for f in sorted(OUT.glob("[AB][0-9]-*.html")):
+        if f.name[:2] in md_keys:
+            continue
+        text = f.read_text()
+        m = re.search(r"<h1[^>]*>(.*?)</h1>", text, flags=re.S)
+        title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else f.stem
+        out.append({"key": f.name[:2], "name": f.name, "title": title, "text": "", "static": True,
+                    "ids": re.findall(r'<h[1-4] id="(s[^"]+)"', text)})
+    return out
+
+
 def page_name(first_md):
     return re.sub(r"^([AB]\d)[a-z]?-", r"\1-", first_md.stem) + ".html"
 
@@ -283,18 +301,28 @@ def build():
         title = m.group(1).strip() if m else groups[key][0].stem
         pg = Page()
         body = convert(text, pg)
-        pages.append({"name": page_name(groups[key][0]), "title": title, "text": text, "body": body, "page": pg})
+        pages.append({"key": key, "name": page_name(groups[key][0]), "title": title, "text": text, "body": body, "page": pg})
+    pages = sorted(pages + static_pages(set(groups)), key=lambda p: p["key"])
     where = {}
     for p in pages:
-        for hid in p["page"].used:
+        for hid in (p["ids"] if p.get("static") else p["page"].used):
             if hid.startswith("s"):
                 where.setdefault(hid, p["name"])
     OUT.mkdir(exist_ok=True)
     for n, p in enumerate(pages):
-        body = link_refs(p["body"], p["name"], where)
-        toc = "".join(f'<a class="l{lv}" href="#{hid}">{inline(t)}</a>' for lv, hid, t in p["page"].toc)
         prev = f'<a href="{pages[n-1]["name"]}">&larr; {html.escape(pages[n-1]["title"])}</a>' if n else "<span></span>"
         nxt = f'<a href="{pages[n+1]["name"]}">{html.escape(pages[n+1]["title"])} &rarr;</a>' if n + 1 < len(pages) else "<span></span>"
+        if p.get("static"):
+            f = OUT / p["name"]
+            old = f.read_text()
+            new = re.sub(r'(<nav class="pn(?: bottom)?">).*?(</nav>)', lambda m: m.group(1) + prev + nxt + m.group(2), old, flags=re.S)
+            if new != old:
+                f.write_text(new)
+            print(f"{p['name']:42s} static HTML: modules {len(re.findall(r'<h2 id=.s', old)):2d}  topics "
+                  f"{len(re.findall(r'<h3 id=.s', old)):3d}  figures {old.count('<figure'):3d}  (only its navigation is rebuilt)")
+            continue
+        body = link_refs(p["body"], p["name"], where)
+        toc = "".join(f'<a class="l{lv}" href="#{hid}">{inline(t)}</a>' for lv, hid, t in p["page"].toc)
         (OUT / p["name"]).write_text(TEMPLATE.format(
             title=html.escape(f"{p['title']} - {SITE}"), site=SITE, prev=prev, next=nxt, wide="",
             toc=f'<aside class="toc"><div class="toc-h">On this page</div>{toc}</aside>\n', body=body))
@@ -315,8 +343,7 @@ def build():
         items = "".join(f'<li><a href="{p["name"]}#s{num.replace(".", "-")}"><span class="num">{num}</span> {inline(t)}</a></li>'
                         for num, t in mods)
         cards += f'<section class="card"><h2><a href="{p["name"]}">{html.escape(p["title"])}</a></h2><p>{lede}</p><ol>{items}</ol></section>\n'
-    extra = ' <a href="overview.html">One-page outline</a> lists every point in one place, for review after reading.' \
-        if (OUT / "overview.html").exists() else ""
+    extra = ""
     if (OUT / "archive-2026-12-11").exists():
         extra += ' The pages in the old order are kept in <a href="archive-2026-12-11/index.html">the archive</a>.'
     body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">Part A (A1-A9) is the recommender system, from the problem to production; Part B (B1, B2) is the ML underneath it. One page per section. "

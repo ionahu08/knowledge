@@ -1,6 +1,6 @@
 ## A5.4 Training the ranker: losses, task weights and settings
 
-Module A5.3 fixed the network: a cross path, a deep path and three heads (See A5.3.3). This module trains it, and it answers three questions. What does one training step compute? How much does each of the three task losses count? And with which settings does the run go? It comes after A5.3, because every step here acts on the layers and shapes that A5.3 built. It also comes after A5.2, because the loss weights correct the imbalance between the tasks that A5.2 described. The module follows one batch of 256 rows through one training step: the forward pass, the losses, the backward pass and the update (See A5.4.1). Then it sets the task loss weights for three heads and for about a hundred, and shows why temperature is the wrong knob (See A5.4.4). Last come the optimizers, the learning-rate schedule and regularization (See A5.4.8).
+Module A5.3 fixed the network: a cross path, a deep path and three heads (See A5.3.3). This module trains it, and it answers three questions. What does one training step compute? How much does each of the three task losses count? And with which settings does the run go? It comes after A5.3 and A5.2, because every step acts on the layers of A5.3, and the loss weights correct the task imbalance of A5.2. The module follows one batch of 256 rows through one training step: the forward pass, the losses, the backward pass and the update (See A5.4.1). It shows the regression target that a watch head in seconds would need (See A5.4.3). Then it sets the task loss weights for three heads and for about a hundred, and shows why temperature is the wrong knob (See A5.4.4). Last come the optimizers, the learning-rate schedule and regularization (See A5.4.8).
 
 **One training step of the ranker.** The steps run in this order for every batch. Some steps are taught in A2 and B1, so the last column says where.
 
@@ -243,7 +243,138 @@ Three designs remove the units problem.
 
 ### A5.4.3 Watch time as a regression head
 
-> NOTE: Not in the notes yet. Core A5.4 and the outline cover this topic (overview.html).
+**The question.** Suppose the watch head predicted watch time as a number, instead of the label watch>30s. What would its target and its loss be, and how is its error read? What other targets exist?
+
+The target would be y = log(1 + seconds), standardized with the training mean and std. The loss would be MSE or Huber on that value, and its error reads as a factor on (1 + seconds). This system still trains the binary watch>30s head. Its output is a probability, and the serving blend adds probabilities.
+
+> EXAMPLE: Watch times and their log targets.
+>
+> | Seconds watched | y = log(1 + seconds) |
+> |---|---|
+> | 0 | 0 |
+> | 10 | 2.398 |
+> | 20 | 3.045 |
+> | 100 | 4.615 |
+> | 200 | 5.303 |
+> | 3,600 (a video left playing for an hour) | 8.189 |
+>
+> Raw seconds run from 0 to 3,600 here. The log values run from 0 to 8.2.
+
+The regression head works in six steps.
+
+1. **The label pipeline** computes y = log(1 + seconds). Watch time runs from 0 to 600 seconds and beyond, with a long tail. The log compresses the tail, and the +1 keeps 0 seconds at y = 0.
+2. **The trainer** standardizes y: `z = (y - mean) / std`, with the mean and the std of y on the training set. The loss is then O(1), on the order of 1, like the BCE and CE heads. So the head no longer takes 95.4% of the total loss, as raw seconds did (See A5.4.2).
+3. **The head** outputs one number, the predicted z, with no sigmoid.
+4. **The loss** is MSE on z. MSE on a log measures relative error, because `log(1 + a) - log(1 + b) = log((1 + a) / (1 + b))`. So 20 s against 10 s is an error of 0.65, and 200 s against 100 s is 0.69. On raw seconds, the squared errors would be 100 and 10,000.
+5. **Huber loss** is the alternative. It is quadratic for errors below a setting delta and linear above it, so each row's gradient is capped at delta (See B1.1.3). Take delta = 1 as an illustration. Under MSE, a row with an error of 5 pushes 5 times as hard as a row with an error of 1. Under Huber, both push equally hard. So one outlier, such as a video left playing for an hour, cannot pull the whole batch.
+6. **Serving** undoes the standardization: `y = z x std + mean`, then `seconds = exp(y) - 1`. It must use the same mean and std as training. So the mean and std are versioned with the model.
+
+**Reading RMSE.** RMSE, the root of the mean squared error, is in the units of z. Two steps turn it into seconds.
+
+1. RMSE on z is in standard deviations of y. Multiply by the std to get natural-log units: `e = RMSE_z x std`.
+2. An error of e in log units is a factor of about exp(e) on (1 + seconds).
+
+Illustration: std = 1.5 and RMSE_z = 0.4 give e = 0.6, and exp(0.6) = 1.82. For a true watch of 100 s, (1 + seconds) = 101. So a typical prediction falls between 101 / 1.82 - 1 = 54 s and 101 x 1.82 - 1 = 183 s. The slider sets RMSE_z.
+
+<figure class="viz" id="viz-A5-4-3-range">
+<div class="ctl"><label for="r543">RMSE on z</label><input type="range" id="r543" min="0" max="9" step="1" value="3"><output id="o543"></output></div>
+<svg viewBox="0 0 700 300" role="img" aria-label="An axis of watch seconds spaced by log(1 + seconds). For a true watch of 100 seconds, the band of typical predictions widens as the RMSE on z grows. Below, 10 to 20 seconds and 100 to 200 seconds take about the same distance"></svg>
+<figcaption>The axis is spaced by log(1 + seconds), with std = 1.5 (an illustration). The band shows a typical prediction for a true 100 s watch. It is a factor on (1 + seconds), so it is even around 100 s on this axis, and in seconds it reaches further above 100 s than below. The lower row shows why: doubling from 10 s and doubling from 100 s are about the same distance in log units.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A5-4-3-range'),svg=f.querySelector('svg'),r=f.querySelector('#r543'),o=f.querySelector('#o543');
+const SD=1.5,L=s=>Math.log(1+s),X=s=>40+L(s)/L(3600)*620,T=(x,y,t,a)=>`<text x="${x}" y="${y}" ${a}>${t}</text>`;
+const draw=()=>{const rz=(+r.value+1)/10,e=rz*SD,fc=Math.exp(e),lo=101/fc-1,hi=101*fc-1;o.textContent=rz.toFixed(1);
+let s=T(8,22,`RMSE on z = ${rz.toFixed(1)}, so e = ${rz.toFixed(1)} x 1.5 = ${e.toFixed(2)} log units, a factor of exp(${e.toFixed(2)}) = ${fc.toFixed(2)}.`,'font-size="14" fill="var(--ink)"');
+s+=`<line x1="40" y1="80" x2="660" y2="80" stroke="var(--mute)"/>`;
+[0,10,30,100,300,1000,3600].forEach(v=>{s+=`<line x1="${X(v).toFixed(1)}" y1="80" x2="${X(v).toFixed(1)}" y2="86" stroke="var(--mute)"/>`+T(X(v).toFixed(1),102,v,'text-anchor="middle" font-size="13" fill="var(--mute)"')});
+s+=T(40,62,'seconds watched, spaced by log(1 + seconds)','font-size="13" fill="var(--mute)"');
+s+=`<rect x="${X(lo).toFixed(1)}" y="122" width="${(X(hi)-X(lo)).toFixed(1)}" height="26" fill="var(--c1)" fill-opacity="0.3" stroke="var(--c1)"/>`;
+s+=`<line x1="${X(100).toFixed(1)}" y1="114" x2="${X(100).toFixed(1)}" y2="156" stroke="var(--c2)" stroke-width="3"/>`+T(X(100).toFixed(1),174,'true: 100 s','text-anchor="middle" font-size="13" fill="var(--c2)"');
+s+=T((X(lo)-6).toFixed(1),140,lo.toFixed(0)+' s','text-anchor="end" font-size="13" fill="var(--ink)"')+T((X(hi)+6).toFixed(1),140,hi.toFixed(0)+' s','font-size="13" fill="var(--ink)"');
+[[10,20],[100,200]].forEach(([a,b],i)=>{const y=210;s+=`<line x1="${X(a).toFixed(1)}" y1="${y}" x2="${X(b).toFixed(1)}" y2="${y}" stroke="var(--c4)" stroke-width="4"/><line x1="${X(a).toFixed(1)}" y1="${y-7}" x2="${X(a).toFixed(1)}" y2="${y+7}" stroke="var(--c4)" stroke-width="2"/><line x1="${X(b).toFixed(1)}" y1="${y-7}" x2="${X(b).toFixed(1)}" y2="${y+7}" stroke="var(--c4)" stroke-width="2"/>`+T(((X(a)+X(b))/2).toFixed(1),y+26,`${a} s -&gt; ${b} s: ${(L(b)-L(a)).toFixed(2)}`,'text-anchor="middle" font-size="13" fill="var(--ink)"')});
+s+=T(8,266,`A typical prediction for a true 100 s watch falls between ${lo.toFixed(0)} s and ${hi.toFixed(0)} s.`,'font-size="14" fill="var(--c2)"');
+s+=T(8,288,`The band ends at 101 / ${fc.toFixed(2)} - 1 and 101 x ${fc.toFixed(2)} - 1: a factor on (1 + seconds).`,'font-size="14" fill="var(--c2)"');
+svg.innerHTML=s};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Two cautions about the training rows.**
+
+- Trained on all impressions, every non-click row has y = 0. That is 50% of the rows in the downsampled training set. So the head predicts a mix of click probability and watch time.
+- Trained on clicked rows only, the head predicts watch time given a click. Then it has the selection bias of CVR: the clicked rows are not a random sample of the impressions (See A1.3.6).
+
+A third caution concerns serving. The output is not a probability, while the serving blend adds probabilities (See A5.5.1). So the output must be rescaled, and the blend weights retuned.
+
+**The options for a watch-time target.**
+
+| Option | Loss | Pros | Cons |
+|---|---|---|---|
+| watch>30s (this system) | BCE | O(1) loss; a calibrated probability for the blend; outliers have no effect | drops magnitude: 31 s and 10 minutes count the same; one threshold for every video length |
+| log(1 + seconds), standardized | MSE or Huber | keeps magnitude; relative error | not a probability; many zero rows; the mean and std must match at serving |
+| Completion rate | BCE on a fraction in [0, 1], or MSE | bounded; relative to the video's length | favours short videos (See A2.2.5) |
+| Weighted logistic regression | BCE, positives weighted by watch seconds | one classifier; exp(logit) estimates the expected watch time per impression | the estimate needs a low click rate; long watches dominate the weights |
+
+**Weighted logistic regression** (Covington et al., YouTube 2016, check against the paper). Clicked impressions are positives, each with a weight equal to its watch time T. Non-clicked impressions are negatives with weight 1. The learned odds, exp(logit), are then about the sum of T divided by the number of negatives. That equals E[T] / (1 - P), where E[T] is the expected watch time per impression and P is the click rate.
+
+> EXAMPLE: 1,000 impressions at the product click rate of 8.5%, with 195 s watched per click (an illustration).
+>
+> | Quantity | Value |
+> |---|---|
+> | clicks; total watch time | 85; 85 x 195 = 16,575 s |
+> | E[T], watch time per impression | 16,575 / 1,000 = 16.6 s |
+> | learned odds: total watch time / negatives | 16,575 / 915 = 18.1 s |
+> | ratio | 1 / (1 - 0.085) = 1.093, so 9.3% high |
+> | the same data after downsampling to one negative per click | 16,575 / 85 = 195 s, the watch time per click |
+
+At a small P the odds are close to E[T]. At P = 0.085 they are 9.3% high, and higher for items with a high click rate. Negative downsampling changes the odds too (See A2.1.5). So this head needs the true negative rate, or a correction.
+
+**A completion-rate target.** Completion rate is seconds watched divided by the video's length, a fraction in [0, 1]. The usual loss is BCE with a soft label: a sigmoid head, with the rate y as the BCE target.
+
+```
+L = -[ y log p + (1 - y) log(1 - p) ],   p = sigmoid(z),   dL/dz = p - y
+```
+
+Take one row with y = 0.6. At p = 0.9 the loss is 0.984 and the gradient +0.3. At p = 0.3 the loss is 0.865 and the gradient -0.3. At p = 0.6 the loss is 0.673 and the gradient 0.
+
+- The gradient p - y is 0 at p = y. Over many rows with the same features, the expected loss is lowest at p = E[y | x]. So the head learns the expected completion rate.
+- The loss stays O(1), so the loss weights keep their meaning. `BCEWithLogitsLoss` accepts float targets in [0, 1], so the stable fused form still applies (See B1.1.2).
+- The loss floor is not 0. At y = 0.6 the lowest possible loss is the label's entropy, 0.673. Read the loss curve against that floor.
+- Soft-label BCE is weighted logistic regression: a positive row with weight y plus a negative row with weight 1 - y. YouTube's watch-time version is a different loss. It weights positives by seconds, and its odds estimate expected watch time.
+- MSE on the rate is also lowest at E[y | x]. Through a sigmoid, though, MSE multiplies the error by the slope p(1 - p). So a confidently wrong head learns slowly. At z = -5 with y = 1, the gradient is -0.0132 under MSE and -0.9933 under BCE (See B1.1.1).
+
+**The rule.** A watch-time regression head trains on y = log(1 + seconds), standardized, with MSE or Huber. Its RMSE times the std is a log error e, and exp(e) is the typical factor of error. A target in [0, 1] uses BCE with a soft label. This system keeps watch>30s, because the blend needs a calibrated probability.
+
+**What goes wrong.**
+
+- A completion rate above 1, from a loop or a rewatch, makes the weight 1 - y negative. The loss then has no lower bound and pushes p toward 1. Clip y to [0, 1].
+- A serving job that standardizes with a different mean and std than training shifts every prediction. So version them with the model.
+- A regression output fed into the blend as if it were a probability changes the blend's meaning. Rescale it and retune the weights.
+- Completion favours short videos, so a blend that uses it needs a check by video length.
+
+> FIXED: Older notes put the raw-seconds watch term at 94.5% of the total, because the loss also held an L2 term. The ranker trains with AdamW, which applies weight decay in the optimizer, so the share is 95.4% (See A5.4.2). The log target and standardization remove that share.
+
+> KEY: A regression watch head trains on z = (log(1 + seconds) - mean) / std with MSE or Huber. Its error is relative: 20 s against 10 s is 0.65, and 200 s against 100 s is 0.69. RMSE_z 0.4 at std 1.5 means a factor of 1.82: 54 s to 183 s for a true 100 s.
+
+> PITFALL: Reading RMSE on z as seconds. An RMSE of 0.4 is 0.4 standard deviations of the log target. It becomes a factor of 1.82 on (1 + seconds), and a fixed number of seconds only for one true value.
+
+**Same pattern elsewhere.** A store that predicts order value in dollars has the same long tail as watch time. A log target turns errors into ratios, so a $20 error on a $10 order counts more than a $20 error on a $1,000 order. The general principle: a long-tailed target is trained in log space, and its error is read as a factor.
+
+#### Check yourself
+
+1. Walk through the regression head for a true watch of 100 s, with mean 3.0 and std 1.5 for y (illustrations). What are y and z? The head predicts z = 1.4. What does serving output in seconds?
+2. A store predicts order value with a log target, std 1.2, and reports RMSE_z = 0.5. For a true order of $99, what range does a typical prediction fall in?
+3. A completion head has a label of 1.3 on a row where the user looped a short video. Walk through what the loss does, and what you change.
+
+<details><summary>Answers</summary>
+
+1. y = log(101) = 4.615. z = (4.615 - 3.0) / 1.5 = 1.077. For the predicted z = 1.4, serving computes y = 1.4 x 1.5 + 3.0 = 5.1. Then seconds = exp(5.1) - 1 = 163 s. The serving job must use the same mean 3.0 and std 1.5 as training.
+2. e = 0.5 x 1.2 = 0.6, so the factor is exp(0.6) = 1.82. Here (1 + value) = 100. So a typical prediction falls between 100 / 1.82 - 1 = $54 and 100 x 1.82 - 1 = $181.
+3. The negative-row term, -(1 - y) log(1 - p), has the weight 1 - y = -0.3. So it becomes 0.3 x log(1 - p), which falls without limit as p approaches 1. The row's loss is -0.55 at p = 0.9 and -2.07 at p = 0.999, so training pushes p toward 1. Clip the label to [0, 1] before training, so this row becomes y = 1.
+
+</details>
+
+*Source: core A5.4 (Watch Time as a Regression Head; Loss for a Completion-Rate Target in [0, 1]; If watch time were predicted in seconds instead; Multi-task loss, and the raw-seconds batch example); core B1.1 (Loss Computation; MSE through a sigmoid); core A2.1 (Note on the label rates); review R02 #46, R02 #47, R02 #48.*
 
 ### A5.4.4 Task loss weights for three heads
 
@@ -1052,6 +1183,7 @@ So the model keeps all three. When the combination regularizes too strongly, red
 
 - One batch is 256 x 300, where 300 is a simplifying figure. The cross path outputs 256 x 300, the deep path 256 x 128, and the concat 256 x 428. The heads output logits: 256 x 1, 256 x 1 and 256 x 4.
 - L_total = 2.0 x L_ctr + 3.3 x L_watch + 50.0 x L_eng, with no L2 term. A watch head on raw seconds would be 95.4% of the total, so watch time is the binary watch>30s label.
+- A regression watch head would train on z = (log(1 + seconds) - mean) / std with MSE or Huber, so its error is relative: 0.65 for 20 s against 10 s, 0.69 for 200 s against 100 s. RMSE_z x std = e, and exp(e) is the factor of error. A target in [0, 1] uses soft-label BCE, whose floor is the label's entropy, 0.673 at y = 0.6.
 - Loss weights are 1 / training-set positive rate: 2.0 / 3.3 / 50.0. Equal weights make the push toward engagement positives 25x weaker; the blend 0.5 / 0.3 / 0.2 as loss weights, 62.5x weaker. Correct rare positives once: task weights or pos_weight, never both (about 2,450x).
 - Loss weights need a retrain, so the A/B test tunes the blend instead. One task oscillating means its weight is too high; every task oscillating means the learning rate. Start with inverse frequency.
 - At about 100 heads, normalization by running mean, weight tiers, automatic methods and architecture replace hand-set weights. Weights fix scale, not conflict. Temperature works inside one softmax, so it cannot balance tasks.

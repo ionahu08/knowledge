@@ -4,7 +4,69 @@ A4.2 ended with the two-tower model as the CF method that works at this scale. T
 
 ### A4.3.1 The two-tower model: what it adds and what it costs
 
-> NOTE: Not in the notes yet. Core A4.3 and the outline cover this topic (overview.html).
+**The question.** Matrix factorization (MF) gives each user and each video a stored row of numbers, learned from interactions alone (See A4.2.4). What does the two-tower model add over MF? What does it cost? And why does this system accept the cost?
+
+The two-tower model adds inputs beyond the ID. Both towers read side features: any input besides the user ID and the video ID, such as content, context, time and location. So a video uploaded a minute ago gets a vector from its metadata alone. The costs are a more involved training, an embedding space that no later stage can repair, and vectors that nobody can read. The system accepts the costs, because side features make cold start tractable.
+
+> EXAMPLE: Three requests that MF and the two-tower model handle differently.
+>
+> | Case | MF | Two-tower model |
+> |---|---|---|
+> | A cooking video uploaded 1 minute ago, with 0 interactions | no row, so no score | the video tower reads its title, category and creator, so the video gets 64 numbers and a score |
+> | A user who switched to sports this morning | the user's row from the last factorization | the user tower reads today's watch history at the next request |
+> | The same user at 11pm on a phone | the same row as at noon | the user tower can also read the device and the time of day |
+
+**What the two-tower model adds, step by step.** Each addition comes from one component.
+
+1. **The video tower reads content.** For a new upload it runs on the title embedding, the category and the creator, and the index adds the vector (See A4.6.6). The video's ID embedding is still untrained, so the vector is weak. The two-tower model alone reaches 30-40% recall on new videos (See A4.8.2). MF reaches none, because it has no row.
+2. **The user tower reads real-time features.** It runs on every request, in about 5ms, on the newest watch history and the context (See A4.3.2). So the user's vector follows today's watching without any training.
+3. **Training runs on GPUs.** Minibatch SGD on GPUs makes a retrain every 6-12 hours affordable (See A8.5.3). Each retrain learns how user preferences have changed since the last one. That change is called preference drift. The index rebuild after a retrain runs in the background, in about 1 hour, so serving is not affected.
+4. **The index search is sub-linear.** FAISS scans about 30,000 of the 3 billion videos per query (See A4.1.1). So its cost grows much more slowly than the catalog, and the search fits the 50ms budget.
+
+Steps 3 and 4 are compared with the training cost of MF in A4.2.4. Steps 1 and 2 are what MF cannot do at all.
+
+**What the two-tower model costs.** There are three costs, and each has its failure.
+
+1. **Training is more involved.** MF fits one table of numbers. The two-tower model trains with a contrastive loss, InfoNCE (See A4.4.2). That brings settings MF does not have: the negatives, the logQ correction and the temperature (See A4.4.3, A4.4.4, A4.4.6). Each one can be set wrong while training runs without an error. For example, a temperature that is too low stops recall at 0.77 while the loss keeps decreasing (See A4.4.7).
+2. **The embedding space is the whole model.** Retrieval returns only the videos whose vectors are nearest to the user's vector. Suppose the space puts a relevant video far from the user. Then the index does not return it, and ranking never sees it. No later stage can put a video back into the candidate list (See A4.1.1, A9.1.2). So a bad space limits recall for the whole system, and nothing downstream can repair it.
+3. **The vectors cannot be read.** Each vector is 64 dense numbers learned by training. Dense means that every position holds a learned value. No position has a meaning such as "cooking". The small examples on this page give a position a name only to show the arithmetic (See A4.3.4). So a bad recommendation cannot be explained by reading its vectors. The team measures instead: recall per user segment, and the steps of the recall ladder (See A4.10.2).
+
+**Why the system accepts the costs.** One question decides the choice: what does each option require, and does the system have it? MF requires interactions for every video it scores, and a new video has none. The two-tower model requires metadata, and every video has metadata at upload.
+
+| | MF | Two-tower model |
+|---|---|---|
+| What it needs to score a video | the video's interactions | the video's metadata, and its interactions once they exist |
+| Does a new video have it? | no | yes, from upload |
+| What it needs to follow a user's new taste | a new factorization | the next request |
+
+So the two-tower model is the option whose prerequisites exist. This system made the same trade in its other design choices (See A9.2.1). The two-tower model with an ANN index is the standard design for retrieval at this scale.
+
+**The rule.** Pick the model whose inputs exist for the cases that matter. The two-tower model reads side features, so it scores new videos and follows a user's newest history. Its price is a harder training and a space that no later stage can repair.
+
+**What goes wrong.** Two mistakes undo the choice.
+
+- **A two-tower model that reads only IDs.** It keeps the training costs and loses the reason for the choice. A new video's ID row is untrained, so the video has no useful vector, as with MF.
+- **The two-tower model alone for cold start.** Its side features give new videos only 30-40% recall, and new users only 15% (See A7.3.3). So the other retrieval sources stay (See A4.7.1).
+
+> KEY: The two-tower model adds side features on both towers. So a new video gets a vector at upload, and the user vector follows the newest history. It costs a more involved training, a space that no later stage can repair, and vectors that nobody can read. It was chosen because its inputs exist for new videos and MF's do not.
+
+**Same pattern elsewhere.** A news app shows stories that expire within a day, so most of the stories it serves are new. An ID-only model has no trained row for most of them. A two-tower model whose story tower reads the headline and the topic scores each story at once. The general principle: when new items are the normal case, the model must read what every item has when it is created.
+
+#### Check yourself
+
+1. Walk through what MF and the two-tower model each have for a cooking video uploaded one minute ago. Which component computes what, and how strong is the result?
+2. A podcast app adds new episodes every hour. A teammate prefers MF "because it is simpler to train". Answer with the question "what does each option require, and do I have it?". What does the two-tower model cost in return?
+3. A teammate reads a user's vector and says: "Position 17 is high, so the model thinks she likes cooking." What is wrong, and what do you do instead to explain a bad recommendation?
+
+<details><summary>Answers</summary>
+
+1. MF has no row for the video, so it cannot score it. The two-tower model's video tower runs on the video's title embedding, category and creator, and outputs 64 numbers. The index adds the vector, so the video can be retrieved at once. The ID part is still untrained, so the vector is weak: the two-tower model alone reaches 30-40% recall on new videos.
+2. MF requires interactions for every episode it scores. A new episode has none, so MF cannot recommend it before the next factorization. The two-tower model requires metadata, such as the title, the show and the description, and every episode has them when it is published. So the two-tower model is the option whose prerequisites exist. In return, training is more involved, because the negatives, the logQ correction and the temperature must be set. And a bad embedding space limits recall, because no later stage can add back a video the index did not return.
+3. The 64 numbers are dense and learned, and no position has a meaning such as "cooking". So one position explains nothing. Measure instead: compare recall per user segment, and follow the recall ladder step by step (See A4.10.2).
+
+</details>
+
+*Source: core A4.3 (Type 4: TTNN (Neural CF); Retrieval Stage: Why TTNN Over Matrix Factorization?); core A4.2 (Type 3: Matrix Factorization); core A9.2 (Every design choice made the same trade); core A7.3 (Coverage by User Segment); core A1.1 (Items with a Limited Lifetime: A Candidate Set That Changes); core A8.5 (index rebuild cost); qa Q63, Q142; review R02 #46.*
 
 ### A4.3.2 Architecture
 
@@ -302,7 +364,7 @@ The bilinear score adds u_i x W_ij x v_j over every row i and column j. Here tha
 
 Now fold W into the user side first. Column 1 gives 1x2 + 2x1 = 4, and column 2 gives 1x0 + 2x1 = 2. So the new user vector is (4, 2). Its plain dot product with v is 4x3 + 2x1 = 14, the same score. The user tower already ends in a linear layer, and that layer can learn the fold. So `u^T W v` is a plain dot product with different weights. In general W splits into two tables, `W = A^T B`, and each tower's last linear layer absorbs one of them.
 
-**What does break the design.** Any nonlinearity after the two sides meet breaks it. One example is `MLP(concat(u, v))`, an MLP over the two vectors joined end to end. Another is `MLP(u * v)`, an MLP over their position-by-position products. Both need a separate MLP run for every user-video pair. So the video side can no longer be computed in advance, and the index cannot be used. Scoring 3 billion pairs per request is the naive scoring again (See A1.3.1).
+**What does break the design.** Any nonlinearity after the two sides meet breaks it. One example is `MLP(concat(u, v))`, an MLP over the two vectors joined end to end. Another is `MLP(u * v)`, an MLP over their position-by-position products. Both need a separate MLP run for every user-video pair. So the video side can no longer be computed in advance, and the index cannot be used. Scoring 3 billion pairs per request is the naive scoring again (See A1.2.1).
 
 **The rule.** A two-tower model does learn user-video interactions. It limits where they happen. Crossing inside a tower is unrestricted, and crossing between the towers is limited to rank 64. A design beyond two-tower replaces or extends retrieval when that is not enough (See A4.9.1). In this system the full user-video crosses happen in ranking, which scores only 100 candidates (See A5.1.3).
 
@@ -328,19 +390,137 @@ Now fold W into the user side first. Column 1 gives 1x2 + 2x1 = 4, and column 2 
 
 ### A4.3.5 Content and social sub-towers in the item tower
 
-> NOTE: Not in the notes yet. Core A4.3 and the outline cover this topic (overview.html).
+**The question.** The video tower reads two kinds of input: what the video is, and who engages with it. One design gives each kind its own part of the tower. Why would a team split the tower this way? And can the two parts then be retrained on different schedules?
+
+A sub-tower is a smaller MLP inside a tower that reads only some of the tower's inputs. In this design the video tower has two of them, and a fusion layer joins their outputs into the 64-number video vector. The split is allowed. Separate retrain schedules are not, because a weight change in either part moves every video vector.
+
+Three inputs need a definition first. The follow graph records which users follow which accounts.
+
+```
+graph embedding      one list of numbers per account, learned offline from the follow graph
+                     by a method such as node2vec or a GNN, a graph neural network (See A3.1.3)
+co-follow counts     counts read from the follow graph: how many of the same people follow two creators
+inductive GNN        a GNN whose fixed weights can be run on a changed graph to give new embeddings
+```
+
+**The design, step by step.**
+
+1. **The content sub-tower** reads what the video is: the outputs of the text and image encoders, the category and the creator. The encoders are frozen models, such as CLIP, that run once at upload (See A3.5.5).
+2. **The social sub-tower** reads graph signals: a graph embedding, or co-follow counts.
+3. **The fusion layer** concatenates the two outputs and runs an MLP over them. It outputs the 64-number video vector v. In short, v = fuse(content(x), social(g)), where x is the content input and g is the graph input.
+4. **The user tower** can mirror the split, with its own two sub-towers.
+
+<figure class="viz" id="viz-A4-3-5-subtowers">
+<svg viewBox="0 0 700 330" role="img" aria-label="The video tower split into a content sub-tower and a social sub-tower. Their outputs are concatenated and fused by an MLP into the 64-number video vector. Any weight change moves every video vector">
+<defs><marker id="arr-4-3-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<g text-anchor="middle">
+<text x="180" y="18" font-size="15" font-weight="700" fill="var(--ink)">Content sub-tower</text>
+<text x="520" y="18" font-size="15" font-weight="700" fill="var(--ink)">Social sub-tower</text>
+</g>
+<g stroke-width="1.5">
+<rect x="30" y="28" width="300" height="66" rx="8" fill="var(--soft)" stroke="var(--line)"/>
+<rect x="370" y="28" width="300" height="66" rx="8" fill="var(--soft)" stroke="var(--line)"/>
+<rect x="30" y="112" width="300" height="30" rx="8" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<rect x="370" y="112" width="300" height="30" rx="8" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<rect x="210" y="172" width="280" height="30" rx="8" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<rect x="210" y="226" width="280" height="30" rx="8" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+</g>
+<g font-size="13" fill="var(--ink)" text-anchor="middle">
+<text x="180" y="48">text and image encoder outputs</text>
+<text x="180" y="66">category, creator</text>
+<text x="180" y="85" fill="var(--mute)">input fixed at upload</text>
+<text x="520" y="48">graph embedding (node2vec or GNN)</text>
+<text x="520" y="66">or co-follow counts</text>
+<text x="520" y="85" fill="var(--mute)">input changes daily</text>
+<text x="180" y="132">MLP: 32 numbers (size illustrative)</text>
+<text x="520" y="132">MLP: 32 numbers (size illustrative)</text>
+<text x="350" y="192">fusion: concatenate, then MLP</text>
+<text x="350" y="246" font-size="14">64 numbers: the video vector v</text>
+<text x="350" y="284">Weights are in the orange boxes. A change to any of them moves v for all 3B videos.</text>
+<text x="350" y="306">So the team re-embeds every video, rebuilds the index,</text>
+<text x="350" y="324">and deploys the user tower that was trained with this video tower.</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-4-3-5)">
+<path d="M180 94 V108"/><path d="M520 94 V108"/>
+<path d="M180 142 L300 169"/><path d="M520 142 L400 169"/>
+<path d="M350 202 V222"/>
+</g>
+</svg>
+<figcaption>Each sub-tower reads one kind of input. The inputs refresh at different rates, but the weights in the orange boxes all feed one vector.</figcaption>
+</figure>
+
+**Why split the tower.** Two reasons are given.
+
+1. Each sub-tower learns its own similarity. The content sub-tower learns "looks and reads alike". The social sub-tower learns "followed by the same people". In one shared MLP the stronger signal can dominate the weaker one. No measured number supports the size of this effect.
+2. The inputs refresh at different rates. The content input is fixed at upload, and the graph changes daily.
+
+The second reason suggests a plan: retrain the content sub-tower weekly or monthly, and the social sub-tower daily. A small example shows why that plan fails.
+
+> EXAMPLE: Video vectors of 2 numbers. Position 1 is the content sub-tower's output, and position 2 is the social sub-tower's output. The fusion here only places them side by side, to keep the arithmetic small. The user vector is u = (1.0, 0.5).
+>
+> | Video | v | Score u . v |
+> |---|---|---|
+> | A | (0.9, 0.8) | 0.9 + 0.40 = 1.30 |
+> | B | (0.2, 0.9) | 0.2 + 0.45 = 0.65 |
+> | C | (0.8, 0.1) | 0.8 + 0.05 = 0.85 |
+>
+> The order is A, C, B.
+
+Now three things can happen overnight.
+
+1. **B's co-follow count is recomputed.** The social sub-tower keeps its weights and now outputs 0.5 for B. So B = (0.2, 0.5), and its score is 0.2 + 0.25 = 0.45. The weights did not change, so position 2 keeps its meaning, and the old user vector still matches it. This is a recompute, and it is allowed.
+2. **The social sub-tower is retrained, and the user tower is not.** A retrain can move the outputs in any direction. The simplest case flips their sign: A = (0.9, -0.8), B = (0.2, -0.9), C = (0.8, -0.1). The old user vector scores A 0.9 - 0.40 = 0.50, B 0.2 - 0.45 = -0.25 and C 0.8 - 0.05 = 0.75. The order becomes C, A, B. Nothing raises an error.
+3. **Both towers are retrained together.** The new user tower learns u = (1.0, -0.5). The scores are 1.30, 0.65 and 0.85 again, in the order A, C, B.
+
+**The rule.** The score is u . v, with v = fuse(content(x), social(g)). A change to the weights of either sub-tower or of the fusion layer changes v for every video. So every such change needs a re-embed of all 3B videos, an index rebuild, and a user tower trained against that video tower (See A4.6.6). Inputs may refresh on their own schedules. Weights may not.
+
+| Refresh | Allowed without a retrain? | Why |
+|---|---|---|
+| Frozen encoder outputs, such as CLIP | yes | computed once at upload, and they never change |
+| Co-follow counts, recomputed daily | yes | the input keeps its meaning; the video vector is recomputed with the current weights |
+| Graph embeddings from a frozen inductive GNN, run on the new graph | yes | same weights, new inputs: a recompute |
+| Graph embeddings from a retrained GNN or node2vec | no | a retrain moves them to a new space, which the social sub-tower was not trained on |
+| Sub-tower or fusion weights | no | moves every video vector, as in case 2 |
+
+**What goes wrong.** The daily social retrain moves all 3 billion video vectors. If the user tower is not retrained with it, every query is compared with video vectors from a space that the user tower was not trained on. Retrieval then returns wrong neighbours, and every component runs without an error.
+
+**The alternative: two retrieval channels.** A content two-tower model and a social two-tower model each get their own user tower and index. A quota merge then combines their candidates (See A4.7.3). Each model keeps its own space, so each can retrain on its own schedule. The cost is two indexes, two user-tower runs per request, and no learned combination of the two signals before ranking.
+
+> WEAK: The input of a tower and its output are easy to treat as one thing. Asked how often the video inputs refresh, one answer was "for content it will be updated every online training". The content input never changes after upload. The video vector, the tower's output, changes at every retrain, because the weights change. The same distinction decides the table above: a new input is a recompute, and new weights are a retrain.
+
+> KEY: Splitting the video tower into content and social sub-towers is allowed. Their inputs may refresh at different rates. Their weights all feed one vector, so any weight change means re-embedding every video, rebuilding the index, and retraining the user tower with it.
+
+**Same pattern elsewhere.** The ranker can read a graph embedding as a feature (See A3.1.3). A retrain of node2vec or the GNN moves those embeddings to a new space. So the ranker must read the version it was trained with. The general principle: a model that reads another model's output depends on that model's version.
+
+#### Check yourself
+
+1. Use the example above. Walk through what happens to the scores of A, B and C when only the social sub-tower is retrained, and then when the user tower is retrained with it. Why does case 1, the recomputed co-follow count, not cause the same problem?
+2. A shop's product tower has a content sub-tower for the description and photos, and a social sub-tower for "bought by the same people" counts. The team plans to retrain the social sub-tower nightly and the content sub-tower monthly. What goes wrong, and what can refresh nightly instead?
+3. Which of these needs the full retrain, with a re-embed, a rebuild and a matching user tower? (a) Co-follow counts recomputed for today's graph. (b) node2vec retrained on today's graph. (c) A frozen inductive GNN run on today's graph. (d) The CLIP output for a new upload.
+
+<details><summary>Answers</summary>
+
+1. With the flipped social outputs, the old user vector (1.0, 0.5) scores A 0.50, B -0.25 and C 0.75. So C moves above A. With the retrained user vector (1.0, -0.5), the scores return to 1.30, 0.65 and 0.85. In case 1 the weights did not change, so position 2 still means "followed by the same people". Only B's input changed, so only B's score changed, to 0.45.
+2. A nightly retrain of the social sub-tower changes its weights, so every product vector moves. Unless the user tower is retrained with it and the index is rebuilt, queries meet product vectors from a space they were not trained on. They get wrong neighbours with no error. Nightly, the team can recompute the counts and recompute the product vectors with the current weights. Or it can retrain the whole model, both towers together, and rebuild the index. Or it can run two separate channels with their own indexes.
+3. Only (b). A retrained node2vec moves the graph embeddings to a new space, which the social sub-tower was not trained on. (a) and (c) are new inputs read by unchanged weights, so they are recomputes. (d) is computed once at upload and never changes.
+
+</details>
+
+*Source: core A4.3 (Splitting the Item Tower into Content and Social Sub-Towers); core A4.6 (Recompute vs Retrain); core A3.1 (Account, User x Item, Tag, Social and Model-Output Features); review R01 #4, R02 #47; weakness 03 (Item content features vs item embedding).*
 
 #### What to remember
 
+- The two-tower model adds side features on both towers, so a new video gets a vector at upload. It costs a more involved training, a space that no later stage can repair, and vectors nobody can read.
 - Each tower is an embedding lookup followed by MLP layers and outputs 64 numbers. The score is the dot product of the two outputs.
 - The video tower never reads the user, so all 3 billion video vectors are computed offline and indexed. The user tower runs on every request, in about 5ms, on the newest history.
 - The watch history is the last 5 video IDs, looked up in the shared item embedding table and mean-pooled into 64 numbers. Mean pooling loses order, and production keeps it.
 - The dot product is a cross of 64 user-video products. The table of all scores has rank at most 64, and training fits one such table to the clicks.
 - The test for any change: can the video vector still be computed without the user? `u^T W v` adds nothing, and `MLP(concat(u, v))` breaks the index.
+- Content and social sub-towers may refresh their inputs on different schedules. Any weight change moves every video vector, so it needs a re-embed, an index rebuild and a matching user tower.
 
 ## A4.4 Training the two-tower model: InfoNCE
 
-A4.3 built the two towers. This module trains them. How is the two-tower model trained so that it can score 3 billion videos that it never saw as classes? Retrieval must score any of those videos (See A1.3.1), and most of them never appear in training. So its loss must teach a rule that also holds for unseen videos. The module builds that loss, InfoNCE. Then it covers where the negatives come from, the correction for popular videos, and the temperature: what it does, why retrieval must tune it, and how to tell it apart from the learning rate. It ends by comparing InfoNCE with the other losses. Hard negatives get their own module next (See A4.5).
+A4.3 built the two towers. This module trains them. How is the two-tower model trained so that it can score 3 billion videos that it never saw as classes? Retrieval must score any of those videos (See A1.2.1), and most of them never appear in training. So its loss must teach a rule that also holds for unseen videos. The module builds that loss, InfoNCE. Then it covers where the negatives come from, the correction for popular videos, and the temperature: what it does, why retrieval must tune it, and how to tell it apart from the learning rate. It ends by comparing InfoNCE with the other losses. Hard negatives get their own module next (See A4.5).
 
 **Builds on:** the two towers (See A4.3), and the positives and negatives that retrieval trains on (See A2.2.4).
 
@@ -965,7 +1145,92 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 ### A4.4.8 InfoNCE, sampled softmax, BCE and triplet loss compared
 
-> NOTE: Not in the notes yet. Core A4.4 and the outline cover this topic (overview.html).
+**The question.** Retrieval trains with InfoNCE. Other common losses are the sampled softmax, BCE, triplet loss and BPR. What does each one compare? And why does retrieval use InfoNCE while the ranker's heads use BCE?
+
+The losses differ in what one loss term compares. InfoNCE compares the positive against many negatives, and it is a sampled softmax. BCE compares one row against its 0 or 1 label. Triplet loss and BPR compare the positive against one negative. Retrieval needs many negatives per row, so it uses InfoNCE. The ranker's blend needs probabilities, so its heads use BCE.
+
+> EXAMPLE: User U1's row from A4.4.2: 5-minute pasta 0.30 (the positive), baking bread 0.20, guitar lesson 0.10, football highlights -0.10. The margin of 0.15 is an illustrative value.
+>
+> | Loss | What one term compares | Value on U1's row |
+> |---|---|---|
+> | InfoNCE at T = 0.1 | pasta against all three negatives | -log(0.657) = 0.420 |
+> | BPR | pasta against one negative, here baking | -log sigmoid(0.30 - 0.20) = 0.644 |
+> | Triplet, margin 0.15 | pasta against one negative per term | baking: max(0, 0.15 - 0.10) = 0.05. Guitar and football: 0 |
+> | BCE | one impression against its label | a head predicts 0.7 for a clicked impression: -log(0.7) = 0.357 |
+
+**What each loss does, step by step.**
+
+1. **InfoNCE is a sampled softmax.** A full softmax would compare the positive with all 3 billion videos, and that cannot be computed for every row. A sampled softmax is softmax cross-entropy over a sample: the positive plus some sampled negatives. InfoNCE is exactly that (See A4.4.2). With the logQ correction, the sampled softmax approximates the full softmax over the whole catalog (See A4.4.4). Without it, the estimate is biased against popular videos. In U1's row every negative is pushed down, by its share: 0.242, 0.089 and 0.012.
+2. **BCE scores each row alone.** The model outputs p = sigmoid(s) for one impression, and the loss compares p with the label. A clicked impression at p = 0.7 costs -log(0.7) = 0.357. A skipped one at p = 0.7 costs -log(0.3) = 1.204. Trained at the true positive rate, p is a calibrated probability (See A7.5.3). The ranker needs this, because its serving blend adds the heads' probabilities: 0.5 x p_ctr + 0.3 x p_watch + 0.2 x (1 - P(none)) (See A5.5.1). BCE compares no candidates with each other, and it needs a labelled row for every impression.
+3. **Triplet loss compares the positive with one negative, up to a margin.** One term is max(0, margin - s_pos + s_neg). The margin is the gap by which the positive must lead. While the gap is below the margin, each step pushes the negative down. Once the positive leads by the margin, the term is 0, and the negative gets no push. In U1's row only baking is inside the margin, so only baking is pushed.
+4. **BPR is InfoNCE with one negative at T = 1.** With one negative, the softmax share of the positive is exp(s_pos) / (exp(s_pos) + exp(s_neg)) = 1 / (1 + exp(s_neg - s_pos)). That is sigmoid(s_pos - s_neg). So BPR's loss is -log sigmoid(s_pos - s_neg). For pasta against baking, both forms give 0.644. The push on the negative is sigmoid(s_neg - s_pos). It decreases as the gap grows, and it never reaches 0.
+
+<figure class="viz" id="viz-A4-4-8-gap">
+<div class="ctl"><label for="g448">Gap: positive's score - negative's score</label><input type="range" id="g448" min="0" max="24" step="1" value="10"><output id="og448"></output></div>
+<svg viewBox="0 0 700 330" role="img" aria-label="The push on one negative against the gap between the positive's score and the negative's score, for triplet loss with a margin of 0.15 and for BPR"></svg>
+<figcaption>Move the gap. Triplet loss pushes the negative with a constant amount until the positive leads by the margin, and then stops. BPR's push decreases with the gap and never reaches 0. The margin of 0.15 is illustrative.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A4-4-8-gap'),svg=f.querySelector('svg'),r=f.querySelector('#g448'),o=f.querySelector('#og448');
+const M=0.15,X0=70,X1=670,Y0=210,H=170,X=g=>X0+(g+0.4)*500,Y=p=>Y0-p*H,sig=z=>1/(1+Math.exp(-z));
+const T=(x,y,s,c,a)=>`<text x="${x}" y="${y}" fill="${c||'var(--ink)'}" font-size="14"${a?` text-anchor="${a}"`:''}>${s}</text>`;
+const draw=()=>{const g=Math.round((-0.4+0.05*(+r.value))*100)/100;o.textContent=g.toFixed(2);
+const bp=sig(-g),bl=-Math.log(sig(g)),tl=Math.max(0,M-g),tp=g<M?1:0;
+let h=T(8,14,'push on the negative','var(--mute)');
+h+=`<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="var(--mute)"/><line x1="${X0}" y1="${Y(1)-6}" x2="${X0}" y2="${Y0}" stroke="var(--mute)"/>`;
+[0,0.5,1].forEach(p=>{h+=`<line x1="${X0}" y1="${Y(p)}" x2="${X1}" y2="${Y(p)}" stroke="var(--line)" stroke-dasharray="2 4"/>`+`<text x="${X0-8}" y="${Y(p)+5}" fill="var(--mute)" font-size="13" text-anchor="end">${p}</text>`});
+[-0.4,-0.2,0,0.2,0.4,0.6,0.8].forEach(v=>{h+=`<line x1="${X(v)}" y1="${Y0}" x2="${X(v)}" y2="${Y0+5}" stroke="var(--mute)"/>`+`<text x="${X(v)}" y="${Y0+20}" fill="var(--mute)" font-size="13" text-anchor="middle">${v.toFixed(1)}</text>`});
+h+=T((X0+X1)/2,Y0+40,'gap = positive score - negative score','var(--mute)','middle');
+h+=`<line x1="${X(M)}" y1="${Y(1)-6}" x2="${X(M)}" y2="${Y0}" stroke="var(--mute)" stroke-dasharray="5 4"/>`+T(X(M)+6,Y(0.85),'margin 0.15','var(--mute)');
+h+=`<line x1="${X(g)}" y1="${Y(1)-6}" x2="${X(g)}" y2="${Y0}" stroke="var(--c2)" stroke-opacity="0.5"/>`;
+h+=`<path d="M${X(-0.4)} ${Y(1)} H${X(M)} V${Y0} H${X(0.8)}" fill="none" stroke="var(--c3)" stroke-width="3"/>`;
+let d='';for(let v=-0.4;v<=0.8001;v+=0.02){d+=(d?'L':'M')+X(v).toFixed(1)+' '+Y(sig(-v)).toFixed(1)}
+h+=`<path d="${d}" fill="none" stroke="var(--c1)" stroke-width="3"/>`;
+h+=T(X(-0.12),Y(1)-8,'triplet','var(--c3)')+T(X(0.6),Y(sig(-0.6))-12,'BPR','var(--c1)');
+h+=`<circle cx="${X(g)}" cy="${Y(tp)}" r="6" fill="var(--c3)"/><circle cx="${X(g)}" cy="${Y(bp)}" r="6" fill="var(--c1)"/>`;
+h+=T(8,280,`BPR: loss -log sigmoid(${g.toFixed(2)}) = ${bl.toFixed(3)}, push ${bp.toFixed(3)}`);
+h+=T(8,302,`Triplet: loss max(0, 0.15 - ${g.toFixed(2)}) = ${tl.toFixed(2)}, push ${tp}`);
+h+=T(8,324,g<M?'Inside the margin: triplet pushes the negative with the full amount.':`Past the margin: triplet stops pushing. BPR still pushes ${bp.toFixed(3)}.`,'var(--c2)');
+svg.innerHTML=h};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**Why the push matters for false negatives.** A false negative is a video the user would have liked that is used as a negative. Triplet loss pushes it down only until the margin is met. InfoNCE pushes every negative by its share, which never reaches 0. For example, take a row with one negative at T = 0.1. A negative 0.4 below the positive still has a share of 0.018, and at 0.6 below it has 0.0025. So triplet loss limits the harm from false negatives.
+
+Triplet loss also has a cost. It learns slowly alone, because most random negatives already trail the positive by more than the margin, so they give no push at all. So it needs mined negatives, the videos that score close to the positive. This system uses it as an add-on for mined hard negatives (See A4.5.5). BPR has one negative per term, so it also learns slowly, and this system does not use it.
+
+| Loss | One term | Knobs | What its score means | Where used here |
+|---|---|---|---|---|
+| InfoNCE (sampled softmax) | the positive against N negatives | T, N, logQ, the mix of negatives | a share within the row, not a probability | retrieval's main loss |
+| BPR | the positive against one negative | the negative sampler | only differences between scores | not used |
+| Triplet | the positive against one negative, up to a margin | the margin, which negatives | only differences between scores | the add-on for mined hard negatives |
+| BCE | one impression against its label | the task weight or pos_weight | a calibrated probability | the ranker's heads |
+
+**The rule.** Pick the loss by how its scores will be used. If scores only need to order videos, a loss that compares videos works, and InfoNCE compares the most negatives per row. If scores are added in a blend, use a pointwise loss such as BCE, because only its output is a probability.
+
+**What goes wrong.** A share depends on which other videos are in the row. Add the 10-minute pasta video, scored 0.28, to U1's row. Pasta's share falls from 0.657 to 0.427, and the loss rises from 0.420 to 0.850. Nothing about U1 or pasta changed. So an InfoNCE score used as P(click) changes with the batch. Adding a constant to every score also leaves the shares unchanged (See A4.4.2). So the score has no fixed level that a blend could read.
+
+> PITFALL: Reading an InfoNCE share as a click probability. A share of 0.657 means that pasta holds 0.657 of the softmax in this row. In a row with one more similar video, the same pasta gets 0.427. A probability needs a pointwise loss trained at the true positive rate.
+
+> KEY: InfoNCE is a sampled softmax: the positive against many negatives, approximating the full softmax with logQ. BPR is InfoNCE with one negative at T = 1. Triplet loss stops pushing once the margin is met, so it needs mined negatives and serves as an add-on. Of the four, only BCE gives a calibrated probability, so the ranker's heads use it.
+
+**Same pattern elsewhere.** The ranking stage has the same choice (See A5.2.3). There the losses are called pointwise, such as BCE, pairwise, such as BPR, and listwise. Pairwise and listwise scores have no fixed level, so the ranker cannot add them in its blend. So the ranker keeps pointwise heads.
+
+#### Check yourself
+
+1. Walk U1's row through BPR against baking and through triplet loss with a margin of 0.15. Which negatives get a push under each loss? Compare with InfoNCE at T = 0.1.
+2. A job site trains its retrieval model with InfoNCE. A product manager wants to show "your chance to apply: 66%", using a job's softmax share. What is wrong? What kind of loss gives that number?
+3. A video the user would have liked is used as a negative, 0.05 below the positive. What happens to it under triplet loss with a margin of 0.15, and under InfoNCE, as training goes on?
+
+<details><summary>Answers</summary>
+
+1. BPR against baking: the gap is 0.10, so the loss is -log sigmoid(0.10) = 0.644, and baking's push is sigmoid(-0.10) = 0.475. Triplet: baking leads by only 0.10, inside the margin, so its term is 0.05 and it is pushed. Guitar and football already trail by 0.20 and 0.40, so their terms are 0 and they get no push. InfoNCE pushes all three by their shares, 0.242, 0.089 and 0.012, in one term.
+2. A share depends on which other jobs are in the row. With one more similar job in the row, the same job's share falls, as pasta's share fell from 0.657 to 0.427. Adding a constant to every score also leaves the shares unchanged, so the score has no fixed level. A probability needs a pointwise loss such as BCE, trained at the true positive rate and calibrated. In this design that is the ranker's job.
+3. Under triplet loss it is pushed down until it trails the positive by 0.15. Then its term is 0, and the push stops. Under InfoNCE its push equals its share, which shrinks as it falls but never reaches 0. So InfoNCE keeps pushing a liked video down for as long as it stays in the row as a negative.
+
+</details>
+
+*Source: core A4.4 (InfoNCE, Sampled Softmax, BCE and Triplet Loss Compared); core A5.2 (Learning-to-Rank Losses: Pointwise, Pairwise, Listwise); core A5.5 (Scoring at Serving Time); core A4.5 (Adding Mined Hard Negatives: the Mechanics); review R02 #46.*
 
 #### What to remember
 
@@ -976,3 +1241,4 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 - T divides every score before the softmax (default 0.07, range 0.05 to 0.10). A low T sends more push to the negatives close to the positive.
 - Cross-entropy is the same softmax with a fixed number of classes and an implicit T = 1. In InfoNCE the number of classes is the negatives + 1. So T is tuned again whenever the batch size or the mining changes, and no direction is established.
 - Oscillation means the learning rate is too high. Smooth then flat, or recall flat while the loss falls, means T is too low. Tune T first.
+- InfoNCE is a sampled softmax; BPR is InfoNCE with one negative at T = 1. Triplet loss stops pushing at the margin, so it needs mined negatives. Only BCE gives a calibrated probability, so the ranker's heads use it, and an InfoNCE share is not P(click).

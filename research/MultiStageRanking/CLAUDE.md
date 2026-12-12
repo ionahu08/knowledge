@@ -19,7 +19,7 @@ A learning repository on multi-stage ranking systems (retrieval -> ranking -> re
 MultiStageRanking/
   README.md            short map of the repository, for people and other tools
   CLAUDE.md            these instructions
-  check-constants.py   cross-file constant guard (scans core/, qa/, review/, learn/md/)
+  check-constants.py   cross-file constant guard (scans core/, qa/, review/, learn/md/ and the HTML-only pages)
   trajectory.md        how to teach this user
   core/                00-INDEX.md + <Section>-*/<An.m>-*.md, one file per module (A1-A9, B1-B2)
   MAPPING.md           old core section -> new module, for reading qa/, review/, weakness/ (old numbers)
@@ -29,18 +29,18 @@ MultiStageRanking/
   review/              RNN-review-YYYY-MM-DD.md, one file per review discussion
   papers/              reference papers (PDF) and PaperNotes/
   learn/               learning notes derived from core (see the next section)
-    md/                the source: An[a-f]-name.md (A1-A9, B1, B2), one page per section prefix
-    html/              the built site: open html/index.html; overview.html is an outline of all core
+    md/                the source: An[a-f]-name.md (A2-A9, B1, B2), one page per section prefix; A1 has no md since 2026-12-11
+    html/              the built site: open html/index.html; overview.html is an outline of all core; A1-problem.html is edited directly
     build.py           md/ -> html/
     check.py           ASCII, figure ids, JS errors in headless Chrome, links, style lint, screenshots
-    authoring/         GUIDE.md (writing contract), example.md, new-outline/ (the outline, index script, maps)
+    authoring/         GUIDE.md (writing contract), LEARNING-DESIGN.md (tree pages), example.md, new-outline/ (the outline, index script, maps)
 ```
 
 ## The Learning Notes (`learn/`)
 
 A browsable site that teaches all of core in order, built for this user to read and re-read. Each page has worked examples, figures (many interactive), "Check yourself" questions with answers, and a "What to remember" list per module. Open `learn/html/index.html` in a browser; no server is needed.
 
-**Pages and their core sources.** Since 2026-12-11 the notes follow the reorganized structure (see `REORG-PLAN.md`): one page per section, and the notes use core's numbers, so topic A4.4.6 of the notes is taught from `core/A4-retrieval/A4.4-*.md`. The outline in `learn/authoring/new-outline/` lists every topic.
+**Pages and their core sources.** Since 2026-12-11 the notes follow the reorganized structure (see `REORG-PLAN.md`): one page per section, and the notes use core's numbers, so topic A4.4.6 of the notes is taught from `core/A4-retrieval/A4.4-*.md`. The outline in `learn/authoring/new-outline/` lists every topic. A1 is the exception since 2026-12-11: it is a tree page, and its numbers follow the learning order. Each A1 topic's Source line names its core module, and `learn/authoring/LEARNING-DESIGN.md` section 4 maps the numbers.
 
 | Page | Title | Core |
 |---|---|---|
@@ -50,23 +50,23 @@ A browsable site that teaches all of core in order, built for this user to read 
 | A4 | Retrieval | A4 |
 | A5 | Ranking | A5 |
 | A6 | Re-ranking | A6 |
-| A7 | Evaluation | A7 (mostly not written yet) |
-| A8 | Deployment | A8 (mostly not written yet) |
-| A9 | The system as a whole | A9 (not written yet) |
+| A7 | Evaluation | A7 |
+| A8 | Deployment | A8 |
+| A9 | The system as a whole | A9 |
 | B1 | Training | B1 |
-| B2 | Experiment statistics | B2 (not written yet) |
+| B2 | Experiment statistics | B2 |
 
-**Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). It is archived as `archive/learn-md-2026-12-11/01-problem-and-system-shape.md` and stays the reference for depth and format. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. 147 of the 302 topics have no notes yet; each one is a stub, `> NOTE: Not in the notes yet.`, pointing to core and the outline. The stubs are mostly in A7, A8, A9 and B2. The old pages are archived: the sources in `archive/learn-md-2026-12-11/`, the built pages in `learn/html/archive-2026-12-11/`, and the old outlines and `WRITERS.md` in `archive/learn-authoring-2026-12-11/`.
+**Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). It is archived as `archive/learn-md-2026-12-11/01-problem-and-system-shape.md` and stays the reference for depth and format. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. On 2026-12-11 every remaining stub (`> NOTE: Not in the notes yet.`) and every "Taught for now in ..." pointer was replaced by a full topic, so all 302 topics are taught and the notes are self-contained: no prose sends the reader to core, the outline or overview.html, and only each topic's final Source line cites core. The new topics are not yet reviewed by the user. A7 and A8 are now split into A7a-A7c and A8a-A8b source files. The old pages are archived: the sources in `archive/learn-md-2026-12-11/`, the built pages in `learn/html/archive-2026-12-11/`, and the old outlines and `WRITERS.md` in `archive/learn-authoring-2026-12-11/`.
 
 **Core moved (Phase 3, 2026-12-11).** Core is now one file per module of the new outline: `core/A4-retrieval/A4.6-*.md` holds what outline A4.6 teaches. Cross-references inside core use the new numbers ("A5.4", "B1.6"). qa/, review/, weakness/ and trajectory.md keep the old numbers ("core 4.7", "Part 2.4"); `MAPPING.md` translates them. The old files are in `archive/core-2026-12-11/`. A source line in learn/md that cites "qa Module 4.6 checkpoint" uses the old number on purpose, because it names a qa entry.
 
 **How to work on it.**
-- Edit `learn/md/`, then run `python3 learn/build.py`. Never edit `learn/html/` by hand; the build overwrites it.
+- Edit `learn/md/`, then run `python3 learn/build.py`. Never edit a built page in `learn/html/` by hand; the build overwrites it. The exception is a tree page with no md source (A1 since 2026-12-11): edit `learn/html/A1-problem.html` directly, keep its `tree-data` block in step with its headings, and read `learn/authoring/LEARNING-DESIGN.md` first.
 - Check with `python3 learn/check.py --page A4 --render --shots DIR` (add `--dark` for dark mode), and look at the PNGs.
 - Files sharing a section prefix (`A4a`, `A4b`) form one page, in name order. Only the first file of a page has the `# A4 Title` line and the lede. Links are written "See A4.3.2"; figure ids are `viz-A4-3-2-name`.
 - `learn/build.py` also writes `index.html`, by running `learn/authoring/new-outline/make_index.py`. After an outline change, rerun the outline pipeline (`learn/authoring/new-outline/restructure/`), which rebuilds `overview.html`.
 - Read `learn/authoring/GUIDE.md` before writing. It sets the structure, sentence rules, figure rules and grounding rules.
-- **The notes are derived.** A defect found while writing is fixed in core first (dated note), with a SUPERSEDED note in qa where a settled answer changed. A core change makes the notes stale: grep `learn/md/` for the old claim or number and fix it there too, and rebuild.
+- **The notes are derived.** A defect found while writing is fixed in core first (dated note), with a SUPERSEDED note in qa where a settled answer changed. A core change makes the notes stale: grep `learn/md/` and the tree page `learn/html/A1-problem.html` for the old claim or number, fix it there too, and rebuild.
 
 ---
 

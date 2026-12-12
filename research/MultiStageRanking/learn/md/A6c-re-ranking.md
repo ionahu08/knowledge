@@ -112,9 +112,9 @@ Step 4 reads the served slate, because the user saw the served slate. Step 5 rea
 ### A6.4.2 Shannon entropy: what it measures
 
 
-**The question.** A slate of 6 sports, 2 comedy, 1 music and 1 news video has a category entropy of 1.0889 (See A1.3.3). What does that number measure, and how is it computed correctly?
+**The question.** A slate of 6 sports, 2 comedy, 1 music and 1 news video has a category entropy of 1.0889 (See A1.2.4). What does that number measure, and how is it computed correctly?
 
-Entropy measures how evenly a slate's videos spread over the categories. Measured over categories, it is also called category coverage (See A1.3.2). It is 0 when one category holds every video. It is largest when every category has the same share. The number is built from one idea: surprise.
+Entropy measures how evenly a slate's videos spread over the categories. Measured over categories, it is also called category coverage (See A1.2.2). It is 0 when one category holds every video. It is largest when every category has the same share. The number is built from one idea: surprise.
 
 > EXAMPLE: Draw one video at random from a slate of 10, and look at its category. How surprised are you?
 >

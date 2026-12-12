@@ -1,8 +1,9 @@
 """Build learn/html/index.html for the reorganized structure (Part A, Part B) from the new outline.
 learn/build.py runs this at the end of every build; it can also be run alone:
   python3 learn/authoring/new-outline/make_index.py
-Each section links to its lesson page (A4-retrieval.html), each module to its heading there, and each
-card also links to the section in overview.html. The old notes pages are in the dated archive."""
+Each section links to its lesson page (A4-retrieval.html), and each module to its heading there.
+The index does not link to the outline: the lesson pages are self-contained. The old notes pages are in
+the dated archive."""
 import pathlib, re, html
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "html"
@@ -21,12 +22,20 @@ def section(code):
     mods = re.findall(r"^## (\S+) (.*?)(?:\s*\[[^\]]*\])?\s*$", text, re.M)
     ntop = len(re.findall(r"^### ", text, re.M))
     page = next(iter(sorted(OUT.glob(f"{code}-*.html"))), None)
-    href = page.name if page else f"overview.html#{nid(head.group(1))}"
-    def mlink(n): return f"{page.name}#s{n.replace('.', '-')}" if page else f"overview.html#{nid(n)}"
-    items = "".join(f'<li><a href="{mlink(n)}">{esc(n)} {esc(t)}</a></li>' for n, t in mods)
-    return (f'<section class="card"><h2><a href="{href}">{esc(head.group(1))} {esc(head.group(2))}</a></h2>'
-            f'<p>{esc(why.group(1)) if why else ""}</p><p class="meta">{len(mods)} modules, {ntop} topics. '
-            f'<a href="overview.html#{nid(head.group(1))}">In the outline</a></p><ul>{items}</ul></section>')
+    if page and not list((OUT.parent / "md").glob(f"{code}*.md")):
+        # a page kept as HTML (A1 since 2026-12-11) has its own modules, in learning order, so the
+        # card lists the page's headings and not the outline's
+        h = page.read_text()
+        mods = [(n.replace("-", "."), html.unescape(re.sub(r"<[^>]+>", "", t)).split(" ", 1)[1])
+                for n, t in re.findall(r'<h2 id="s([AB]\d+-\d+)">(.*?)</h2>', h)]
+        ntop = len(re.findall(r'<h3 id="s[AB]\d+-\d+-\d+">', h))
+    def link(target, text): return f'<a href="{target}">{text}</a>' if page else text
+    items = "".join(f'<li>{link(page.name + "#s" + n.replace(".", "-") if page else "", esc(n) + " " + esc(t))}</li>'
+                    for n, t in mods)
+    title = link(page.name if page else "", f"{esc(head.group(1))} {esc(head.group(2))}")
+    return (f'<section class="card"><h2>{title}</h2>'
+            f'<p>{esc(why.group(1)) if why else ""}</p><p class="meta">{len(mods)} modules, {ntop} topics.</p>'
+            f'<ul>{items}</ul></section>')
 
 old_pages = sorted((OUT / ARCHIVE).glob("[0-9][0-9]-*.html"))
 old_links = "".join(f'<li><a href="{ARCHIVE}/{p.name}">{esc(re.sub(r"^(\d+)-", lambda m: str(int(m.group(1))) + " ", p.stem).replace("-", " ").capitalize())}</a></li>' for p in old_pages)
@@ -56,12 +65,12 @@ h2.part{{margin-top:1.6em}}
 <div class="layout wide">
 <main class="doc">
 <h1>Multi-stage recommendation: learning notes</h1>
-<p class="lede">The knowledge base in two parts. Part A is the framework of a recommender system, from the problem to deployment. Part B holds the ML fundamentals behind it. Each section below is one lesson page with worked examples, figures and questions; read them in order the first time. The <a href="overview.html">one-page outline</a> lists every point, for review after reading.</p>
-<div class="notice"><p><b>Reorganized 2026-12-11.</b> The lesson pages follow the new order. Topics marked "Not in the notes yet" are covered by core and the outline only; most of A7 (evaluation) and A8 (deployment) is in that state. The old pages, in the old order, are still readable in the <a href="{ARCHIVE}/index.html">archive</a>.</p></div>
+<p class="lede">The knowledge base in two parts. Part A is the framework of a recommender system, from the problem to deployment. Part B holds the ML fundamentals behind it. Each section below is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
+<div class="notice"><p><b>Reorganized 2026-12-11.</b> The lesson pages follow the new order, and every topic is taught on its page. The old pages, in the old order, are still readable in the <a href="{ARCHIVE}/index.html">archive</a>.</p></div>
 {"".join(body)}
 <h2 class="part">Archive: the old pages</h2>
 <p>The lesson pages in the old order (sections 1-10), as they were before the reorganization. They are not deleted.</p>
-<ul>{old_links}<li><a href="{ARCHIVE}/overview.html">Old one-page outline</a></li></ul>
+<ul>{old_links}</ul>
 <nav class="pn bottom"><span></span><span></span></nav>
 </main>
 </div>

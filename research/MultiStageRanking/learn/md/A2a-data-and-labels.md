@@ -2,13 +2,13 @@
 
 The models of this system learn from logged user actions. This section turns those logs into training data: the raw data and its sampling, the labels and when they are final, rare positives, the biases of logged data, drift, and a split by time without leakage.
 
-**How this section fits.** A1 named the three signals the system learns from: click, watch time and engagement (See A1.2.1). It also showed that a label is not a business goal (See A1.2.2), and it fixed the funnel that the data must feed (See A1.3). This section answers one question: how do raw logs become training rows that are valid, final and free of the future? Module A2.1 reduces more than 100 million daily interactions to a training sample, and shows when each label is final. Module A2.2 defines the labels of each stage. Module A2.3 handles positives that are rare. Modules A2.4 and A2.5 show how position, selection and drift distort the data. Module A2.6 splits the data by time and removes leakage. Later sections build on all six modules. A3 computes the features of these rows (See A3). Retrieval trains on the click label (See A4), and ranking trains three heads on the labels of A2.2 (See A5). Evaluation needs the time split and labels that are final (See A7).
+**How this section fits.** A1 named the three signals the system learns from: click, watch time and engagement (See A1.3.1). It also showed that a label is not a business goal (See A1.3.3), and it fixed the funnel that the data must feed (See A1.2). This section answers one question: how do raw logs become training rows that are valid, final and free of the future? Module A2.1 reduces more than 100 million daily interactions to a training sample, and shows when each label is final. Module A2.2 defines the labels of each stage. Module A2.3 handles positives that are rare. Modules A2.4 and A2.5 show how position, selection and drift distort the data. Module A2.6 splits the data by time and removes leakage. Later sections build on all six modules. A3 computes the features of these rows (See A3). Retrieval trains on the click label (See A4), and ranking trains three heads on the labels of A2.2 (See A5). Evaluation needs the time split and labels that are final (See A7).
 
 ## A2.1 Raw data, collection and sampling
 
-What arrives from production, and how does it become a dataset that training can handle? A1 named the signals the system learns from. This module starts with what production records. The logging system writes an event every time a user acts on a video, more than 100 million interactions a day. The module first follows one event through the pipeline stages that turn it into a training row. Then it shows when each label of that row is final, because a label read too early is wrong. Finally it shows how the pipeline cuts the daily volume in two steps. A 10% sample keeps the log's click rate, and a second step removes most of the non-clicks. That second step is why this knowledge base quotes two click rates, 8.5% and 50%. The module comes first, because the later modules compute every label, feature and split on these rows.
+What arrives from production, and how does it become a dataset that training can handle? A1 named the signals the system learns from. This module starts with what production records: an event every time a user acts on a video, more than 100 million interactions a day. It follows one event through the pipeline stages that turn it into a training row. Next it shows the streaming path that keeps counters current, and what serving logs so that actions can be joined to impressions. Then it shows when each label is final, because a label read too early is wrong. Finally it cuts the daily volume in two steps. A 10% sample keeps the log's click rate, and a second step removes most of the non-clicks. That second step is why these notes quote two click rates, 8.5% and 50%.
 
-**Builds on:** the three signals and their labels (See A1.2.1).
+**Builds on:** the three signals and their labels (See A1.3.1).
 
 ### A2.1.1 Sources and pipeline
 
@@ -116,11 +116,211 @@ Leakage has a measured cost. In the random-split example, the features were also
 
 ### A2.1.2 Streaming data pipeline
 
-> NOTE: Not in the notes yet. Core A2.1 and the outline cover this topic (overview.html).
+**The question.** How does one logged event reach the serving features within minutes and the training tables within hours? And what breaks when one part of that path stops?
+
+A nightly batch job cannot do it alone. It makes every feature up to a day old. Take a video that starts to rise at 09:00. Until the next nightly run, the ranker reads yesterday's count for it. So events flow through a streaming pipeline: a chain of jobs that handles each event within seconds or minutes of its arrival.
+
+> EXAMPLE: User_A clicks the cooking video at 12:00:05 (See A2.1.1). Three jobs need that one click.
+>
+> | Job | What it does with the click | When it needs the click |
+> |---|---|---|
+> | Counter job | adds 1 to "clicks on this video in the last 5 minutes" | within seconds, for the next request |
+> | Label join | writes click = 1 on the 12:00 impression | when the 5-minute click window closes |
+> | Monitoring | adds 1 to the click count of the hour | within minutes |
+
+The pipeline has a fixed order of parts:
+
+```
+client and server events -> event log (Kafka) -> stream processor (Flink or Spark Streaming)
+                                                   -> online store (Redis): serving features
+                                                   -> offline store (HDFS or S3): training tables
+```
+
+1. **The event log stores every event first.** The app and the servers send each event to an event log, such as Kafka. The log keeps every event durably and in order. Many consumers read it independently: the counter job, the label join and monitoring. A traffic spike fills the log, and the consumers catch up later. So the app and the servers never wait for a slow consumer. After a bug fix, a job can replay the log from an earlier point and recompute its results.
+2. **The stream processor cleans each event.** The stream processor, such as Flink or Spark Streaming, reads the log. It checks that each event has the expected fields. It drops a second copy of an event with the same event ID, and it drops bot traffic (See A2.1.3).
+3. **The processor computes windowed aggregates.** A windowed aggregate is a count or a list over a recent period: clicks in the last 5 minutes, the last 10 videos a user clicked, views per hour. Each window uses the event's own timestamp, the time the action happened. Take a click made at 11:59:58 that reaches the processor at 12:00:03. It is counted in the 11:55-12:00 window, because it happened there.
+4. **The processor joins actions onto impressions.** Each impression waits for its collection window: the time the pipeline allows for its actions to arrive (See A2.1.4). When the 5-minute click window closes, the row goes to the training table. The retrieval retrain runs every 6-12 hours, and it reads closed rows only.
+5. **The processor writes each result twice.** One computation writes to the online store and to the offline store. The online store is a key-value store, such as Redis, that serving reads in milliseconds. The offline store, such as HDFS or S3, holds the training tables. So training and serving read values made by the same code. That prevents training-serving skew: the same feature computed one way in training and another way at serving (See A2.6.5).
+
+<figure class="viz" id="viz-A2-1-2-stream">
+<svg viewBox="0 0 720 262" role="img" aria-label="The streaming pipeline: the app and servers send events to an event log; a stream processor cleans them, computes windows by event time and joins actions onto impressions; one computation writes to an online store for serving and an offline store for training">
+<defs><marker id="arr-A2-1-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<g stroke="var(--line)" fill="var(--soft)">
+<rect x="4" y="96" width="112" height="62" rx="8"/>
+<rect x="146" y="96" width="132" height="62" rx="8"/>
+<rect x="308" y="70" width="186" height="114" rx="8"/>
+</g>
+<rect x="548" y="18" width="168" height="80" rx="8" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/>
+<rect x="548" y="156" width="168" height="80" rx="8" fill="var(--c2)" fill-opacity="0.12" stroke="var(--c2)"/>
+<g font-size="14" fill="var(--ink)" text-anchor="middle">
+<text x="60" y="122">app and</text><text x="60" y="142">servers</text>
+<text x="212" y="122">event log</text><text x="212" y="142" fill="var(--mute)" font-size="13">such as Kafka</text>
+<text x="401" y="94" font-weight="700">stream processor</text>
+<text x="632" y="42" font-weight="700">online store</text><text x="632" y="62" fill="var(--mute)" font-size="13">key-value, such as Redis</text><text x="632" y="82" font-size="13">serving reads it</text>
+<text x="632" y="180" font-weight="700">offline store</text><text x="632" y="200" fill="var(--mute)" font-size="13">such as HDFS or S3</text><text x="632" y="220" font-size="13">training tables</text>
+</g>
+<g font-size="13" fill="var(--ink)">
+<text x="322" y="120">1. clean, drop duplicates</text>
+<text x="322" y="144">2. window by event time</text>
+<text x="322" y="168">3. join actions on impressions</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-A2-1-2)">
+<path d="M118 127 H142"/><path d="M280 127 H304"/>
+<path d="M496 108 C 520 108, 520 58, 544 58"/><path d="M496 148 C 520 148, 520 196, 544 196"/>
+</g>
+<text x="632" y="132" text-anchor="middle" font-size="13" fill="var(--mute)">one computation, two writes</text>
+<g font-size="13" fill="var(--mute)" text-anchor="middle">
+<text x="212" y="184">other jobs read it too:</text><text x="212" y="202">monitoring, replays</text>
+</g>
+<text x="4" y="254" font-size="13" fill="var(--mute)">A row reaches the offline store only after its collection window closes.</text>
+</svg>
+<figcaption>One event, left to right. The event log keeps every event, and several jobs read it. The processor computes each value once and writes it to both stores.</figcaption>
+</figure>
+
+**Two processors.** The two named above handle events in different ways.
+
+| Processor | How it handles events | Delay | Fits when |
+|---|---|---|---|
+| Flink | one event at a time, with state kept inside the job | under a second | features must update within seconds |
+| Spark Streaming | micro-batches: events grouped into small batches | seconds | the batch pipeline already runs on Spark, so one API serves both |
+
+Both rows are unverified summaries. Check them against each system's documentation.
+
+**The rule.** Store every event in the log first. Then clean it, count it in the window of its own timestamp, and join it onto its impression. Write each result to both stores from one computation. A row reaches training only after its collection window closes.
+
+**What goes wrong.** Each part has its own failure.
+
+- **A lagging stream job.** The counters stop updating, so a rising video looks flat. An alert on the time since the last update finds the lag (See A3.1.5).
+- **The log or the processor is down.** Serving then falls back to cached features from up to 1 hour ago (See A8.8.1).
+- **A stopped label consumer.** Impressions keep arriving, and their actions are never joined. When each window closes, the row is written with 0 labels. So real clicks become false negatives: rows labelled 0 whose true label is 1.
+- **Two code paths.** A batch job for training and a separate service for serving can compute the same feature differently. Then the model learns from one value and receives another at serving (See A2.6.5).
+
+> KEY: The event log stores every event once, and many jobs read it. The processor computes each value once and writes it to the online and the offline store. So serving is fresh within minutes, and training reads the same values a few hours later.
+
+#### Check yourself
+
+1. Follow User_A's click at 12:00:05 through the pipeline. When can the next request read the new click count, and when does the training table get the row?
+2. A news app counts reads per article with one nightly batch job. A story breaks at 09:00 and is read widely within the hour. What read count does the ranker see at 10:00, and what changes with a streaming pipeline?
+3. The label consumer stops for 2 hours while impressions keep arriving. What happens to the rows of those 2 hours, and how can the team repair them after the fix?
+
+<details><summary>Answers</summary>
+
+1. The app sends the click to the event log within seconds. The processor checks it, drops any duplicate and adds it to the 5-minute click count. It writes the new count to the online store, so the next request reads it within seconds. The label join writes click = 1 on the 12:00 impression. When the click window closes at about 12:05, the row goes to the training table. The next retrieval retrain, within 6-12 hours, reads it.
+2. The ranker sees the count from the last nightly run, which was made before the story existed. So the story looks like it has no reads. A streaming pipeline adds each read to the counter within minutes. So at 10:00 the ranker sees the morning's reads.
+3. The actions of those rows are never joined. When each window closes, the row is written with 0 labels, so real clicks become false negatives. The event log still holds the click events. So after the fix, the team replays the log for those 2 hours and recomputes the labels.
+
+</details>
+
+*Source: core A2.1 (Streaming Data Pipeline); review R02 #47.*
 
 ### A2.1.3 Data collection: what to log, and how labels are joined
 
-> NOTE: Not in the notes yet. Core A2.1 and the outline cover this topic (overview.html).
+**The question.** Which events must be logged before any model is trained? What does one impression record hold? And how do the actions that come later become the labels of that impression?
+
+**Start from the model's needs.** List what each model needs, then the event that supplies it, then whether that event is logged today. An event that is not logged today cannot become a label or a feature for a model trained next month. So logging starts before modeling.
+
+| The model needs | Supplied by | If it is missing |
+|---|---|---|
+| ranking negatives: shown and not clicked (See A2.3.2) | the impression log | only clicks exist, so the click head cannot learn the chance of a click on a shown video |
+| click, watch>30s and engagement labels (See A2.2.1) | action events: click, watch progress, like, share, rewatch | the head for that signal cannot be trained |
+| the slot, for position bias (See A2.4.1) | the slot in the impression record | the slot cannot be a feature, and propensity weighting has no input |
+| which model chose the impression | the model version in the impression record | logs from two models mix, and the feedback loop cannot be traced (See A2.4.2) |
+| the features the model saw | a feature snapshot at serving | training recomputes them later, which risks leakage and skew |
+| users, videos and creators | profile and metadata tables | cold-start sources have nothing to use (See A4.8.1) |
+
+Propensity weighting means weighting each click by 1 / the chance that the video was seen or shown (See A2.4.1). It needs that chance logged at the moment of the decision.
+
+**The impression is the base record.** Every training row starts from an impression, not from a click. A ranking negative is a video that was shown and not clicked, so only the impression log holds it.
+
+> EXAMPLE: The impression record of User_A's cooking video at 12:00 on Aug 10 (See A2.1.1).
+>
+> | Field | Why it is logged |
+> |---|---|
+> | request ID, user ID, video ID, timestamp | the join key for the actions, and the date for the split (See A2.6.1) |
+> | slot and the page it appeared on, such as the home feed | position bias (See A2.4.1) |
+> | the model version of each stage | which model produced this part of the log |
+> | the retrieval source | recall and coverage per source (See A4.7.1) |
+> | P(shown), only when the slot comes from exploration traffic | the propensity for weighting (See A2.4.4) |
+> | the feature snapshot, or a pointer to it | training reads the values that serving used |
+
+**How actions become labels.** Four steps, each with its actor.
+
+1. The serving system writes the impression record at 12:00, with its request ID.
+2. The app sends each action as its own event: the click at 12:00:05, the watch progress, the like. Each event carries the same request ID and video ID.
+3. The label join performs a left join from impressions to actions on those two IDs. A left join keeps every row of the left table, here the impressions. It attaches the matching rows of the right table, here the actions. An impression with no matching action keeps empty action fields.
+4. The join writes the labels. User_A's row gets click = 1, watch>30s = 1 and engagement = like. A row with no matching action becomes a negative. But it becomes a negative only after its collection window has closed, because a late action may still arrive (See A2.1.4).
+
+<figure class="viz" id="viz-A2-1-3-join">
+<svg viewBox="0 0 720 300" role="img" aria-label="A left join of three impressions with five action events on request ID, and the labelled rows it produces after the collection windows close">
+<defs><marker id="arr-A2-1-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<text x="4" y="18" font-size="14" font-weight="700" fill="var(--ink)">Impressions (left table)</text>
+<text x="404" y="18" font-size="14" font-weight="700" fill="var(--ink)">Action events (right table)</text>
+<g stroke="var(--line)" fill="var(--soft)">
+<rect x="4" y="28" width="330" height="28" rx="4"/><rect x="4" y="60" width="330" height="28" rx="4"/><rect x="4" y="92" width="330" height="28" rx="4"/>
+<rect x="404" y="28" width="312" height="22" rx="4"/><rect x="404" y="53" width="312" height="22" rx="4"/><rect x="404" y="78" width="312" height="22" rx="4"/><rect x="404" y="103" width="312" height="22" rx="4"/><rect x="404" y="128" width="312" height="22" rx="4"/>
+</g>
+<g font-size="13" fill="var(--ink)">
+<text x="14" y="47">r1  User_A  cooking video  12:00</text>
+<text x="14" y="79">r2  User_B  football video  12:00</text>
+<text x="14" y="111">r3  User_C  guitar video  12:00</text>
+<text x="414" y="44">r1  click at 12:00:05</text>
+<text x="414" y="69">r1  watched 4 minutes</text>
+<text x="414" y="94">r1  like at 12:06</text>
+<text x="414" y="119">r3  click at 12:00:06</text>
+<text x="414" y="144">r3  left after 6 seconds</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-A2-1-3)"><path d="M169 124 V176"/><path d="M560 154 C 560 168, 480 168, 420 180"/></g>
+<text x="190" y="158" font-size="13" fill="var(--mute)">left join on request ID and video ID</text>
+<text x="4" y="200" font-size="14" font-weight="700" fill="var(--ink)">Labelled rows, written after each collection window closes</text>
+<rect x="4" y="210" width="712" height="24" rx="4" fill="var(--c4)" fill-opacity="0.18" stroke="var(--line)"/>
+<rect x="4" y="238" width="712" height="24" rx="4" fill="var(--soft)" stroke="var(--mute)" stroke-dasharray="4 3"/>
+<rect x="4" y="266" width="712" height="24" rx="4" fill="var(--c3)" fill-opacity="0.18" stroke="var(--line)"/>
+<g font-size="13" fill="var(--ink)">
+<text x="14" y="227">r1  click 1, watch&gt;30s 1, engagement like</text>
+<text x="14" y="255">r2  no matching action: click 0, watch&gt;30s 0, engagement none, written only after the windows close</text>
+<text x="14" y="283">r3  click 1, watch&gt;30s 0, engagement none</text>
+</g>
+</svg>
+<figcaption>Illustration. The left join keeps all three impressions. r2 has no matching action, so its 0 labels are written only once its windows have closed.</figcaption>
+</figure>
+
+**Log and wait.** The serving system saves the feature values that the model used, together with the impression. Training waits for the labels. Then it reads the saved values, instead of recomputing them from today's tables.
+
+- Recomputing later reads values that changed after the impression. That is feature leakage (See A2.6.3).
+- Recomputing with different code gives values that serving never used. That is training-serving skew (See A2.6.5).
+- The cost is storage. Also, a new feature has no logged history until it has been logged for a while. Its past values must then be computed point-in-time: from data before each row's timestamp only (See A2.6.4).
+
+**Log quality.** Five checks keep the log usable.
+
+- **Duplicates.** A client retry sends the same event twice. Deduplicate by event ID, or one click counts as two.
+- **Served is not seen.** The server logs what it sent, and the client logs what was displayed. A served video that the user never scrolled to becomes a false negative. So prefer client view events for impressions when they exist.
+- **Lost events.** An app that is closed before it sends its events drops those actions. That turns positives into negatives.
+- **Bots and invalid traffic.** The cleaning job removes them before labeling (See A2.1.1).
+- **Volumes per event type.** A monitoring job tracks how many events of each type arrive. Clicks falling while impressions stay flat points at logging, and not at the model (See A7.7.3).
+
+**Privacy and retention.** Log only what users consented to, and support deletion on request. The retention limit on raw logs also limits the training period. A model cannot train on months of history that were not kept.
+
+**The rule.** Decide what each model needs before training it, and log those events now. Make the impression the base record, with its join key, slot, model versions, source, propensity and feature snapshot. Join the actions onto it, and write a 0 only after the window closes.
+
+**What goes wrong.** Each missing field removes one later use, as the first table shows. Without the impression log, the system has clicks and no negatives. Without the slot, position bias cannot be corrected. Without the feature snapshot, training recomputes features and risks leakage and skew. And each quality problem changes labels: a duplicate doubles a click, and a lost or unseen event writes a 0 where the user would have acted.
+
+> KEY: A training row starts from an impression record, not from a click. The actions are joined onto it by request ID and video ID, and a missing action becomes a 0 only when the window closes. The record also saves the features that serving used, so training never recomputes them.
+
+#### Check yourself
+
+1. Walk through how User_A's 12:00 impression gets its three labels. Which records are joined, on which key, and when may a missing action be written as 0?
+2. An online store wants to train a model of "purchase, given that the product was shown" next quarter. Today it logs only purchases and product page views. What must it log first, and why can it not train the model now?
+3. Clicks per hour fell 10% overnight, impressions stayed flat, and no model changed. Where do you look first, and why?
+
+<details><summary>Answers</summary>
+
+1. The serving system writes the impression record with its request ID. The app sends the click, the watch progress and the like as separate events, each with the same request ID and video ID. The label join does a left join from the impression to these events on the two IDs. It writes click = 1, watch>30s = 1 and engagement = like. A missing action may be written as 0 only after that label's collection window has closed.
+2. It must log impressions: every product shown in a list, with its slot and the model version. Today it has only positives, the purchases. A purchase model also needs the products that were shown and not bought. Those rows do not exist yet, so the model cannot be trained until the impression log has run for a while.
+3. Look at logging first. Fewer clicks with the same number of impressions can come from click events that were lost before they were sent. No model changed, so the model is the less likely cause. The volume per event type points at the click events. The next check is the client that sends them.
+
+</details>
+
+*Source: core A2.1 (Data Collection: What to Log and How Labels Are Joined; Feature logging at serving ("log and wait")); review R02 #45.*
 
 ### A2.1.4 Label delay and the collection window
 
@@ -210,7 +410,7 @@ Read the figure at three times.
 
 > FIXED: Older notes justified the gap with a "watched to completion" label that takes 24 hours to become final. This system does not train on completion. Completion rate is a monitoring metric (See A2.2.5). The gap exists because the engagement label arrives late, and the offline retrain waits about 24 hours for it.
 
-**Same pattern elsewhere.** An online store trains on the label "purchased and not returned". Purchases happen within 7 days of the impression, and returns within 30 days of the purchase. A nightly job that trains on yesterday's impressions gets mostly false 0s, because most purchases have not happened yet. Some of its 1s will also be returned later. So the store trains the full label only on impressions older than 37 days. It uses a faster signal, such as add-to-cart, for frequent training (See A1.2.1).
+**Same pattern elsewhere.** An online store trains on the label "purchased and not returned". Purchases happen within 7 days of the impression, and returns within 30 days of the purchase. A nightly job that trains on yesterday's impressions gets mostly false 0s, because most purchases have not happened yet. Some of its 1s will also be returned later. So the store trains the full label only on impressions older than 37 days. It uses a faster signal, such as add-to-cart, for frequent training (See A1.3.2).
 
 #### Check yourself
 
@@ -233,7 +433,7 @@ Read the figure at three times.
 ### A2.1.5 Stratified sampling and two click rates
 
 
-**The question.** How does the pipeline cut 100 million interactions a day down to a dataset that training can handle? And why does this knowledge base quote two click rates, 8.5% and 50%?
+**The question.** How does the pipeline cut 100 million interactions a day down to a dataset that training can handle? And why do these notes quote two click rates, 8.5% and 50%?
 
 > EXAMPLE: One day's log, and what each step keeps.
 >
@@ -339,20 +539,20 @@ Watch and engagement can only follow a click. So the watched rows and the engage
 
 #### What to remember
 
-- Production has 500 million users, 50 million creators, 3 billion videos and more than 100 million interactions a day.
-- The pipeline runs raw events -> filter and clean -> feature engineering -> labeling -> temporal split -> training. Each training row is valid, with features computed as of its own time. Its labels are final, and its date decides its set.
+- Production has 500 million users, 50 million creators, 3 billion videos and more than 100 million interactions a day. The pipeline runs raw events -> filter and clean -> feature engineering -> labeling -> temporal split -> training.
+- A stream processor reads the event log, computes each value once and writes it to the online store for serving and the offline store for training. So serving is fresh within minutes, and training reads the same values.
+- A training row starts from an impression record. Actions are joined onto it by request ID and video ID, and the record saves the features that serving used, so training never recomputes them.
 - A click label is final after about 5 minutes, watch>30s after 5-30 minutes, and engagement after an hour or more. A 1 is final when the action happens, and a 0 only when the window closes.
 - So online training uses clicks only, and evaluation leaves a gap day between training and the evaluated period. Reading labels early turns late positives into false 0s.
 - The pipeline keeps a 10% stratified sample, 10 million rows, chosen with a fixed random seed. Stratifying by label keeps the 8.5% click rate. Stratifying by creator, inside each label group, keeps every creator's share.
-- Negative downsampling then keeps one non-click per click, so the training set is 50% clicks.
-- 8.5% is the product click rate and 50% is the training-set rate. Name the dataset every time.
+- Negative downsampling then keeps one non-click per click, so the training set is 50% clicks. 8.5% is the product click rate and 50% is the training-set rate. Name the dataset every time.
 - A click head trained at 50% outputs probabilities that are too high, so it is calibrated before the blend (See A7.5.3).
 
 ## A2.2 Labels
 
-What does each stage learn to predict, and what counts as a positive or a negative? A2.1 produced the training rows and showed when each label is final. This module asks which label each row carries. Retrieval and ranking train on different labels. Retrieval learns from clicked user-video pairs, with the other videos of a batch as its negatives. The ranker keeps three separate labels, one per signal. Watch time needs a choice of unit, because raw seconds favour long videos. Finally, the module shows which metric detects drift toward clickbait between retrains. The module comes before the models, because the training objective of each stage follows from these choices (See A4.4, A5.4).
+What does each stage learn to predict, and what counts as a positive or a negative? A2.1 produced the training rows and showed when each label is final. This module asks which label each row carries. Retrieval and ranking train on different labels. Most labels are implicit, read from behaviour, and graded labels order them by strength. The module then sets which actions count as positives and negatives, and how much each row weighs. Retrieval learns from clicked pairs, with the other videos of a batch as negatives. Watch time needs a unit, because raw seconds favour long videos. The module then shows which metric detects drift toward clickbait. It ends with human labels, for questions that logs cannot answer. The training objective of each stage follows from these choices (See A4.4, A5.4).
 
-**Builds on:** the three signals and why a label belongs to one impression (See A1.2), and when each label is final (See A2.1.4).
+**Builds on:** the three signals and why a label belongs to one impression (See A1.3), and when each label is final (See A2.1.4).
 
 ### A2.2.1 Different labels per stage
 
@@ -375,7 +575,7 @@ Retrieval gives both impressions the same label. Ranking separates them.
 3. Three reasons favour the click. Retrieval's goal is high recall: find the relevant candidates fast. The click is the fastest feedback. And a binary label keeps training simple.
 4. The cost is noise. A clickbait video collects clicks, and its users leave. The design accepts that noise for speed and volume, and the noise has a cost.
 
-The noise is cheaper at retrieval than at ranking, because retrieval's two mistakes cost different amounts (See A1.3.2). The ranker's watch head gives a clickbait candidate a low P(watch>30s), so the ranker pushes it down. But the noise is not free. Each clickbait candidate takes one of the 100 slots, and a good video could have had that slot. No later stage can add back a good video that retrieval did not return. Weighting positives by engagement strength reduces the noise (See A2.2.3). So retrieval trains on a fast label, because its job is to find candidates. Ranking trains on slower labels, because its job is to score them.
+The noise is cheaper at retrieval than at ranking, because retrieval's two mistakes cost different amounts (See A1.2.2). The ranker's watch head gives a clickbait candidate a low P(watch>30s), so the ranker pushes it down. But the noise is not free. Each clickbait candidate takes one of the 100 slots, and a good video could have had that slot. No later stage can add back a good video that retrieval did not return. Weighting positives by engagement strength reduces the noise (See A2.2.3). So retrieval trains on a fast label, because its job is to find candidates. Ranking trains on slower labels, because its job is to score them.
 
 > FIXED: Older notes said the design accepts the noise "because the ranking stage filters out low-quality clicks". Ranking only re-scores what retrieval returns. So each clickbait candidate still takes one of the 100 slots, and it costs recall.
 
@@ -404,7 +604,7 @@ A scorer that takes the largest entry would use 0.6 here. So it would rank highe
 
 **The rule.** Each stage trains on the label that fits its job. Retrieval needs recall and speed. So it trains on the fast, abundant click label, and the design accepts the label's noise. Each clickbait positive still costs a candidate slot. Ranking must separate good candidates from clickbait. So it trains three heads that separate interest, satisfaction and high-value engagement.
 
-**What goes wrong.** A ranker trained on clicks alone becomes a clickbait optimizer (See A1.2.1). Impression 2 gets the same click label as impression 1. And a scorer that uses the engagement head's largest entry ranks the videos with the highest P(none) first.
+**What goes wrong.** A ranker trained on clicks alone becomes a clickbait optimizer (See A1.3.2). Impression 2 gets the same click label as impression 1. And a scorer that uses the engagement head's largest entry ranks the videos with the highest P(none) first.
 
 > PITFALL: Reading the engagement head by its largest entry. The largest entry is usually P(none), so the score is highest for videos predicted to get no engagement. Use 1 - P(none).
 
@@ -426,11 +626,201 @@ A scorer that takes the largest entry would use 0.6 here. So it would rank highe
 
 ### A2.2.2 Explicit vs implicit feedback, and graded labels
 
-> NOTE: Not in the notes yet. Core A2.2 and the outline cover this topic (overview.html).
+**The question.** Some labels are judgments that the user states. Most are inferred from what the user did. How do the two kinds differ as labels? And how can behaviours of different strength become one graded label?
+
+> EXAMPLE: Five impressions for one user.
+>
+> | Impression | What the user did | Kind of feedback |
+> |---|---|---|
+> | 1 | scrolled past | implicit: a weak negative |
+> | 2 | clicked, left after 10 seconds | implicit |
+> | 3 | clicked, watched 4 minutes | implicit |
+> | 4 | clicked, watched, then liked | implicit (the watch) and explicit (the like) |
+> | 5 | tapped "not interested" | explicit: a negative |
+
+**Explicit feedback** is a judgment that the user states: a rating, a like, a follow, a dislike, a hide, a report. **Implicit feedback** is inferred from behaviour: an impression with no click, a click, the watch duration, completion, a skip, a rewatch. The two kinds differ in four ways.
+
+| | Explicit | Implicit |
+|---|---|---|
+| Meaning | clear intent | inferred. A click can be clickbait or a mis-tap, and no click can mean "not seen" |
+| Volume | sparse. Engagement follows only 2-5% of views, and only some users rate | dense. Every impression gives a row |
+| Negatives | dislike, hide and report state "did not want" | no direct negative. A skip or a scroll-past is a weak one |
+| Bias | only users who choose to respond give it | position bias and exposure bias: only shown videos get labels (See A2.4.1, A2.4.2) |
+
+**What this system uses.** It trains mostly on implicit feedback: the click and watch>30s labels. The engagement head mixes both kinds. A like is explicit, and a rewatch is implicit. Explicit negatives, such as a hide, enter as heavily weighted negatives or through a separate head (See A2.2.3).
+
+**Graded labels.** Implicit signals have an order of strength. So they can map to grades:
+
+| Grade (illustrative) | Signal | Gain for nDCG, 2^grade - 1 |
+|---|---|---|
+| 0 | shown, skipped | 0 |
+| 1 | click, watch under 30s | 1 |
+| 2 | click, watch>30s | 3 |
+| 3 | click, watch>30s, then like or share | 7 |
+
+The grades have two uses.
+
+1. **Offline evaluation.** nDCG scores a ranked list by its gains. DCG adds up each item's gain divided by log2(position + 1). nDCG divides DCG by the DCG of the best possible order, so 1.0 is a perfect order (See A7.3.5). With graded gains, nDCG gives more credit when the liked video sits above the merely clicked one. Binary labels give both videos the same gain.
+2. **Sample weights.** Retrieval has one label, the click. So the grades become a weight on each row (See A2.2.3).
+
+The ranker does not need grades as labels. Its three heads predict the levels separately, and the serving blend combines them (See A5.5.1).
+
+**Worked: binary against graded gains.** Take three videos for one user. L was clicked, watched and liked: grade 3. C was clicked and left within 30 seconds: grade 1. S was skipped: grade 0. Compare two orders.
+
+1. The evaluation job computes the discounts. Position 1 divides by log2(2) = 1, position 2 by log2(3) = 1.585, and position 3 by 2.
+2. With binary click labels, L and C both have gain 1. Order L, C, S gives DCG 1 + 1 / 1.585 = 1.631. Order C, L, S gives the same 1.631. So both orders get nDCG 1.0.
+3. With exponential gains, L has gain 7 and C has gain 1. Order L, C, S gives 7 + 1 / 1.585 = 7.631, which is the best order. Order C, L, S gives 1 + 7 / 1.585 = 5.417. So its nDCG is 5.417 / 7.631 = 0.71.
+
+<figure class="viz" id="viz-A2-2-2-grades">
+<div class="ctl"><button type="button" data-g="0">binary: 1, 1, 0</button><button type="button" data-g="1">linear: 3, 1, 0</button><button type="button" data-g="2">exponential: 7, 1, 0</button></div>
+<svg viewBox="0 0 720 230" role="img" aria-label="Two orders of the same three videos, with their gains, DCG and nDCG under the chosen gain mapping"></svg>
+<figcaption>Three videos: L liked (grade 3), C clicked and left (grade 1), S skipped (grade 0). Switch the gain mapping. Binary gains score both orders 1.0; graded gains score the order with the liked video second lower.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-2-2-grades'),svg=f.querySelector('svg');
+const maps=[{n:'binary click labels',g:{L:1,C:1,S:0}},{n:'linear gains, gain = grade',g:{L:3,C:1,S:0}},{n:'exponential gains, gain = 2^grade - 1',g:{L:7,C:1,S:0}}];
+const orders=[['L','C','S'],['C','L','S']],nm={L:'L liked',C:'C clicked',S:'S skipped'};
+const dcg=(o,g)=>o.reduce((s,v,i)=>s+g[v]/Math.log2(i+2),0);
+const draw=k=>{const g=maps[k].g,ideal=dcg(orders[0],g);
+let s=`<text x="8" y="22" font-size="15" fill="var(--ink)">Gain mapping: ${maps[k].n}</text>`;
+orders.forEach((o,r)=>{const y=48+r*82,d=dcg(o,g);
+s+=`<text x="8" y="${y+28}" font-size="14" font-weight="700" fill="var(--ink)">Order ${r+1}</text>`;
+o.forEach((v,i)=>{const x=86+i*124;
+s+=`<rect x="${x}" y="${y}" width="114" height="44" rx="6" fill="${v==='L'?'var(--c2)':'var(--soft)'}" fill-opacity="${v==='L'?0.18:1}" stroke="var(--line)"/><text x="${x+57}" y="${y+19}" text-anchor="middle" font-size="13" fill="var(--ink)">${i+1}. ${nm[v]}</text><text x="${x+57}" y="${y+37}" text-anchor="middle" font-size="13" fill="var(--mute)">gain ${g[v]}</text>`});
+s+=`<text x="470" y="${y+19}" font-size="14" fill="var(--ink)">DCG ${d.toFixed(3)}</text><text x="470" y="${y+39}" font-size="14" fill="${r?'var(--c2)':'var(--ink)'}">nDCG ${(d/ideal).toFixed(2)}</text>`});
+s+=`<text x="8" y="218" font-size="14" fill="var(--mute)">The best order, L first, has DCG ${ideal.toFixed(3)}. nDCG divides each order's DCG by it.</text>`;
+svg.innerHTML=s;f.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.g===k)))};
+f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.dataset.g)));draw(2)})();
+</script>
+</figure>
+
+**The same pattern in other products.** The order of strength carries over with other signals. A follow, a purchase or a booking is a strong positive. A click or a save is a weak positive. An impression with no click is a sampled negative. A hide or a report is an explicit negative.
+
+**The rule.** Implicit feedback gives a row for every impression, and its meaning is inferred. Explicit feedback states intent, and it is sparse. Graded labels turn behaviours of different strength into one number, for nDCG or for sample weights.
+
+**What goes wrong.**
+
+- **The team chooses the grades.** So a different mapping gives a different nDCG. In the example, order C, L, S scores 0.71 with exponential gains and 0.80 with linear gains (gain = grade). So report the mapping with every nDCG number.
+- **A hide cannot be a negative gain.** Standard nDCG uses gains of 0 or more. So hides and reports are counted as a separate guardrail, outside nDCG (See A2.2.3).
+- **Implicit labels carry exposure bias.** Only shown videos have any feedback, so a video that was never shown has no grade at all (See A2.4.2).
+
+> KEY: Explicit feedback states what the user wants and is sparse. Implicit feedback is dense and must be interpreted. Graded labels order the implicit signals, so nDCG can rank a liked video above a merely clicked one. Report the gain mapping with the number.
+
+#### Check yourself
+
+1. Walk through nDCG for the orders L, C, S and C, L, S, first with binary click labels and then with exponential gains. Why do binary labels give both orders 1.0?
+2. An online store logs: shown and not clicked, clicked, added to cart, purchased, and "hide this item". Propose grades for an offline nDCG. Where does "hide this item" go?
+3. Two teams report nDCG for the same ranked list: 0.71 and 0.80. Neither made an arithmetic error. How can both be right, and what must each report?
+
+<details><summary>Answers</summary>
+
+1. The discounts are 1, 1 / 1.585 and 1 / 2 for positions 1 to 3. With binary labels, L and C both have gain 1, so either order gives DCG 1 + 1 / 1.585 = 1.631, and both get nDCG 1.0. The click label cannot tell the liked video from the clicked one. With exponential gains, L has gain 7. L first gives 7.631, and C first gives 5.417, which is nDCG 0.71.
+2. Shown and not clicked: grade 0. Clicked: a weak positive, grade 1. Added to cart: grade 2. Purchased: the strong positive, grade 3. "Hide this item" cannot take a negative gain in standard nDCG, so it goes to a separate guardrail, such as hides per 1,000 impressions.
+3. They used different gain mappings. With exponential gains (0, 1, 3, 7), the order C, L, S scores 0.71. With linear gains (0, 1, 2, 3), it scores 0.80. Each team must state its mapping with the number.
+
+</details>
+
+*Source: core A2.2 (Explicit vs Implicit Feedback, and Graded Labels); core A7.3 (gain mappings for nDCG); review R02 #47.*
 
 ### A2.2.3 Defining positives and explicit negatives
 
-> NOTE: Not in the notes yet. Core A2.2 and the outline cover this topic (overview.html).
+**The question.** A2.2.1 decided what counts as a 1: a click for retrieval, and one label per head for ranking. How much should each 1 and each 0 count? Six choices set that, and each has its own failure.
+
+> EXAMPLE: Five training rows of one user.
+>
+> | Row | What happened | Age of the row | Label |
+> |---|---|---|---|
+> | 1 | clicked, left within 30 seconds | 2 days | positive |
+> | 2 | clicked, watched more than 30 seconds | 30 days | positive |
+> | 3 | clicked, watched, then liked | 90 days | positive |
+> | 4 | shown and scrolled past | 5 days | negative |
+> | 5 | shown, then "not interested" | 10 days | negative |
+>
+> With plain labels, rows 1 to 3 count the same, and rows 4 and 5 count the same.
+
+A sample weight is a number that multiplies one row's loss term. A weight of 2.0 makes the row count twice. A weight of 0.5 makes it count half. Each choice below sets a weight, or decides what counts as a label at all.
+
+**1. Click alone, or click plus engagement.** Retrieval trains on the click (See A2.2.1). So row 1, a clickbait-like click, is the same positive as row 3, a full watch with a like. Then retrieval learns to return clickbait. Ranking can push a clickbait candidate down. It cannot bring back a good video that retrieval did not return, because ranking only scores retrieval's output (See A1.2.2).
+
+**2. Weight positives by engagement strength.** Every click stays a positive, and each row gets a sample weight by what followed.
+
+| Positive | Sample weight (illustrative) |
+|---|---|
+| click, watch under 30s | 0.5 |
+| click, watch>30s | 1.0 |
+| click, watch>30s, then like or share | 2.0 |
+
+So clickbait clicks count less, without being removed. Row 1 counts 0.5 and row 3 counts 2.0. This matters most for retrieval, which has one label. The ranker already separates these cases with its three heads.
+
+**3. Comment and gift.** Neither is a label in this system, because the engagement head predicts none, like, share or rewatch. A platform with comments adds them as one more engagement class. A gift is a payment from a viewer, as on live-streaming platforms. It is the value signal of an impression, and it is very sparse. It fits the expected-value form of the blend (See A1.3.6): `pClick x P(gift | click) x expected gift value` is one more term. Both probabilities must be calibrated before they are multiplied.
+
+**4. Explicit negative feedback.** Dislike, "not interested", hide and report are the only labels that say the user did not want the video. A scroll-past 0, like row 4, can mean "not seen". Row 5 says "did not want".
+
+- **As a label.** A row with explicit negative feedback gets a large negative weight, for example 10 times an ordinary negative (illustrative). Or a separate head predicts P(negative feedback), and the blend subtracts it with a large weight.
+- **As a guardrail.** The A/B test tracks hides and reports per 1,000 impressions. A model that raises clicks can raise hides too.
+- **Also a moderation input.** A report goes to moderation, which filters videos before re-ranking (See A6.6.2).
+
+**5. Recency weighting.** Recent behaviour can count more than old behaviour.
+
+```
+weight = 0.5 ^ (age / half-life)
+30-day half-life:   2 days -> 0.955    30 days -> 0.5    90 days -> 0.125
+```
+
+The half-life is the age at which a row counts half. It is the same exponential form as the decayed counts of A3.1.4 (See A3.1.4). The slider shows the trade-off.
+
+<figure class="viz" id="viz-A2-2-3-halflife">
+<div class="ctl"><label for="hl223">Half-life</label><input type="range" id="hl223" min="0" max="4" step="1" value="2"><output id="o223"></output></div>
+<svg viewBox="0 0 720 250" role="img" aria-label="Recency weights of training rows of different ages at the chosen half-life, and the average weight of rows spread evenly over 90 days"></svg>
+<figcaption>Illustration: the half-life values are examples, and the rows are spread evenly over a 90-day window. A short half-life makes old rows count almost nothing, so fewer rows effectively train the model.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-2-3-halflife'),svg=f.querySelector('svg'),r=f.querySelector('#hl223'),o=f.querySelector('#o223');
+const H=[7,14,30,60,90],ages=[0,2,7,14,30,60,90];
+const draw=()=>{const h=H[+r.value];o.textContent=h+' days';
+const w=a=>Math.pow(0.5,a/h);let avg=0;for(let d=0;d<90;d++)avg+=w(d)/90;
+let s=`<text x="8" y="22" font-size="15" fill="var(--ink)">Weight of a row by its age, at a half-life of ${h} days</text>`;
+ages.forEach((a,i)=>{const x=40+i*92,v=w(a),ht=v*130;
+s+=`<rect x="${x}" y="${180-ht}" width="56" height="${ht}" fill="var(--c1)" fill-opacity="0.55"/><text x="${x+28}" y="${174-ht}" text-anchor="middle" font-size="14" fill="var(--ink)">${v.toFixed(3)}</text><text x="${x+28}" y="198" text-anchor="middle" font-size="13" fill="var(--mute)">${a} days</text>`});
+s+=`<line x1="30" y1="180" x2="690" y2="180" stroke="var(--mute)"/>
+<text x="8" y="232" font-size="14" fill="var(--c2)">Average weight of rows spread evenly over 90 days: ${avg.toFixed(2)}</text>`;
+svg.innerHTML=s};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+- **A short half-life** follows new trends quickly. But it leaves fewer effective rows: at a 7-day half-life, a 30-day-old row counts 0.051. So the model is less stable, and it forgets lasting tastes.
+- **A long half-life** is stable, and it follows trends slowly.
+- **Tune it on the period after the training window.** Production always serves the period after training, so the half-life is chosen by how well the model does there (See A2.6.1, A2.6.2).
+
+**6. Cap the positives per user.** Take a heavy user with 2,000 clicks in the training window (illustrative). That one user contributes as many positives as 100 users with 20 clicks each. Without a cap, heavy users fill the batches and the loss. Then the model fits their tastes, and those differ from a typical user's. So each user is capped at a fixed number of positives, for example the most recent 100 (illustrative). Covington et al. (2016, YouTube) generate a fixed number of training examples per user for this reason; check this against the paper. Report metrics by user segment to see the effect (See A7.3.2).
+
+**The rule.** Each row's weight states how much that row should count. Weight positives by what followed the click, give explicit negatives their own large weight, decay old rows, and cap heavy users. Tune the half-life on the period after the training window.
+
+**What goes wrong.** Each choice has a failure on both sides.
+
+| Choice | Failure if skipped | Failure if overdone |
+|---|---|---|
+| Engagement weights | retrieval learns clickbait | weights that are too steep leave only engagement positives, 2-5% of views, which is too sparse |
+| Explicit negatives | a hide counts the same as a scroll-past, so the clearest sign of dislike is lost | - |
+| Recency weighting | the model follows trends slowly | too short a half-life leaves few effective rows and forgets lasting tastes |
+| Per-user cap | heavy users dominate the batches and the loss | - |
+
+> KEY: Labels decide what counts as a 1. Sample weights decide how much each row counts. Engagement strength, explicit negatives, age and a per-user cap each set a weight. Each one has a failure when it is skipped, and two of them also fail when overdone.
+
+#### Check yourself
+
+1. Walk through the five rows of the example. What engagement weight does each positive get? What recency weight does each positive get at a 30-day half-life? How should row 5 differ from row 4?
+2. A job site trains its first stage on "applied". It also logs "applied and got a reply from the employer" and "hid this job". Which of the six choices apply, and how?
+3. A team sets the half-life to 7 days. A user watches cooking videos once a month, every month. What weight does a 30-day-old cooking row get, and what does the model learn about this user?
+
+<details><summary>Answers</summary>
+
+1. Row 1, a click with a watch under 30 seconds, gets 0.5. Row 2, a watch over 30 seconds, gets 1.0. Row 3, with a like, gets 2.0. At a 30-day half-life, the recency weights are 0.5 ^ (2 / 30) = 0.955, 0.5 and 0.125. Row 4 is an ordinary negative and may only mean "not seen". Row 5 is explicit negative feedback, so it gets a large negative weight or feeds a separate negative head. It also counts toward the hide guardrail.
+2. Engagement weights: an application followed by a reply from the employer counts more than an application alone. Explicit negatives: "hid this job" gets a large negative weight or its own head, and hides per 1,000 impressions become a guardrail. Recency weighting and a per-user cap apply too, if job tastes change over time and a few users apply to hundreds of jobs.
+3. 0.5 ^ (30 / 7) = 0.051. So last month's cooking row counts about 5% of a new row. The model mostly forgets the monthly cooking interest. A longer half-life keeps it.
+
+</details>
+
+*Source: core A2.2 (Defining Positives and Explicit Negatives); core A3.1 (Freshness Features: exponentially decayed counts); review R02 #46.*
 
 ### A2.2.4 Retrieval positives and negatives
 
@@ -618,7 +1008,7 @@ A head that predicts raw seconds would also need a different loss. Seconds have 
 
 Watch time detects it. The click rate cannot, because clickbait drift makes the click rate go up.
 
-A click-only model drifts toward clickbait (See A1.2.1). An honest video gets 5 clicks per 100 shown and 4 minutes per click: 1,200 seconds watched. A clickbait video gets 20 clicks and 6 seconds per click: 120 seconds watched. A click-only model's labels show 20 clicks against 5, so the model ranks the clickbait higher. Every online retrain ranks clickbait a little higher.
+A click-only model drifts toward clickbait (See A1.3.2). An honest video gets 5 clicks per 100 shown and 4 minutes per click: 1,200 seconds watched. A clickbait video gets 20 clicks and 6 seconds per click: 120 seconds watched. A click-only model's labels show 20 clicks against 5, so the model ranks the clickbait higher. Every online retrain ranks clickbait a little higher.
 
 > EXAMPLE: The same feed, measured on a Monday and again after two weeks of click-only retrains.
 >
@@ -706,22 +1096,118 @@ bu.addEventListener('click',()=>{up=true;draw()});bd.addEventListener('click',()
 
 ### A2.2.7 Human labels and label quality
 
-> NOTE: Not in the notes yet. Core A2.2 and the outline cover this topic (overview.html).
+**The question.** Some questions have no label in the logs at all. Is this video allowed under the platform's rules? Is it good quality? Is it relevant to this search query? People must label those. Which uses need human labels, and how do you know whether the labels are good?
+
+Logged labels come from behaviour on what the previous model showed. A click says the user wanted to see the video. It does not say the video is allowed. So human reviewers label these questions. Human labels are slow and expensive. So they are used for quality and governance, and the logs supply the scale.
+
+> EXAMPLE: Two reviewers each label 100 videos as "allowed" or "not allowed" (illustrative).
+>
+> | | Reviewer 2: allowed | Reviewer 2: not allowed |
+> |---|---|---|
+> | Reviewer 1: allowed | 85 | 5 |
+> | Reviewer 1: not allowed | 5 | 5 |
+>
+> Each reviewer marks 90 videos "allowed". They agree on 85 + 5 = 90 of the 100 videos.
+
+90% agreement looks high. But each reviewer flagged 10 videos as "not allowed", and they agree on only 5 of them. The agreement measure below shows how much of the 90% chance alone would give.
+
+**Four uses of human labels.**
+
+| Use | What the reviewers produce | Why the logs cannot do it |
+|---|---|---|
+| Golden evaluation set | a small, carefully labelled set, sampled independently of the current model | the logs have labels only for what the logging model showed (See A2.4.2) |
+| Policy and quality labels | spam, prohibited, low quality: training data for the classifiers behind moderation and eligibility filters (See A1.2.5, A6.6.2) | user reports cover only what users saw and chose to report |
+| Label audits | a sample of logged labels checked by hand: does watch>30s mean satisfaction, are bots left in | the logs cannot check themselves |
+| Fairness audits | whether the model treats groups of creators or users differently | needs a judgment about the groups |
+
+**Quality control for human labels.** Four steps.
+
+1. **Several reviewers label each item.** A vote decides, or an expert settles the disagreements. With a single reviewer, the truly ambiguous items look settled.
+2. **The team measures agreement beyond chance.** Raw agreement misleads when one class dominates. Cohen's kappa corrects for that, as worked below.
+3. **The team inserts gold questions.** These are items with a known answer, mixed into each reviewer's queue. They measure each reviewer's accuracy.
+4. **The team audits continuously.** Content and policy change, so a set labelled once goes out of date. A sample is labelled again on a schedule.
+
+**Kappa, worked.** p_observed is the share of items where the two reviewers agree. p_chance is the agreement that two reviewers would reach by labelling at random with their own rates.
+
+```
+kappa    = (p_observed - p_chance) / (1 - p_chance)
+p_chance = 0.9 x 0.9 + 0.1 x 0.1 = 0.82       # both "allowed" by chance, or both "not allowed"
+kappa    = (0.90 - 0.82) / (1 - 0.82) = 0.08 / 0.18 = 0.44
+```
+
+Kappa is 1 for perfect agreement and 0 for agreement at chance level. Here 90% raw agreement is only kappa 0.44. A low kappa means the guideline is unclear or the task is ambiguous. So the team fixes the guideline before training on the labels.
+
+The slider keeps the raw agreement at 90% and changes how often each reviewer says "allowed".
+
+<figure class="viz" id="viz-A2-2-7-kappa">
+<div class="ctl"><label for="k227">Each reviewer marks "allowed"</label><input type="range" id="k227" min="0" max="4" step="1" value="4"><output id="o227"></output></div>
+<svg viewBox="0 0 720 230" role="img" aria-label="Agreement table of two reviewers on 100 videos with 90 percent raw agreement, the chance agreement and Cohen's kappa at the chosen share of allowed labels"></svg>
+<figcaption>Illustration: 100 videos, two reviewers, raw agreement fixed at 90%. As one class dominates, chance alone gives more agreement, so the same 90% means a lower kappa.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-A2-2-7-kappa'),svg=f.querySelector('svg'),r=f.querySelector('#k227'),o=f.querySelector('#o227');
+const P=[50,60,70,80,90];
+const draw=()=>{const p=P[+r.value],q=p/100;o.textContent=p+'% of videos';
+const a=p-5,d=95-p,pc=q*q+(1-q)*(1-q),k=(0.9-pc)/(1-pc);
+const cell=(x,y,v,hi)=>`<rect x="${x}" y="${y}" width="110" height="40" rx="4" fill="${hi?'var(--c4)':'var(--soft)'}" fill-opacity="${hi?0.25:1}" stroke="var(--line)"/><text x="${x+55}" y="${y+26}" text-anchor="middle" font-size="15" fill="var(--ink)">${v}</text>`;
+let s=`<text x="250" y="22" text-anchor="middle" font-size="13" fill="var(--mute)">Reviewer 2</text>
+<text x="195" y="42" text-anchor="middle" font-size="13" fill="var(--ink)">allowed</text><text x="310" y="42" text-anchor="middle" font-size="13" fill="var(--ink)">not allowed</text>
+<text x="130" y="76" text-anchor="end" font-size="13" fill="var(--ink)">R1 allowed</text><text x="130" y="120" text-anchor="end" font-size="13" fill="var(--ink)">R1 not allowed</text>`;
+s+=cell(140,50,a,1)+cell(255,50,5,0)+cell(140,94,5,0)+cell(255,94,d,1);
+s+=`<text x="8" y="168" font-size="13" fill="var(--mute)">Green cells: the two reviewers agree, ${a} + ${d} = 90 of 100.</text>`;
+const X=400;
+s+=`<text x="${X}" y="62" font-size="14" fill="var(--ink)">observed agreement: 0.90</text>
+<text x="${X}" y="88" font-size="14" fill="var(--ink)">chance agreement: ${q.toFixed(1)} x ${q.toFixed(1)} + ${(1-q).toFixed(1)} x ${(1-q).toFixed(1)} = ${pc.toFixed(2)}</text>
+<text x="${X}" y="114" font-size="14" fill="var(--c2)" font-weight="700">kappa = (0.90 - ${pc.toFixed(2)}) / (1 - ${pc.toFixed(2)}) = ${k.toFixed(2)}</text>
+<rect x="${X}" y="132" width="300" height="20" fill="var(--soft)" stroke="var(--line)"/><rect x="${X}" y="132" width="${300*k}" height="20" fill="var(--c2)" fill-opacity="0.6"/>
+<text x="${X}" y="170" font-size="13" fill="var(--mute)">0</text><text x="${X+300}" y="170" text-anchor="end" font-size="13" fill="var(--mute)">1</text>
+<text x="8" y="210" font-size="14" fill="var(--ink)">The raw agreement is 90% at every setting. Kappa falls from 0.80 at 50% to 0.44 at 90%.</text>`;
+svg.innerHTML=s};
+r.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+
+**The pattern.** Train on large, noisy labels: behaviour, user reports and rules. Evaluate and calibrate on the small, clean, human-labelled set.
+
+**The rule.** Use human labels where behaviour gives no label, and keep them few and clean. Measure their agreement beyond chance with kappa, not as raw agreement. Fix the guideline when kappa is low, and label a sample again on a schedule.
+
+**What goes wrong.**
+
+- **A golden set drawn from what the current model shows** inherits its bias: it has no items the model never showed. So sample it from the catalog or from the candidate pool.
+- **One reviewer's labels used for training and for evaluation.** The classifier learns that reviewer's errors. The evaluation cannot show them, because those errors count as the truth.
+- **Training on labels with low kappa.** The reviewers disagree on many items, so the labels follow an unclear guideline. Fix the guideline first.
+
+> KEY: Logs cannot say whether a video is allowed, good or relevant, so people label those questions. Human labels are few and costly, so they serve evaluation, policy and audits. Check them with kappa: 90% raw agreement with a 90% majority class is only kappa 0.44.
+
+#### Check yourself
+
+1. Walk through the kappa computation for the two reviewers. Why is 90% raw agreement only 0.44 here?
+2. A search team asks reviewers whether a result is relevant to a query. On task A each reviewer marks 50% of results relevant, and they agree on 80%. On task B each marks 80% relevant, and they also agree on 80%. Compute kappa for both. Which guideline needs work?
+3. A team builds its golden evaluation set from yesterday's served impressions. What does the set lack, and how should it be sampled instead?
+
+<details><summary>Answers</summary>
+
+1. Each reviewer says "allowed" for 90% of videos. Two reviewers labelling at random with those rates would agree on 0.9 x 0.9 + 0.1 x 0.1 = 0.82 of the videos. So only 0.90 - 0.82 = 0.08 of the agreement comes from judgment, out of a possible 1 - 0.82 = 0.18. Kappa = 0.08 / 0.18 = 0.44. Of the 10 videos each reviewer flagged, they agree on only 5.
+2. Task A: chance agreement 0.5 x 0.5 + 0.5 x 0.5 = 0.50, so kappa = (0.80 - 0.50) / 0.50 = 0.60. Task B: chance 0.8 x 0.8 + 0.2 x 0.2 = 0.68, so kappa = (0.80 - 0.68) / 0.32 = 0.375. Task B's guideline needs work. Its 80% agreement is mostly what chance would give.
+3. It lacks every video that yesterday's model did not show, so it carries the same missing-label bias as the logs. Sample it from the catalog or from the candidate pool, independently of the current model.
+
+</details>
+
+*Source: core A2.2 (Human Labels and Label Quality); review R02 #47.*
 
 #### What to remember
 
-- Retrieval trains on one binary click label. The design accepts its noise for speed and volume, and each clickbait positive still costs a candidate slot. Ranking trains three heads: click, watch>30s, and a 4-class engagement softmax.
-- The engagement head is read as P(any engagement) = 1 - P(none), never by its largest entry.
-- A retrieval positive is a clicked user-video pair. Its in-batch negatives are the other rows' clicked videos: B - 1 per row, free because they are already embedded.
-- A random in-batch video is usually of a different type, so in-batch negatives teach broad preference, which is retrieval's question.
-- "Not clicked" usually means "not shown", so every negative is noisy. The risk grows the closer a negative is to the user's taste. Noisy clicks in the positives lower recall.
+- Retrieval trains on one binary click label. Ranking trains three heads: click, watch>30s, and a 4-class engagement softmax, read as P(any engagement) = 1 - P(none), never by its largest entry.
+- Implicit feedback is dense and must be interpreted; explicit feedback is clear and sparse. Graded labels with gains 0 / 1 / 3 / 7 let nDCG rank a liked video above a clicked one: 0.71 for the wrong order, where binary labels give 1.0. Report the gain mapping with the number.
+- Labels decide what counts as a 1, and sample weights decide how much each row counts: engagement strength, explicit negatives, age (0.5 at one half-life) and a per-user cap.
+- A retrieval positive is a clicked user-video pair. Its in-batch negatives are the other rows' clicked videos: B - 1 per row, free because they are already embedded. "Not clicked" usually means "not shown", so every negative is noisy.
 - Fresh logs have incomplete labels. So the 6-12 hour retrain uses clicks only, and the weekly retrain waits about 24 hours for complete labels (See A8.5.2).
-- Raw seconds favour long videos: 25 s and 500 s are both 83% completion. Completion rate favours short videos: 15 seconds is 50% of a 30-second video and 2.5% of a 10-minute one. The system trains watch>30s and monitors completion rate.
+- Raw seconds favour long videos: 25 s and 500 s are both 83% completion. Completion rate favours short videos. The system trains watch>30s and monitors completion rate.
 - Clickbait drift raises the click rate. The alarm is watch time per click falling by more than 2% after an online retrain, while clicks rise.
+- Human labels answer what logs cannot, for evaluation, policy and audits. Check agreement with kappa: 90% raw agreement with a 90% majority class is only kappa 0.44.
 
 ## A2.3 Class imbalance
 
-Positives are rare: how are they weighted, and how are the predicted probabilities corrected afterwards? A2.2 defined the labels. The engagement head is positive on only 2% of training rows. A head with rare positives can score well by predicting "no" for every row, and it then finds no positive at all. This module shows how a weight on the positive rows, pos_weight, makes a missed positive expensive. It counts what the weight changes in the gradient, which differs from what it changes in the loss. It also names the cost: the head's probabilities become too high, so they must be corrected before the serving blend reads them. Negative downsampling, met in A2.1.5, is the other tool for the same problem.
+Positives are rare: how are they weighted, which rows are the negatives, and how are the probabilities corrected afterwards? A2.2 defined the labels. The engagement head is positive on only 2% of training rows. A head with rare positives can score well by predicting "no" for every row, and it then finds no positive at all. This module shows how a weight on the positive rows, pos_weight, makes a missed positive expensive. It counts what the weight changes in the gradient, which differs from what it changes in the loss. Next it defines the ranker's negatives, shown and not clicked, and downsamples them to save compute. Both tools make the head's probabilities too high, so they must be corrected before the serving blend reads them. The module ends with when to use which tool.
 
 ### A2.3.1 Imbalanced labels: pos_weight
 
@@ -834,7 +1320,99 @@ r.addEventListener('input',draw);draw()})();
 
 ### A2.3.2 Negative sampling for ranking training data
 
-> NOTE: Not in the notes yet. Core A2.3 and the outline cover this topic (overview.html).
+**The question.** Retrieval takes its negatives from other users' clicks (See A2.2.4). What is a negative for the ranker? Why are random catalog videos not used as ranking negatives? And how are negatives downsampled without breaking the predicted probabilities?
+
+> EXAMPLE: One request (illustrative). Re-ranking served 10 videos in slots 1 to 10. The user clicked the videos in slots 2 and 5, then left the app.
+>
+> | Rows | Click label | Used as |
+> |---|---|---|
+> | slots 2 and 5 | 1 | positives |
+> | slots 1, 3 and 4 | 0 | negatives: shown above a click, so likely seen |
+> | slots 6 to 10 | 0 | negatives, but possibly never seen |
+> | the other 3 billion videos | no row | not used: never shown |
+
+**The ranking row is an impression.** Each row is one video shown to one user. It holds the user, video and context features, the slot, and the response. The labels come from the response: click; clicked and watched more than 30 seconds; the engagement type (See A2.2.1). A video that was shown and not clicked is a negative for all three heads.
+
+**Why unshown videos are not ranking negatives.** Three reasons, each with its own failure.
+
+1. **Ranking scores retrieval's output, not the catalog.** At serving, the ranker orders about 100 candidates that retrieval already judged relevant (See A1.2.2). Random catalog videos are mostly unrelated to the user, so they are easy to separate. A model trained on them learns to separate relevant from unrelated. Retrieval already did that. The ranker must order 100 relevant candidates.
+2. **An unshown video has no label.** The user never saw it, so a 0 for it is a guess and not an observation (See A2.4.2).
+3. **The probabilities would describe a different population.** The blend reads the click head as the chance of a click on a shown video, `P(click | shown)` (See A5.5.1). Rows the user never saw would lower the predicted rate, for a reason that does not exist at serving.
+
+| | Retrieval | Ranking |
+|---|---|---|
+| Scores at serving | the whole catalog, 3 billion videos | about 100 retrieved candidates |
+| Negatives | other rows' positives in the batch, plus a share of mined negatives (See A2.2.4) | shown, not clicked |
+| Correction | logQ, for the popularity of in-batch negatives (See A4.4.4) | the downsampling correction (below) |
+| Loss | InfoNCE, a softmax over the batch | BCE per binary head, a softmax for engagement |
+
+**Impression negatives carry noise.** A video the user scrolled past without looking at is labelled 0. Low slots have more of these, because of position bias (See A2.4.1). Two options handle it.
+
+- **Keep only impressions the user plausibly saw.** One rule keeps the impressions above the lowest clicked slot in the session. In the example, the lowest click is slot 5, so slots 1 to 5 stay and slots 6 to 10 are dropped.
+- **Give the slot to the model as a feature.** The model then explains part of each 0 by the slot (See A2.4.1).
+
+<figure class="viz" id="viz-A2-3-2-negatives">
+<svg viewBox="0 0 720 236" role="img" aria-label="Ten served slots of one request: two clicks, three negatives above the lowest click, five possibly unseen negatives below it, and three billion unshown videos that give no rows">
+<text x="8" y="20" font-size="14" font-weight="700" fill="var(--ink)">One request: 10 served slots</text>
+<g font-size="13" text-anchor="middle">
+<rect x="8" y="34" width="60" height="50" rx="6" fill="var(--c1)" fill-opacity="0.35" stroke="var(--c1)"/><text x="38" y="54" fill="var(--ink)">slot 1</text><text x="38" y="73" fill="var(--ink)">0</text>
+<rect x="78" y="34" width="60" height="50" rx="6" fill="var(--c2)" fill-opacity="0.3" stroke="var(--c2)"/><text x="108" y="54" fill="var(--ink)">slot 2</text><text x="108" y="73" fill="var(--ink)">1</text>
+<rect x="148" y="34" width="60" height="50" rx="6" fill="var(--c1)" fill-opacity="0.35" stroke="var(--c1)"/><text x="178" y="54" fill="var(--ink)">slot 3</text><text x="178" y="73" fill="var(--ink)">0</text>
+<rect x="218" y="34" width="60" height="50" rx="6" fill="var(--c1)" fill-opacity="0.35" stroke="var(--c1)"/><text x="248" y="54" fill="var(--ink)">slot 4</text><text x="248" y="73" fill="var(--ink)">0</text>
+<rect x="288" y="34" width="60" height="50" rx="6" fill="var(--c2)" fill-opacity="0.3" stroke="var(--c2)"/><text x="318" y="54" fill="var(--ink)">slot 5</text><text x="318" y="73" fill="var(--ink)">1</text>
+<g fill="none" stroke="var(--mute)" stroke-dasharray="4 3"><rect x="372" y="34" width="60" height="50" rx="6"/><rect x="442" y="34" width="60" height="50" rx="6"/><rect x="512" y="34" width="60" height="50" rx="6"/><rect x="582" y="34" width="60" height="50" rx="6"/><rect x="652" y="34" width="60" height="50" rx="6"/></g>
+<text x="402" y="54" fill="var(--mute)">slot 6</text><text x="402" y="73" fill="var(--mute)">0?</text>
+<text x="472" y="54" fill="var(--mute)">slot 7</text><text x="472" y="73" fill="var(--mute)">0?</text>
+<text x="542" y="54" fill="var(--mute)">slot 8</text><text x="542" y="73" fill="var(--mute)">0?</text>
+<text x="612" y="54" fill="var(--mute)">slot 9</text><text x="612" y="73" fill="var(--mute)">0?</text>
+<text x="682" y="54" fill="var(--mute)">slot 10</text><text x="682" y="73" fill="var(--mute)">0?</text>
+</g>
+<line x1="360" y1="28" x2="360" y2="120" stroke="var(--c3)" stroke-width="2"/>
+<text x="352" y="112" text-anchor="end" font-size="13" fill="var(--ink)">above the lowest click: kept</text>
+<text x="368" y="112" font-size="13" fill="var(--mute)">below it: possibly unseen, dropped</text>
+<rect x="8" y="148" width="704" height="56" rx="8" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/>
+<text x="360" y="172" text-anchor="middle" font-size="14" fill="var(--ink)">The other 3 billion videos were never shown to this user</text>
+<text x="360" y="192" text-anchor="middle" font-size="13" fill="var(--mute)">no rows: an unshown video has no label, and it would teach a task retrieval already did</text>
+<text x="8" y="228" font-size="13" fill="var(--mute)">Magenta: positives. Blue: negatives the user likely saw.</text>
+</svg>
+<figcaption>Illustration of one request. The ranker's rows are the 10 impressions. With the plausibly-seen rule, slots 6 to 10 are dropped; with the slot as a feature, they are kept.</figcaption>
+</figure>
+
+**Downsampling the negatives.** Six steps, each with its actor.
+
+1. **Why.** At the 8.5% product click rate, 91.5% of impressions are negatives. Once the model has trained for a while, most of them are easy. It predicts p close to 0 for them, so each one adds p - y, close to 0, to the gradient. They still cost most of the compute.
+2. **How.** A downsampling job keeps every positive, because positives are the rare class. It keeps each negative with probability w. One negative per positive gives w = 0.085 / 0.915 = 0.093. Per 100 impressions, the job keeps 8.5 clicks and 91.5 x 0.093 = 8.5 non-clicks: 17 rows, 50% of them clicked (See A2.1.5).
+3. **The model predicts at the training rate.** A calibration step after the click head corrects it with `corrected = r x p / (r x p + 1 - p)`. Here r = w / k, and k is pos_weight (1 if none). With w = 0.093, it maps 0.50 back to 0.085 (See A7.5.3).
+4. **The formula is exact for the click head only.** Per 100 impressions, 5.1 are clicked and watched past 30 seconds, and 3.4 are clicked and not watched. The job keeps all 3.4 of those watch negatives, and only 9.3% of the non-clicks. So the watch head's training rate, 30%, is not one rescale of its real rate, 5.1%. The click formula with r = 0.093 maps the watch head's 0.30 to 0.038, while the real rate is 0.051. So the watch and engagement heads are calibrated with Platt scaling or isotonic regression, fitted on held-out data at the real rate (See A7.5.3).
+5. **Evaluate at the real rate.** Downsampled negatives inflate precision and PR-AUC. In a reference case at 2% positives, precision at one cutoff reads 9.8% with all 980,000 negatives and 84.2% with 20,000 of them (See A7.4.3). The click head's own numbers differ, because its rate is 8.5%. The direction is the same.
+6. **Record w with the model.** The correction and the loss weights are both computed from the training-set rates, so both depend on w (See A5.4.4). A retrain that changes w and keeps the old correction makes every corrected probability wrong.
+
+**The rule.** A ranking negative is a video that was shown and not clicked. Unshown videos give no rows. Downsample the easy negatives to save compute, then correct the click head with the formula and the other heads with a fitted map. Evaluate at the real rate, and store w with the model.
+
+**What goes wrong.**
+
+- Random catalog videos as negatives teach the ranker a task retrieval already did, and they lower the predicted click rate below `P(click | shown)`.
+- Low-slot impressions kept as plain 0s include videos the user never saw, so some 0s are false negatives.
+- The click formula applied to the watch head gives 0.038 where the real rate is 0.051.
+- A retrain with a new w and the old correction leaves every corrected probability wrong.
+
+> KEY: For the ranker, a negative is an impression with no click. Unshown videos give no rows. Downsampling keeps every positive and a share w of the negatives. One formula undoes it for the click head, and a fitted calibration undoes it for the other heads.
+
+#### Check yourself
+
+1. Walk through the rows of the example request. Which are positives, which are negatives, which may be dropped, and why do the 3 billion unshown videos give no rows?
+2. A hotel booking site's ranker orders 50 hotels per search. A teammate adds random hotels from the whole country as extra negatives. Name the three problems this causes.
+3. A teammate applies the click formula with r = 0.093 to the watch head, whose average output is 0.30. What does the formula return, what is the real rate, and what should the teammate use instead?
+
+<details><summary>Answers</summary>
+
+1. Slots 2 and 5 were clicked, so they are positives. Slots 1, 3 and 4 were shown above a click and not clicked, so they are negatives the user likely saw. Slots 6 to 10 are negatives that the user may never have seen: drop them, or keep them and give the model the slot. The other videos were never shown, so they have no label, and they would teach the ranker to separate unrelated videos, which retrieval already does.
+2. First, random hotels are easy to separate, so the ranker learns what retrieval already did, and not how to order 50 relevant hotels. Second, the user never saw those hotels, so their 0 is a guess. Third, the booking head would no longer predict the chance of a booking for a shown hotel, so its probabilities would be too low at serving.
+3. 0.093 x 0.30 / (0.093 x 0.30 + 0.70) = 0.038. The real rate is 0.051, because the watch head kept all of its clicked-but-not-watched negatives. The teammate should fit Platt scaling or isotonic regression on held-out data at the real rate.
+
+</details>
+
+*Source: core A2.3 (Ranking Training Data: Impressions, Negatives and Downsampling); core A2.1 (Key challenge: Scale, rates per click); core A7.5 (How to calibrate a head); core A7.4 (downsampling inflates PR-AUC); review R02 #44, #48.*
 
 ### A2.3.3 Class weighting vs downsampling: which and when
 
@@ -879,4 +1457,5 @@ r.addEventListener('input',draw);draw()})();
 - pos_weight acts inside one head, and a task weight acts between heads. For a rare head use one of them, never both: together they count a positive about 2,450 times at 2% positives.
 - This system uses inverse-frequency task weights 2.0 / 3.3 / 50.0 and no pos_weight. The 4-class engagement head would use a per-class weight.
 - A head trained with pos_weight over-predicts, so it is recalibrated before the blend. AUC and nDCG cannot show a skipped calibration, because the calibration map keeps the order.
+- A ranking negative is an impression with no click; unshown videos give no rows. Downsampling keeps every positive and w = 0.093 of the negatives. The click head is corrected by formula; the watch and engagement heads need Platt scaling or isotonic regression, because the formula gives 0.038 where the real watch rate is 0.051.
 - Negative downsampling and pos_weight both inflate a head's probabilities. For the click head, one formula undoes both, with r = w / k. Downsampling saves compute, and class weighting keeps every row (See A2.3.3).
