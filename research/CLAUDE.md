@@ -206,6 +206,32 @@ This keeps learning **manageable, engaging, and paced to your needs** instead of
 
 **What does not change:** the content, the tables, the level of detail, or the precision. Only the sentences get simpler.
 
+### Logic-First Style (on trial since 2026-10-04)
+
+**Rule:** Every message is a chain of claims linked by explicit cause and effect. Set by the user on 2026-10-04. The style draws on three established standards: plain language (ISO 24495-1:2023), Bottom Line Up Front (the Minto Pyramid Principle), and Simplified Technical English (ASD-STE100). On trial: keep it if it works, tune it if it does not.
+
+**1. Put the conclusion first (BLUF).** The first sentence states the claim or the answer. The reasons come after it.
+
+**2. Make every link visible with a connector word.** Use "because", "so", "therefore", "first", "then", "finally", "in order to". The reader must never have to guess how two sentences connect.
+
+**3. One step per sentence.** Aim for under 20 words. A sentence that needs a second "which" or "when" becomes two sentences.
+
+**4. No nested clauses (no hypotaxis).** Do not make the reader hold one clause in mind while reading another clause. Put the clauses side by side in order instead.
+
+**5. No cleft sentences or other emphasis constructions.** These include "It is X that Y", "What matters is X", "It is when X that Y", and "Not X, but Y". Each one says a simple sentence in a roundabout way, and the reader has to undo it.
+
+**6. Steps in order.** For a process, number the steps and say why each step comes before the next.
+
+**Before and after:**
+
+| Harder | Easier |
+|---|---|
+| "It is the denominator, not the false positives themselves, that makes FPR look small when negatives dominate." | "FPR looks small at low prevalence. Because FPR divides by all negatives, and negatives are 98% of the data, 147,000 false positives become only 0.15." |
+| "What makes the index useless after a retrain is that the embeddings it was built from no longer live in the space the new tower queries." | "The index is useless after a retrain. Because the retrain moves every embedding to a new space, the old index answers queries in the wrong space. So we rebuild the index after every retrain." |
+| "Were we to cut K to 50, which saves little since the scan dominates, recall would fall in a way no later stage could recover." | "Cutting K to 50 saves almost no time. Because the scan dominates search cost, K only changes about 1.6%. It also costs recall, and no later stage can recover a missing item. So we keep K at 100." |
+
+**How it fits the other rules:** When I answer a question, the conclusion comes first (rule 1). When I teach new material, the small example still comes first, and the rule comes after it. Inside the example, every step still follows rules 2 to 6.
+
 ### No Special Characters (plain ASCII only)
 
 **Rule:** Use plain ASCII characters only, in chat responses and in all knowledge base files.
