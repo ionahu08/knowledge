@@ -284,6 +284,8 @@ CORE_RULES = [
   r"position 1 rate, 50%|50% against 10%"),
  ("blend A/B: Treatment A does not ship as tested, CTR -3.5% breaches the 3% guardrail (A5.5)",
   r"\bA ships\b|this trade is accepted because"),
+ ("no LTR loss optimizes nDCG itself; LTR was not rejected for needing one metric (A5.2, found in Phase 5)",
+  r"[Dd]irectly optimi[sz]es? (the )?ranking (metric|objective)|optimi[sz]es? the ranking objective[^.\n]{0,40}directly|LTR assumes single ranking metric"),
 ]
 # learn/md callouts that quote an old or wrong claim on purpose. Other callouts (KEY,
 # EXAMPLE, WHY, NOTE) teach, so their lines are checked like prose.

@@ -373,11 +373,13 @@ Its advantages come from the blend. The blend weights can be A/B tested without 
 
 **3. Learning-to-rank.** Learning-to-rank (LTR) trains the model on a ranking metric of the whole list, instead of on each video's labels. Two such metrics are nDCG and MRR (See A7.3.5). nDCG@10 is a score between 0 and 1. It is higher when the relevant videos are near the top of the 10. MRR is the average over users of 1 / (position of the first relevant video). A user whose first relevant video is in position 2 adds 1 / 2 = 0.5. LTR trains with one of two kinds of loss. A pairwise loss compares two videos for the same user, and it is lower when the better one scores higher. A listwise loss scores the whole ordered list at once. Topic A5.2.3 compares the loss families (See A5.2.3).
 
-Compare LTR with the ranker of A5.2.1. That ranker is pointwise: it scores each video on its own (See A1.3.3). LTR's advantage is that it optimizes the ranking objective directly. It has three costs.
+Compare LTR with the ranker of A5.2.1. That ranker is pointwise: it scores each video on its own (See A1.3.3). LTR's advantage is that its loss looks at the order of videos within one request, which is what nDCG measures. No loss optimizes nDCG itself. nDCG depends on a sort, so its gradient is 0 almost everywhere, and each LTR loss is a smooth stand-in for it. LTR has three costs.
 
 - It is complex to implement, because a listwise loss is complex.
 - It is hard to combine with several business signals. nDCG and MRR read one relevance value per video. So the three signals must become one value before training, as in the composite label.
 - It is less interpretable. The model outputs one ranking score per video, with no P(click) or P(watch>30s) to read.
+
+> FIXED: Earlier notes said that LTR optimizes the ranking objective directly. An LTR loss only stands in for nDCG, because nDCG itself gives no gradient to train on.
 
 The figure puts the four designs side by side. Each magenta dot marks where the three signals become one number.
 
@@ -419,7 +421,7 @@ The figure puts the four designs side by side. Each magenta dot marks where the 
 | Metrics per task | yes | no: one number | yes | no: one ranking score |
 | To give engagement more weight | raise the engagement blend weight, a config change; loss weights need a retrain | write a new rule, relabel every row, retrain | raise the engagement blend weight, a config change | redefine the relevance value, relabel, retrain |
 | Complexity | three loss weights to tune | one loss, no weights | three models to train, deploy and monitor | a complex listwise loss |
-| Main strength | per-task metrics show conflicts early; weights can be tuned | simplest: one loss, one head, domain logic in the label | each signal is optimized on its own | optimizes the ranking objective directly |
+| Main strength | per-task metrics show conflicts early; weights can be tuned | simplest: one loss, one head, domain logic in the label | each signal is optimized on its own | the loss looks at the order within a request |
 | Main cost | more complexity and more hyperparameters | three signals become one bit | the models train apart and miss the relationships between signals | hard to combine several business signals; less interpretable |
 
 **The rule.** Multi-task heads are the default. They keep three labels, a metric per head, and the ensemble's serving blend, which changes without a retrain. They also add the shared layers that the ensemble lacks. The composite label and learning-to-rank fix the balance between the signals before training, so changing it needs relabelling and a retrain. A composite label fits a simple binary decision, where one bit is the whole question.

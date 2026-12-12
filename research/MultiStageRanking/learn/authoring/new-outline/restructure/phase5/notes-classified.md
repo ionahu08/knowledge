@@ -1,0 +1,311 @@
+# notes: classification of the 195 lines with no close match
+
+Input: OUT/notes-missing.json (old learn/md at 6172e76 vs new learn/md/[AB]*.md). Line numbers: old file at 6172e76; new file in the working tree. # is the index in the JSON.
+
+## Counts
+
+- FIXED: 37
+- KEPT: 107
+- REWRITTEN-BY-DESIGN: 51
+- LOST: 0
+
+## LOST
+
+None. Every fact, number, example, question and answer in the input was found in the new notes, either in other words or as part of a correction. Nothing had to be marked LOST because it was only in core.
+
+## Side findings (not losses)
+
+- Many new topic bodies are placeholders ('> NOTE: Not in the notes yet', 147 lines across A1-B2, e.g. A7: 35, A8: 30). None of the 195 input lines depended on a placeholder topic: each was found in a written topic. Lines that the script matched (exact or >= 0.6) into a topic that is now a placeholder are outside this check.
+- A3c-features.md:571 (A3.5.5 Q3) says 'deletes the 768 encoder numbers'. It is set in the first (BERT) design, and its answer :580 says BERT, so it is consistent; but the topic's shipped design is CLIP (512), so a reader may misread it.
+- A5d-ranking.md:169 says a raw-seconds watch head would be 99.5% of the unweighted total, and :211 / :1041 say 95.4% (with the 3.3 weight). Both compute; they are different cases.
+
+## FIXED
+
+- #35 02a-learning-foundations.md:465. Old: "Healthy per-layer gradient norms are about 0.01 to 0.1 (See 5.4.5)."
+  -> Gradient-norm band correction: 0.01-0.1 is this ranker's observed range, not a healthy band (B1a-training.md:861 FIXED; core A5.6 line 10).
+- #39 02a-learning-foundations.md:944. Old: "- Momentum adds up agreeing gradients, up to 10 times, and cancels flipping ones. Adam gives every weight its own step size, and bias correction prevents a firs..."
+  -> Momentum/Adam/3.16 kept (B1b-training.md:304-306). 'The ranker uses AdamW with cosine annealing and warmup' replaced by two corrections: AdamW only on dense layers, row-wise Adagrad on embeddings (B1b:276, :309; core A5.4:641, B1.5:153), and schedule in steps over one pass (B1b:342; core A5.4:656).
+- #100 03b-data-and-features.md:519, #101 03b-data-and-features.md:520, #102 03b-data-and-features.md:521, #103 03b-data-and-features.md:539. Old: "> | 1 | 50% |"
+  -> Absolute position click rates 50% / 30% / 10% (table rows and figure data) replaced by relative rates 1.0 / 0.6 / 0.2 (A2b-data-and-labels.md:77 FIXED; core A2.4:20).
+- #104 03b-data-and-features.md:580, #105 03b-data-and-features.md:789. Old: "> NOTE: The 50% at position 1 is a click rate for one position. It is unrelated to two other click rates in this section. The training set's click rate is 50% a..."
+  -> NOTE and WTR bullet that explained the 50% at position 1; that 50% no longer exists after the position-rate correction (A2b:77). The 8.5% average point is kept at A2b:324.
+- #111 04a-retrieval-stage.md:103. Old: "| Time | about 1-10 s on a CPU | about 40ms at the production setting |"
+  -> 'about 40ms at the production setting' as IVF search time. Fixed: index compute under 1ms, 40ms is the budget for the whole vector-search call (A4a-retrieval.md:107 new row, FIXED :127; core A4.1:36).
+- #129 04d-retrieval-stage.md:689, #130 04d-retrieval-stage.md:737, #131 04d-retrieval-stage.md:802. Old: "In the example, step 2 decides. Exact search on 1,000 users gives 64%, close to the old 65%. So the embeddings still rank the right videos, and the index is los..."
+  -> Step-2 reading 'exact search gives 64%, close to the old 65%, so the index loses items'. Fixed: the test is whether the exact-versus-index gap grew since the last good model; example now 50/56 -> 40/55 (A4e-retrieval.md:211 FIXED, worked text :209, Q1/A1 :253; core A4.10:52).
+- #153 05c-ranking-stage.md:349, #154 05c-ranking-stage.md:371. Old: "> | lambda x sum(W^2) | L2 regularization: lambda times the sum of every squared weight, with lambda = 0.001 (See 5.4.8) |"
+  -> L2 term lambda x sum(W^2) in the loss and its 5.0 / 0.9% row. Fixed: no L2 term; AdamW applies weight decay in the update (A5d-ranking.md:167 FIXED; core A5.4:96, :109).
+- #156 05c-ranking-stage.md:521. Old: "**The rule.** The gradient reaches the 428 shared numbers as the weighted sum of the three heads' gradients, and then splits into the two paths. It stays usable..."
+  -> Gradient path kept verbatim in B1a-training.md:857, but 'Healthy per-layer gradient norms are between 0.01 and 0.1' replaced by 'checked against the same layer in the model's last good run' (B1a:861 FIXED).
+- #158 05c-ranking-stage.md:616, #159 05c-ranking-stage.md:626, #160 05c-ranking-stage.md:636. Old: "| Rare ID embedding rows | learn slowly at a rate tuned for frequent rows | keep up |"
+  -> 'Rare ID embedding rows keep up under AdamW' and 'train the ranker with AdamW'. Fixed: dense layers AdamW, embedding tables row-wise Adagrad with no weight decay (A5d-ranking.md:895 FIXED, rule :989; core A5.4:641).
+- #161 05c-ranking-stage.md:669, #162 05c-ranking-stage.md:673, #163 05c-ranking-stage.md:676, #164 05c-ranking-stage.md:678, #165 05c-ranking-stage.md:681. Old: "**The ranker's schedule: warmup, then cosine decay.** The scheduler sets the learning rate in three phases."
+  -> Epoch schedule (warmup epochs 0-10, cosine to epoch 100, plateau after). Fixed: warm-up then cosine decay in steps over one pass (A5d-ranking.md:927 FIXED, :908-911; core A5.4:656).
+- #167 05c-ranking-stage.md:687, #168 05c-ranking-stage.md:691, #170 05c-ranking-stage.md:700. Old: "**The baseline values.** The ranker starts from three hyperparameters: learning rate 0.001, batch size 256 and L2 lambda 0.001. AdamW keeps its default betas on..."
+  -> Baseline 'L2 lambda 0.001' and the epoch schedule. Fixed to weight_decay 0.001 and the one-pass step schedule (A5d-ranking.md:987 FIXED, rule :989, KEY :1006).
+- #172 05c-ranking-stage.md:773, #173 05c-ranking-stage.md:787. Old: "- L2 adds lambda x sum(w^2) to the loss, so large weights cost more. The ranker starts at lambda = 0.001."
+  -> L2 lambda in the loss and 'raise L2 to 0.01-0.05'. Fixed: weight decay (A5d-ranking.md:987 FIXED; core A5.4:586). 997,248 kept at A5d:951,956; weight decay + dropout + early stopping together at A5d:979.
+- #176 05d-ranking-stage.md:438. Old: "- **A ships.** Watch time, its target, rose 7.7%. CTR fell 3.5%, and this trade is accepted because the system values watch time above clicks. DAU did not move...."
+  -> 'A ships' with CTR -3.5%. Fixed: the 3% CTR guardrail blocks A (A5e-ranking.md:457 FIXED; WTR :487; core A5.5:193).
+- #179 05d-ranking-stage.md:851, #180 05d-ranking-stage.md:859, #181 05d-ranking-stage.md:865. Old: "- Reading the 63% as a cut to the whole ranker. The ranker would then be planned at 90 x 0.37 = 33ms, which no cut to the deep path alone can give."
+  -> Pitfall and check-yourself built on the '63% latency reduction' claim. Fixed: the 63% (and <0.5%) had no source; the deep path is 45 of 90ms, so a deep-path cut saves at most half (A8-deployment.md:204 FIXED, A5c-ranking.md:541; core A8.2:130). The new illustrative arithmetic is A8:202.
+- #182 05d-ranking-stage.md:886, #183 05d-ranking-stage.md:895. Old: "| Optimizer chosen | AdamW | See 5.4.6 |"
+  -> Checklist rows 'Optimizer AdamW' and 'Gradient norms in the 0.01-0.1 band'. Fixed in A8-deployment.md:352 FIXED (row-wise Adagrad for embeddings; norms vs last good run).
+- #184 05d-ranking-stage.md:970. Old: "- If it did, check gradient norms (0.01-0.1) and the dead-unit rate, then ablate: A full, B cross only, C deep only. A >> B means the deep path, A >> C the cros..."
+  -> 0.01-0.1 band fixed (A5e-ranking.md:584 FIXED). Ablation A/B/C and A ~ B ~ C kept in A5.6 WTR A5e-ranking.md:612-615 and body :518, :558, :581.
+- #186 05d-ranking-stage.md:972. Old: "- The checklist sets lr 0.001, batch 256, lambda 0.001 and loss weights 2.0 / 3.3 / 50.0 with no pos_weight. In production it alerts above 120ms, retrains weekl..."
+  -> 'lambda 0.001' in the checklist fixed (A8-deployment.md:352 FIXED). Kept: 120ms alert A8:111, weekly retrain A8:343, rollback plan A8:344,350.
+- #190 06d-re-ranking-stage.md:133. Old: "3. DAU is up 0.5%, so retention is not being harmed."
+  -> 'DAU is up 0.5%, so retention is not being harmed'. Fixed: the table states no significance; DAU is a guardrail, so the test is no significant drop (A6d-re-ranking.md:48 FIXED; core A6.5:38).
+
+## KEPT
+
+- #4 01-problem-and-system-shape.md:83. Old: "- 3 billion videos, a 200-300ms budget."
+  -> Merged into one bullet with the next one: A1-problem.md:569 '3 billion videos, a 200-300ms budget. Scoring everything takes about 35 days...'.
+- #6 01-problem-and-system-shape.md:141. Old: "- **Engagement alone is too sparse.** 100 views give only 2 to 5 positives, too few to learn from."
+  -> A1-problem.md:85, same sentence plus a new clause on plays vs impressions.
+- #7 01-problem-and-system-shape.md:355, #8 01-problem-and-system-shape.md:362. Old: "**Pros**"
+  -> Headers of the old 1.2.3 pros/cons lists. Topic moved to A5.2.1: 'What one model with three heads gives' (A5b-ranking.md:97, six points incl. 'Cheaper' at :104) and 'What it costs' (A5b-ranking.md:121-129).
+- #9 01-problem-and-system-shape.md:443. Old: "**Same idea elsewhere.** An online store has common clicks and rare purchases. In one shared model, the clicks help the purchase head. YouTube's published ranke..."
+  -> A5b-ranking.md:207, online store + YouTube MMoE (Zhao et al., RecSys 2019), extended.
+- #12 01-problem-and-system-shape.md:674. Old: "**The question.** Where do retrieval's 100 candidates come from? And how does collaborative filtering (CF) relate to the two-tower model?"
+  -> A4d-retrieval.md:8 (question extended). The CF-vs-two-tower half is kept as bullets A4d-retrieval.md:13-14 and topic A4.2.1 (A4a-retrieval.md:266).
+- #13 01-problem-and-system-shape.md:724. Old: "- Retrieval blends five sources, so new users and new videos still get candidates. Two-tower alone reaches about 50% recall, the blend about 65%."
+  -> A4.7 WTR A4d-retrieval.md:507: 'TTNN alone about 50% ... all five about 65%', with segment detail.
+- #16 01-problem-and-system-shape.md:884. Old: "**The question.** How can offline AUC rise at every retrain while the platform gets worse? And what else changes once the model is live?"
+  -> Old 1.4.3 question; topic now A2.4.2. Question A2b-data-and-labels.md:100, 'Why offline AUC rises' :228, and '3. Two more changes once the model is live' :267.
+- #17 01-problem-and-system-shape.md:983. Old: "**2. Temporal drift**"
+  -> Header; A2b-data-and-labels.md:271 '**Temporal drift.**' (same definition sentence follows).
+- #18 01-problem-and-system-shape.md:1023. Old: "**The question.** Which reasons come from training data that does not match what the model sees at serving?"
+  -> Old 1.4.4 question; now A2.6.3 question A2b-data-and-labels.md:547 (leakage plus 'which other gaps between training data and serving').
+- #19 01-problem-and-system-shape.md:1025. Old: "**1. Feature leakage**"
+  -> Header '1. Feature leakage'; A2.6.3 now teaches leakage as Case 1/2/3 (A2b-data-and-labels.md:559, 569, 580).
+- #20 01-problem-and-system-shape.md:1027. Old: "- **What it is:** a training feature uses data from after the row's timestamp. At serving, that data does not exist yet."
+  -> A2b-data-and-labels.md:620 rule: 'Every input to a row must be computable from data that existed before that row's timestamp.'
+- #21 01-problem-and-system-shape.md:1030. Old: "- **Fix:** a temporal split, plus point-in-time feature computation, which feature stores provide (See 3.5.1)."
+  -> A2b-data-and-labels.md:576 (point-in-time correctness, feature store) and :618; temporal split A2.6.1.
+- #22 01-problem-and-system-shape.md:1031. Old: "- **Watch out:** the computation time decides whether a feature leaks, not the feature type. Recompute the feature at the right moment; do not drop it."
+  -> A2b-data-and-labels.md:578 ('The computation time decides whether a feature leaks. The feature's type does not.') and PITFALL on dropping a leaked feature (A2b:624).
+- #36 02a-learning-foundations.md:540. Old: "**Same pattern elsewhere.** The watch-history encoder of section 10 is a Transformer, so it uses LayerNorm (See 10.1)."
+  -> B1a-training.md:865, same sentence (section ref renumbered to A3.4).
+- #37 02a-learning-foundations.md:941. Old: "- Stacked linear layers equal one layer, so hidden layers use ReLU. The output layer is Dense only and outputs logits; sigmoid gives a binary probability, softm..."
+  -> B1a-training.md:575-576 (B1.2 WTR), split into two bullets.
+- #38 02a-learning-foundations.md:942. Old: "- Backpropagation multiplies one factor per layer: ten factors of 0.25 give about one millionth (vanishing), 10 to 100 give 3.6e16 (exploding). Normalization ke..."
+  -> B1a-training.md:897 and :900 (B1.3 WTR), split into two bullets.
+- #42 02b-learning-foundations.md:440. Old: "**Other mechanics**"
+  -> Header 'Other mechanics'; A4.5.4 now numbers the mechanics as Steps (A4c-retrieval.md:247 Step 6, :256 Step 7).
+- #43 02b-learning-foundations.md:442. Old: "- **No logQ correction on mined negatives.** The correction removes popularity sampling bias (See 2.2.4). Mined negatives are selected by ANN score, so they hav..."
+  -> A4c-retrieval.md:247-251 (Step 6, both logit formulas).
+- #44 02b-learning-foundations.md:443. Old: "- **Share one mined set across the batch.** Shared mining needs 612 encodings per batch, against 26,112 for per-row mining at B = 256 and M = 100 (See 4.4.3)."
+  -> A4c-retrieval.md:177-178 table, KEY :271, WTR :306.
+- #45 02b-learning-foundations.md:444. Old: "- **Keep the mined share small.** In-batch negatives teach broad preference, which is retrieval's job. Hard negatives alone lose that broad recall (See 4.4.2)."
+  -> A4c-retrieval.md:71-73 ('Going all-in fails... loses broad recall. A small mined share keeps...').
+- #46 02b-learning-foundations.md:445. Old: "- **Re-tune T.** At a low T, one hard negative per row can take almost all of the push, so updates become spiky (See 2.2.6)."
+  -> A4c-retrieval.md:256 (Step 7: tune T again; spiky updates), also A4b:870.
+- #47 02b-learning-foundations.md:645. Old: "**Same idea elsewhere.** A music app embeds a new song from its ID, artist and genre. A new song by an artist with a long play history gets a better guess than ..."
+  -> A4d-retrieval.md:702, same example.
+- #48 02b-learning-foundations.md:668. Old: "- A new video gets an embedding, but its ID part is untrained, so it also needs content features and other retrieval sources."
+  -> A4.8 WTR A4d-retrieval.md:875 ('A weak embedding exists... its ID part is untrained'); content + other sources A4d:872-873.
+- #51 02c-learning-foundations.md:11. Old: "**The question.** How do three signals become one model, and which design does this system use?"
+  -> Old 2.3.1 question; merged topic A5.2.2 question A5b-ranking.md:232 ('What are the other ways to combine the three signals, and why are they not the default?').
+- #52 02c-learning-foundations.md:83. Old: "**Pros of multi-task (design 1)**"
+  -> Header; now 'Why multi-task heads are the default' A5b-ranking.md:407.
+- #53 02c-learning-foundations.md:85. Old: "- **A metric per signal.** Each head keeps its own metric, so a conflict between signals shows early."
+  -> A5b-ranking.md:102 ('Per-signal visibility... a conflict between signals shows early'), :359, and At-a-glance row 'Main strength'.
+- #54 02c-learning-foundations.md:86. Old: "- **Tunable per task.** Each head has its own loss weight."
+  -> A5b At-a-glance table 'Main strength: ... weights can be tuned' and 'Complexity: three loss weights to tune'.
+- #55 02c-learning-foundations.md:87. Old: "- **Tasks help each other.** Shared layers let one task help train another, as click and watch time do (See 2.3.2)."
+  -> A5b-ranking.md:407 ('They add the shared layers, so the signals help each other in training, as click and watch time do').
+- #56 02c-learning-foundations.md:88. Old: "- **Keeps the serving blend.** The outputs are still blended at serving, with 0.5 / 0.3 / 0.2 (See 5.5.1). The balance can change by config, with no retrain."
+  -> A5b-ranking.md:407 ('blended at serving with 0.5 / 0.3 / 0.2, so the balance is configuration, with no retrain').
+- #57 02c-learning-foundations.md:90. Old: "**Cons of the other two**"
+  -> Header; the costs of the alternatives are now inside each design's paragraph (A5b-ranking.md:~355-405) and the At-a-glance 'Main cost' row.
+- #58 02c-learning-foundations.md:93. Old: "- **Ensemble trains apart.** The three models miss the links between the signals, and nothing enforces a trade-off during training."
+  -> A5b ensemble paragraph: 'miss the relationships between the signals... no way to enforce a trade-off between the signals during training'.
+- #59 02c-learning-foundations.md:94. Old: "- **Multi-task's own cost:** more complexity and more hyperparameters."
+  -> A5b At-a-glance row 'Main cost | more complexity and more hyperparameters'.
+- #60 02c-learning-foundations.md:101, #61 02c-learning-foundations.md:103. Old: "| Labels | 3 | 1 bit, made by a rule | 3 |"
+  -> Table rows; A5b At-a-glance table rows 'Labels' and 'To give engagement more weight', now with a fourth LTR column.
+- #62 02c-learning-foundations.md:108. Old: "- A fourth design, learning-to-rank, trains on a ranking metric directly (See 5.2.2). The label side of the same choice is in section 3 (See 3.2.2)."
+  -> LTR is now design 4 inside A5.2.2 (A5b '3. Learning-to-rank' paragraph and table column).
+- #63 02c-learning-foundations.md:112. Old: "**Same idea elsewhere.** A store's ranker can keep one head each for click, add-to-cart and purchase, and blend them at serving by the value of each event (See ..."
+  -> A5b 'Same pattern elsewhere' of A5.2.2: 'A store's ranker can keep one head each for click, add-to-cart and purchase...'.
+- #64 02c-learning-foundations.md:117, #65 02c-learning-foundations.md:122. Old: "2. Next quarter, engagement should count more in the final ranking. What must change under each design?"
+  -> Check-yourself Q2/A2; now A5.2.2 Q3/A3 (four designs, where signals become one number, what to change).
+- #66 02c-learning-foundations.md:285, #67 02c-learning-foundations.md:293. Old: "> EXAMPLE: One batch of 128 rows at the training-set positive rates."
+  -> Old 2.3.4 example and 'Three strategies' header; batch-of-128 table A5b-ranking.md:559, strategies A5d-ranking.md:260-271.
+- #69 02c-learning-foundations.md:486, #70 02c-learning-foundations.md:492. Old: "**Why the recipe breaks**"
+  -> Headers; A5d-ranking.md:509 ('Why the recipe breaks') and :517 ('Each job of a weight gets its own tool').
+- #71 02c-learning-foundations.md:503. Old: "- **The units problem in one number.** If the watch head predicted raw seconds with mean squared error (MSE), the three losses would read 0.31, 156 and 0.49. Th..."
+  -> A5d-ranking.md:534 (MSE on raw seconds, 156, 99.5%), :169, :555.
+- #72 02c-learning-foundations.md:504. Old: "- **Uncertainty weighting goes the other way.** It learns one weight per head, ending at about 1 / loss. Loss-weighting reads a high loss as "behind, give more ..."
+  -> A5d-ranking.md:304 PITFALL (weight = loss vs uncertainty's 1/loss), :602-616 ('lowers the weight of a head it cannot predict').
+- #74 02c-learning-foundations.md:593. Old: "- With equal weights, the push toward engagement positives is about 25x weaker than toward click: 2.56 against 64 positives per batch of 128. Name a conflict by..."
+  -> A5.2 WTR A5b-ranking.md:627-628 (2.56 vs 64, 25x; name a conflict by its pair; flat watch head).
+- #76 03a-data-and-features.md:308. Old: "**The question.** The three labels could be combined into one label before training. Why does the system keep three separate heads instead?"
+  -> Old 3.2.2 merged into A5.2.2; question A5b-ranking.md:232.
+- #77 03a-data-and-features.md:316. Old: "> | C | did not click | 0 | 0 | 0 | none |"
+  -> Row C of the five-impression table, A5b A5.2.2 example (composite column dropped; the rule is applied row by row below it).
+- #78 03a-data-and-features.md:324. Old: "negative = every other row"
+  -> A5b-ranking.md composite rule block: 'negative = every other row  # includes a click watched under 30 seconds...'.
+- #79 03a-data-and-features.md:337, #80 03a-data-and-features.md:340, #81 03a-data-and-features.md:343. Old: "**The multi-task alternative.** The multi-task model keeps the three labels of 3.2.1 as three heads. Its loss adds the three head losses with weights:"
+  -> Loss formula A5b-ranking.md:201 and A5d-ranking.md:128 (2.0 / 3.3 / 50.0); 'every row keeps its own labels' A5b:353 figure caption ('the three heads give every row its own labels').
+- #82 03a-data-and-features.md:382. Old: "1. **Information.** Three signals become one bit, as rows A to E show."
+  -> A5b A5.2.2 cost 1 'Information. Three signals become one bit, as rows A to E show.'
+- #83 03a-data-and-features.md:389, #84 03a-data-and-features.md:391, #85 03a-data-and-features.md:392, #86 03a-data-and-features.md:393, #87 03a-data-and-features.md:395. Old: "| | Multi-task heads | Composite label |"
+  -> Two-column comparison table; now the four-column At-a-glance table in A5.2.2 (rows Labels / Metrics per task / To give engagement more weight / Complexity / Main strength).
+- #88 03a-data-and-features.md:397. Old: "**The rule.** The production choice is multi-task heads, because they keep every signal visible and every weight adjustable (See 2.3.1). A composite label fits ..."
+  -> A5b-ranking.md:425 rule, last sentence identical ('A composite label fits a simple binary decision, where one bit is the whole question').
+- #89 03a-data-and-features.md:407, #90 03a-data-and-features.md:413. Old: "3. The team decides that engagement matters more than watch time. What must change in each design?"
+  -> Check-yourself Q3/A3 of old 3.2.2; now A5.2.2 Q3/A3 (A5b).
+- #94 03b-data-and-features.md:476. Old: "**The rule.** Text and images enter the model through three steps: a frozen encoder run once at upload, a learned projection to 64 numbers, and L2 normalization..."
+  -> A3c-features.md:561 rule (three steps; compute each value as often as its inputs change) and :557 'Store the encoder output'.
+- #95 03b-data-and-features.md:478. Old: "**What goes wrong.** Running the encoder at serving costs 10-50ms per video, which is impossible across 3 billion videos. Storing only the projected 64 numbers ..."
+  -> A3c-features.md:555 (10-50ms per item, 347 days) and :563 ('Storing only the projected 64 numbers breaks at the next retrain, 6-12 hours later').
+- #96 03b-data-and-features.md:502. Old: "- ln(x + 1) suits skewed counts, and each 10x step adds 2.3. A min-max step or a z-score must follow. Min-max suits bounded features, and it breaks when a value..."
+  -> A3.3 WTR A3a-features.md:453 and :455, split into two bullets.
+- #97 03b-data-and-features.md:503. Old: "- Text and images go through a frozen encoder at upload, a learned projection to 64 and L2 normalization. The first design used BERT (768 numbers) and ResNet-50..."
+  -> A3.5 WTR A3c-features.md:670-677 (BERT 768, ResNet 2048, CLIP 512 each, stored at upload, projection retrains every 6-12 hours). Already consistent with the CLIP correction.
+- #106 03b-data-and-features.md:793. Old: "- Overfitting and concept drift give the same curve and need opposite fixes: regularize, or retrain more often."
+  -> A2.5 WTR A2b-data-and-labels.md:452 (same curve, opposite fixes).
+- #108 03b-data-and-features.md:982. Old: "- The computation time decides whether a feature leaks. A nightly job joined by date is safe, and one late run copied back to every date leaks."
+  -> A2b-data-and-labels.md:578 (nightly job joined by date is safe; one run on Sept 1 copied back leaks) and WTR :687.
+- #113 04a-retrieval-stage.md:347. Old: "- A positive is a clicked user-video pair. The loss raises its score."
+  -> A2.2 WTR A2a-data-and-labels.md (bullet 'A retrieval positive is a clicked user-video pair...').
+- #114 04a-retrieval-stage.md:351. Old: "- Noisy or accidental clicks in the positives lower recall. Cleaning them is one fix for low recall."
+  -> A2a-data-and-labels.md:487 (noisy positives lower recall), A2.2 WTR, and fix A4e-retrieval.md:276 ('Clean the training positives').
+- #115 04a-retrieval-stage.md:362. Old: "Section 1 showed the dot product on lists of 3 numbers (See 1.3.3)."
+  -> A4b-retrieval.md:14 (renumbered: 'A4.1.1 defined the dot product... lists of 3 numbers').
+- #116 04a-retrieval-stage.md:566. Old: "**The question.** Is the two-tower model collaborative filtering, content-based retrieval, or both?"
+  -> A4a-retrieval.md:269 (question extended with the IDs-as-addresses part).
+- #117 04a-retrieval-stage.md:568. Old: "The architecture alone does not decide. The training objective decides whether the model is collaborative filtering. The input features decide whether it also u..."
+  -> A4a-retrieval.md:271 ('Two terms first.') and :276 ('the architecture alone do[es not decide]').
+- #118 04a-retrieval-stage.md:588. Old: "**The rule.** The training objective makes a model collaborative. The architecture is neutral."
+  -> A4a-retrieval.md:369 rule ('The training objective makes a model collaborative, and the architecture is neutral').
+- #119 04a-retrieval-stage.md:594. Old: "**What goes wrong.** Treating the production model as pure CF predicts the wrong failure. It predicts that the model has nothing for new videos. In fact the mod..."
+  -> A4a-retrieval.md:374-375 (pure-CF error and trusting the guess; 30-40% recall; blend until interactions accumulate).
+- #120 04a-retrieval-stage.md:596. Old: "> KEY: The training objective makes a model collaborative, and the inputs add content. The production two-tower model is a hybrid. Its click objective gives it ..."
+  -> A4a-retrieval.md:377 KEY (hybrid; content inputs give new videos a position) and :362, :365.
+- #121 04a-retrieval-stage.md:732. Old: "- The training objective decides whether the model is CF. Production is a hybrid: CF from the click objective, content from the video's text, category and creat..."
+  -> A4a-retrieval.md:362 ('Version 2... hybrid is what production deploys') and KEY :377.
+- #122 04a-retrieval-stage.md:733. Old: "- The content inputs give a new video a weak position; TTNN recall on new videos is about 30-40%."
+  -> A4.2 WTR A4a-retrieval.md:799 ('places a new video from its metadata, weakly (30-40% recall)').
+- #124 04a-retrieval-stage.md:755. Old: "The two-tower model trains with InfoNCE, the contrastive loss of section 2 (See 2.2.2). For one row:"
+  -> A4b-retrieval.md:832 ('InfoNCE was built in A4.4.2. For one row it reads:') with the same formula.
+- #125 04a-retrieval-stage.md:1045. Old: "- InfoNCE scores each row's positive against the other B - 1 videos in the batch, with a softmax at temperature T (default 0.07)."
+  -> A4b-retrieval.md:874 KEY, same sentence.
+- #126 04c-retrieval-stage.md:559. Old: "**What goes wrong.** There are two opposite mistakes. The first dismisses CF because IDs carry no information. Then the system loses the relations that only beh..."
+  -> A4a-retrieval.md:373-375 (both mistakes, woodworking/bread-making, 30-40%).
+- #134 05a-ranking-stage.md:191. Old: "**The question.** How does one model learn all three signals while keeping them separate?"
+  -> A5b-ranking.md:10, question extended.
+- #136 05a-ranking-stage.md:219. Old: "The figure runs the same step for the five rows of 3.2.2."
+  -> A5b-ranking.md:65 ('The figure runs the same step for five rows, A to E').
+- #137 05a-ranking-stage.md:305, #138 05a-ranking-stage.md:307, #139 05a-ranking-stage.md:309, #140 05a-ranking-stage.md:310, #141 05a-ranking-stage.md:311, #142 05a-ranking-stage.md:312. Old: "> EXAMPLE: The business decides that engagement should count more. Here is what each design must do."
+  -> Design-comparison EXAMPLE table; merged into A5.2.2 At-a-glance rows 'Where the signals become one number' and 'To give engagement more weight', and Q3/A3.
+- #143 05a-ranking-stage.md:314. Old: "**1. Composite label.** The label pipeline turns the three signals into one bit before training (See 3.2.2)."
+  -> A5b A5.2.2 '1. Composite label. A composite label combines the signals into one bit before training.'
+- #144 05a-ranking-stage.md:323, #145 05a-ranking-stage.md:324, #146 05a-ranking-stage.md:325. Old: "- It loses information. Three signals become one bit. So a click followed by an exit and a row with no click share the label 0."
+  -> A5b A5.2.2 composite costs 1 Information (row B vs C), 3 Monitoring, 2 Flexibility (new rule, relabel, retrain).
+- #147 05a-ranking-stage.md:375. Old: "**What goes wrong.** With a composite label, a clickbait drift has no metric of its own. In the example of 5.1.2, CTR rose from 8% to 11% while watch time per c..."
+  -> A5b A5.2.2 'What goes wrong' (CTR 8% -> 11%, watch per click 195 -> 150 s; engagement model alone on 2%).
+- #148 05a-ranking-stage.md:399. Old: "**The question.** With three heads, how much should each head count in the training loss?"
+  -> A5d-ranking.md:238, question extended.
+- #149 05a-ranking-stage.md:696. Old: "- Loss weights need a retrain, so they are not A/B tested. The serving blend 0.5 / 0.3 / 0.2 is config, and it is. Calibration produces no weights."
+  -> A5d-ranking.md:317 ('Loss weights are not A/B tested'), :381 and A5e WTR :485 ('Calibration produces no weights'), A5.4 WTR A5d:1043.
+- #150 05a-ranking-stage.md:698. Old: "- At about a hundred heads there are 4,950 pairs of heads. Normalize each loss by its running mean, and set weights by tier: 1.0 / 0.3 / 0.1 / 0.05. Use archite..."
+  -> A5d-ranking.md:513 (4,950 pairs), :718 (tiers 1.0 / 0.3 / 0.1 / 0.05), :692 rule, WTR :1044.
+- #151 05a-ranking-stage.md:699. Old: "- Uncertainty weighting turns a noise head down, because its weight is about 1 / L. DWA turns it up, because its ratio stays near 1. Benchmark any method agains..."
+  -> A5d-ranking.md:616 (uncertainty lowers a noise head), :664 and :716 (DWA raises it), :677 and :699 (benchmark against random loss weighting).
+- #155 05c-ranking-stage.md:444. Old: "**The question.** How does the gradient get from the three heads back to every weight? And why does it not vanish on the way in this network?"
+  -> Question moved with old 5.4.5 to B1.3.1: B1a-training.md:588.
+- #157 05c-ranking-stage.md:547. Old: "**The question.** Which optimizer turns the gradients into weight updates? And why does the ranker use AdamW instead of SGD with momentum?"
+  -> Merged into A5.4.8 question A5d-ranking.md:797; AdamW vs SGD with momentum table A5d:873-893.
+- #166 05c-ranking-stage.md:685. Old: "The figure in 2.1.6 draws this curve (See 2.1.6)."
+  -> A5d-ranking.md:923 ('B1 draws the shape of a warm-up and cosine schedule (See B1.6.2)').
+- #169 05c-ranking-stage.md:697. Old: "- A constant low rate is stable but slow, and it can get stuck."
+  -> A5d-ranking.md:998, same sentence.
+- #171 05c-ranking-stage.md:720. Old: "**The question.** How do you tell overfitting from underfitting in the ranker? And which settings do you change for each?"
+  -> Merged into A5.4.8 question A5d-ranking.md:797 ('how is the model's capacity tuned?'); answer in KEY :1006 and Q7/A7 :1030.
+- #174 05c-ranking-stage.md:812. Old: "- Use pos_weight or inverse-frequency task weights for a rare head, never both: both together count a positive about 2,450 times. A head trained with pos_weight..."
+  -> A2a-data-and-labels.md:799, :836 (never both, 2,450) and :793 (0.50 -> about 0.09 at pos_weight 10).
+- #175 05c-ranking-stage.md:815. Old: "- AdamW gives each weight its own step size and decays outside sqrt(v_hat). Adam + L2 shrinks a weight with gradients of 0.01 100 times harder than one with gra..."
+  -> A5d-ranking.md:993, :1045 (100x) and :893 / B1b-training.md:308 (256 GB for a 128 GB table).
+- #185 05d-ranking-stage.md:971. Old: "- Profile before cutting latency. The deep path is about 45ms and the cross path about 2ms of the 50ms forward pass. Shrink the deep path (1024 -> 512, 512 -> 2..."
+  -> A8-deployment.md:39 (45ms deep, 2ms cross of 50ms), :226 (cut 1024 -> 512, 512 -> 256), :243 (int8 4x smaller, 100 -> 75ms, nDCG 0.72 -> 0.71).
+- #188 06a-re-ranking-stage.md:27. Old: "> The top five of the 50 are Video_A 0.92, Video_B 0.91, Video_C 0.88, Video_D 0.87 and Video_E 0.85 (See 1.3.2)."
+  -> A6a-re-ranking.md:26, identical except the dropped '(See 1.3.2)'.
+- #189 06b-re-ranking-stage.md:690. Old: "- Causes 1 and 2 show as intra-pool similarity near 0.9, or a candidate count of 10."
+  -> A6.7 WTR A6d-re-ranking.md:848 ('Intra-pool similarity is near 0.9, or the candidate count is 10').
+
+## REWRITTEN-BY-DESIGN
+
+- #0 01-problem-and-system-shape.md:7, #1 01-problem-and-system-shape.md:8. Old: "- Section 2: the training ideas the stages reuse (See 2). It comes before the stages because several stages share it: 2.2 trains the retrieval model, and 2.1 an..."
+  -> Page-1 lede listing the old sections 2 and 3. Section 2 dissolved (2.1->B1, 2.2->A4.4, 2.3->A5.2), section 3 is now A2/A3; the new A1 lede and the A2/A3/B1 section openings replace it.
+- #2 01-problem-and-system-shape.md:12. Old: "Two facts from this section come back everywhere: the catalog is too big to score in full, and an offline score is not an online result."
+  -> Old page-1 closing line. New A1-problem.md:9 keeps 'catalog too big to score'; 'offline score is not an online result' now opens A7 (A7-evaluation.md:9).
+- #3 01-problem-and-system-shape.md:16. Old: "Can the system just score every video for every request? This module does the math. The size of the gap decides the shape of the whole system (See 1.3)."
+  -> Old module 1.1 opening; now the A1.3 opening, A1-problem.md:290 (same question and 'size of the gap decides the shape').
+- #5 01-problem-and-system-shape.md:89. Old: "What counts as a good recommendation? A model can only learn from what the platform can measure, and that is user actions. This module covers the three signals ..."
+  -> Old module 1.2 opening; now the A1.2 opening (A1-problem.md:30-34). The 'one model learns all three' part moved with topic 1.2.3 to A5.2.1.
+- #10 01-problem-and-system-shape.md:466. Old: "- One model with three heads lets the common labels help the rare one. Its costs: tasks can fight (fixed by MMoE or PLE, not by weights), more knobs, slower rel..."
+  -> 1.2 What-to-remember bullet about topic 1.2.3, which moved to A5.2.1. Facts in A5b-ranking.md:123-129 (fight, MMoE/PLE, more knobs, slower releases) and A5.2 WTR A5b-ranking.md:629 ('A loss weight only decides which task wins... MMoE and PLE').
+- #11 01-problem-and-system-shape.md:470. Old: "1.1 showed that no single model is fast enough. 1.2 named the signals. This module splits the work into three stages, each with its own time budget, model and m..."
+  -> Old module 1.3 opening; now A1.3 opening A1-problem.md:290. The five-sources point moved with 1.3.3 to A4.7.
+- #14 01-problem-and-system-shape.md:729. Old: "A model is trained and scored on old data before any user sees it. This module asks why a good score there does not guarantee good results with real users. It f..."
+  -> Old module 1.4 opening; now A7.1 opening A7-evaluation.md:9 (first two sentences identical, topic list rewritten).
+- #15 01-problem-and-system-shape.md:731. Old: "**Used later by:** bias and drift in the data (See 3.4), splitting without leakage (See 3.5), evaluation offline and online (See 7), and drift in production (Se..."
+  -> 'Used later by' line of old 1.4.
+- #23 01-problem-and-system-shape.md:1132, #24 01-problem-and-system-shape.md:1133, #25 01-problem-and-system-shape.md:1134. Old: "- Group A, the offline test measures the wrong thing: missing labels (Model A 0.75 offline, -2% online), position ignored (5x from slot 1 to slot 10), and label..."
+  -> Old 1.4 What-to-remember group bullets. Consolidated into A7.1 WTR A7-evaluation.md:108 (groups A/B/C with every member). Numbers kept in bodies: Model A 0.75 / -2% A7-evaluation.md:130,199; 5x slot ratio A2b:323, A7:199; Treatment C A7:174, A1:286; 500/500 -> 950/50 and AUC rising A2b:199,328; 1% exploration A2b:246; coverage + retention guardrail A2b:328.
+- #26 02a-learning-foundations.md:3, #27 02a-learning-foundations.md:5, #28 02a-learning-foundations.md:8, #29 02a-learning-foundations.md:9, #30 02a-learning-foundations.md:10, #31 02a-learning-foundations.md:11. Old: "Every stage of the funnel runs a trained model. This section covers how a network learns, how a contrastive loss trains retrieval, and how one model learns thre..."
+  -> Old section-2 lede, 'How this section fits', module list and 'why this section comes before the stages'. Section 2 dissolved: 2.1->B1 (opening B1a-training.md:1-13), 2.2->A4.4 (A4b-retrieval.md:342), 2.3->A5.2.
+- #32 02a-learning-foundations.md:23. Old: "3. **Backpropagation, the chain rule** (See 2.1.3). The gradient starts at the output and goes back one layer at a time. At each layer it is multiplied by a wei..."
+  -> Old 2.1 'module in six points' item 3. B1.1 now lists four points; backprop moved to B1.3. Facts kept: B1a-training.md:601 ('the gradient of a weight = the gradient at the unit it feeds x the input it multiplied'), chain rule B1.3.1 (B1a:585+).
+- #33 02a-learning-foundations.md:25. Old: "5. **Dead ReLU** (See 2.1.2). A unit that outputs 0 for every input gets a gradient of 0 forever, so it never updates. The usual cause is too high a learning ra..."
+  -> Old 2.1 overview item 5 (dead ReLU). Facts kept in B1.2.2: B1a-training.md:444 (lr x 0 = 0; high lr is the usual cause), :447 LeakyReLU, :533, WTR :579.
+- #34 02a-learning-foundations.md:28. Old: "The other topics cover regularization (See 2.1.4), optimizers (See 2.1.5), and the learning rate and batch size (See 2.1.6)."
+  -> Pointer line to old 2.1.4-2.1.6; B1a-training.md:13 points to B1.3/B1.5 instead.
+- #40 02b-learning-foundations.md:3. Old: "Retrieval must score any of about 3 billion videos (See 1.1.1), and most of them never appear in training. So its loss must teach a rule that also holds for uns..."
+  -> Old 2.2 opening; now A4.4 opening A4b-retrieval.md:342 (same three core sentences; hard negatives sent to A4.5).
+- #41 02b-learning-foundations.md:5. Old: "**Used later by:** the retrieval stage, which trains its two-tower model with this loss (See 4.4), and cold start for new videos (See 4.8). Also the click label..."
+  -> 'Used later by' line of old 2.2.
+- #49 02c-learning-foundations.md:3, #50 02c-learning-foundations.md:7. Old: "Click, watch time and engagement each fail as the only training signal (See 1.2.1), so the ranking model must learn all three. This module covers how one model ..."
+  -> Old 2.3 opening and 'Used later by'; now A5.2 opening (A5b) and the A5 section lede.
+- #68 02c-learning-foundations.md:484. Old: "The full treatment is in the ranking stage (See 5.2.4). This topic gives the reasons and a map."
+  -> Pointer 'full treatment is in the ranking stage'; old 2.3.6 and 5.2.4 were merged into A5.4.6, so no pointer is needed.
+- #73 02c-learning-foundations.md:591. Old: "- Three designs: multi-task (shared layers, three heads), a composite label, or three models blended at serving. This system uses multi-task, so each signal kee..."
+  -> 2.3 WTR bullet; A5.2 WTR A5b-ranking.md:625 ('Multi-task heads keep the ensemble's serving blend and add shared layers...').
+- #75 03a-data-and-features.md:235. Old: "Module 3.1 produced the training rows. This module asks what label each row has, and when that label can be trusted. Retrieval and ranking train on different la..."
+  -> Old module 3.2 opening; now A2.2 opening A2a-data-and-labels.md:341. Label timing moved to A2.1.4, two retrain schedules to A8.5.2, watch-time alarm to A2.2.6.
+- #91 03a-data-and-features.md:769. Old: "- The composite label `positive = (click AND watch>30s) OR engagement` turns three signals into one bit. Its rule is fixed when the labels are written, and it h..."
+  -> Old 3.2 WTR bullet on composite label; A5.2 WTR A5b-ranking.md:625 and A5.2.2 body.
+- #92 03b-data-and-features.md:3, #93 03b-data-and-features.md:5. Old: "A training row has two halves. The labels record what the user did after the impression (See 3.2). The features record the user, the video and the moment, as th..."
+  -> Old module 3.3 opening and 'Builds on'; now A3 section lede (A3a-features.md:1-5) and A3.1 opening A3a-features.md:9 (keeps 'labels record... features record...').
+- #98 03b-data-and-features.md:507, #99 03b-data-and-features.md:509. Old: "Modules 3.2 and 3.3 built correct labels and correct features. The data can still misrepresent what users want. This module shows three ways it does, each with ..."
+  -> Old module 3.4 opening and 'Builds on'; now A2.4 opening A2b-data-and-labels.md:3. Concept drift moved to its own module A2.5 (opening A2b:332).
+- #107 03b-data-and-features.md:800. Old: "**Builds on:** feature leakage as a reason offline scores fail online (See 1.4)."
+  -> 'Builds on' of old 3.5.
+- #109 04a-retrieval-stage.md:5, #110 04a-retrieval-stage.md:7. Old: "**Builds on:** the funnel: retrieval's job, budget and metric (See 1.3)."
+  -> Old section-4 'Builds on' and 'How this section fits'; now A4 lede A4a-retrieval.md:1-10.
+- #112 04a-retrieval-stage.md:247. Old: "Module 4.1 fixed what retrieval can afford when it serves a request. This module asks what the model learns from. The two-tower model trains on pairs of one use..."
+  -> Old module 4.2 opening; topic 4.2.1 moved to A2.2.4 (question A2a-data-and-labels.md:426 covers positives, negatives and label timing).
+- #123 04a-retrieval-stage.md:739. Old: "Module 4.3 built the two towers. This module trains them. The loss is InfoNCE, from section 2 (See 2.2.2). For each training row, it raises the user's score wit..."
+  -> Old module 4.4 opening; old 4.4.1 went to A4.4.6, 4.4.2-4.4.3 to A4.5 (opening A4c-retrieval.md:3).
+- #127 04d-retrieval-stage.md:5. Old: "**Builds on:** embeddings for new items (See 2.2)."
+  -> 'Builds on' of old 4.8.
+- #128 04d-retrieval-stage.md:455. Old: "Retrieval's job is coverage. It must put the videos the user would engage with into the 100 candidates. This matters because no later stage can recover a video ..."
+  -> Old module 4.10 opening; now A7.3 opening A7-evaluation.md:208 (coverage, no later stage recovers a miss, name the segment).
+- #132 05a-ranking-stage.md:5, #133 05a-ranking-stage.md:7. Old: "**Builds on:** the funnel: ranking's job, budget and metric (See 1.3)."
+  -> Old section-5 'Builds on' and 'How this section fits'; now A5 lede A5a-ranking.md:1-8.
+- #135 05a-ranking-stage.md:197. Old: "The shapes are the same as in 2.3.1."
+  -> Cross-reference to old 2.3.1, which merged into A5.2.1/A5.2.2; the shapes table is now in A5.2.1 itself (A5b-ranking.md:45-47).
+- #152 05c-ranking-stage.md:3. Old: "The ranking network is now fixed: a cross path, a deep path and three heads (See 5.3.2). This module trains it, and it answers one question. How does one batch ..."
+  -> Old module 5.4 opening; now A5.4 opening A5d-ranking.md:3 (also covers task weights and settings).
+- #177 05d-ranking-stage.md:605, #178 05d-ranking-stage.md:607. Old: "A ranker can fail in two ways: its quality drops, or it becomes slow. Either way, the symptom is one number for the whole model, and many different causes produ..."
+  -> Old module 5.6 opening and 'Builds on'; now A5.6 opening A5e-ranking.md:491. ReLU zeros moved to B1.2.2, profiling to A8.2.3, checklist to A8.4.1.
+- #187 06a-re-ranking-stage.md:5. Old: "**Builds on:** the funnel: why ranking forwards 50 and what re-ranking selects (See 1.3)."
+  -> 'Builds on' of old section 6.
+- #191 10a-advanced-topics.md:3, #192 10a-advanced-topics.md:5, #193 10a-advanced-topics.md:7. Old: "This section covers three topics. Two are designs beyond the shipped system: a Transformer that reads the watch history in order, and Wukong, a ranker built to ..."
+  -> Old section-10 lede, 'Builds on' and 'How this section fits'. Section 10 dissolved: 10.1 -> A3.4, 10.2 -> A3.5, 10.3 -> A5.7. Facts kept: Transformer locked, ships only after an A/B gain (A3b-features.md:51, :82); Wukong doubles the order per layer (A5f-ranking.md:706); BERT/ResNet/CLIP comparison A3.5.2.
+- #194 10b-advanced-topics.md:419. Old: "Topic 3.3.5 walked through these steps with the first design's encoders (See 3.3.5). There are three: a frozen encoder at upload, a learned projection to 64 num..."
+  -> Bridge from the old 10.2.5 back to old 3.3.5. The two topics merged into A3.5.5, which walks the first design then the shipped one (A3c-features.md:432, :499).
