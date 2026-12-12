@@ -1,21 +1,41 @@
-"""Build learn/html/index.html for the reorganized structure (Part A, Part B) from the new outline.
+"""Build learn/html/index.html (Part A, Part B, Part C) from the outline and the pages.
 learn/build.py runs this at the end of every build; it can also be run alone:
   python3 learn/authoring/new-outline/make_index.py
 Each section links to its lesson page (A4-retrieval.html), and each module to its heading there.
-The index does not link to the outline: the lesson pages are self-contained. The old notes pages are in
-the dated archive."""
+The index does not link to the outline: the lesson pages are self-contained. Part C pages (interview
+designs) have no outline file: their cards are read from the page itself, and a page not written yet
+is left out."""
 import pathlib, re, html
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "html"
-ARCHIVE = "archive-2026-12-11"
 PARTS = [("Part A: the recommender system", "The framework, in the order you build a system: the problem, the data, the features, the three modeling stages, evaluation and deployment, then the system as a whole.",
           ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]),
          ("Part B: ML fundamentals", "The machine learning behind the framework. Read it when a Part A topic needs the mechanism.",
-          ["B1", "B2"])]
+          ["B1", "B2"]),
+         ("Part C: interview designs", "Four design problems, each worked the way a design interview runs: clarify, build a baseline end to end, then go deeper where the interviewer asks.",
+          ["C1", "C2", "C3", "C4"])]
 esc = html.escape
 def nid(num): return "n" + num.replace(".", "-")
 
+def page_card(code):
+    """A card read from the page alone (Part C): title from the h1, the line from the lede's first sentence."""
+    page = next(iter(sorted(OUT.glob(f"{code}-*.html"))), None)
+    if not page:
+        return ""
+    h = page.read_text()
+    plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+    title = plain(re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S).group(1))
+    lede = re.search(r'<p class="lede">(.*?)</p>', h, re.S)
+    line = re.split(r"(?<=\.)\s", plain(lede.group(1)))[0] if lede else ""
+    mods = [(n.replace("-", "."), plain(t).split(" ", 1)[1]) for n, t in re.findall(r'<h2 id="s([ABC]\d+-\d+)">(.*?)</h2>', h)]
+    ntop = len(re.findall(r'<h3 id="s[ABC]\d+-\d+-\d+">', h))
+    items = "".join(f'<li><a href="{page.name}#s{n.replace(".", "-")}">{esc(n)} {esc(t)}</a></li>' for n, t in mods)
+    return (f'<section class="card"><h2><a href="{page.name}">{esc(title)}</a></h2>'
+            f'<p>{esc(line)}</p><p class="meta">{len(mods)} modules, {ntop} topics.</p><ul>{items}</ul></section>')
+
 def section(code):
+    if not (HERE / f"{code}.md").exists():
+        return page_card(code)
     text = (HERE / f"{code}.md").read_text()
     head = re.search(r"^# (\S+) (.*)$", text, re.M)
     why = re.search(r"^# .*\n> (.*)$", text, re.M)
@@ -37,12 +57,14 @@ def section(code):
             f'<p>{esc(why.group(1)) if why else ""}</p><p class="meta">{len(mods)} modules, {ntop} topics.</p>'
             f'<ul>{items}</ul></section>')
 
-old_pages = sorted((OUT / ARCHIVE).glob("[0-9][0-9]-*.html"))
-old_links = "".join(f'<li><a href="{ARCHIVE}/{p.name}">{esc(re.sub(r"^(\d+)-", lambda m: str(int(m.group(1))) + " ", p.stem).replace("-", " ").capitalize())}</a></li>' for p in old_pages)
-
 body = []
+cards = 0
 for title, lede, codes in PARTS:
-    body.append(f"<h2 class=\"part\">{esc(title)}</h2><p>{esc(lede)}</p><div class=\"cards\">" + "".join(section(c) for c in codes) + "</div>")
+    secs = [s for s in (section(c) for c in codes) if s]
+    cards += len(secs)
+    if not secs:
+        continue
+    body.append(f"<h2 class=\"part\">{esc(title)}</h2><p>{esc(lede)}</p><div class=\"cards\">" + "".join(secs) + "</div>")
 
 page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -56,7 +78,6 @@ page = f"""<!DOCTYPE html>
 .card li{{margin:.15em 0}}
 .card .meta{{font-size:.85em;opacity:.75;margin:.2em 0}}
 h2.part{{margin-top:1.6em}}
-.notice{{border-left:4px solid var(--c2, #c33);padding:.6em .9em;margin:1em 0;background:rgba(127,127,127,.08)}}
 </style>
 </head>
 <body>
@@ -65,12 +86,8 @@ h2.part{{margin-top:1.6em}}
 <div class="layout wide">
 <main class="doc">
 <h1>Multi-stage recommendation: learning notes</h1>
-<p class="lede">The knowledge base in two parts. Part A is the framework of a recommender system, from the problem to deployment. Part B holds the ML fundamentals behind it. Each section below is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
-<div class="notice"><p><b>Reorganized 2026-12-11.</b> The lesson pages follow the new order, and every topic is taught on its page. The old pages, in the old order, are still readable in the <a href="{ARCHIVE}/index.html">archive</a>.</p></div>
+<p class="lede">The knowledge base in three parts. Part A is the framework of a recommender system, from the problem to deployment. Part B holds the ML fundamentals behind it. Part C works four design problems the way an interview runs them. Each section below is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
 {"".join(body)}
-<h2 class="part">Archive: the old pages</h2>
-<p>The lesson pages in the old order (sections 1-10), as they were before the reorganization. They are not deleted.</p>
-<ul>{old_links}</ul>
 <nav class="pn bottom"><span></span><span></span></nav>
 </main>
 </div>
@@ -79,4 +96,4 @@ h2.part{{margin-top:1.6em}}
 </html>
 """
 (OUT / "index.html").write_text(page)
-print("index.html written:", sum(len(c) for _, _, c in PARTS), "sections,", len(old_pages), "archived pages")
+print("index.html written:", cards, "sections")

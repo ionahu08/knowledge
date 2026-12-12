@@ -63,7 +63,7 @@ class Page:
         self.used = {}
 
     def hid(self, title):
-        m = re.match(r"([AB]?\d+(?:\.\d+)*)\s", title + " ")
+        m = re.match(r"([ABC]?\d+(?:\.\d+)*)\s", title + " ")
         base = "s" + m.group(1).replace(".", "-") if m else \
             "h-" + (re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:48] or "x")
         n = self.used.get(base, 0)
@@ -204,8 +204,8 @@ def convert(text, page, top=True):
     return "".join(out)
 
 
-SEE_RE = re.compile(r"\b([Ss]ee (?:also )?(?:section )?)([AB]?\d+(?:\.\d+){0,3})(?![\w%])"
-                    r"((?:(?:,\s*|\s+and\s+|\s+or\s+)[AB]?\d+(?:\.\d+){0,3}(?![\w%]))*)")
+SEE_RE = re.compile(r"\b([Ss]ee (?:also )?(?:section )?)([ABC]?\d+(?:\.\d+){0,3})(?![\w%])"
+                    r"((?:(?:,\s*|\s+and\s+|\s+or\s+)[ABC]?\d+(?:\.\d+){0,3}(?![\w%]))*)")
 SKIP_TAGS = ("script", "svg", "code", "pre", "a", "h1", "h2", "h3", "h4", "style", "summary")
 
 
@@ -220,7 +220,7 @@ def link_refs(body, here, where):
         return f'<a class="ref" href="{href}">{num}</a>'
 
     def sub(m):
-        rest = re.sub(r"[AB]?\d+(?:\.\d+){0,3}", lambda k: num_link(k.group(0)), m.group(3))
+        rest = re.sub(r"[ABC]?\d+(?:\.\d+){0,3}", lambda k: num_link(k.group(0)), m.group(3))
         return m.group(1) + num_link(m.group(2)) + rest
 
     # scripts, svg, pre and style are set aside whole first: their text can contain "<" or
@@ -269,7 +269,7 @@ TEMPLATE = """<!DOCTYPE html>
 def static_pages(md_keys):
     """Pages kept as HTML with no md source: their title, and their heading ids as link targets."""
     out = []
-    for f in sorted(OUT.glob("[AB][0-9]-*.html")):
+    for f in sorted(OUT.glob("[ABC][0-9]-*.html")):
         if f.name[:2] in md_keys:
             continue
         text = f.read_text()
@@ -281,13 +281,13 @@ def static_pages(md_keys):
 
 
 def page_name(first_md):
-    return re.sub(r"^([AB]\d)[a-z]?-", r"\1-", first_md.stem) + ".html"
+    return re.sub(r"^([ABC]\d)[a-z]?-", r"\1-", first_md.stem) + ".html"
 
 
 def build():
     groups = {}
     for f in sorted(MD.glob("*.md")):
-        m = re.match(r"^([AB]\d)[a-z]?-", f.name)
+        m = re.match(r"^([ABC]\d)[a-z]?-", f.name)
         if not m:
             continue
         groups.setdefault(m.group(1), []).append(f)
@@ -337,18 +337,15 @@ def build():
         return
     cards = ""
     for p in pages:
-        mods = re.findall(r"^##\s+([AB]?\d+\.\d+)\s+(.*)$", p["text"], flags=re.M)
+        mods = re.findall(r"^##\s+([ABC]?\d+\.\d+)\s+(.*)$", p["text"], flags=re.M)
         m = re.search(r"^#\s+.*\n+([^#<>\n|`-].*)$", p["text"], flags=re.M)
         lede = inline(m.group(1).strip()) if m else ""
         items = "".join(f'<li><a href="{p["name"]}#s{num.replace(".", "-")}"><span class="num">{num}</span> {inline(t)}</a></li>'
                         for num, t in mods)
         cards += f'<section class="card"><h2><a href="{p["name"]}">{html.escape(p["title"])}</a></h2><p>{lede}</p><ol>{items}</ol></section>\n'
-    extra = ""
-    if (OUT / "archive-2026-12-11").exists():
-        extra += ' The pages in the old order are kept in <a href="archive-2026-12-11/index.html">the archive</a>.'
     body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">Part A (A1-A9) is the recommender system, from the problem to production; Part B (B1, B2) is the ML underneath it. One page per section. "
             "Each page teaches its topics in order, with worked examples and figures. Read the pages in order the first "
-            f"time, because each one builds on the one before.{extra}</p>\n<div class=\"cards\">{cards}</div>")
+            f"time, because each one builds on the one before.</p>\n<div class=\"cards\">{cards}</div>")
     (OUT / "index.html").write_text(TEMPLATE.format(title=f"{SITE}: learning notes", site=SITE, prev="<span></span>",
                                                     next="<span></span>", wide=" wide", toc="", body=body))
     print(f"index.html: {len(pages)} pages")

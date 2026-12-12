@@ -1,11 +1,14 @@
 # Learning design: tree pages
 
-This document records the general changes the reader asked for on 2026-12-11. They apply to A1 now.
-They will apply to the other pages one at a time, after the reader reviews A1. Use it with `GUIDE.md`:
-GUIDE.md still sets the sentence rules, the topic format and the figure code rules. Where the two
-disagree, this document wins for a page that has been converted.
+This document records the general changes the reader asked for on 2026-12-11. They apply to every
+lesson page. Use it with `GUIDE.md`: GUIDE.md still sets the sentence rules, the topic format, the
+figure code rules and the grounding rules. Where the two disagree, this document wins.
 
-Status, 2026-12-11: A1 is converted and waiting for the reader's review. A2 to B2 are not converted.
+Status, 2026-12-11: every page of Parts A and B is a converted tree page. A1 was converted first. Later
+the same day its titles became names with a question box under each heading (R9), and the archives were
+removed (R10). Then A2, A3, A4, A5, A6, A7, A8, A9, B1 and B2 were converted by the same rules, and
+their md sources were deleted. The reader has not reviewed these ten pages yet. The Part C pages (C1 to
+C4) are tree pages too, with the additions in section 7.
 
 ## 1. What the reader asked for
 
@@ -24,6 +27,14 @@ then we build additional edges at the end to show additional link, so it finally
 Also: choose the root with care, give a big picture without big blocks of text, and visualize both the
 tree and the final links.
 
+Two later requests, after the reader saw A1:
+
+- On titles: "The title right now is all questions, feels like this is not good. Can you still use generic
+  name, but add a question to answer for each subsection? so the learner has a goal a question to figure
+  out." This became R9.
+- On the old pages: "remove all of the archives and don't reference and mention anything about this".
+  This became R10.
+
 A third request: the md source of a page duplicates core. "just reference the core, the core is the raw
 material, and learn html is trying to make it easy for human to learn the core knowledge". So a converted
 page has no md source. It is kept as HTML, and its only references to core are its Source lines.
@@ -39,8 +50,9 @@ with four tests:
 - No topic needs something that the root does not lead to.
 
 A1's root is one request: a user opens the app, and the system has about 300ms to choose 10 of 3 billion
-videos. The four modules are four questions about that request: can the system score every video (speed),
-what makes a pick good (quality), which product facts decide the design (facts), and what to build first.
+videos. The four modules answer four questions about that request: can the system score every video, what
+makes a pick good, which product facts decide the design, and what to build first. Their titles are names
+(R9): Scale and latency, Objectives and metrics, Requirements, Baselines.
 A root that failed the tests: "the clarifying questions", the old first module. Its answers name the
 funnel, the labels and the stages before any of them is taught.
 
@@ -51,7 +63,7 @@ test. The speed topics need none of the quality topics.
 **R3. One parent per topic.** Each topic builds on exactly one topic above it: its parent in the tree. The
 parent comes first. The page order is the tree in depth-first order: a topic, then all of its subtree,
 then its next sibling. The line under each topic heading names the parent and nothing else:
-`<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The funnel: three stages</div>`.
+`<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The three-stage funnel</div>`.
 
 **R4. No forward references.** Teaching text may link only to topics above it. It never names a later
 page (A2 to A9, B1, B2). A term that belongs to a later page is defined in place in one sentence, or left
@@ -75,37 +87,64 @@ all links sits under the graph. The page ends with "the section in five sentence
 **R8. Figures come after the terms they show.** A figure that labels Recall@100 or MMR goes after the
 paragraph that defines them, not before. In A1.2.2 the funnel figure moved below the metric table.
 
+**R9. Titles are names, and each heading opens with its question.** A module or topic title is the
+generic name of its subject, the term the reader will meet elsewhere: "Latency budget", "Eligibility
+filters", "Ad auctions". It is never a question ("Why not score every video?") and never a claim ("Scoring
+every video takes days"). The question goes in a box directly under the heading, after the Builds-on line
+of a topic:
+
+```
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The user sees only 10 videos. Why
+does ranking hand 50 to re-ranking?</p>
+</aside>
+```
+
+Every module and topic has one, the last module included. The question uses only words the reader already
+has; the new term is in the title and is defined in the text. The topic's text answers the question. The
+node in `tree-data` repeats it as `q`: the map shows it when the reader points at a box, and the graph
+shows it in its panel. The failures this prevents: a page of question titles reads as a quiz and leaves no
+names to remember, and a topic with no stated question gives the reader no goal.
+
+**R10. No archive and no change notice.** A converted page replaces the old one. The old version is not
+kept as a copy in the repository or linked from the index, and no lesson page and not the index mentions
+the change. Git history holds the old version. This document is where the changes are recorded. The
+failure this prevents: the reader meets two versions of the same material, and a notice adds text that
+teaches nothing.
+
 ## 3. Files and workflow for a converted page
 
-**The HTML is the source.** `learn/md/A1-problem.md` is deleted. `learn/html/A1-problem.html` is edited
-directly. The page holds all of the md's content, restructured; the md itself is in git history.
+**The HTML is the source.** No page has an md source: the md files were deleted, and `learn/md/` with
+them. Each page in `learn/html/`, such as `A1-problem.html`, is edited directly. A page holds all of its
+old md content, restructured; the md files are in git history.
 
 **The tree data.** One block in the page holds the tree and the links. The map and the graph are drawn
 from it when the page loads, so an edit to the block redraws both.
 
 ```
 <script type="application/json" id="tree-data">
-{"nodes":[{"id":"A1.1","t":"short label for the map","p":null}, {"id":"A1.2","t":"...","p":"A1.1"}, ...],
+{"nodes":[{"id":"A1.1","t":"short label for the map","p":null,"q":"the question in its box"},
+          {"id":"A1.2","t":"...","p":"A1.1","q":"..."}, ...],
  "links":[{"a":"A1.2.3","b":"A1.2.6","why":"one sentence: why the later topic uses the earlier one"}, ...],
  "summary":"A1.6"}
 </script>
 ```
 
 - `nodes` are in page order, which must be depth-first order. `p` is the parent; the root has `null`.
+  `q` repeats the question in the node's box, word for word.
 - `links` go from an earlier topic `a` to a later topic `b`. A link never repeats a parent edge.
 - `summary` is the last module (the graph). It is not a node.
 
-**To add a topic:** add its heading and its Builds-on line in the HTML, and its node in `tree-data`, in
-the same position. **To add a link:** add "(see A1.x.y)" in the later topic's text, and the link with its
+**To add a topic:** add its heading, its Builds-on line and its question box in the HTML, and its node
+(with `q`) in `tree-data`, in the same position. **To add a link:** add "(see A1.x.y)" in the later topic's text, and the link with its
 reason in `tree-data`.
 
 **The tools.**
 
 | Tool | What it does for a converted page |
 |---|---|
-| `learn/build.py` | An `html/` page with no md source is static. The build never rewrites it; it only updates its two navigation bars. Its headings still count as targets for "See A1.2.3" on other pages |
-| `learn/check.py` | ASCII, the style lint on the page text, unique figure ids, `node --check` on every script, and a parse of `tree-data`. The tree checks: headings in tree order, every Builds-on line names the parent, no link to a later topic, no mention of a later page outside Source lines. A link to an earlier topic on another branch that `tree-data` does not list is a warning |
-| `check-constants.py` | Scans the page text as it scans learn/md. The FIXED, PITFALL and WEAK callouts are skipped, as in md |
+| `learn/build.py` | A page with no md source is static, and no page has one now. So the build rewrites no page: it only updates each page's two navigation bars, and it writes `index.html` |
+| `learn/check.py` | ASCII, the style lint on the page text, unique figure ids, `node --check` on every script, and a parse of `tree-data`. The tree checks: headings in tree order, every Builds-on line names the parent, no title that is a question, a question box under every module and topic heading whose text matches `q`, no link to a later topic, no mention of a later page outside Source lines. A link to an earlier topic on another branch that `tree-data` does not list is a warning |
+| `check-constants.py` | Scans the page text with the rules it applies to core. The FIXED, PITFALL and WEAK callouts are skipped, because they quote an old claim on purpose |
 | `make_index.py` | The index card lists the page's own modules, read from its `<h2>` headings |
 | `check.py --shots` | Copies `tree-data` into each figure's test page, so the map and the graph draw there too |
 
@@ -116,51 +155,22 @@ topic selected when the page address ends in `#graph-A1.4.3`; the screenshots us
 **How A1 was produced.** The topics were drafted in markdown in a scratch folder. A one-time script
 converted the draft with `build.py`'s own `convert()` and `link_refs()`, inserted the Builds-on lines,
 reused the old figures under their new ids, and wrote the page. The script and the draft are not kept in
-the repository, because the HTML is now the source. To convert the next page the same way, rewrite that
-script or ask for it to be added under `learn/authoring/`.
+the repository, because the HTML is now the source. A second one-time script renamed the titles and moved
+each topic's "The question." paragraph into its box (R9). A2 to B2 were produced the same way, each in
+its own scratch copy of the site: a markdown draft and a list of links per page, turned into the page by
+a one-time generator that checks the tree. The generator and the drafts are not kept either. To write a
+new page the same way, rewrite those scripts or ask for them to be added under `learn/authoring/`.
 
-## 4. A1: what moved where
+## 4. What moved where
 
-A1's numbers now follow the learning order, so they no longer match core's module numbers. Each topic's
-Source line names its core module.
+A converted page numbers its topics in learning order, so its numbers no longer match core's module
+numbers. Each topic's Source line names its core module. `learn/authoring/tree-moves.md` holds one table
+per page, from the old notes number to the new one, with a note on the modules and topics that were
+split or merged.
 
-| New | Title | Old notes number | Core |
-|---|---|---|---|
-| A1.1 | One request (the root) | new | A1.1, A1.3 |
-| A1.2 | Why not score every video? | A1.3 | A1.3 |
-| A1.2.1 | Scoring every video takes days | A1.3.1 | A1.3 |
-| A1.2.2 | The funnel: three stages | A1.3.2 (first half) | A1.3 |
-| A1.2.3 | The 300ms budget | A1.3.2 (second half) | A1.3, A8.1 |
-| A1.2.4 | Why ranking passes on 50 videos | A1.3.3 | A1.3, A6 |
-| A1.2.5 | Rules that remove videos before scoring | A1.3.4 | A1.3 |
-| A1.2.6 | When each part runs: online, nearline, offline | A1.3.5 | A1.3 |
-| A1.2.7 | How big the system is | A1.3.6 | A1.3 |
-| A1.3 | What makes a pick good? | A1.2 | A1.2 |
-| A1.3.1 | What the feed can observe: three signals | A1.2.1 (first half) | A1.2 |
-| A1.3.2 | Why one signal is not enough | A1.2.1 (second half) | A1.2 |
-| A1.3.3 | Labels and goals | A1.2.2 (first half) | A1.2 |
-| A1.3.4 | Offline evaluation and the A/B test | A1.2.2 (second half) | A1.2, A5.5 |
-| A1.3.5 | Creators: how concentrated exposure is | A1.2.4 | A1.2 |
-| A1.3.6 | The value of one impression | A1.2.3 | A1.2 |
-| A1.3.7 | Ads: one slot, sold by auction | new (core had no topic in the notes) | A1.2 |
-| A1.4 | Which facts decide the design? | A1.1 | A1.1 |
-| A1.4.1 | Eight facts that shape the funnel | A1.1.1 (questions 1-8) | A1.1 |
-| A1.4.2 | Users: consent, markets and surfaces | A1.1.2 | A1.1 |
-| A1.4.3 | Six facts that add rules | A1.1.1 (questions 9-14) | A1.1 |
-| A1.4.4 | Items that expire | A1.1.3 | A1.1 |
-| A1.5 | What to build first? | A1.4 | A1.4 |
-| A1.5.1 | A working baseline first | A1.4.1 | A1.4 |
-| A1.6 | How the pieces connect (graph, five sentences) | new | none |
-
-Figure ids moved with their topics, for example `viz-A1-3-2-funnel` became `viz-A1-2-2-funnel`.
-Two wording fixes inside figures: the consent figure says "the user" in place of a gendered pronoun, and
-the ladder figure ends at DCNv2 alone.
-
-The other pages' references to A1 were renumbered by this table: 74 references in 20 files under
-`learn/md/`. Their Source lines cite core, so they did not change.
-
-The outline file `learn/authoring/new-outline/A1.md` still lists core's four modules. It was left as it
-is, because it describes core A1 and the outline pipeline and `overview.html` read it.
+The outline files in `learn/authoring/new-outline/` still list core's modules by core's numbers. They
+were left as they are, because they describe core, and the outline pipeline and `overview.html` read
+them.
 
 ## 5. Checklist for the next page
 
@@ -170,11 +180,77 @@ is, because it describes core A1 and the outline pipeline and `overview.html` re
    depth-first.
 4. Write each topic in GUIDE.md's topic format, with the Builds-on line. Delete every forward reference
    and every mention of a later page. Define borrowed terms in place.
-5. List the cross-branch uses as links, each with a one-sentence reason. Keep the ones a reader needs;
+5. Give every module and topic a generic name as its title, and put its question in the box under the
+   heading and in `q` (R9). Check that each topic's text answers its question.
+6. List the cross-branch uses as links, each with a one-sentence reason. Keep the ones a reader needs;
    A1 has 30.
-6. Put the map after the lede and the graph module last, with the five sentences.
-7. Produce the HTML page, delete the md source, and renumber the references from other pages.
-8. Run `python3 learn/build.py`, `python3 learn/check.py --page An --render`, the screenshots in light and
+7. Put the map after the lede and the graph module last, with the five sentences.
+8. Produce the HTML page, delete the md source, and renumber the references from other pages (section
+   6). Keep no copy of the old page and add no notice about the change (R10).
+9. Run `python3 learn/build.py`, `python3 learn/check.py --page An --render`, the screenshots in light and
    dark mode, and `python3 check-constants.py`. Look at every PNG, including the graph with a topic
    selected.
-9. Add the page's move table to section 4.
+10. Add the page's move table to `tree-moves.md`.
+
+## 6. Cross-page references
+
+**A page cites only earlier pages.** The reading order is A1 to A9, B1, B2, then C1 to C4. A topic may
+use a topic of an earlier page, as a link written "(see A2.3.4)". It never names a later page outside
+its Source lines, and `check.py` reports such a mention as an error. The failure this prevents is the
+one in R4: the reader stops to guess what a later page will say.
+
+**A pages define B terms in place.** Part B comes after Part A, so an A page never cites B1 or B2. A
+term that Part B teaches in full is defined in one sentence where an A page first uses it, and the
+topic's Source line cites core B1 or B2. Example: A2.7.4 says "Dropout zeroes a random share of the
+network's units at each training step, and early stopping ends training when validation loss stops
+improving."
+
+**How the references were renumbered (2026-12-11).** The ten pages A2 to B2 were converted at the same
+time, so each one kept its references to the other nine in their old numbers. A1's numbers were already
+final. After the pages were installed, one script pass rewrote every link to another converted page, its
+text and its `#s...` anchor, through that page's table in `tree-moves.md`. The pass read only the
+original text, so no number was mapped twice: A3.1 -> A3.2 and A3.2 -> A3.3 did not chain. It left
+alone the links within a page, the links to A1 and the Source lines, which cite core. Of the 372 links
+to another converted page, 302 changed number and 70 kept it. A search of the teaching text then found
+16 plain mentions without a link. 14 were renumbered by hand, such as "the clickbait pattern of A2.3.6"
+in A5, and 2 kept their numbers. No md file was left to renumber.
+
+**If a page is renumbered again,** apply its table the same way: to every link into it from a later page
+(`grep -o 'href="A5-ranking.html#s[^"]*"' learn/html/*.html`) and to every plain mention outside the
+Source lines.
+
+## 7. Part C: interview design pages
+
+C1 to C4 were asked for on 2026-12-11 by a collaborator on this repository: one page per design
+problem (ads recommendation, short-video recommendation, nearby places, ranking for value). Parts A and
+B teach every topic of the system once; a Part C page lays out one interview answer from start to end.
+Rules R1 to R10 apply, with these additions.
+
+**The order of the branches is the order of the answer.** The root (C?.1 The prompt) states the
+question, the numbers to assume and a 45-minute time plan. Then come Problem navigation (the clarifying
+questions, each with the answer to assume if the interviewer leaves it open), the Baseline (end to end,
+in about 10 to 15 minutes, ending with the topic "Follow-up questions after the baseline"), Training data
+and labels, Features, Modeling, Evaluation and deployment, and one branch that only this problem needs
+(Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3, Objective and
+pricing in C4). A branch that a later branch uses comes first (R3). The last module is Connections and
+summary, as on every page.
+
+**Two lines in every topic.** After the question box, "When to raise it." says In the baseline, If time
+allows, or If the interviewer asks. Before the Source line, "Interviewer follow-ups" asks two or three
+questions, with the answers in a closed details block.
+
+**Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
+for scaling the ranker. A popularity or rule baseline may come first (A1.5.1). Wide & Deep is left out
+of Part C on purpose; the A5 page teaches it.
+
+**Each page stands alone.** A Part C page links to no other page, so a renumbering of Parts A and B never
+breaks it. Its Source lines cite core.
+
+**General practice is marked.** A claim that core does not hold yet is written as general practice,
+with no invented number and no claim about what a named company runs. Its Source line says "general
+practice, not yet in core", and `partc-not-in-core.md` lists it. When core gains the claim, cite core
+and delete the row.
+
+**Interview framing is allowed here only.** `check.py` skips the interview-framing lint on C pages, and
+the standing rule in CLAUDE.md still holds for everything else.
+

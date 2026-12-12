@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C4 Interview design: ranking for value - Multi-stage ranking</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Multi-stage ranking: learning notes</a>
+<nav class="pn"><a href="C3-nearby-places.html">&larr; C3 Interview design: nearby places</a><span></span></nav></header>
+<div class="layout">
+<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sC4-1">C4.1 The prompt</a><a class="l2" href="#sC4-2">C4.2 Problem navigation</a><a class="l3" href="#sC4-2-1">C4.2.1 Clarifying questions</a><a class="l3" href="#sC4-2-2">C4.2.2 Value and engagement ranking</a><a class="l3" href="#sC4-2-3">C4.2.3 Scale, latency and stages</a><a class="l2" href="#sC4-3">C4.3 Baseline</a><a class="l3" href="#sC4-3-1">C4.3.1 Objective, labels and metrics</a><a class="l3" href="#sC4-3-2">C4.3.2 DCNv2 with two heads</a><a class="l3" href="#sC4-3-3">C4.3.3 Calibration and the auction</a><a class="l3" href="#sC4-3-4">C4.3.4 Serving, evaluation and launch</a><a class="l3" href="#sC4-3-5">C4.3.5 Follow-up questions after the baseline</a><a class="l2" href="#sC4-4">C4.4 Training data and labels</a><a class="l3" href="#sC4-4-1">C4.4.1 Clicks, purchases and attribution windows</a><a class="l3" href="#sC4-4-2">C4.4.2 Sample selection bias and CTCVR</a><a class="l3" href="#sC4-4-3">C4.4.3 Delayed purchases</a><a class="l3" href="#sC4-4-4">C4.4.4 Imbalance and calibration checks</a><a class="l3" href="#sC4-4-5">C4.4.5 Feedback loops and leakage</a><a class="l2" href="#sC4-5">C4.5 Features</a><a class="l3" href="#sC4-5-1">C4.5.1 Feature groups</a><a class="l3" href="#sC4-5-2">C4.5.2 Embeddings and pretrained encoders</a><a class="l3" href="#sC4-5-3">C4.5.3 Cold start for new ads</a><a class="l3" href="#sC4-5-4">C4.5.4 Training-serving consistency</a><a class="l2" href="#sC4-6">C4.6 Objective and pricing</a><a class="l3" href="#sC4-6-1">C4.6.1 Expected revenue per impression</a><a class="l3" href="#sC4-6-2">C4.6.2 User-experience terms</a><a class="l3" href="#sC4-6-3">C4.6.3 Second price and truthful bids</a><a class="l3" href="#sC4-6-4">C4.6.4 Budget pacing</a><a class="l3" href="#sC4-6-5">C4.6.5 Bid products and order value</a><a class="l2" href="#sC4-7">C4.7 Modeling</a><a class="l3" href="#sC4-7-1">C4.7.1 The DCNv2 multi-task ranker</a><a class="l3" href="#sC4-7-2">C4.7.2 Loss choices</a><a class="l3" href="#sC4-7-3">C4.7.3 Scaling to Wukong</a><a class="l3" href="#sC4-7-4">C4.7.4 Retrieval before the ranker</a><a class="l2" href="#sC4-8">C4.8 Evaluation and deployment</a><a class="l3" href="#sC4-8-1">C4.8.1 Offline metrics</a><a class="l3" href="#sC4-8-2">C4.8.2 Online metrics and guardrails</a><a class="l3" href="#sC4-8-3">C4.8.3 A/B tests with shared budgets</a><a class="l3" href="#sC4-8-4">C4.8.4 Staged rollout and rollback</a><a class="l2" href="#sC4-9">C4.9 Connections and summary</a><a class="l3" href="#h-the-section-in-five-sentences">The section in five sentences</a></aside>
+<main class="doc">
+<h1 id="sC4">C4 Interview design: ranking for value</h1>
+<p class="lede">This page designs the ranking model of an ad system, where every score is money: bid x pCTR x pCVR. It follows the steps of a 45-minute design interview. Clarify, build a baseline end to end, answer the follow-up questions, then go deeper where time allows. The scene's numbers are round assumptions, chosen for illustration. Each topic uses only the topics above it on the map.</p>
+<script type="application/json" id="tree-data">
+{"nodes":[
+{"id":"C4.1","t":"The prompt: rank ads by bid x pCTR x pCVR","p":null,"q":"What is asked, which numbers do we assume, and how do we spend the 45 minutes?"},
+{"id":"C4.2","t":"Problem navigation","p":"C4.1","q":"Which facts must be settled before designing, and how does value ranking differ from engagement ranking?"},
+{"id":"C4.2.1","t":"Clarifying questions","p":"C4.2","q":"Which questions change the design, and what do you assume when the interviewer leaves one open?"},
+{"id":"C4.2.2","t":"Value and engagement ranking","p":"C4.2.1","q":"How is ranking ads for revenue different from ranking short videos for watch time?"},
+{"id":"C4.2.3","t":"Scale, latency and stages","p":"C4.2.1","q":"How many ads can the ranker score per request, and which stages does that require?"},
+{"id":"C4.3","t":"Baseline","p":"C4.1","q":"What is the simplest design that works end to end, and what does it leave out?"},
+{"id":"C4.3.1","t":"Objective, labels and metrics","p":"C4.3","q":"What does the baseline maximize, which labels train it, and which metrics judge it?"},
+{"id":"C4.3.2","t":"DCNv2 with two heads","p":"C4.3.1","q":"Which model predicts pCTR and pCVR in the baseline, and with which features?"},
+{"id":"C4.3.3","t":"Calibration and the auction","p":"C4.3.2","q":"How do the two predictions become a winner and a price?"},
+{"id":"C4.3.4","t":"Serving, evaluation and launch","p":"C4.3.3","q":"How does the baseline serve within 100ms, and how is it tested and launched?"},
+{"id":"C4.3.5","t":"Follow-up questions after the baseline","p":"C4.3.4","q":"Which questions usually follow the baseline, and what is a short answer to each?"},
+{"id":"C4.4","t":"Training data and labels","p":"C4.1","q":"Where do the click and purchase labels come from, and how can they mislead the model?"},
+{"id":"C4.4.1","t":"Clicks, purchases and attribution windows","p":"C4.4","q":"How are clicks and purchases joined to impressions, and when is a label final?"},
+{"id":"C4.4.2","t":"Sample selection bias and CTCVR","p":"C4.4.1","q":"The pCVR head trains on clicked impressions and scores every candidate. What goes wrong, and how is it fixed?"},
+{"id":"C4.4.3","t":"Delayed purchases","p":"C4.4.1","q":"Purchases arrive days after the click. How do you train on recent data without counting late purchases as zeros?"},
+{"id":"C4.4.4","t":"Imbalance and calibration checks","p":"C4.4","q":"Purchases are 0.05% of impressions. How do you train on such rare labels and keep the probabilities right?"},
+{"id":"C4.4.5","t":"Feedback loops and leakage","p":"C4.4","q":"The ranker trains on the ads it chose to show. Which errors does that create, and which features leak the label?"},
+{"id":"C4.5","t":"Features","p":"C4.1","q":"Which inputs describe the user, the ad, the advertiser and the context, and how are they encoded?"},
+{"id":"C4.5.1","t":"Feature groups","p":"C4.5","q":"Which concrete features does a value ranker use?"},
+{"id":"C4.5.2","t":"Embeddings and pretrained encoders","p":"C4.5.1","q":"How are IDs, categories, product images and titles turned into numbers?"},
+{"id":"C4.5.3","t":"Cold start for new ads","p":"C4.5.2","q":"A new ad has no clicks yet. How does the ranker score it, and how does it collect its first labels?"},
+{"id":"C4.5.4","t":"Training-serving consistency","p":"C4.5","q":"How do you make sure the ranker sees the same feature values in training as at serving?"},
+{"id":"C4.6","t":"Objective and pricing","p":"C4.1","q":"What exactly does the auction maximize, and how do scores become prices, budgets and bids?"},
+{"id":"C4.6.1","t":"Expected revenue per impression","p":"C4.6","q":"Why rank by expected revenue per impression, and what does that need from the model?"},
+{"id":"C4.6.2","t":"User-experience terms","p":"C4.6.1","q":"How do you stop the revenue objective from showing ads that users dislike?"},
+{"id":"C4.6.3","t":"Second price and truthful bids","p":"C4.6.1","q":"Why does the winner pay the runner-up's value, and what does that do to how advertisers bid?"},
+{"id":"C4.6.4","t":"Budget pacing","p":"C4.6.3","q":"An advertiser has $1,000 a day. How do you spend it over the whole day instead of the first hours?"},
+{"id":"C4.6.5","t":"Bid products and order value","p":"C4.6.1","q":"Advertisers want purchases at a target cost, or sales at a target return. How does the platform bid for them?"},
+{"id":"C4.7","t":"Modeling","p":"C4.1","q":"How does the ranker grow beyond the baseline DCNv2?"},
+{"id":"C4.7.1","t":"The DCNv2 multi-task ranker","p":"C4.7","q":"Why keep DCNv2 as the ranker, and which heads does it need?"},
+{"id":"C4.7.2","t":"Loss choices","p":"C4.7.1","q":"Which losses train the heads, and which ones change the probability levels that the auction needs?"},
+{"id":"C4.7.3","t":"Scaling to Wukong","p":"C4.7.1","q":"Data and compute grow 10x. How does the ranker keep improving?"},
+{"id":"C4.7.4","t":"Retrieval before the ranker","p":"C4.7","q":"When does the ad system need a retrieval model or a pre-ranking model in front of the ranker, and which one?"},
+{"id":"C4.8","t":"Evaluation and deployment","p":"C4.1","q":"How do you show that a new ranker earns more without hurting users or advertisers, and how do you launch it safely?"},
+{"id":"C4.8.1","t":"Offline metrics","p":"C4.8","q":"Which offline numbers decide whether a new ranker is worth an A/B test?"},
+{"id":"C4.8.2","t":"Online metrics and guardrails","p":"C4.8.1","q":"Which online metrics decide a launch, and which ones block it?"},
+{"id":"C4.8.3","t":"A/B tests with shared budgets","p":"C4.8.2","q":"Both arms of the A/B test spend the same advertisers' budgets. Why does that bias the result, and how is the test designed instead?"},
+{"id":"C4.8.4","t":"Staged rollout and rollback","p":"C4.8.3","q":"How does a new ranker go from a trained model to all traffic, and how is it rolled back?"}],"links":[
+{"a":"C4.2.2","b":"C4.3.1","why":"The baseline's objective is checked on the D, E and F auction from the contrast."},
+{"a":"C4.2.3","b":"C4.3.4","why":"The baseline serves with the stage counts and the 100ms budget sized from the scene."},
+{"a":"C4.3.1","b":"C4.4.1","why":"The data branch starts from the two labels, the 7-day window and the one-day share the baseline assumed."},
+{"a":"C4.3.2","b":"C4.4.2","why":"Selection bias comes from how the baseline trains its pCVR head, on clicked rows only."},
+{"a":"C4.3.3","b":"C4.4.4","why":"The downsampling correction and the per-segment checks extend the baseline's calibrators."},
+{"a":"C4.4.5","b":"C4.5.3","why":"Exploration gives a new ad its first impressions, and so its first labels."},
+{"a":"C4.4.3","b":"C4.5.3","why":"Delayed purchases affect new ads most, so cold start checks their calibration separately."},
+{"a":"C4.3.3","b":"C4.6.1","why":"Converting every payment type to value per impression is the rule the baseline's calibrated auction applies."},
+{"a":"C4.2.2","b":"C4.6.3","why":"The price rules are compared on the D, E and F auction from the contrast."},
+{"a":"C4.4.3","b":"C4.6.5","why":"Late purchases lower pCVR, so a target-CPA campaign bids too little and underspends."},
+{"a":"C4.3.2","b":"C4.7.1","why":"The modeling branch grows the baseline's two-head DCNv2 to four heads."},
+{"a":"C4.5.2","b":"C4.7.1","why":"The creative embeddings enter the ranker's input through their learned projection."},
+{"a":"C4.6.2","b":"C4.7.1","why":"The P(hide) head exists because the user-experience term needs it."},
+{"a":"C4.6.5","b":"C4.7.1","why":"The order-value head exists because ROAS bids need it."},
+{"a":"C4.4.2","b":"C4.7.2","why":"The product loss over all impressions is the selection-bias fix, written as a loss."},
+{"a":"C4.4.4","b":"C4.7.2","why":"The task weights come from the downsampled rates, and the pos_weight and focal numbers from the imbalance topic."},
+{"a":"C4.6.5","b":"C4.7.2","why":"The order-value head needs a regression loss and a correction to the mean."},
+{"a":"C4.2.3","b":"C4.7.4","why":"Retrieval is required because scoring the 50,000 eligible ads would take 4 seconds."},
+{"a":"C4.4.4","b":"C4.8.1","why":"The offline report reads the calibration ratio per segment, as the imbalance topic defined it."},
+{"a":"C4.6.2","b":"C4.8.2","why":"The user guardrails measure the cost that the hide term trades against revenue."},
+{"a":"C4.6.4","b":"C4.8.3","why":"Shared budgets and their pacing are what couple the two arms of the test."},
+{"a":"C4.3.4","b":"C4.8.4","why":"The staged rollout expands the baseline's launch plan."},
+{"a":"C4.5.4","b":"C4.8.4","why":"The registry entry versions the preprocessing that keeps training and serving consistent."},
+{"a":"C4.4.3","b":"C4.8.4","why":"The early pCVR alarm uses the share of purchases that arrive within one day."}],"summary":"C4.9"}
+</script>
+<figure class="viz" id="viz-C4-map">
+<svg viewBox="0 0 720 560" role="img" aria-label="The page as a tree. The root is C4.1 The prompt. Seven branches answer seven questions about it: Problem navigation (C4.2), Baseline (C4.3), Training data and labels (C4.4), Features (C4.5), Objective and pricing (C4.6), Modeling (C4.7) and Evaluation and deployment (C4.8). Each topic hangs from the topic it builds on." style="max-height:none"></svg>
+<figcaption>The page as a tree. The root is C4.1 The prompt, and each branch answers one question about it. Each topic builds on the topic it hangs from. The branches sit in two rows: read the rows from top to bottom, the branches in each row from left to right, and each branch from top to bottom. A box drawn straight below the box it builds on continues a long chain. Point at a box to see the question it answers, and click it to go to the topic.</figcaption>
+<script>
+(()=>{const lay=(D,top)=>{
+// The layout shared by the map and the graph. The root sits on top and each branch (a child of the
+// root) is a column, with each topic indented under its parent. Up to 4 branches share one row, as in
+// A1. With more, the branches sit in rows of at most 4 (5 -> 3+2, 6 -> 3+3, 7 -> 4+3, 9 -> 3+3+3),
+// and a line down the left margin joins each later row to the root. The indent stops after CAP
+// levels, so no box is narrower than MINW (4 columns: CAP 5, boxes at least 102 wide, as in A1): a
+// deeper topic sits straight below its parent, joined by a short line from the parent's bottom, and a
+// later child of such a parent is joined on the right. A branch box is filled with an opaque mix that
+// looks like A1's 14% tint on the panel, so the graph's links pass under it as under the topic boxes.
+const W=720,GP=5,IN=12,LH=14,CH=6.2,VG=8,MINW=100,RW=440;
+const N={},kids={};
+D.nodes.forEach((n,i)=>{N[n.id]=Object.assign({},n,{i});kids[n.id]=[]});
+D.nodes.forEach(n=>{if(n.p)kids[n.p].push(n.id)});
+const rid=D.nodes.find(n=>!n.p).id,mods=kids[rid],nb=Math.max(1,mods.length),cols=['c1','c2','c3','c4'];
+const nr=nb>4?Math.ceil(nb/4):1,per=Math.ceil(nb/nr),ML=nr>1?12:0;
+const CW=Math.min(360,Math.floor((W-1-ML-GP*(per-1))/per)),BR=CW-14,CAP=Math.max(1,Math.floor((BR-MINW)/IN));
+const X0=ML+Math.floor((W-1-ML-per*CW-GP*(per-1))/2);
+const wrap=(s,w)=>{const m=Math.max(4,Math.floor((w-14)/CH)),o=[],ws=[];let c='';
+s.split(' ').filter(x=>x).forEach(t=>{let f=0;while(t.length>m){let k=t.lastIndexOf('-',m-1);k=k>0?k+1:m;ws.push([t.slice(0,k),f]);t=t.slice(k);f=1}ws.push([t,f])});
+ws.forEach(([t,f])=>{const x=c?c+(f?'':' ')+t:t;if(c&&x.length>m){o.push(c);c=t}else c=x});if(c)o.push(c);return o};
+const hOf=k=>14+LH*k+8;
+const r=N[rid];r.d=0;r.lev=0;r.w=RW;r.x=(W-RW)/2;r.y=top;r.ln=wrap(r.t,RW);r.h=hOf(r.ln.length);r.c='ink';
+const bus=r.y+r.h+14;
+let rowTop=r.y+r.h+28,rowBot=0,row=-1,mh=0;
+D.nodes.forEach(n0=>{const n=N[n0.id];if(n.id===rid)return;
+if(n.p===rid){const k=mods.indexOf(n.id),q=Math.floor(k/per),c=k%per;
+if(q!==row){if(row>=0)rowTop=rowBot+34;row=q;mh=Math.max(...mods.slice(q*per,q*per+per).map(m=>hOf(wrap(N[m].t,BR).length)))}
+Object.assign(n,{d:1,lev:0,row:q,col:k,c:cols[k%4],x:X0+c*(CW+GP),w:BR,y:rowTop,h:mh,br:n.id,cur:rowTop+mh+12});n.ln=wrap(n.t,BR);
+rowBot=Math.max(rowBot,n.y+n.h);return}
+const p=N[n.p],b=N[p.br];n.br=p.br;n.d=p.d+1;n.row=b.row;n.col=b.col;n.c=b.c;
+n.lev=Math.min(p.lev+1,CAP);n.cap=n.lev===p.lev;n.first=kids[p.id][0]===n.id;
+const ind=IN*n.lev;n.x=b.x+ind;n.w=BR-ind;n.ln=wrap(n.t,n.w);n.h=hOf(n.ln.length);
+if(n.cap&&n.first)b.cur+=4;n.y=b.cur;b.cur+=n.h+VG;rowBot=Math.max(rowBot,n.y+n.h)});
+// a later child of a capped parent: a bracket on the right; nested brackets step outwards
+const BK=D.nodes.map(x=>N[x.id]).filter(n=>n.cap&&!n.first).map(n=>({n,c:n.col,y1:N[n.p].y+N[n.p].h*0.7,y2:n.y+n.h*0.3}));
+BK.sort((a,b)=>(a.y2-a.y1)-(b.y2-b.y1)).forEach((a,i)=>{let lv=0;BK.slice(0,i).forEach(b=>{if(b.c===a.c&&b.y1>=a.y1&&b.y2<=a.y2)lv=Math.max(lv,b.lv+1)});a.lv=lv;a.n.o=Math.min(17,5+4*lv)});
+const E=D.nodes.filter(n=>n.p).map(n0=>{const n=N[n0.id],p=N[n.p];let d;
+if(p.id===rid){const cx=n.x+n.w/2;d=n.row?`M${W/2} ${bus-14}V${bus}H4V${n.y-14}H${cx}V${n.y}`:`M${W/2} ${bus-14}V${bus}H${cx}V${n.y}`}
+else if(!n.cap)d=`M${p.x+6} ${p.y+p.h}V${n.y+n.h/2}H${n.x}`;
+else if(n.first)d=`M${p.x+6} ${p.y+p.h}V${n.y}`;
+else{const xr=p.x+p.w;d=`M${xr} ${p.y+p.h*0.7}H${xr+n.o}V${n.y+n.h*0.3}H${xr}`}
+return {id:n.id,d}});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const box=n=>{const col=n.c==='ink'?'var(--ink)':`var(--${n.c})`,mid=n.d===0;
+const fill=n.d===1?`style="fill:color-mix(in srgb,${col} 14%,var(--panel))"`:mid?'fill="var(--soft)"':'fill="var(--panel)"';
+const tx=mid?n.x+n.w/2:n.x+7,an=mid?' text-anchor="middle"':'';
+let s=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" ${fill} stroke="${col}" stroke-width="1.3"/>`;
+s+=`<text x="${tx}" y="${n.y+14}" font-size="11" font-weight="700"${an} fill="${col}">${n.id}</text>`;
+n.ln.forEach((l,k)=>{s+=`<text x="${tx}" y="${n.y+14+LH*(k+1)}" font-size="11.5"${an} fill="var(--ink)">${esc(l)}</text>`});
+return s};
+const H=mods.length?Math.max(...mods.map(m=>N[m].cur)):r.y+r.h+8;
+return {N,E,W,H,rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
+};
+const f=document.getElementById('viz-C4-map'),svg=f.querySelector('svg');
+const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8);
+let h='<g fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path d="${e.d}"/>`).join('')+'</g>';
+D.nodes.forEach(n0=>{const n=T.N[n0.id];h+=`<a href="#${T.hid(n.id)}" aria-label="${T.esc(n.id+' '+n.t)}"><title>${T.esc(n0.q||'')}</title>${T.box(n)}</a>`});
+svg.setAttribute('viewBox',`0 0 720 ${T.H+4}`);svg.innerHTML=h})();
+</script>
+</figure>
+<h2 id="sC4-1">C4.1 The prompt</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What is asked, which numbers do we assume, and how do we spend the 45 minutes?</p>
+</aside>
+<aside class="co co-example"><div class="co-k">Example</div><p>The interviewer says: "Design a ranking model that earns the company the highest revenue. Score the ads by something like bid x CTR x CVR. How is that different from ranking short videos for watch time?"</p>
+</aside>
+<p><strong>The scene.</strong> Assume a shopping app, and write the numbers down. Each number is an assumption, so say it aloud and let the interviewer correct it.</p>
+<div class="tbl"><table><thead><tr><th>What</th><th>Assumed value</th></tr></thead><tbody><tr><td>Product</td><td>a shopping app whose home feed shows products</td></tr><tr><td>Ad slot</td><td>one sponsored product per feed request, at a fixed position</td></tr><tr><td>Users</td><td>20 million DAU (daily active users), 10 feed requests each per day</td></tr><tr><td>Ad impressions</td><td>200 million a day: about 2,300 per second on average, about 7,000 at a 3x peak</td></tr><tr><td>Ads</td><td>2 million active ads from 200,000 advertisers, the sellers</td></tr><tr><td>Candidates</td><td>about 500 ads per request reach the ranker</td></tr><tr><td>Latency</td><td>100ms for the whole ad system, about 40ms of it for the ranker</td></tr><tr><td>Rates</td><td>CTR 1% of impressions; CVR 5% of clicks</td></tr><tr><td>Daily labels</td><td>2 million clicks and 100,000 purchases</td></tr><tr><td>Bids</td><td>most advertisers bid per purchase, about $20 on average; some bid per click</td></tr></tbody></table></div>
+<p><strong>Terms used on every branch.</strong></p>
+<ul><li>An <strong>impression</strong> is one ad shown to one user once.</li><li><strong>CTR</strong> (click-through rate) is clicks / impressions. <strong>CVR</strong> (conversion rate) is purchases / clicks.</li><li>A <strong>conversion</strong> is the action the advertiser pays for. Here it is a purchase.</li><li><strong>pCTR</strong> and <strong>pCVR</strong> are the model's predictions of the two rates, for one user and one ad.</li><li>A <strong>bid</strong> is the most an advertiser will pay for one purchase, or for one click.</li><li>The <strong>value</strong> of an ad for one impression is bid x pCTR x pCVR, in dollars. <strong>eCPM</strong> is that value x 1,000.</li><li>The <strong>auction</strong> picks the ad with the highest value for the slot, and sets the price it pays.</li><li>An <strong>A/B test</strong> splits users at random between two versions of the system and compares them.</li><li>A <strong>guardrail</strong> is a metric that a launch must not make worse.</li></ul>
+<p><strong>One impression of a typical ad</strong> is worth 0.01 x 0.05 x $20 = $0.010, an eCPM of $10. If the average price were $0.010, the slot would earn $2 million a day.</p>
+<p><strong>The time plan.</strong></p>
+<div class="tbl"><table><thead><tr><th>Minutes</th><th>Step</th><th>What to produce</th></tr></thead><tbody><tr><td>0-5</td><td>Clarify</td><td>the assumptions above, and the objective in one line</td></tr><tr><td>5-20</td><td>Baseline</td><td>one design that covers every part: objective, labels, features, model, calibration, auction, serving, evaluation, launch</td></tr><tr><td>20-25</td><td>Follow-up questions</td><td>short answers, two to four sentences each</td></tr><tr><td>25-40</td><td>Deep dives</td><td>two or three branches, chosen with the interviewer</td></tr><tr><td>40-45</td><td>Evaluation and launch</td><td>the A/B test, the rollout, the guardrails and rollback</td></tr></tbody></table></div>
+<p><strong>The branches.</strong> Each branch answers one question about the prompt.</p>
+<ol><li><strong>Problem navigation.</strong> Which facts change the design, and how does value ranking differ from ranking for watch time?</li><li><strong>Baseline.</strong> What is the simplest design that works end to end?</li><li><strong>Training data and labels.</strong> Where do the click and purchase labels come from, and how can they mislead the model?</li><li><strong>Features.</strong> Which inputs describe the user, the ad, the advertiser and the context?</li><li><strong>Objective and pricing.</strong> What does the auction maximize, and how do scores become prices, budgets and bids?</li><li><strong>Modeling.</strong> How does the ranker grow beyond the baseline?</li><li><strong>Evaluation and deployment.</strong> How is a new ranker measured, launched and rolled back?</li></ol>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value; Ads as a Recommendation Problem: Auction, Pacing and Ad Load); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Back-of-Envelope Sizing).</em></p>
+<h2 id="sC4-2">C4.2 Problem navigation</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which facts must be settled before designing, and how does value ranking differ from engagement ranking?</p>
+</aside>
+<p>The prompt names a score, bid x pCTR x pCVR, and a goal, revenue. This branch first settles the facts behind both. Then it compares the problem with ranking short videos for watch time. Last, it sizes the system from the scene's numbers.</p>
+<h3 id="sC4-2-1">C4.2.1 Clarifying questions</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-2">C4.2</a> Problem navigation</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which questions change the design, and what do you assume when the interviewer leaves one open?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>One question, two answers, two designs. If advertisers pay per purchase, the score is bid x pCTR x pCVR, and the ranker needs a pCVR head. If they pay per click, the score is bid x pCTR, and pCVR drops out of the price.</p>
+</aside>
+<p>Ask only the questions whose answers change the design. For each one, say the answer you will assume, then move on. The interviewer corrects an assumption that does not fit.</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Assumed answer</th><th>What changes if the answer differs</th></tr></thead><tbody><tr><td>What is sold, and where does the purchase happen?</td><td>sponsored products; the purchase happens in the app, so the platform logs it</td><td>off the app, the advertiser reports purchases, later and with gaps</td></tr><tr><td>How does the advertiser pay?</td><td>a bid per purchase; the winner pays per impression, at the second price (the runner-up's value)</td><td>per click: score = bid x pCTR. Per impression, for reach: score = bid, with a frequency cap (a limit of impressions per user per day)</td></tr><tr><td>What does "value" mean?</td><td>platform revenue, with advertiser cost and user experience as limits</td><td>if user experience counts in the score, the score gets a term for it</td></tr><tr><td>How many ad slots per request?</td><td>one</td><td>several slots need a price for each slot</td></tr><tr><td>How many ads, and how many reach the ranker?</td><td>2 million ads; about 500 per request</td><td>thousands per request need a pre-ranking model: a small model that cuts the list first</td></tr><tr><td>What latency?</td><td>100ms for the ad system, about 40ms for the ranker</td><td>a tighter budget means a smaller model or fewer candidates</td></tr><tr><td>Which stages exist around the ranker?</td><td>eligibility rules (budget left, targeting) and retrieval before it; the auction and budget pacing (spreading each daily budget over the day) after it</td><td>with no retrieval yet, build one first: a two-tower model that embeds users and ads separately</td></tr><tr><td>How much label data?</td><td>2 million clicks and 100,000 purchases a day</td><td>far fewer purchases: the pCVR head leans more on features shared across advertisers</td></tr></tbody></table></div>
+<p><strong>Units check the formula.</strong> A bid per purchase x clicks per impression x purchases per click gives dollars per impression. A bid per click reaches the same unit with pCTR alone.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Use bid x pCTR x pCVR for every ad." Suppose some advertisers pay per click. A per-click ad with a $1.00 bid and pCTR 0.01 is worth $0.010 per impression. The wrong formula gives it $1.00 x 0.01 x 0.05 = $0.0005, 20x too low. So per-click ads lose almost every auction, whatever their real value.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups">Interviewer follow-ups</h4>
+<ol><li>The interviewer says every advertiser pays per click. What changes in the baseline?</li><li>Why does it matter where the purchase happens?</li><li>The interviewer gives no latency. What do you say?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The score becomes bid x pCTR, so the price needs no pCVR head. The main risk becomes clicks that do not convert. The advertiser now pays for each of them.</li><li>In the app, the platform logs each purchase with the click it follows. Off the app, the advertiser reports purchases later and may miss some. The labels are then later and less complete, which changes how delayed labels are handled.</li><li>State an assumption out loud: 100ms for the ad system and about 40ms for the ranker. Then show how the number of candidates follows from it. If the interviewer corrects the number, the method stays the same.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value; Ads as a Recommendation Problem: Auction, Pacing and Ad Load, What advertisers want); general practice, not yet in core (purchases reported by the advertiser when they happen off the app).</em></p>
+<h3 id="sC4-2-2">C4.2.2 Value and engagement ranking</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-2-1">C4.2.1</a> Clarifying questions</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How is ranking ads for revenue different from ranking short videos for watch time?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>An engagement ranker uses only the order.</strong> A <strong>head</strong> is one output of the ranking model. A short-video feed predicts two heads per video: p_click, the chance of a click, and p_watch, the chance of a long watch. It ranks by a blend, <code>score = p_click + 3 x p_watch</code>. An A/B test chose the weight 3.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two videos in a short-video feed.</p>
+<div class="tbl"><table><thead><tr><th>Video</th><th>p_click</th><th>p_watch</th><th>Score</th><th>Every prediction 2x too high</th><th>Click head alone 2x too high</th></tr></thead><tbody><tr><td>V1</td><td>0.10</td><td>0.06</td><td>0.28</td><td>0.56</td><td>0.38</td></tr><tr><td>V2</td><td>0.20</td><td>0.02</td><td>0.26</td><td>0.52</td><td>0.46</td></tr></tbody></table></div>
+</aside>
+<ul><li><strong>A uniform error changes nothing.</strong> With every prediction 2x too high, V1 still ranks first. The feed shows the same videos in the same order.</li><li><strong>An error in one head can change the order.</strong> With only the click head 2x too high, V2 moves first. A/B tests tune the blend weight on the heads as served. So the weight partly offsets a stable error of this kind.</li><li><strong>Nothing else reads the score.</strong> Nobody pays it, and no price depends on it.</li></ul>
+<p><strong>A value ranker uses the score as money.</strong> Three ads compete for one slot, and each advertiser bids per purchase.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>One auction, three ads.</p>
+<div class="tbl"><table><thead><tr><th>Ad</th><th>Bid per purchase</th><th>pCTR</th><th>pCVR</th><th>Value = bid x pCTR x pCVR</th><th>eCPM</th></tr></thead><tbody><tr><td>D</td><td>$10</td><td>0.04</td><td>0.02</td><td>$0.008</td><td>$8</td></tr><tr><td>E</td><td>$60</td><td>0.005</td><td>0.03</td><td>$0.009</td><td>$9</td></tr><tr><td>F</td><td>$20</td><td>0.03</td><td>0.02</td><td>$0.012</td><td>$12</td></tr></tbody></table></div>
+</aside>
+<ol><li>F has the highest value, so F wins the slot.</li><li>F pays the <strong>second price</strong>: the value of the runner-up, E. That is $0.009 per impression.</li><li>F gets 0.03 x 0.02 = 0.0006 purchases per impression. So F pays 0.009 / 0.0006 = $15 per purchase, under its $20 bid.</li><li>Now let every prediction be 2x too high. Each value is then 4x too high: $0.032, $0.036 and $0.048.</li><li>F still wins, and it pays E's inflated value, $0.036 per impression.</li><li>F's real purchases per impression are still 0.0006. So F now pays $60 per purchase, 3x its bid.</li></ol>
+<p>The winner did not change, and F's cost per purchase rose from $15 to $60. In the feed, the same uniform error had no effect at all.</p>
+<p>Choose which predictions k multiplies, then move k. Both rankers get the same kind of error.</p>
+<figure class="viz" id="viz-C4-2-2-contrast">
+<div class="ctl"><button type="button" data-m="0">Every prediction x k</button><button type="button" data-m="1">One prediction x k</button><label for="c4-2-2-k">k</label><input type="range" id="c4-2-2-k" min="0" max="6" step="1" value="2"><output id="c4-2-2-o" for="c4-2-2-k"></output></div>
+<svg viewBox="0 0 720 296" role="img" aria-label="Left: two videos in a short-video feed, with their blend scores and their order. Right: three ads in one auction, with their values per impression. It shows the winner, the price it pays and its cost per purchase."></svg>
+<figcaption>The same kind of error in two rankers. Multiply every prediction by k: the feed keeps its order, and nothing else changes. The auction keeps its winner, and the price moves with k x k. Multiply one prediction by k: V2's p_click in the feed, or E's pCTR in the auction. Then the feed order can change. From k = 1.5, E wins the auction and pays $80 per purchase against its $60 bid.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-C4-2-2-contrast'),svg=f.querySelector('svg'),sl=f.querySelector('input'),out=f.querySelector('output');
+const K=[0.5,0.75,1,1.25,1.5,2,4];
+const V=[{n:'V1',c:0.10,w:0.06},{n:'V2',c:0.20,w:0.02}];
+const A=[{n:'D',b:10,c:0.04,v:0.02,tp:'0.0008',t:0.0008},{n:'E',b:60,c:0.005,v:0.03,tp:'0.00015',t:0.00015},{n:'F',b:20,c:0.03,v:0.02,tp:'0.0006',t:0.0006}];
+let m=0;
+const T=(x,y,s,o)=>{o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.fs||13)+'"'+(o.b?' font-weight="700"':'')+' fill="'+(o.fill||'var(--ink)')+'">'+s+'</text>';};
+const usd=(x,d)=>{const s=x.toFixed(d);return '$'+(Math.abs(+s-x)>1e-9?x.toFixed(d+1):s)};
+const draw=()=>{const k=K[+sl.value];
+f.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));
+out.textContent='k = '+k;
+const vs=V.map((x,i)=>{const kc=(m===0||i===1)?k:1,kw=m===0?k:1;return kc*x.c+3*kw*x.w;});
+const vtop=vs[0]>=vs[1]?0:1,vmax=Math.max(vs[0],vs[1]);
+let h=T(8,22,'Short-video feed',{fs:14,b:1})+T(8,42,'score = p_click + 3 x p_watch',{fill:'var(--mute)'});
+V.forEach((x,i)=>{const y=58+i*40,w=vs[i]/vmax*170,top=i===vtop;
+h+=T(8,y+18,x.n,{fs:14,b:1})+'<rect x="44" y="'+y+'" width="'+w.toFixed(1)+'" height="24" rx="3" fill="'+(top?'var(--c2)':'var(--c1)')+'" fill-opacity="'+(top?0.8:0.45)+'"/>'+T((50+w).toFixed(1),y+18,vs[i].toFixed(3)+(top?'  first':''),{fs:14});});
+h+=T(8,162,'Order: '+V[vtop].n+', then '+V[1-vtop].n+'.',{fs:14,b:1});
+h+=T(8,184,m===0?'Every score is k times its true value.':'Only V2\'s p_click is k times its true value.');
+h+=T(8,206,'The feed reads only the order.')+T(8,228,'Nobody pays this score.',{fill:'var(--mute)'});
+const va=A.map((x,j)=>{const kc=(m===0||j===1)?k:1,kv=m===0?k:1;return x.b*kc*x.c*kv*x.v;});
+const ord=[0,1,2].sort((a,b)=>va[b]-va[a]),W=A[ord[0]],R=A[ord[1]],price=va[ord[1]],cpp=price/W.t,amax=Math.max(...va);
+h+=T(370,22,'Ad auction, one slot',{fs:14,b:1})+T(370,42,'value = bid x pCTR x pCVR, per impression',{fill:'var(--mute)'});
+A.forEach((x,j)=>{const y=56+j*34,w=va[j]/amax*150,top=j===ord[0];
+h+=T(370,y+16,x.n,{fs:14,b:1})+'<rect x="394" y="'+y+'" width="'+w.toFixed(1)+'" height="22" rx="3" fill="'+(top?'var(--c2)':'var(--c1)')+'" fill-opacity="'+(top?0.8:0.45)+'"/>'+T((400+w).toFixed(1),y+16,usd(va[j],4)+(top?'  wins':''),{fs:14});});
+h+=T(370,174,W.n+' wins and pays '+usd(price,4)+' per impression:')+T(370,194,'the value of '+R.n+', the second price.');
+h+=T(370,214,W.n+'\'s real purchases per impression: '+W.tp+'.');
+h+=T(370,234,'Cost per purchase: '+usd(cpp,2)+'. '+W.n+' bid $'+W.b+'.',{b:1,fill:cpp>W.b?'var(--c3)':'var(--ink)'});
+h+=T(370,254,'Revenue per impression: '+usd(price,4)+' (correct: $0.0090).');
+let msg;
+if(m===0){msg=k<1?'Every prediction x '+k+': same order, same winner, and the platform earns '+Math.round((1-k*k)*100)+'% less.':k===1?'Correct predictions: F pays $15 per purchase, under its $20 bid.':'Every prediction x '+k+': same order, same winner, and F pays '+(k*k).toFixed(2)+'x the correct price.';}
+else{msg=ord[0]===1?'E\'s pCTR x '+k+': E wins, and pays $80 per purchase against its $60 bid.':k===1?'Correct predictions: F pays $15 per purchase, under its $20 bid.':'E\'s pCTR x '+k+': F still wins, and pays the runner-up\'s value, '+usd(price,4)+'.';}
+h+=T(8,284,msg,{fs:14,b:1});
+svg.innerHTML=h};
+f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{m=+b.dataset.m;draw()}));
+sl.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+<div class="tbl"><table><thead><tr><th></th><th>Engagement ranking</th><th>Value ranking</th></tr></thead><tbody><tr><td>Goal</td><td>watch time and engagement per session</td><td>revenue per impression, within the limits of advertisers and users</td></tr><tr><td>Score</td><td>a blend of heads, with weights the platform tunes</td><td>bid x pCTR x pCVR, in dollars</td></tr><tr><td>Who sets the weights</td><td>the platform, by A/B tests</td><td>each advertiser, through its own bid</td></tr><tr><td>What reads the score</td><td>the order only</td><td>the order, the price, the budget spend, and the choice to show an ad at all</td></tr><tr><td>A uniform 2x error</td><td>no effect</td><td>the same winner at a higher price</td></tr><tr><td>Labels</td><td>clicks and watches, known within minutes</td><td>clicks within minutes; purchases days later, and only after a click</td></tr><tr><td>Parties</td><td>users and the platform</td><td>users, the platform and the advertisers</td></tr></tbody></table></div>
+<p><strong>The rule: the predictions must be calibrated.</strong> A prediction is <strong>calibrated</strong> when it matches the observed rate: among impressions predicted at 0.02, 2% are clicked. A rank metric cannot check this. <strong>AUC</strong> is the chance that a random clicked impression scores above a random unclicked one. It uses only the order, so a 2x error leaves it unchanged.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"The ad ranker has a high AUC, so its scores are fine." AUC stays the same after every prediction doubles. F's cost per purchase still rises from $15 to $60.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-2">Interviewer follow-ups</h4>
+<ol><li>Why can't tuned weights absorb a calibration error in the ad score, as the blend weight does for videos?</li><li>Every pCTR is 2x too high, and every ad pays per click. Does the price per click change?</li><li>The video feed adds shoppable videos with a purchase head. What changes in its blend?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>In the ad score, each ad's weight is its own bid, set by the advertiser in dollars. The platform cannot tune 2 million weights by A/B tests. The score also sets a price in dollars, so its level matters as well as its order.</li><li>No. The order is unchanged. The price per click is the runner-up's value / the winner's pCTR, and both carry the same 2x, so it cancels.</li><li>The blend gains a term pCTR x pCVR x value per purchase. That term multiplies two predictions as numbers, so both heads must be calibrated first.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value; Ads as a Recommendation Problem: Auction, Pacing and Ad Load, Calibration of pCTR sets the price); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Choosing the Blend Weights); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (What These Metrics Do Not Measure: Calibration).</em></p>
+<h3 id="sC4-2-3">C4.2.3 Scale, latency and stages</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-2-1">C4.2.1</a> Clarifying questions</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How many ads can the ranker score per request, and which stages does that require?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The arithmetic from the scene.</p>
+<ul><li>200 million requests a day / 86,400 seconds = about 2,300 requests per second. At a 3x peak, about 7,000.</li><li>The ranker scores 500 ads in about 40ms, so about 0.08ms per ad. At the peak, that is 3.5 million scores per second.</li><li>Scoring all 2 million ads would take 2,000,000 x 0.08ms = 160 seconds per request. That is 4,000 times the 40ms budget.</li></ul>
+</aside>
+<p>So the ad system cuts the list in stages. Each stage keeps fewer ads, so the next stage can spend more time on each ad.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Ads in -&gt; out</th><th>Time</th><th>How</th></tr></thead><tbody><tr><td>Eligibility</td><td>2,000,000 -&gt; about 50,000</td><td>about 5ms</td><td>rules: the campaign is running, budget is left, the targeting matches, the product is in stock</td></tr><tr><td>Retrieval</td><td>50,000 -&gt; 500</td><td>about 20ms</td><td>a two-tower model and an ANN index</td></tr><tr><td>Feature fetch</td><td>-</td><td>about 15ms</td><td>read the user's and the 500 ads' features from the feature store</td></tr><tr><td>Ranking</td><td>500 scored</td><td>about 40ms</td><td>DCNv2 with a pCTR head and a pCVR head</td></tr><tr><td>Auction and pacing</td><td>500 -&gt; 1</td><td>about 5ms</td><td>value = bid x pCTR x pCVR; the winner pays the second price</td></tr><tr><td>Network</td><td>-</td><td>about 15ms</td><td>calls between services</td></tr><tr><td>Total</td><td></td><td>about 100ms</td><td></td></tr></tbody></table></div>
+<p>The terms in the table:</p>
+<ul><li>A <strong>two-tower model</strong> turns the user and each ad into a list of 64 numbers, an <strong>embedding</strong>. It scores a pair by the dot product of the two lists.</li><li>An <strong>ANN index</strong> (approximate nearest neighbour) finds the ads with the highest dot product without scanning them all.</li><li>A <strong>feature store</strong> is a database that serves the latest value of each feature.</li><li><strong>DCNv2</strong> (Deep &amp; Cross Network v2) is a neural ranker that learns products of features.</li></ul>
+<p>Move the slider to change how many ads the ranker scores. The other stages are taken as fixed.</p>
+<figure class="viz" id="viz-C4-2-3-budget">
+<div class="ctl"><label for="c4-2-3-n">Ads scored by the ranker</label><input type="range" id="c4-2-3-n" min="0" max="5" step="1" value="2"><output id="c4-2-3-o" for="c4-2-3-n"></output></div>
+<svg viewBox="0 0 720 210" role="img" aria-label="The ad system's time for one request as a bar of stages, with the 100ms budget marked. The ranking stage grows with the number of ads it scores."></svg>
+<figcaption>The ad system's time for one request, by stage. Ranking costs about 0.08ms per ad, and the other stages are taken as fixed. At 500 ads the request fits the 100ms budget. At 5,000 ads ranking alone takes 400ms, so a pre-ranking model or a shorter retrieval list is needed.</figcaption>
+<script>
+(()=>{const f=document.getElementById('viz-C4-2-3-budget'),svg=f.querySelector('svg'),sl=f.querySelector('input'),out=f.querySelector('output');
+const N=[100,250,500,1000,2000,5000],PER=0.08,BUD=100;
+const S=[{n:'Eligibility',t:5,c:'var(--c4)',o:0.55},{n:'Retrieval',t:20,c:'var(--c1)',o:0.55},{n:'Feature fetch',t:15,c:'var(--c3)',o:0.55},{n:'Ranking',t:0,c:'var(--c2)',o:0.85},{n:'Auction and pacing',t:5,c:'var(--hi)',o:1},{n:'Network',t:15,c:'var(--mute)',o:0.55}];
+const fmt=x=>String(Math.round(x*10)/10);
+const draw=()=>{const n=N[+sl.value];out.textContent=n.toLocaleString('en-US')+' ads';
+const ts=S.map(s=>s.n==='Ranking'?n*PER:s.t),tot=ts.reduce((a,b)=>a+b,0),sc=680/Math.max(BUD,tot);
+let x=20,h='';
+ts.forEach((t,i)=>{const w=t*sc;h+='<rect x="'+x.toFixed(1)+'" y="40" width="'+w.toFixed(1)+'" height="34" fill="'+S[i].c+'" fill-opacity="'+S[i].o+'" stroke="var(--panel)" stroke-width="1"/>';x+=w;});
+const bx=20+BUD*sc;
+h+='<line x1="'+bx.toFixed(1)+'" y1="30" x2="'+bx.toFixed(1)+'" y2="84" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>';
+h+='<text x="'+bx.toFixed(1)+'" y="24" font-size="13" text-anchor="'+(bx>620?'end':'middle')+'" fill="var(--ink)">budget 100ms</text>';
+S.forEach((s,i)=>{const lx=20+(i%3)*230,ly=110+Math.floor(i/3)*24;
+h+='<rect x="'+lx+'" y="'+(ly-11)+'" width="12" height="12" fill="'+s.c+'" fill-opacity="'+s.o+'"/><text x="'+(lx+18)+'" y="'+ly+'" font-size="13" fill="var(--ink)">'+s.n+': '+fmt(ts[i])+'ms</text>';});
+const over=tot>BUD;
+h+='<text x="20" y="176" font-size="14" font-weight="700" fill="'+(over?'var(--c3)':'var(--ink)')+'">Total '+fmt(tot)+'ms: '+(over?(tot/BUD).toFixed(1)+'x the 100ms budget':'within the 100ms budget')+'</text>';
+h+='<text x="20" y="198" font-size="13" fill="var(--ink)">'+(over?'Add a pre-ranking model, or make retrieval return fewer ads.':'The ranker scores '+n.toLocaleString('en-US')+' ads at 0.08ms each: '+fmt(n*PER)+'ms.')+'</text>';
+svg.innerHTML=h};
+sl.addEventListener('input',draw);draw()})();
+</script>
+</figure>
+<p><strong>Three rules decide the stages.</strong></p>
+<ol><li><strong>Retrieval is needed when</strong> the eligible ads x the cost per ad exceed the ranking budget. Here 50,000 x 0.08ms = 4 seconds, 100 times the budget.</li><li><strong>Pre-ranking is needed when</strong> retrieval returns more ads than the ranker can score. 5,000 ads x 0.08ms = 400ms, 10 times the budget.</li><li><strong>Eligibility runs first, as rules.</strong> An ad with no budget left cannot be shown, whatever its score. A rule removes it for certain and saves ranking time.</li></ol>
+<p><strong>The budget is a p99 limit.</strong> <strong>p99 latency</strong> is the time within which 99% of requests finish. A design checked only against the mean misses the budget on the slowest requests.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"The ranker is fast, so it can score every eligible ad." 50,000 eligible ads at 0.08ms each take 4 seconds. So a retrieval stage is required.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-3">Interviewer follow-ups</h4>
+<ol><li>Retrieval returns 5,000 ads instead of 500. What do you change?</li><li>Why apply budget and targeting as rules, and not as features of the ranker?</li><li>How would you check the 40ms for 500 ads?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>5,000 x 0.08ms = 400ms, 10 times the ranker's budget. Add a pre-ranking model that cuts 5,000 to 500 cheaply, or make retrieval return fewer ads. The ranker then keeps its 40ms.</li><li>They are hard rules. An ad with no budget, or a target that does not match, cannot be shown at any score. Applying them first removes those ads for certain, and the ranker spends no time on them.</li><li>Measure the ranker's p99 latency on serving hardware, with 500 real feature rows per call. A benchmark with small inputs can pass while real payloads miss the budget.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (The Scale Problem; Eligibility Filtering at the Top of the Funnel; Back-of-Envelope Sizing); core <a href="../../core/A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md">A4.1</a> (The Bottleneck: 3B Videos, 50ms Latency); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (Adding a Stage: Pre-Ranking); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Latency Budget &amp; Breakdown; Optimizing the Tail, Not the Average); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Shadow (Dark) Mode Before the Canary).</em></p>
+<h2 id="sC4-3">C4.3 Baseline</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What is the simplest design that works end to end, and what does it leave out?</p>
+</aside>
+<p>The clarifying questions fixed the payment rule, the counts and the latency budget. The baseline now covers every part once, in 10 to 15 minutes. Its last topic lists the questions that usually follow it.</p>
+<h3 id="sC4-3-1">C4.3.1 Objective, labels and metrics</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-3">C4.3</a> Baseline</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What does the baseline maximize, which labels train it, and which metrics judge it?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>The objective: the highest value per impression.</strong> The auction picks the ad with the highest bid x pCTR x pCVR. Each factor alone picks a worse ad, as the D, E, F auction shows (see <a class="ref" href="#sC4-2-2">C4.2.2</a>).</p>
+<div class="tbl"><table><thead><tr><th>Rank by</th><th>Winner</th><th>Winner's value per impression</th></tr></thead><tbody><tr><td>bid alone</td><td>E ($60)</td><td>$0.009</td></tr><tr><td>pCTR alone</td><td>D (0.04)</td><td>$0.008</td></tr><tr><td>pCVR alone</td><td>E (0.03)</td><td>$0.009</td></tr><tr><td>pCTR x pCVR, without the bid</td><td>D (0.0008)</td><td>$0.008</td></tr><tr><td>bid x pCTR x pCVR</td><td>F</td><td>$0.012</td></tr></tbody></table></div>
+<p>The product picks F, worth 50% more per impression than D.</p>
+<p><strong>The labels.</strong> Two labels come from the logs.</p>
+<div class="tbl"><table><thead><tr><th>Label</th><th>Rows</th><th>Rate</th><th>Final after</th></tr></thead><tbody><tr><td>click</td><td>every ad impression</td><td>1%</td><td>minutes</td></tr><tr><td>purchase</td><td>every clicked impression</td><td>5% of clicks</td><td>the attribution window, 7 days after the click</td></tr></tbody></table></div>
+<ul><li>The <strong>attribution window</strong> is the time after a click during which a purchase counts for the ad. We assume 7 days.</li><li>We also assume that 60% of purchases happen within 1 day of the click. So a click from yesterday has only part of its purchase label.</li></ul>
+<p><strong>The metrics.</strong></p>
+<div class="tbl"><table><thead><tr><th>Where</th><th>Metric</th><th>Why</th></tr></thead><tbody><tr><td>Offline, per head</td><td>log loss</td><td>it uses the probability values, so it checks the level as well as the order</td></tr><tr><td>Offline, per head</td><td>AUC</td><td>it checks the order</td></tr><tr><td>Offline, per head</td><td>calibration ratio = mean predicted / mean observed</td><td>it should be near 1.0, because the score is money</td></tr><tr><td>Online, platform</td><td>revenue per 1,000 ad impressions</td><td>the objective</td></tr><tr><td>Online, advertisers</td><td>cost per purchase against the bid; purchases delivered</td><td>advertisers should pay no more than they bid per purchase</td></tr><tr><td>Online, users</td><td>ad CTR; hides per 1,000 ad impressions; session length</td><td>guardrails that the revenue gain must not break</td></tr></tbody></table></div>
+<p><strong>Log loss</strong> averages -log(p) over the rows with a positive label and -log(1 - p) over the others. It is lowest when each prediction equals the true probability.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Maximize CTR, and revenue will follow." Ranking by pCTR picks D in the auction above. D is worth $0.008 per impression, against F's $0.012.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-4">Interviewer follow-ups</h4>
+<ol><li>Why not rank by pCTR x pCVR, and apply the bid only to the price?</li><li>Why report log loss as well as AUC?</li><li>What is the unit of bid x pCTR x pCVR?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Then the bid would not change who wins. In the example, pCTR x pCVR picks D, worth $0.008 per impression, against F's $0.012. An advertiser could also not win more impressions by bidding more.</li><li>AUC uses only the order, so a 2x error leaves it unchanged. Log loss uses the values. It is lowest when the predictions equal the true probabilities, so it catches the error.</li><li>Dollars per impression: dollars per purchase x clicks per impression x purchases per click. Multiplied by 1,000, it is the eCPM.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value; Ads as a Recommendation Problem: Auction, Pacing and Ad Load); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (The collection window); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (The single number that measures it: log loss); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Which Metrics You Would Actually Report); general practice, not yet in core (the 7-day attribution window and the 60% one-day share, both assumptions).</em></p>
+<h3 id="sC4-3-2">C4.3.2 DCNv2 with two heads</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-3-1">C4.3.1</a> Objective, labels and metrics</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which model predicts pCTR and pCVR in the baseline, and with which features?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>A small feature set first.</strong> Each ID becomes an embedding: a learned row of numbers for each value. An embedding gets min(64, max(4, number of values // 2)) dimensions.</p>
+<div class="tbl"><table><thead><tr><th>Group</th><th>Features</th><th>Encoding</th><th>Width</th></tr></thead><tbody><tr><td>IDs</td><td>user, ad, advertiser, product category</td><td>4 embeddings of 64</td><td>256</td></tr><tr><td>Context</td><td>device (3 values), slot position (5), hour (24), day of week (7)</td><td>embeddings of 4, 4, 12 and 4</td><td>24</td></tr><tr><td>Counts</td><td>8 numbers, such as the user's purchases per category in 30 days and the ad's past CTR</td><td>log-scaled</td><td>8</td></tr><tr><td>Input x0</td><td>all of the above, joined end to end</td><td></td><td>288</td></tr></tbody></table></div>
+<p><strong>The model.</strong> DCNv2 runs two networks side by side on the input x0.</p>
+<ul><li>The <strong>cross network</strong> builds feature crosses explicitly. A cross is a product of features, such as "the user bought shoes" x "the ad is for shoes".</li><li>The <strong>deep network</strong> is an MLP that learns other interactions.</li><li>The two outputs are joined, and each head reads the result.</li></ul>
+<p>One cross layer computes <code>x_next = x0 * (W x + b) + x</code>, where <code>*</code> multiplies element by element. Each layer raises the highest order of the crosses by 1. W is factored into two thin matrices of rank 72 = 288 / 4, which halves its parameters.</p>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Shape</th><th>Parameters</th></tr></thead><tbody><tr><td>Input x0</td><td>288</td><td>(the embedding tables)</td></tr><tr><td>Cross network: 2 layers, rank 72</td><td>288 -&gt; 288</td><td>2 x (2 x 288 x 72 + 288) = 83,520</td></tr><tr><td>Deep network: 288 -&gt; 1024 -&gt; 512 -&gt; 256 -&gt; 128</td><td>128</td><td>983,040 weights + 1,920 biases = 984,960</td></tr><tr><td>Join the two outputs</td><td>288 + 128 = 416</td><td>0</td></tr><tr><td>pCTR head: Linear 416 -&gt; 1, then sigmoid</td><td>1</td><td>417</td></tr><tr><td>pCVR head: Linear 416 -&gt; 1, then sigmoid</td><td>1</td><td>417</td></tr><tr><td>Total, outside the embedding tables</td><td></td><td>1,069,314</td></tr></tbody></table></div>
+<p>Two layers at rank d / 4 follow the paper's reference setting. A full-rank layer would hold 288 x 288 = 82,944 weights. At rank 72 it holds 2 x 288 x 72 = 41,472.</p>
+<p><strong>Training.</strong></p>
+<ol><li>The pCTR head trains on every impression, with the click label.</li><li>The pCVR head trains on clicked impressions only, with the purchase label, once the 7-day window has closed.</li><li>Each head uses binary cross-entropy (BCE), the log loss of a 0/1 label. The two losses are added.</li><li>The model retrains daily on recent data.</li></ol>
+<p><strong>Why two heads.</strong> Per-purchase ads need pCTR x pCVR, and per-click ads need pCTR alone. Sharing one network lets the purchase task, with 100,000 positives a day, reuse what the click task learns from 2 million.</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Step 2 trains pCVR on clicked rows and serves it on every candidate. This is a known gap of the baseline, named here on purpose.</p>
+</aside>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"An MLP can learn the crosses by itself." An MLP has trouble learning even a plain dot product of two embeddings. The cross layer forms a product of features in one layer, with few parameters.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-5">Interviewer follow-ups</h4>
+<ol><li>Why DCNv2 and not gradient-boosted trees?</li><li>Why share one network between the two heads?</li><li>Why only two cross layers?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The strongest features here are IDs with millions of values. DCNv2 learns an embedding per ID and crosses them, in one model trained end to end. Trees split on raw values, so each ID would first need hand-made count features.</li><li>The pCVR head has 100,000 positives a day, and the click head 2 million. Sharing lets the rare task reuse what the common one learns. If sharing hurts, the shared model's pCVR AUC falls below that of a pCVR model trained alone.</li><li>Two layers give crosses up to order 3, and the paper's reference setting is one or two layers at rank d / 4. Each added layer adds latency, so keep it only if it lowers log loss within the 40ms budget.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (Model Families for Ranking: LR, Trees, Ensembles, Neural Networks; DCNv2 Architecture Overview; Explicit Interactions (Cross Network); Efficiency: low-rank factorization, why low rank works, layer count and rank; Concatenation: Why Cross + Deep?; Multi-Task Heads (Shared Representations)); core <a href="../../core/A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md">A3.2</a> (Embedding Dimensions for Categorical Features); core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (Detecting Negative Transfer (Warning Signs)); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Why Existing Interaction Architectures Stop Scaling, citing Rendle et al. 2020).</em></p>
+<h3 id="sC4-3-3">C4.3.3 Calibration and the auction</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-3-2">C4.3.2</a> DCNv2 with two heads</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do the two predictions become a winner and a price?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>From predictions to a winner, step by step.</strong></p>
+<ol><li>The ranker outputs a raw pCTR and a raw pCVR for each of the 500 ads.</li><li>A <strong>calibrator</strong> per head maps each raw prediction to the rate observed at that prediction. It is fit on recent data at the real rates.</li><li>The value of each ad is bid x pCTR x pCVR. For a per-click ad it is bid x pCTR.</li><li><strong>Budget pacing</strong> keeps each advertiser's budget from running out early. The baseline uses <strong>throttling</strong>: each ad enters an auction with a probability that a pacing controller sets.</li><li>The ad with the highest value wins. It pays the second price, per impression.</li><li>The log records the impression, the features served, both predictions, the value and the price.</li></ol>
+<p><strong>Two calibrators.</strong></p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>How</th><th>Fits when</th></tr></thead><tbody><tr><td>Platt scaling</td><td>calibrated = sigmoid(a x z + b), where z is the raw logit; a and b are fit by log loss</td><td>the error is S-shaped; two parameters need little data</td></tr><tr><td>Isotonic regression</td><td>a non-decreasing step function, fit to the observed rates</td><td>any error shape; needs more data, with noisy steps where positives are few</td></tr></tbody></table></div>
+<p>Platt scaling keeps the order of the predictions, so AUC stays the same; isotonic ties can move it slightly. Log loss should decrease. The calibrator is refit after every retrain, and it ships with its model.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>An error on one ad changes the winner. In the D, E, F auction, E's pCTR is predicted as 0.02 instead of 0.005, 4x too high for E alone.</p>
+<ol><li>E's value becomes $60 x 0.02 x 0.03 = $0.036, so E beats F's $0.012.</li><li>E pays F's value, $0.012 per impression.</li><li>E's real purchases per impression are 0.005 x 0.03 = 0.00015.</li><li>So E pays 0.012 / 0.00015 = $80 per purchase, against its $60 bid.</li><li>Users see an ad they click a sixth as often as F: 0.005 against 0.03.</li></ol>
+</aside>
+<p><strong>A uniform error cancels only in a narrow case.</strong> Suppose every pCTR is 2x too high, and every ad pays per click. Then the winner and the price per click stay the same. Payment per impression for purchase bids, mixed payment types and errors on some ads all break this.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Calibrate once, at launch." Each retrain changes the raw outputs, and the rates change with traffic and season. A calibrator fit for an older model sets wrong levels on the new one.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-6">Interviewer follow-ups</h4>
+<ol><li>Platt scaling or isotonic regression?</li><li>BCE training already gives calibrated outputs. Why add a calibrator?</li><li>Where do the pCVR calibrator's labels come from?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Start with Platt scaling: two parameters fit well with little data, if the error is S-shaped. Isotonic regression fits any increasing curve, but it needs more data. Check either one with a reliability diagram per segment.</li><li>BCE gives calibrated outputs only on the training distribution. Sampled negatives, the click-only pCVR rows and drift over time all move the rates. A calibrator fit on recent data at the real rates restores the level.</li><li>From clicked impressions whose 7-day window has closed. A recent click may still convert, so its 0 is not final yet.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load, Calibration of pCTR sets the price; Budget pacing); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (How to calibrate a head); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Train -&gt; Publish -&gt; Serve: the Model Registry).</em></p>
+<h3 id="sC4-3-4">C4.3.4 Serving, evaluation and launch</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-3-3">C4.3.3</a> Calibration and the auction</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the baseline serve within 100ms, and how is it tested and launched?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>One request, in order.</strong> The counts and times are the ones sized from the scene (see <a class="ref" href="#sC4-2-3">C4.2.3</a>).</p>
+<ol><li>The feed server sends the ad system the user ID, the device and the time.</li><li>Eligibility rules cut 2 million ads to about 50,000.</li><li>Retrieval embeds the user and finds 500 ads in the ANN index.</li><li>The feature store returns the user's features and the 500 ads' features.</li><li>DCNv2 scores the 500 ads in one batch, in about 40ms.</li><li>The calibrators adjust both heads, and the auction picks the winner and its price.</li><li>The winning ad goes into the feed's reserved slot.</li><li>The log saves the impression with its features, predictions and price. This is <strong>log and wait</strong>: the label is joined later, to the features that were actually served.</li></ol>
+<p><strong>Offline evaluation.</strong></p>
+<ul><li><strong>Split by time.</strong> Train on earlier days, and test on later days, with a gap between them. A random split lets the model train on rows from after the test rows.</li><li><strong>Use complete labels.</strong> Use a click only after its 7-day window has closed. With a 1-day window, the observed CVR is 60% of the final rate. A calibrated model would then show a calibration ratio of 1 / 0.6 = 1.67.</li><li><strong>Judge the heads offline.</strong> Only the winner of each past auction was shown, so only it has a label. Revenue under the new scores needs the A/B test.</li></ul>
+<p><strong>Online evaluation.</strong> An A/B test splits users between the old and the new ranker for two weeks. The primary metric is revenue per 1,000 ad impressions. Advertiser cost per purchase, ad CTR, hides and p99 latency are guardrails.</p>
+<p><strong>Launch, step by step.</strong></p>
+<ol><li>Offline gates: better log loss, a calibration ratio near 1.0 per head, latency within budget.</li><li>Shadow mode: the new model scores copies of live requests, and nothing is served.</li><li>Canary: 1% of traffic for 1 hour, watching errors and latency.</li><li>A/B test: 10% of traffic for the first day, then 50/50 for two weeks.</li><li>Ship decision, against guardrails written down before the test.</li><li>Ramp to 100%, then monitor.</li></ol>
+<p><strong>Rollback.</strong> If a key metric drops more than 2%, traffic goes back to the previous model in about 2 minutes. This works only if the previous model and its calibrators are still loaded.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Offline log loss improved, so ship." The offline data has labels only for the ads the old model chose. The A/B test is the only measure of revenue.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-7">Interviewer follow-ups</h4>
+<ol><li>Why can't an offline test measure the new ranker's revenue?</li><li>In the canary, the ranker's p99 latency is 46ms against a 40ms budget. What do you do?</li><li>What has to be true for a 2-minute rollback?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Revenue depends on which ad wins and at what price. The new scores pick ads the old system never showed, and those ads have no clicks or purchases in the log. So offline metrics judge each head, and the A/B test measures revenue.</li><li>Stop the rollout and keep the old model serving. Then cut the cost, by scoring fewer ads or shrinking the deep network, and test again. The budget is a p99 limit, so a good mean does not help.</li><li>The previous model, its calibrators and its feature versions must still be loaded. Rollback is then a config change that points traffic at the previous version. A rollback that needs a rebuild takes as long as a release.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Latency Budget &amp; Breakdown); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Feature logging at serving ("log and wait")); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Temporal Split (Correct); Leave a gap where labels are delayed); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem, training data comes from past auctions); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Experiment Design); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Shadow (Dark) Mode Before the Canary; Model Deployment; Release Day).</em></p>
+<h3 id="sC4-3-5">C4.3.5 Follow-up questions after the baseline</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-3-4">C4.3.4</a> Serving, evaluation and launch</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which questions usually follow the baseline, and what is a short answer to each?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>What the baseline leaves out on purpose.</strong> Say this list before the interviewer asks.</p>
+<div class="tbl"><table><thead><tr><th>Left out</th><th>What the baseline does instead</th><th>The cost</th></tr></thead><tbody><tr><td>Selection bias in pCVR</td><td>trains pCVR on clicked rows</td><td>pCVR is least reliable on ads unlike the clicked ones</td></tr><tr><td>Fresh purchase labels</td><td>waits 7 days for each label</td><td>a new ad has no purchase labels for a week</td></tr><tr><td>A user-experience term</td><td>ranks by revenue only</td><td>ads that users hide can win</td></tr><tr><td>Exploration</td><td>shows only the top-value ad</td><td>a new ad that scores low never wins, so it never gets labels</td></tr><tr><td>Order value</td><td>counts every purchase the same</td><td>a $200 order and a $10 order count alike</td></tr><tr><td>A larger model</td><td>DCNv2 with about 1 million dense parameters</td><td>quality may stop improving as data grows</td></tr></tbody></table></div>
+<p><strong>Likely questions, with short answers.</strong></p>
+<ol><li><strong>"Is your pCVR head biased?"</strong> Yes. It trains on clicked impressions and scores every impression. Training the purchase task through pCTR x pCVR over all impressions removes that gap.</li><li><strong>"A purchase comes 5 days after the click. What happens?"</strong> It counts, because it falls inside the 7-day window. Until the window closes, the click's 0 is not final, so the baseline waits.</li><li><strong>"How do you score a brand-new ad?"</strong> Its ID embedding has no history, so content features set its score: category, price, and image and title embeddings. A small share of exploration traffic gives it its first impressions.</li><li><strong>"Why second price?"</strong> The winner's price does not depend on its own bid. So bidding the true value is the advertiser's best strategy.</li><li><strong>"What stops ads that annoy users?"</strong> User guardrails in the A/B test, and a term for predicted hides in the score. An ad then wins only if its revenue covers its cost to users.</li><li><strong>"How do you stop a budget running out by 10:00?"</strong> Budget pacing. A controller compares spend with a plan that follows the day's traffic.</li><li><strong>"pCVR is 2x too high after a launch. How do you find out early?"</strong> Compare predicted purchases with the purchases seen within 1 day. With 60% of purchases in the first day, a calibrated model shows 1 / 0.6 = 1.67. A ratio near 3.3 flags the error days before the window closes.</li><li><strong>"How does the model grow?"</strong> First better data, labels and features. Then a larger architecture that keeps improving with compute, such as Wukong, within the latency budget.</li></ol>
+<h4 id="h-interviewer-follow-ups-8">Interviewer follow-ups</h4>
+<ol><li>Ten minutes remain after the baseline. Which two deep dives do you offer, and why?</li><li>Which leave-out costs users first, and which costs advertisers first?</li><li>The interviewer says 100,000 purchases a day is too few for a pCVR head. Answer.</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Selection bias and delayed purchases. Both move pCVR away from the truth, and pCVR sets what advertisers pay. Offer pacing or the auction next if the interviewer cares about advertisers.</li><li>Users: the missing user-experience term, because ads that users hide can win at once. Advertisers: the missing fixes for selection bias and delay, because a wrong pCVR changes their cost per purchase.</li><li>100,000 positives a day is 3 million in 30 days. The shared network also lets the pCVR head reuse what the click task learns from 2 million clicks a day. For advertisers with few purchases, shared features such as the category supply most of the estimate.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value, Sample selection bias in CVR and Delayed conversions; Ads as a Recommendation Problem: Auction, Pacing and Ad Load); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Exploration Traffic); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New item: start the ID row from similar items); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws); general practice, not yet in core (a hide term in the ad score; order value; the 1-day early alarm uses the scene's assumed 60% share).</em></p>
+<h2 id="sC4-4">C4.4 Training data and labels</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Where do the click and purchase labels come from, and how can they mislead the model?</p>
+</aside>
+<p>The baseline trained pCTR on every impression and pCVR on clicked impressions. It waited for each label to be final and set every other data problem aside. This branch takes those problems in turn, starting with the ones that move pCVR, because pCVR sets the money.</p>
+<h3 id="sC4-4-1">C4.4.1 Clicks, purchases and attribution windows</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-4">C4.4</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How are clicks and purchases joined to impressions, and when is a label final?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user sees ad F at 10:00 on Monday and clicks at 10:01. She buys the product on Thursday. The purchase joins the click by a click ID. It counts for F, because Thursday falls inside the 7-day window.</p>
+</aside>
+<p><strong>Data collection, step by step.</strong></p>
+<ol><li>Log every impression with an impression ID, the features served, both predictions and the price.</li><li>Log every click with its impression ID.</li><li>Log every purchase with the click ID it follows.</li><li>Join the three logs by these IDs.</li><li>Mark a row's purchase label final when its 7-day window closes. Use the row for training only then.</li><li>Record the window with the dataset, and use the same window in training and evaluation.</li></ol>
+<p><strong>Ground truth and proxies.</strong> The baseline's labels are clicks, at 1% of impressions, and purchases, at 5% of clicks (see <a class="ref" href="#sC4-3-1">C4.3.1</a>). 60% of purchases come in the first day.</p>
+<ul><li>The purchase is the event the advertiser pays for, so it is the label closer to value.</li><li>The click arrives within minutes and 20 times as often, so it is the faster proxy.</li><li>Neither label shows the long-term goals: advertisers who keep buying ads, and users who keep using the app.</li></ul>
+<p><strong>Attribution rules are business choices.</strong> A user may click two ads for the same product. Then a rule decides which ad gets the purchase, for example the last click. The window length is a choice too. Both change the labels, so both are recorded with the data.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Use whatever window is handy in the test." Suppose training uses a 7-day window and the test a 1-day window. Then the test's purchase rate is 60% of the trained rate. A calibrated model then looks 1.67x too high.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-9">Interviewer follow-ups</h4>
+<ol><li>Why log the features at serving time instead of recomputing them for training?</li><li>Which label is the ground truth here, and which is the proxy?</li><li>A purchase arrives on day 9. What happens to it?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A value recomputed later can include events from after the impression, which leaks the label. It can also differ from what serving used, which is skew. Logged values are the ones the model saw.</li><li>The purchase is closer to the advertiser's value, but it is rare and late. The click is a fast proxy. The platform's long-term goal, keeping users and advertisers, appears in neither label.</li><li>It falls outside the 7-day window, so it does not count for the ad. The rule is fixed in advance and recorded, because changing it changes every label.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Data Collection: What to Log and How Labels Are Joined; Feature logging at serving ("log and wait"); The collection window; Feedback Delay); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value); general practice, not yet in core (attribution rules such as the last click; the window length as a business choice).</em></p>
+<h3 id="sC4-4-2">C4.4.2 Sample selection bias and CTCVR</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-4-1">C4.4.1</a> Clicks, purchases and attribution windows</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The pCVR head trains on clicked impressions and scores every candidate. What goes wrong, and how is it fixed?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two kinds of ads, 1 million impressions each.</p>
+<div class="tbl"><table><thead><tr><th>Segment</th><th>Impressions</th><th>CTR</th><th>Clicks</th><th>CVR</th><th>Purchases</th></tr></thead><tbody><tr><td>S1: matches the user's recent searches</td><td>1,000,000</td><td>4%</td><td>40,000</td><td>6%</td><td>2,400</td></tr><tr><td>S2: everything else</td><td>1,000,000</td><td>0.25%</td><td>2,500</td><td>1%</td><td>25</td></tr></tbody></table></div>
+</aside>
+<ol><li>The baseline's pCVR head trains on clicked rows only (see <a class="ref" href="#sC4-3-2">C4.3.2</a>). Here that is 42,500 rows, and 94% of them come from S1.</li><li>At serving, half the candidates are S2 ads. For S2, the head has seen 2,500 rows and 25 purchases.</li><li>With so few S2 rows, its S2 estimate depends mostly on what the S1 rows taught the shared layers. Suppose it predicts 3% for S2.</li><li>Then an S2 ad's pCTR x pCVR is 0.0025 x 0.03 = 0.000075. The true value is 0.000025, so S2 ads are valued 3x too high.</li></ol>
+<p>This is <strong>sample selection bias</strong>. The training rows, clicked impressions, differ from the serving rows, all impressions. The difference is not random, because users click the ads they already expect to like.</p>
+<p><strong>CTCVR</strong> is the probability of a click and then a purchase: CTR x CVR, defined over all impressions. Three fixes train the purchase task on all impressions.</p>
+<div class="tbl"><table><thead><tr><th>Fix</th><th>What it does</th><th>Cost</th></tr></thead><tbody><tr><td>Joint label</td><td>label = clicked AND purchased, over all impressions; the model predicts pCTCVR directly</td><td>no separate pCVR; the label is rarer: 0.05% of impressions in the scene</td></tr><tr><td>Two heads through the product (ESMM, Ma et al. 2018)</td><td>pCTR and pCVR share embeddings; the losses are on pCTR (click label) and on pCTR x pCVR (purchase label), both over all impressions</td><td>pCVR is learned only through the product</td></tr><tr><td>Inverse propensity weighting (IPW)</td><td>weight each clicked row by 1 / pCTR: 25 for an S1 row, 400 for an S2 row</td><td>needs a calibrated pCTR; 2,500 S2 rows carry half the total weight, so the estimate is noisy</td></tr></tbody></table></div>
+<p>For per-purchase ads, the auction needs only the product pCTR x pCVR. The joint label and the product loss train exactly that quantity.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Only clicked rows have a purchase label, so they are the right training set." They are the right rows for the label. Serving scores every candidate, and most candidates are unlike the clicked rows.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-10">Interviewer follow-ups</h4>
+<ol><li>With ESMM, where does the pCVR head get its gradient?</li><li>Why not just weight the clicked rows by 1 / pCTR?</li><li>Does the joint label remove the bias? What does it cost?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Only through the product pCTR x pCVR, which is trained on the purchase label over all impressions. The pCVR head has no loss of its own.</li><li>IPW needs a calibrated pCTR, and a small pCTR gives a large weight. In the example each S2 row weighs 400, so 2,500 rows carry half of the total weight. The estimate then varies a lot from one training run to the next.</li><li>Yes, because its label is defined on every impression. The cost is a rarer label, 0.05% of impressions in the scene, and no separate pCVR. Per-purchase ads need only the product, so ranking loses little.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value, Sample selection bias in CVR; core marks ESMM "check against the paper"); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Selection Bias); core <a href="../../core/A7-evaluation/A7.2-the-offline-eval-set-and-missing.md">A7.2</a> (Why Offline Numbers Do Not Transfer: The Missing-Label Problem).</em></p>
+<h3 id="sC4-4-3">C4.4.3 Delayed purchases</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-4-1">C4.4.1</a> Clicks, purchases and attribution windows</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Purchases arrive days after the click. How do you train on recent data without counting late purchases as zeros?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>60% of purchases come within 1 day of the click, and the rest by day 7. The true CVR is 5%.</p>
+<ol><li>A model trained on yesterday's clicks sees a purchase rate of 0.6 x 5% = 3%.</li><li>So its pCVR is 40% too low.</li><li>Ad Q is new today, with a bid of $25 and pCTR 0.01. Its true value is $25 x 0.01 x 0.05 = $0.0125 per impression.</li><li>With pCVR at 3%, the auction values Q at $0.0075. So Q loses auctions it should win.</li></ol>
+</aside>
+<p><strong>New ads are affected most.</strong> All their clicks are recent, so a larger share of their purchases is still missing.</p>
+<p><strong>Two fixes.</strong></p>
+<div class="tbl"><table><thead><tr><th>Fix</th><th>How</th><th>Cost</th></tr></thead><tbody><tr><td>Wait for the window</td><td>label a click only after its 7-day window closes</td><td>the newest training data is 7 days old, so a new ad has no purchase labels for a week</td></tr><tr><td>Model the delay</td><td>estimate how long purchases take after a click, and treat a recent 0 as "not purchased yet" (Chapelle 2014)</td><td>a second model to fit and monitor; if the delay model is wrong, pCVR is wrong</td></tr></tbody></table></div>
+<p><strong>What a recent 0 still means.</strong> A click with no purchase after 1 day still converts later with probability 0.05 x 0.4 / (1 - 0.03) = 2.1%. So a 1-day-old 0 is a weaker negative than a 7-day-old 0.</p>
+<p><strong>The collection-window rules</strong> apply to every delayed label:</p>
+<ol><li>Set the window from the measured delay.</li><li>Use a row only after its window closes.</li><li>Use the same window in training and evaluation.</li><li>Leave a gap before the test period.</li><li>Record the window with the dataset.</li></ol>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Train on the freshest rows, so the model adapts faster." Without a delay fix, the freshest rows miss the most purchases. pCVR then comes out 40% too low for the newest ads.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-11">Interviewer follow-ups</h4>
+<ol><li>Why do delayed purchases affect new ads most?</li><li>What does the wait-for-the-window fix cost?</li><li>A click from yesterday has no purchase yet. What probability should training use that it converts later?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>All of a new ad's clicks are recent. So a larger share of its purchases has not arrived, and its observed rate is the lowest. An older ad's rows are mostly complete.</li><li>Freshness. The newest usable rows are 7 days old, so a new ad has no purchase labels in its first week. Changes in the last week are missing too.</li><li>In the scene, 2.1%: the purchases still to come after day 1, among the clicks with no purchase so far. A delay model computes this per row, from the time since the click.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value, Delayed conversions; core marks Chapelle 2014 "check against the paper"); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (The collection window; Feedback Delay); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Leave a gap where labels are delayed).</em></p>
+<h3 id="sC4-4-4">C4.4.4 Imbalance and calibration checks</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-4">C4.4</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Purchases are 0.05% of impressions. How do you train on such rare labels and keep the probabilities right?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A random batch of 1,024 impressions holds about 10 clicks and 0.5 purchases. Most batches teach the purchase task nothing.</p>
+</aside>
+<p><strong>Downsample the negatives.</strong> Keep every clicked impression and a fraction w = 0.02 of the others.</p>
+<ol><li>Per 100 impressions: 1 click and 99 x 0.02 = 1.98 kept non-clicks, so 2.98 rows.</li><li>Clicks are now 1 / 2.98 = 34% of the rows, and purchases 1.7%.</li><li>A batch of 1,024 rows now holds about 344 clicks and 17 purchases.</li><li>Training reads 34x fewer rows.</li></ol>
+<p><strong>Correct the click head.</strong> Downsampling raises the predicted click rate. So the head is corrected back with <code>corrected = w x p / (w x p + 1 - p)</code>. The training click rate, 0.336, maps back to 0.0100, the real CTR. This exact correction holds for the click head only. The other heads are recalibrated with Platt scaling or isotonic regression at the real rate.</p>
+<p><strong>Store w with the model.</strong> Suppose a model trained at w = 0.05 is corrected with w = 0.02. Its corrected predictions then come out at 0.40x the truth.</p>
+<p><strong>Losses that move the level.</strong> <strong>pos_weight</strong> multiplies the loss of the positive rows. With pos_weight 10 at a 1% rate, the loss is lowest at p = 0.092. <strong>Focal loss</strong> with gamma = 2 is lowest at p = 0.15 at the same rate. Pick one imbalance fix, never two, and recalibrate after it.</p>
+<p><strong>Check calibration per segment</strong> (see <a class="ref" href="#sC4-3-3">C4.3.3</a> for the calibrators).</p>
+<ul><li>The <strong>calibration ratio</strong> is mean predicted / mean observed, read after the label window. It should be near 1.0.</li><li>A <strong>reliability diagram</strong> splits the predictions into 10 bins and plots each bin's mean prediction against its observed rate. A calibrated model lies on the diagonal.</li><li>Read both per head and per segment: new ads, each payment type, the largest advertisers, each category.</li></ul>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"The calibration ratio is 1.00, so the model is calibrated." A model that predicts the base rate for every row also scores 1.00, with an AUC of 0.5. Errors can also cancel across segments: too high on new ads and too low on old ones.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-12">Interviewer follow-ups</h4>
+<ol><li>Why downsample negatives instead of using pos_weight?</li><li>The overall calibration ratio is 1.00. Are you done?</li><li>Which number must be stored with the model for the correction, and what happens if it is wrong?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Downsampling cuts the training rows 34x and has an exact correction for the click head. pos_weight keeps every row and inflates the probabilities, so it needs a separate recalibration. Use one of them, never both.</li><li>No. A base-rate predictor also scores 1.00, so read the ratio per segment. An error that is too high on new ads and too low on old ones can average to 1.00.</li><li>The downsampling rate w. With the wrong w the correction moves every prediction: trained at 0.05 and corrected with 0.02, the predictions come out at 0.40x the truth.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.3-class-imbalance.md">A2.3</a> (Ranking Training Data: Impressions, Negatives and Downsampling; Class Weighting vs Downsampling: Which and When; What pos_weight costs: calibration; Focal Loss and Upsampling Positives); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (How to calibrate a head; the reliability diagram); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Random Baselines and Ceilings for Each Metric); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Train -&gt; Publish -&gt; Serve: the Model Registry).</em></p>
+<h3 id="sC4-4-5">C4.4.5 Feedback loops and leakage</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-4">C4.4</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The ranker trains on the ads it chose to show. Which errors does that create, and which features leak the label?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Ad N is new, and the ranker predicts it low. So N never wins an auction, gets no impressions and gets no labels. The next retrain has no data about N, so its prediction stays low.</p>
+</aside>
+<p>This is a <strong>feedback loop</strong>: the model's own choices decide its next training data. Offline metrics do not show it, because the test rows come from the same choices.</p>
+<p><strong>Exploration supplies the missing data.</strong> In a small share of auctions, the slot shows an ad that the ranker would not pick.</p>
+<div class="tbl"><table><thead><tr><th>Policy</th><th>How</th><th>P(shown)</th></tr></thead><tbody><tr><td>Epsilon-greedy</td><td>with probability epsilon, show a random ad from a pool of eligible candidates</td><td>known exactly</td></tr><tr><td>UCB (upper confidence bound)</td><td>add a bonus that shrinks as an ad's impressions grow</td><td>none, because it is deterministic, unless randomness is added</td></tr><tr><td>Thompson sampling</td><td>draw a rate for each ad from its click counts, and show the highest draw</td><td>computed by simulation</td></tr></tbody></table></div>
+<ul><li><strong>Log P(shown)</strong> with each impression: the probability that the policy showed that ad. It lets later training reweight the exploration rows.</li><li><strong>Measure the cost.</strong> Suppose winners bring $0.012 per impression and explored ads $0.006. Exploring in 1% of auctions then costs 0.5% of revenue.</li></ul>
+<p><strong>Leakage.</strong> A feature leaks when its value at training time contains information from after the impression.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Ad N had 0 clicks in its first 9 impressions, and its 10th impression is clicked. A CTR feature recomputed at training time reads 1 / 10 = 10% for that row. At serving, the same feature read 0 / 9 = 0%. The model learns that a high CTR feature predicts a click, from a value that already contained the click.</p>
+</aside>
+<p><strong>The fixes.</strong> Split by time, with a gap. Build every feature point-in-time, from events before the impression only. Train on the logged features, which is log and wait.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"A random split of the logs is fine for a ranker." It puts rows from after some test rows into training. Then trends and counters from the future raise the offline numbers above what the launch delivers.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-13">Interviewer follow-ups</h4>
+<ol><li>How are exploration rows used in training?</li><li>Why split by time and not at random?</li><li>Which features leak most often in ads?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>On the exploration slice alone, each ad in the pool had the same P(shown), so those rows need no reweighting. Mixed with ordinary rows, each row is weighted by 1 / P(shown). That is why P(shown) is logged at the time of the decision.</li><li>A random split trains on rows from after some test rows. Features and trends then carry future information, and the offline numbers beat the launch. A time split with a gap matches how the model is used.</li><li>Counters recomputed after the fact: an ad's clicks or purchases that include the row's own outcome. Logging the served values removes this.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (The Feedback Loop Trap; Exploration Traffic); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem, training data comes from past auctions); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Temporal Split (Correct); Splitting the rows is not enough - features leak too); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Feature logging at serving ("log and wait")).</em></p>
+<h2 id="sC4-5">C4.5 Features</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which inputs describe the user, the ad, the advertiser and the context, and how are they encoded?</p>
+</aside>
+<p>The baseline used four IDs, four context fields and eight counts. This branch widens that set. Each topic adds one kind of input, with the failure it brings.</p>
+<h3 id="sC4-5-1">C4.5.1 Feature groups</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-5">C4.5</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which concrete features does a value ranker use?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<div class="tbl"><table><thead><tr><th>Group</th><th>Examples</th><th>Encoding</th></tr></thead><tbody><tr><td>User</td><td>user ID; purchases per category in 30 days; days since the last purchase; usual price range</td><td>ID embedding; log-scaled counts</td></tr><tr><td>Ad and product</td><td>ad ID; product ID; category; price; rating; number of reviews</td><td>embeddings; log-scaled price and counts; bucketed rating</td></tr><tr><td>Advertiser</td><td>advertiser ID; account age; the advertiser's past CVR</td><td>embedding; smoothed rate</td></tr><tr><td>Context</td><td>slot position; device; hour; day of week</td><td>small embeddings</td></tr><tr><td>User x ad</td><td>the user's CTR on this category; the user viewed this product before; the price against the user's usual range</td><td>numbers and 0/1 flags</td></tr><tr><td>Real time</td><td>the ad's clicks in the last hour</td><td>counters</td></tr></tbody></table></div>
+<p><strong>Smooth every rate.</strong> A rate from few impressions is mostly noise. Smoothing pulls it toward a prior: <code>smoothed = (clicks + a x prior) / (impressions + a)</code>. Here the prior CTR is 0.01, and a = 1,000 pseudo-impressions.</p>
+<div class="tbl"><table><thead><tr><th>Ad</th><th>Clicks / impressions</th><th>Raw CTR</th><th>Smoothed CTR</th></tr></thead><tbody><tr><td>New ad</td><td>2 / 50</td><td>4%</td><td>(2 + 10) / 1,050 = 1.14%</td></tr><tr><td>Proven ad</td><td>200 / 20,000</td><td>1%</td><td>(200 + 10) / 21,000 = 1.00%</td></tr></tbody></table></div>
+<p>The prior dominates at few impressions, and its weight shrinks as impressions grow. Without smoothing, the new ad's 2 clicks would read as 4x the average CTR.</p>
+<p><strong>Missing values get a default plus an indicator.</strong> For a user with no purchase history, "0 purchases" and "unknown" are different facts. An indicator feature, 1 when the value is missing, tells the model which one it has.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Fill a missing count with 0." The model then cannot tell a new user from a user who never buys, because both get the same input.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-14">Interviewer follow-ups</h4>
+<ol><li>Which features would you add first to help the pCVR head?</li><li>Why smooth a rate, and how do you choose a?</li><li>A third of users have no purchase history. What do you do?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Features about the purchase decision after the click: the price, the rating, the price against the user's usual range, and the user's past purchases in the category. Keep each one only if it lowers pCVR log loss on held-out data.</li><li>A rate from few impressions is mostly noise. Smoothing pulls it toward a prior with a weight of a pseudo-impressions. Tune a on validation data; the prior can be set per category.</li><li>A default value plus an indicator feature, or a dedicated "missing" row for an ID. The model then learns the missing case apart from a real zero.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Three Feature Categories; Account, User x Item, Tag, Social and Model-Output Features; Real-Time Counters and Trend Features, smoothing low counts); core <a href="../../core/A3-features/A3.3-numeric-features-scaling-and-missing-values.md">A3.3</a> (Feature Engineering: Log Scaling vs Min-Max; Bucketizing Continuous Features; Missing Feature Values).</em></p>
+<h3 id="sC4-5-2">C4.5.2 Embeddings and pretrained encoders</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-5-1">C4.5.1</a> Feature groups</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How are IDs, categories, product images and titles turned into numbers?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<p><strong>One-hot for few values, embeddings for many.</strong> One-hot encoding gives each value its own 0/1 input. It fits a feature with few values, such as the device. An advertiser ID with 200,000 values needs an embedding.</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Values</th><th>Dimension: min(64, max(4, values // 2))</th></tr></thead><tbody><tr><td>device</td><td>3</td><td>4</td></tr><tr><td>hour</td><td>24</td><td>12</td></tr><tr><td>product category</td><td>500</td><td>64</td></tr><tr><td>advertiser ID</td><td>200,000</td><td>64</td></tr></tbody></table></div>
+<ul><li><strong>Rare and new values</strong> share one out-of-vocabulary (OOV) row. A value gets its own row only after a minimum number of training rows.</li><li><strong>The hashing trick</strong> maps IDs to a fixed number of rows. It bounds memory, and colliding IDs share a row.</li></ul>
+<p><strong>Pretrained encoders for the creative.</strong> The ad's image and title carry information before any click. <strong>CLIP</strong> is a pretrained encoder that maps text and images into one shared space of 512 numbers.</p>
+<ol><li>Encode each ad's image and title once, at upload. It takes 10 to 50ms per ad.</li><li>Store the 512-number output.</li><li>Train a projection from 512 to 64 numbers with the ranker, and feed the result into the ranker's input.</li><li>Keep CLIP frozen: its weights do not change during ranker training.</li></ol>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Run the encoder inside the request." 500 ads at 10 to 50ms each take 5 to 25 seconds. The 40ms ranking budget allows none of it.</p>
+</aside>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Store the projected 64-number vectors." Every retrain changes the projection, so stored projections no longer match the new model. The stored 512-number output works with every new projection.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-15">Interviewer follow-ups</h4>
+<ol><li>Why keep the encoder frozen?</li><li>Vocabulary or hashing for 2 million ad IDs?</li><li>The ads are short videos, not images. What changes?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A frozen encoder gives each ad one fixed output, computed once at upload. The learned projection adapts that output to the ranker. Fine-tuning the encoder would change every output, so every ad would need encoding again after each retrain.</li><li>A vocabulary keeps one row per ad, and sends rare and new ads to the OOV row. Hashing bounds memory, but colliding ads share a row. With 2 million ads and daily turnover, a vocabulary rebuilt at each retrain keeps every frequent ad on its own row.</li><li>Encode sampled frames and combine them over time, then store the result the same way. The encoder still runs offline, at upload.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md">A3.2</a> (One-Hot Encoding vs Embeddings; Rare and Unseen Categorical Values; Embedding Dimensions for Categorical Features); core <a href="../../core/A3-features/A3.5-text-image-and-video-pretrained-encoders.md">A3.5</a> (CLIP-Text and CLIP-Image; Projection to the tower dimension; The non-negotiable rule: precompute the encoder offline; Video Content: Frames Over Time).</em></p>
+<h3 id="sC4-5-3">C4.5.3 Cold start for new ads</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-5-2">C4.5.2</a> Embeddings and pretrained encoders</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>A new ad has no clicks yet. How does the ranker score it, and how does it collect its first labels?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A seller launches ad N, for running shoes, at 09:00. Its ad ID has no trained embedding row, and its counters are empty.</p>
+</aside>
+<p><strong>What scores the new ad.</strong></p>
+<div class="tbl"><table><thead><tr><th>Input</th><th>For a new ad</th></tr></thead><tbody><tr><td>ID embedding</td><td>starts from the OOV row, or from the mean ID row of the k most similar ads by CLIP embedding</td></tr><tr><td>Content</td><td>category, price, and the image and title embeddings, which exist from upload</td></tr><tr><td>Counters</td><td>smoothed toward the prior, so 0 clicks in 3 impressions reads about 1.0%</td></tr><tr><td>Advertiser</td><td>the advertiser's own history, if it has run ads before</td></tr></tbody></table></div>
+<p>A random ID row gives N an arbitrary score, so N may win auctions it should lose, or never win. Starting from similar ads puts N where those ads already sit. Its own clicks then move it.</p>
+<p><strong>How the new ad gets labels.</strong></p>
+<ul><li><strong>Impressions first.</strong> N needs impressions to get clicks, and clicks to get purchases. A small exploration share gives it impressions (see <a class="ref" href="#sC4-4-5">C4.4.5</a>).</li><li><strong>Late purchases.</strong> N's pCVR is the most affected by delayed purchases, because all its clicks are recent (see <a class="ref" href="#sC4-4-3">C4.4.3</a>). So check calibration on new ads as a separate segment.</li><li><strong>Freshness.</strong> An ID row learns only at a retrain. With daily retraining, N's row first trains the next day. Updating only the embedding tables more often shortens that wait.</li></ul>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Wait until the new ad has 1,000 impressions, then rank it normally." If the ranker scores it low, it never gets the 1,000 impressions. Without exploration, the wait never ends.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-16">Interviewer follow-ups</h4>
+<ol><li>How would you start a brand-new advertiser?</li><li>Why start the ID row from similar ads, and not at random?</li><li>How quickly does the ranker learn the new ad's ID?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Its advertiser ID gets the OOV row, and its counters start at the prior. Category, price and creative features set the score. Its first impressions come from exploration, and its first calibration check comes after its purchase window closes.</li><li>A random row gives a score unrelated to the ad, so early auctions depend on chance. The mean row of similar ads starts the ad where similar ads already sit. Training then moves it as its own clicks arrive.</li><li>At the next retrain, which is daily in the baseline. Updating only the embedding tables more often, for example hourly, shortens the delay. The dense layers can keep the daily schedule.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New item: start the ID row from similar items; Lookalike Users and Initializing a New Item's ID Row); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Freshness Features); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Exploration Traffic); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (Partial Retraining and Online Learning; Update Layers by Speed, and Cadence by Domain).</em></p>
+<h3 id="sC4-5-4">C4.5.4 Training-serving consistency</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-5">C4.5</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you make sure the ranker sees the same feature values in training as at serving?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Training log-scales the price with the natural log, ln(1 + price). The serving code uses log10. For a $99 product, training saw 4.6, and serving sends 2.0. Every price at serving is 2.3x smaller than in training, so pCVR moves for every ad.</p>
+</aside>
+<p>This is <strong>training-serving skew</strong>: the model gets different inputs at serving for the same kind of event. Offline metrics cannot show it, because offline evaluation runs the training code.</p>
+<p><strong>Prevention.</strong></p>
+<ol><li><strong>One code path.</strong> Training and serving compute each feature with the same code.</li><li><strong>A feature store</strong> serves the same values to both.</li><li><strong>Version the preprocessing with the model</strong>: the defaults for missing values, the vocabularies and the bucket boundaries.</li><li><strong>Log and wait.</strong> Train on the values logged at serving, so training sees what serving sent.</li><li><strong>Monitor.</strong> Compare the served features with the training features every day: coverage and distribution, per feature.</li></ol>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Rebuild the vocabulary at the retrain, and keep the old one at serving." Ad IDs then map to rows that belong to other ads, and every ID feature is wrong.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-17">Interviewer follow-ups</h4>
+<ol><li>How do you detect skew after a launch?</li><li>Shadow mode passed. Can skew still appear later?</li><li>Why log served features instead of recomputing them?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Compare the logged serving features with the training features, per feature: the share of rows with a value, the mean and the distribution. Alert when they differ. Feature coverage is one of the model-health monitors for this reason.</li><li>Yes. A later change in an upstream pipeline can change a feature with no model change at all. So the comparison runs every day, long after the launch.</li><li>Logged values are exactly what serving sent, with no information from after the impression. Recomputed values can differ from serving, and they can leak the label.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Training-serving skew, example; Preventing Training-Serving Skew); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Feature logging at serving ("log and wait")); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Shadow (Dark) Mode Before the Canary); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback).</em></p>
+<h2 id="sC4-6">C4.6 Objective and pricing</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What exactly does the auction maximize, and how do scores become prices, budgets and bids?</p>
+</aside>
+<p>The baseline ranked by bid x pCTR x pCVR and charged the second price. This branch examines each part of that rule: the objective, the users' side, the price, the budget and the bid. It comes before Modeling, because the model must serve whatever objective this branch sets.</p>
+<h3 id="sC4-6-1">C4.6.1 Expected revenue per impression</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-6">C4.6</a> Objective and pricing</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Why rank by expected revenue per impression, and what does that need from the model?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<p><strong>One impression is the unit.</strong> A slot holds one impression, so ads are compared by what one impression is worth. Each payment type converts to that unit.</p>
+<div class="tbl"><table><thead><tr><th>Advertiser pays per</th><th>Value per impression</th></tr></thead><tbody><tr><td>impression</td><td>bid</td></tr><tr><td>click</td><td>bid x pCTR</td></tr><tr><td>purchase</td><td>bid x pCTR x pCVR</td></tr></tbody></table></div>
+<aside class="co co-example"><div class="co-k">Example</div><p>Three payment types in one auction, one slot.</p>
+<div class="tbl"><table><thead><tr><th>Ad</th><th>Pays per</th><th>Bid</th><th>Predictions</th><th>Value per impression</th></tr></thead><tbody><tr><td>M</td><td>impression</td><td>$0.012</td><td>none</td><td>$0.012</td></tr><tr><td>K</td><td>click</td><td>$0.50</td><td>pCTR 0.02</td><td>$0.010</td></tr><tr><td>R</td><td>purchase</td><td>$20</td><td>pCTR 0.02, pCVR 0.02</td><td>$0.008</td></tr></tbody></table></div>
+<ol><li>With correct predictions, M wins and pays K's value, $0.010 per impression.</li><li>Now every pCTR is 2x too high. K shows $0.020 and R $0.016, while M stays at $0.012. K wins.</li><li>K pays per click: R's value / K's pCTR = 0.016 / 0.04 = $0.40.</li><li>Users click K at its true rate, 0.02. So the platform earns 0.02 x $0.40 = $0.008 per impression.</li></ol>
+</aside>
+<p>The error costs 20% of the slot's revenue. M, which should have won, loses the impression. The uniform error does not cancel here, because M's value has no pCTR in it.</p>
+<p><strong>The rule.</strong> Convert every bid to value per impression, then compare. The conversion multiplies by pCTR and pCVR, so it is only as right as their calibration. The baseline's calibrated auction applies this rule (see <a class="ref" href="#sC4-3-3">C4.3.3</a>).</p>
+<p><strong>What "value" can include.</strong> Platform revenue is the baseline objective. The advertisers' results and the users' experience enter as limits, or as extra terms in the score.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Rank by bid, and break ties with pCTR." Bids in different units cannot be compared. A $0.50 click bid and a $20 purchase bid say nothing about each other until each is multiplied by its probabilities.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-18">Interviewer follow-ups</h4>
+<ol><li>How is a per-impression bid compared with a per-click bid?</li><li>In the 2x example, who loses?</li><li>Why does the same uniform error cancel when every ad pays per click?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Both convert to value per impression. The per-impression bid is already that value. The per-click bid is multiplied by pCTR.</li><li>Three parties lose. The platform earns $0.008 instead of $0.010. M's advertiser loses an impression it should have won. Users see K, which they click half as often as predicted.</li><li>Every value and the winner's pCTR then carry the same 2x. The order stays the same, and the price per click divides the runner-up's value by the winner's pCTR, so the 2x cancels.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value, Rank by expected value per impression; Ads as a Recommendation Problem: Auction, Pacing and Ad Load, Calibration of pCTR sets the price, case 1: mixed bid types).</em></p>
+<h3 id="sC4-6-2">C4.6.2 User-experience terms</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-6-1">C4.6.1</a> Expected revenue per impression</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you stop the revenue objective from showing ads that users dislike?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two ads, one slot. A third head predicts P(hide), the chance that the user hides the ad.</p>
+<div class="tbl"><table><thead><tr><th>Ad</th><th>Value per impression</th><th>P(hide)</th><th>Score = value - $0.50 x P(hide)</th></tr></thead><tbody><tr><td>G</td><td>$0.020</td><td>0.020</td><td>$0.010</td></tr><tr><td>H</td><td>$0.018</td><td>0.002</td><td>$0.017</td></tr></tbody></table></div>
+<ol><li>By revenue alone, G wins. Users hide G 10x as often as H.</li><li>With the hide term, H wins. The $0.50 per hide is an exchange rate that the platform sets.</li><li>H pays the least value that still beats G's score: $0.010 + $0.50 x 0.002 = $0.011 per impression.</li><li>By revenue alone, G would have paid H's value, $0.018. So this auction earns 39% less today.</li><li>In exchange, users hide the shown ad 10x less often.</li></ol>
+</aside>
+<p><strong>Ad load.</strong> <strong>Ad load</strong> is the share of feed slots that hold ads. The scene reserves one slot per request, and the slot can also stay organic when the ad is worth too little. Show the ad only if its value exceeds the value of the organic item it displaces. An exchange rate that the platform sets converts between the two. Both values must then be calibrated.</p>
+<p><strong>Measure it over months.</strong> Illustrative arithmetic: ad load goes from 1 in 10 to 2 in 10, and sessions fall 10% over three months. Ad impressions per user become 2 x 0.9 = 1.8x, and organic impressions (8 / 9) x 0.9 = 0.8x. A two-week A/B test sees the revenue at once and the lost sessions much later. So keep a <strong>long-term holdout</strong>: a group of users who stay on the old setting for months.</p>
+<p><strong>Guardrails.</strong> Hides per 1,000 ad impressions, session length, D7 retention (the share of users still active 7 days later) and DAU.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"The two-week A/B test showed more revenue at the higher ad load, so ship it." The retention loss builds over months, after the test has ended.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-19">Interviewer follow-ups</h4>
+<ol><li>Who sets the $0.50 per hide, and how?</li><li>Why is a two-week A/B test not enough for ad load?</li><li>What happens to the price when the hide term is added?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The platform sets it, as a product decision. Long-term holdouts at two or more rates show the trade between revenue now and retention later. A higher rate gives fewer hides and less revenue per auction.</li><li>The revenue gain appears at once, and the loss of sessions builds over months. A two-week test reads the first and misses most of the second.</li><li>The winner pays the least that keeps its score above the runner-up's score. In the example, H pays $0.011 per impression, where G's price by revenue alone would have been $0.018.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load, Ad load: revenue now against engagement later); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Measuring Long-Term Effects); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback); general practice, not yet in core (a hide-probability term in the ad score, its exchange rate, and its effect on the price).</em></p>
+<h3 id="sC4-6-3">C4.6.3 Second price and truthful bids</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-6-1">C4.6.1</a> Expected revenue per impression</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Why does the winner pay the runner-up's value, and what does that do to how advertisers bid?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>In the D, E, F auction (see <a class="ref" href="#sC4-2-2">C4.2.2</a>), F's true value per purchase is its $20 bid. F wins with $0.012 per impression, against E's $0.009.</p>
+<div class="tbl"><table><thead><tr><th>Price rule</th><th>F pays per impression</th><th>F's best bid</th></tr></thead><tbody><tr><td>First price: the winner pays its own value</td><td>$0.012 at a $20 bid</td><td>just above $15, which beats E's $0.009 by a little</td></tr><tr><td>Second price: the winner pays the runner-up's value</td><td>$0.009 at any bid above $15</td><td>$20, its true value</td></tr></tbody></table></div>
+</aside>
+<p><strong>Why the true bid is best under second price.</strong></p>
+<ol><li>While F wins, E's value sets F's price. F's own bid does not change it.</li><li>A bid below $15 loses an auction that would give purchases at $15 each, under F's $20 value.</li><li>A bid above $20 can win auctions priced above F's value. Suppose F bids $30 and a rival's value is $0.016. F wins and pays 0.016 / 0.0006 = $26.7 per purchase.</li><li>So F does best by bidding its value, $20, without modelling the other bidders.</li></ol>
+<p><strong>Several slots: generalized second price (GSP).</strong> The ad in each slot pays the value of the ad one rank below it. GSP is only approximately truthful, because a bidder can gain by taking a cheaper lower slot (Edelman, Ostrovsky and Schwarz 2007). VCG is the price rule under which the true bid is always best.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"First price earns more, because the winner pays its whole bid." Advertisers then lower their bids to just above the competition. Bids change constantly and stop showing what a purchase is worth to them. Then bid x pCTR x pCVR no longer measures value.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-20">Interviewer follow-ups</h4>
+<ol><li>F raises its bid from $20 to $25. What does it pay per purchase?</li><li>With two slots and the same click rate in both, who pays what in the D, E, F auction?</li><li>Why is GSP only approximately truthful?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Still $15, because E's value sets the price while F wins. The higher bid changes the outcome only when a rival's value lies between $0.012 and $0.015. Then F wins, and may pay up to $25 per purchase, above its $20 value.</li><li>F takes slot 1 and pays E's value, $0.009 per impression. E takes slot 2 and pays D's value, $0.008. D is not shown.</li><li>A bidder can sometimes earn more in a lower slot at a lower price than in the top slot at the top price. So a bid below the true value can earn more. VCG removes this gain.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load, the price-rule table; core marks Vickrey 1961 and Edelman, Ostrovsky and Schwarz 2007 "check against the paper").</em></p>
+<h3 id="sC4-6-4">C4.6.4 Budget pacing</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-6-3">C4.6.3</a> Second price and truthful bids</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>An advertiser has $1,000 a day. How do you spend it over the whole day instead of the first hours?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>An ad with a high value wins every auction it enters, and would spend $250 an hour. Its $1,000 daily budget is gone after 4 hours. The ad then misses every user who arrives later. The later auctions also lose a bidder, so second prices fall and the platform earns less.</p>
+</aside>
+<p><strong>A pacing controller.</strong> Every few minutes it compares spend so far with a plan, and adjusts.</p>
+<ol><li><strong>The plan follows traffic.</strong> Suppose 8% of the day's traffic arrives between 20:00 and 21:00. The plan for that hour is then 0.08 x $1,000 = $80. A flat plan would give $1,000 / 24 = about $42 to every hour.</li><li><strong>The controller compares.</strong> At 12:00 the plan says $400, and the ad has spent $520.</li><li><strong>It adjusts.</strong> With throttling, it lowers the chance that the ad enters an auction. One simple rule scales that chance by plan / spend: from 0.5 to 0.5 x 400 / 520 = 0.38.</li></ol>
+<div class="tbl"><table><thead><tr><th>Method</th><th>How</th><th>Gain</th><th>Cost</th></tr></thead><tbody><tr><td>Throttling</td><td>the ad enters each eligible auction with probability p</td><td>the bid sent to the auction stays the advertiser's bid</td><td>it skips auctions at random, cheap ones included</td></tr><tr><td>Bid scaling</td><td>the ad enters every auction, with its bid multiplied by a factor of at most 1</td><td>it wins the cheap auctions and loses the expensive ones, so it gets more purchases per dollar</td><td>the bid sent is no longer the advertiser's stated value</td></tr></tbody></table></div>
+<p><strong>Both directions fail.</strong> A controller that is too cautious leaves budget unspent at midnight. That is revenue the platform did not earn, and a plan the advertiser did not get. A controller that is too aggressive runs out early, which is the unpaced failure.</p>
+<p><strong>Pacing depends on the predictions.</strong> The plan is met through auctions, and auctions use the predicted values. A pCVR that is too low lowers an ad's value, so it wins fewer auctions and spends less than planned.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Pacing is an advertiser setting, so the ranker can ignore it." Pacing decides which ads enter each auction. The ranker's training data comes from those auctions, and the ranker's errors change how fast budgets are spent.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-21">Interviewer follow-ups</h4>
+<ol><li>Throttling or bid scaling: which do you start with, and why?</li><li>Why does an advertiser who runs out early hurt the platform too?</li><li>Traffic doubles on a holiday. What does the controller do?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Throttling first, because the bid sent stays the advertiser's stated value, as second price assumes. Bid scaling gets more purchases per dollar. It can follow once the controller is stable.</li><li>After it runs out, later auctions have one bidder fewer. The runner-up's value is then lower, so the second price falls. The platform earns less on those auctions.</li><li>Spend runs ahead of a plan built from normal traffic, so the controller lowers p. A plan built from the expected holiday traffic avoids the correction. Without either, the budget runs out by midday.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load, Budget pacing: spend the daily budget across the whole day); general practice, not yet in core (the proportional throttling rule and the 8% hourly traffic share, both illustrative).</em></p>
+<h3 id="sC4-6-5">C4.6.5 Bid products and order value</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-6-1">C4.6.1</a> Expected revenue per impression</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Advertisers want purchases at a target cost, or sales at a target return. How does the platform bid for them?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<p><strong>Target cost per purchase (target CPA).</strong> The advertiser states the cost per purchase it accepts. The platform bids for it in every auction: bid per impression = pCTR x pCVR x target CPA.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Target $20, pCTR 0.01, pCVR 0.05. The bid is 0.01 x 0.05 x $20 = $0.010 per impression.</p>
+<ul><li>pCVR 2x too high, 0.10: the bid is $0.020. At prices up to that bid, each real purchase costs up to 0.020 / 0.0005 = $40, 2x the target.</li><li>pCVR too low from late purchases, 0.03 (see <a class="ref" href="#sC4-4-3">C4.4.3</a>): the bid is $0.006. The campaign wins fewer auctions and spends less than planned.</li></ul>
+</aside>
+<p><strong>Target return on ad spend (target ROAS).</strong> Some advertisers sell items at very different prices. They state a return: sales / ad spend.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two ads from one advertiser.</p>
+<div class="tbl"><table><thead><tr><th>Ad</th><th>pCTR</th><th>pCVR</th><th>Order value</th><th>Purchases per impression</th><th>Sales per impression</th></tr></thead><tbody><tr><td>S</td><td>0.02</td><td>0.08</td><td>$10</td><td>0.0016</td><td>$0.016</td></tr><tr><td>T</td><td>0.01</td><td>0.01</td><td>$400</td><td>0.0001</td><td>$0.040</td></tr></tbody></table></div>
+<p>S gets 16x the purchases, and T gets 2.5x the sales. At a target ROAS of 4, the bids are $0.016 / 4 = $0.004 and $0.040 / 4 = $0.010.</p>
+</aside>
+<p>So ROAS bidding needs a third prediction: the order value.</p>
+<p><strong>Predicting the order value.</strong> A regression head on log(1 + value), trained with MSE or Huber loss, fits relative errors. Order values span orders of magnitude, and the log keeps the largest orders from dominating the loss. Its prediction is biased low.</p>
+<ul><li>Suppose half the orders are $10 and half are $90, so the mean is $50.</li><li>The head predicts exp(mean of log(1 + value)) - 1 = $30.6, which is 39% low.</li><li>So the value head is calibrated to the mean order value, as the probability heads are calibrated to the observed rates.</li></ul>
+<div class="tbl"><table><thead><tr><th>Product</th><th>Advertiser states</th><th>Platform bids per impression</th></tr></thead><tbody><tr><td>Manual bid per purchase</td><td>a bid per purchase</td><td>pCTR x pCVR x bid</td></tr><tr><td>Target CPA</td><td>the accepted cost per purchase</td><td>pCTR x pCVR x target CPA</td></tr><tr><td>Target ROAS</td><td>the accepted sales / spend</td><td>pCTR x pCVR x predicted order value / target ROAS</td></tr></tbody></table></div>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"A purchase is a purchase." Ranking a ROAS advertiser's ads by purchases alone prefers S, worth $0.016 in sales per impression, over T, worth $0.040.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-22">Interviewer follow-ups</h4>
+<ol><li>A target-CPA campaign spends half its budget. What do you check first?</li><li>Why does ROAS bidding need a value head?</li><li>Why train the value head on log(1 + value)?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>pCVR calibration on that campaign's ads, read after the window closes. Late purchases counted as zeros make pCVR too low, so the platform bids too little. Then check the campaign's targeting and its competition.</li><li>The advertiser's goal is sales, and sales per impression = pCTR x pCVR x order value. Two ads in one campaign can differ 40x in order value, as S and T do.</li><li>Order values span orders of magnitude, and a squared error on raw dollars is dominated by the largest orders. The log fits relative errors. Its prediction is biased low, toward the geometric mean, so it needs a correction to the mean.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load, What advertisers want; CTR vs CVR, and Optimizing for Value, Delayed conversions); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (Watch Time as a Regression Head); general practice, not yet in core (target ROAS, the order-value head and its bias, and the product table beyond target CPA).</em></p>
+<h2 id="sC4-7">C4.7 Modeling</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the ranker grow beyond the baseline DCNv2?</p>
+</aside>
+<p>The baseline used DCNv2 with two heads. The objective branch added two more predictions: P(hide) and the order value. This branch covers the model choices behind all four heads, then scaling, then the stage in front of the ranker.</p>
+<h3 id="sC4-7-1">C4.7.1 The DCNv2 multi-task ranker</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-7">C4.7</a> Modeling</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Why keep DCNv2 as the ranker, and which heads does it need?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Take the cross "the user bought running shoes in 30 days" x "the ad is for running shoes". It predicts both a click and a purchase. DCNv2's cross layer learns it from the two embeddings, with no hand-made feature. The click head and the purchase head both read the result.</p>
+</aside>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Crosses</th><th>Fits when</th><th>Failure</th></tr></thead><tbody><tr><td>Logistic regression</td><td>hand-listed only</td><td>a first baseline</td><td>every cross nobody listed is missing</td></tr><tr><td>Gradient-boosted trees</td><td>learned splits on dense features</td><td>few, dense features</td><td>IDs with millions of values need hand-made counts first</td></tr><tr><td>DeepFM</td><td>every pair of features, order 2</td><td>pairwise effects dominate</td><td>no explicit crosses above order 2</td></tr><tr><td>DCNv2</td><td>learned crosses up to order layers + 1, plus an MLP</td><td>the default ranker</td><td>quality stops improving as compute grows</td></tr></tbody></table></div>
+<p><strong>The baseline network stays</strong> (see <a class="ref" href="#sC4-3-2">C4.3.2</a>). Its input x0 gains the creative embeddings through their learned projection (see <a class="ref" href="#sC4-5-2">C4.5.2</a>). Its heads grow from two to four. P(hide) serves the user-experience term (see <a class="ref" href="#sC4-6-2">C4.6.2</a>). The order value serves ROAS bids (see <a class="ref" href="#sC4-6-5">C4.6.5</a>).</p>
+<div class="tbl"><table><thead><tr><th>Head</th><th>Label</th><th>Rows</th></tr></thead><tbody><tr><td>pCTR</td><td>click</td><td>all impressions</td></tr><tr><td>pCTR x pCVR</td><td>purchase</td><td>all impressions, through the product</td></tr><tr><td>P(hide)</td><td>hide</td><td>all impressions</td></tr><tr><td>order value</td><td>log(1 + order value)</td><td>purchases only, so it predicts the value given a purchase</td></tr></tbody></table></div>
+<p><strong>Shared or separate.</strong> Sharing helps the rare tasks reuse what the common ones learn. It hurts when tasks conflict, which is <strong>negative transfer</strong>. Check for it first. One sign is a head's AUC in the shared model below the same head trained alone. Another is two heads' gradients pointing in opposite directions. Then move to MMoE or PLE, which give each task its own mix of shared expert networks.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Add every new head to the shared network." A head that conflicts with the click task can lower pCTR's quality. Compare each head with a single-task model before keeping it in the shared network.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-23">Interviewer follow-ups</h4>
+<ol><li>Why does the order-value head train on purchased impressions only?</li><li>Stacked or parallel cross and deep networks?</li><li>How do you detect negative transfer without reading loss curves?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>It predicts the value of an order, given that a purchase happens. Other rows have no order, so they have no label. The ROAS bid multiplies it by pCTR x pCVR, which already gives the chance of a purchase.</li><li>The baseline runs them in parallel on x0 and joins the outputs, 288 + 128 = 416. Stacked feeds the cross output into the deep network. Choose by offline log loss and latency.</li><li>Train each head alone and compare its AUC with the shared model's. Also measure the cosine between two heads' gradients on the shared layers. A negative cosine means they push the shared weights in opposite directions.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (Model Families for Ranking: LR, Trees, Ensembles, Neural Networks; DeepFM Internals: the FM Part and the Deep Part; Stacked vs Parallel: Two Ways to Join the Cross and Deep Networks; Explicit Interactions (Cross Network); How Layers Build Higher-Order Interactions; DCNv2 vs Alternatives); core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (Detecting Negative Transfer (Warning Signs); Detecting negative transfer without reading curves; MMoE and PLE: How They Work); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Why Existing Interaction Architectures Stop Scaling).</em></p>
+<h3 id="sC4-7-2">C4.7.2 Loss choices</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-7-1">C4.7.1</a> The DCNv2 multi-task ranker</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which losses train the heads, and which ones change the probability levels that the auction needs?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A pairwise loss sees only the difference between two scores. RankNet's loss for a pair scored 2.0 and 1.0 is log(1 + exp(-1)) = 0.313. Add 5 to both scores, and the loss is still 0.313. BCE for the first item as a positive does change: 0.127 at a score of 2.0, and 0.0009 at 7.0.</p>
+</aside>
+<p>So a pairwise or listwise score has no fixed level. Multiplied by a bid, it is not money.</p>
+<div class="tbl"><table><thead><tr><th>Head</th><th>Loss</th><th>Why</th></tr></thead><tbody><tr><td>pCTR</td><td>BCE</td><td>its value is used as a probability</td></tr><tr><td>pCTR x pCVR</td><td>BCE on the product, over all impressions</td><td>it trains the quantity the auction uses, without selection bias (see <a class="ref" href="#sC4-4-2">C4.4.2</a>)</td></tr><tr><td>P(hide)</td><td>BCE</td><td>its value is multiplied by the exchange rate</td></tr><tr><td>order value</td><td>MSE or Huber on log(1 + value)</td><td>relative errors, then a correction to the mean (see <a class="ref" href="#sC4-6-5">C4.6.5</a>)</td></tr></tbody></table></div>
+<p><strong>Task weights.</strong> The heads' losses are added with weights. Inverse-frequency weights give the rarer task more weight. On the downsampled rows (see <a class="ref" href="#sC4-4-4">C4.4.4</a>) there is one click per 2.98 rows and one purchase per 59.6 rows. So the weights are about 2.98 and 59.6.</p>
+<ul><li>A <strong>task weight</strong> scales a head's whole loss, so the head stays calibrated.</li><li><strong>pos_weight</strong> scales only the positive rows, so it moves the probabilities.</li><li>Use task weights or pos_weight, never both.</li></ul>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Focal loss helps with rare labels, so use it." At a 1% rate with gamma = 2, focal loss is lowest at p = 0.15. The head then needs a full recalibration before any value can be priced.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-24">Interviewer follow-ups</h4>
+<ol><li>Why does a task weight keep calibration while pos_weight does not?</li><li>Could the ranker train with a listwise loss on revenue?</li><li>How would you set the weights of the click and purchase losses?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A task weight multiplies the whole loss of a head, so its minimum stays at the true rate. pos_weight multiplies only the positive term, which moves the minimum up. pos_weight 10 at a 1% rate puts it at 0.092.</li><li>The auction needs a calibrated probability per ad, and listwise scores have no level. A calibration step would be needed anyway. Pointwise heads give the probabilities directly.</li><li>Start from inverse frequency: about 3 for clicks and 60 for purchases, on the downsampled rows. Then check that the rare head's validation loss still improves, and that the training loss does not oscillate.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (Learning-to-Rank Losses: Pointwise, Pairwise, Listwise); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (Task Weighting Strategies; Use inverse-frequency task weights or pos_weight, never both; Over-Weighting: the oscillation failure mode; Watch Time as a Regression Head); core <a href="../../core/A2-data-labels/A2.3-class-imbalance.md">A2.3</a> (What pos_weight costs: calibration; Focal Loss and Upsampling Positives); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value, Sample selection bias in CVR).</em></p>
+<h3 id="sC4-7-3">C4.7.3 Scaling to Wukong</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-7-1">C4.7.1</a> The DCNv2 multi-task ranker</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Data and compute grow 10x. How does the ranker keep improving?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<p><strong>DCNv2 stops gaining as compute grows.</strong> The Wukong paper compares architectures as they scale. Its Table 5 reports log loss relative to a basic DLRM model, in percent, where negative is better. GFLOP is billions of operations to score one example.</p>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Scaling attempt</th><th>Result</th></tr></thead><tbody><tr><td>DLRM</td><td>wider top MLP</td><td>-0.37 at 31 GFLOP, -0.36 at 71: flat</td></tr><tr><td>DCNv2</td><td>wider MLP</td><td>-0.43, then the loss explodes</td></tr><tr><td>DCNv2</td><td>larger cross network</td><td>no quality gain</td></tr><tr><td>Wukong</td><td>the paper's settings</td><td>from -0.35 at 0.53 GFLOP to -0.76 at 108, about 0.1% per 4x</td></tr></tbody></table></div>
+<p><strong>Why: the order of the crosses.</strong> Each Wukong layer doubles the highest order of interaction, and each DCNv2 layer adds 1.</p>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Order growth per layer</th><th>Layers for order 8</th><th>Layers for order 64</th></tr></thead><tbody><tr><td>DCNv2</td><td>+1</td><td>7</td><td>63</td></tr><tr><td>Wukong</td><td>x2</td><td>3</td><td>6</td></tr></tbody></table></div>
+<p><strong>The path, in order.</strong></p>
+<ol><li>Fix data, labels, features and calibration first. They cost less than compute.</li><li>Measure quality against compute for the current model. A flat line says the architecture has stopped gaining.</li><li>Move the interaction layers to Wukong, and keep the embedding tables and heads.</li><li>Serve within the 40ms budget. Distil the large model into a smaller one, or scale Wukong's settings down.</li></ol>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Widen DCNv2 until quality stops improving." In the paper, the wider DCNv2 reached -0.43, and then its loss exploded during training.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-25">Interviewer follow-ups</h4>
+<ol><li>Why does the order growth per layer matter?</li><li>How do you serve a 100 GFLOP model in 40ms?</li><li>Why measure scaling in GFLOP per example, and not in parameters?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Interactions among many features at once, such as user, ad, context and time, need a high order. DCNv2 needs 63 layers for order 64, and Wukong needs 6.</li><li>It is not served as it is. It is distilled into a smaller model, or its settings are scaled down to fit the budget. The paper proposes distillation for serving.</li><li>Parameters are dominated by the embedding tables, and a table lookup uses almost no compute. Wukong's tables stayed at 627B parameters while compute changed about 200x. So compute is the axis that tracks quality.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws; Sparse Scaling vs Dense Scaling; Why Existing Interaction Architectures Stop Scaling; Why the Order Doubles: Binary Exponentiation; Scaling Up and Down).</em></p>
+<h3 id="sC4-7-4">C4.7.4 Retrieval before the ranker</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-7">C4.7</a> Modeling</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>When does the ad system need a retrieval model or a pre-ranking model in front of the ranker, and which one?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<p><strong>Retrieval is required here.</strong> Eligibility leaves about 50,000 ads, and scoring them all would take 4 seconds (see <a class="ref" href="#sC4-2-3">C4.2.3</a>). So retrieval cuts 50,000 to 500.</p>
+<p><strong>The two-tower model, step by step.</strong></p>
+<ol><li>The user tower turns the user's features and the context into 64 numbers.</li><li>The ad tower turns each ad's features into 64 numbers: its category, price, advertiser and creative embedding.</li><li>The score of a pair is the dot product of the two lists.</li><li>An ANN index holds the 64 numbers of every ad and returns the 500 eligible ads with the highest dot product.</li><li>Training uses clicks as positives and the other ads in the batch as negatives, with a softmax over the batch (InfoNCE).</li></ol>
+<p><strong>Limits that matter for ads.</strong></p>
+<ul><li>The user and the ad meet only through 64 numbers. Crosses such as "this user x this advertiser" are left to the ranker.</li><li>Context enters only the user tower.</li><li>Bids and budgets change by the minute, faster than the index is rebuilt. So budget and targeting stay rules before retrieval, and the bid enters at the auction.</li><li>Retrieval ranks by predicted clicks, and the auction by value. A high-bid ad with modest click appeal can miss the 500. A second source, such as the highest-value ads in the user's categories, merged by quota, covers it.</li></ul>
+<p><strong>Pre-ranking</strong> is a small model between retrieval and ranking. It is needed when retrieval returns more ads than the ranker can score: 5,000 ads would take 400ms.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Put the bid into the ad tower, so retrieval ranks by value." The index is rebuilt every few hours, and bids change by the minute. The stored ad vectors then carry old bids.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-26">Interviewer follow-ups</h4>
+<ol><li>How does a new ad enter retrieval?</li><li>Why can't the two-tower model use the bid as a feature?</li><li>When is a pre-ranking model worth its cost?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Its ad-tower output comes from content features, which exist at upload, so it can enter the index before any click. The index must still add it, by a rebuild or an insert.</li><li>The bid changes by the minute, and the ad vectors are stored in an index rebuilt every few hours. A stored vector would carry an old bid. The auction multiplies by the current bid instead.</li><li>When retrieval must return more ads than the ranker's budget allows. At 0.08ms per ad, 5,000 ads take 400ms against 40ms. A cheaper model cuts the list to 500 first.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.3-the-twotower-model.md">A4.3</a> (Architecture; What Can Be Crossed Inside a Two-Tower Model); core <a href="../../core/A4-retrieval/A4.4-training-the-twotower-model-infonce.md">A4.4</a> (InfoNCE Loss Deep Dive; In-Batch Negatives (Efficiency Trick)); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Merging and preparing the candidates); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (Adding a Stage: Pre-Ranking); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Eligibility Filtering at the Top of the Funnel); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New Videos (New Content)); general practice, not yet in core (a value-based retrieval source for ads).</em></p>
+<h2 id="sC4-8">C4.8 Evaluation and deployment</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you show that a new ranker earns more without hurting users or advertisers, and how do you launch it safely?</p>
+</aside>
+<p>The baseline named the metrics and the launch steps. This branch makes each one precise: the offline checks, the online metrics, the A/B test when advertisers share budgets, and the rollout.</p>
+<h3 id="sC4-8-1">C4.8.1 Offline metrics</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-8">C4.8</a> Evaluation and deployment</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which offline numbers decide whether a new ranker is worth an A/B test?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<p><strong>Log loss needs a baseline.</strong> Always predicting the base rate p gives this log loss:</p>
+<pre><code>H(p) = -(p x log p + (1 - p) x log(1 - p))</code></pre>
+<div class="tbl"><table><thead><tr><th>Head</th><th>Base rate</th><th>H(p)</th></tr></thead><tbody><tr><td>pCTR</td><td>1%</td><td>0.0560</td></tr><tr><td>pCVR, on clicks</td><td>5%</td><td>0.1985</td></tr><tr><td>pCTR x pCVR, on impressions</td><td>0.05%</td><td>0.0043</td></tr></tbody></table></div>
+<p><strong>Normalized entropy</strong> is NE = log loss / H(p). A pCTR head with a log loss of 0.0500 has NE = 0.0500 / 0.0560 = 0.89. It removes 11% of the base rate's log loss, a <strong>relative information gain</strong> (RIG) of 0.11. NE compares periods or segments whose base rates differ.</p>
+<p><strong>The offline report, per head.</strong></p>
+<ol><li>Log loss and NE.</li><li>AUC, and <strong>GAUC</strong>: the AUC within each user, averaged. Global AUC also counts how well the model separates users, which does not help rank one user's ads.</li><li>The calibration ratio per segment, and a reliability diagram (see <a class="ref" href="#sC4-4-4">C4.4.4</a>).</li><li>All of it on a time-split test set with complete labels.</li></ol>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"AUC rose, so the new model is better for revenue." AUC is unchanged by any error that keeps the order, including a 2x error that changes prices. It says nothing about the level of a prediction.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-27">Interviewer follow-ups</h4>
+<ol><li>Log loss fell 0.5%, and AUC is flat. Is the new model better?</li><li>Why report NE instead of raw log loss?</li><li>Which segments do you check calibration on?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Possibly. Log loss can improve through better calibration alone, with the order unchanged. That matters here, because the level sets prices. The A/B test still decides.</li><li>Log loss depends on the base rate. NE divides by the base-rate predictor's log loss, so a month with a higher CTR does not look like a worse model.</li><li>New ads, each payment type, the largest advertisers, each category and each device. Errors there move the most money, and they can cancel in the overall ratio.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (The single number that measures it: log loss); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Which Metrics You Would Actually Report; Random Baselines and Ceilings for Each Metric); core <a href="../../core/A7-evaluation/A7.4-classification-metrics.md">A7.4</a> (Global AUC vs Per-User AUC (GAUC)).</em></p>
+<h3 id="sC4-8-2">C4.8.2 Online metrics and guardrails</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-8-1">C4.8.1</a> Offline metrics</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which online metrics decide a launch, and which ones block it?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<div class="tbl"><table><thead><tr><th>Tier</th><th>Metric</th><th>Rule</th></tr></thead><tbody><tr><td>Primary</td><td>revenue per 1,000 ad impressions</td><td>must rise, with statistical significance</td></tr><tr><td>Advertisers</td><td>cost per purchase against the bid or target; purchases delivered; share of budget spent</td><td>must not get worse</td></tr><tr><td>Users</td><td>ad CTR; hides per 1,000 ad impressions; session length; D7 retention</td><td>must not drop significantly</td></tr><tr><td>System</td><td>p99 latency of the ranker and the ad system; serving cost</td><td>within budget</td></tr></tbody></table></div>
+<p><strong>Why offline and online differ.</strong> The offline data has labels only for the ads the old model showed. Online, the new model shows other ads, and users react to them. Budgets are spent at a new speed, and prices change.</p>
+<p><strong>Guardrails come from the objective's trade-offs.</strong> The hide term traded revenue per auction against hides (see <a class="ref" href="#sC4-6-2">C4.6.2</a>). A launch that raises revenue by showing ads that users hide fails the user tier.</p>
+<p><strong>Pre-register the guardrails.</strong> Write the limits down before the test starts. A limit chosen after the results can be fitted to them.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Revenue rose, so ship." If the cost per purchase rose with it, advertisers pay more for each purchase. An advertiser who sees this can lower its bid or stop the campaign, so the gain may not last.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-28">Interviewer follow-ups</h4>
+<ol><li>Revenue is up 3%, and advertisers' cost per purchase is up 8%. Ship?</li><li>Why is ad CTR a guardrail and not the goal?</li><li>Which metric needs a long-term holdout?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Not yet. Advertisers pay 8% more per purchase, so the revenue gain may not last. First check pCVR calibration, because a pCVR that is too high raises both numbers at once.</li><li>CTR rewards ads that get clicks without purchases. Value per impression already includes pCVR and the bid. As a guardrail, CTR catches ads that users ignore.</li><li>Retention, and anything that changes ad load. Their effects build over months, after a two-week test has ended.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Metrics Strategy; Guardrails on the System: Latency, Cost, Freshness, Diversity); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Decision Framework; Measuring Long-Term Effects); core <a href="../../core/A7-evaluation/A7.1-why-offline-good-does-not-mean.md">A7.1</a> (Offline Problem != Online Problem); general practice, not yet in core (advertiser cost per purchase as a launch metric; advertisers lowering bids or stopping campaigns after paying more per purchase).</em></p>
+<h3 id="sC4-8-3">C4.8.3 A/B tests with shared budgets</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-8-2">C4.8.2</a> Online metrics and guardrails</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Both arms of the A/B test spend the same advertisers' budgets. Why does that bias the result, and how is the test designed instead?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A campaign has $1,000 a day, and users are split 50/50. The new ranker values the campaign's ads higher, so the treatment arm spends the budget faster.</p>
+<ol><li>In the test, treatment spends $700 and control $300 before the budget runs out.</li><li>So treatment earns 2.33x what control earns from this campaign: +133%.</li><li>Suppose this campaign does not spend its whole budget under the old ranker: $800 a day on all traffic. Under the new ranker it would spend its full $1,000. Both figures are assumptions.</li><li>The true gain from this campaign is then $1,000 / $800 - 1 = +25%.</li><li>A campaign that spends its whole budget under either ranker has a true gain of 0. For it, the whole +133% comes from moving budget between the arms.</li></ol>
+</aside>
+<p>The two arms compete for one budget, and the arms' pacing interacts through it (see <a class="ref" href="#sC4-6-4">C4.6.4</a>). Part of treatment's gain is money taken from control. This is <strong>interference between arms</strong>: one arm's treatment changes the other arm's outcome. Competition for a shared, finite resource, such as a daily budget, makes the measured gain too large. Shared signals, such as popularity counters that both arms read, make it too small instead. So name the mechanism before trusting the sign of the bias.</p>
+<p><strong>Designs that remove it.</strong></p>
+<div class="tbl"><table><thead><tr><th>Design</th><th>How</th><th>Cost</th></tr></thead><tbody><tr><td>Budget split</td><td>give each arm its own share of every campaign's budget: $500 each here</td><td>each arm paces separately, and the budget split must match the traffic split</td></tr><tr><td>Switchback</td><td>the whole system alternates between the two rankers over time blocks, such as hours</td><td>needs many blocks across days; effects can carry over between blocks</td></tr><tr><td>Cluster randomization</td><td>split by groups that share little budget, such as markets</td><td>fewer units, so less statistical power</td></tr></tbody></table></div>
+<p><strong>Read the advertisers' side too.</strong> Cost per purchase and spend delivery per campaign, by arm, show whether treatment wins by overcharging.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Randomize by user, and the arms are independent." The users are independent, and the advertisers' budgets are shared. So the arms still interact through every campaign that runs out of budget.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-29">Interviewer follow-ups</h4>
+<ol><li>Why does randomizing by user not remove the bias?</li><li>What is a switchback test, and what can go wrong with it?</li><li>With a budget split, what changes for pacing?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Users are split, and each campaign's budget serves both arms. Whatever treatment spends, control can no longer spend. So the difference between the arms is larger than the effect of a full launch.</li><li>The whole system runs one ranker per time block, alternating, for example by hour. Each campaign's budget is then spent under one ranker at a time. Pacing carries over between blocks, so the blocks must be many and balanced across hours and days.</li><li>Each arm paces its own half, $500 each in the example. Each arm's plan follows its own share of the traffic.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A7-evaluation/A7.9-validity-checks.md">A7.9</a> (Interference between arms; its budget example uses the same 70/30 split); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load, Budget pacing); general practice, not yet in core (budget-split tests; the $800 spend under the old ranker is an assumption).</em></p>
+<h3 id="sC4-8-4">C4.8.4 Staged rollout and rollback</h3>
+<div class="dep">Builds on <a class="ref" href="#sC4-8-3">C4.8.3</a> A/B tests with shared budgets</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does a new ranker go from a trained model to all traffic, and how is it rolled back?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<p><strong>The release, step by step.</strong> It expands the baseline's launch plan (see <a class="ref" href="#sC4-3-4">C4.3.4</a>).</p>
+<ol><li><strong>Offline gates.</strong> Log loss and NE beat the current model. The calibration ratio is near 1.0 per head and segment. The p99 latency is within 40ms.</li><li><strong>Registry.</strong> One entry holds the model, a calibrator per head, the downsampling rate w, the label window and the feature versions (see <a class="ref" href="#sC4-5-4">C4.5.4</a>).</li><li><strong>Shadow mode.</strong> The new model scores copies of live requests, and nothing is served. For ads, it can also compute the winners and prices it would have produced.</li><li><strong>Canary.</strong> 1% of traffic for 1 hour, watching errors and latency.</li><li><strong>A/B test.</strong> 10% of traffic for the first day, then 50/50 for two weeks, with each campaign's budget split between the arms.</li><li><strong>Ship decision.</strong> Against the guardrails written down before the test.</li><li><strong>Launch ramp.</strong> From the test's 50% to 100%, watching latency, errors and spend.</li><li><strong>Monitoring.</strong> Calibration ratio per head, hour and segment; spend against plan; revenue per 1,000 ad impressions; hides.</li></ol>
+<p><strong>Rollback.</strong> If a key metric drops more than 2%, traffic goes back to the previous version in about 2 minutes. The previous model and its calibrators must still be loaded, because a calibrator fits one model version.</p>
+<p><strong>An early alarm for pCVR.</strong> pCVR's calibration ratio needs the 7-day window, so it is read late. In the scene, 60% of purchases come within 1 day (see <a class="ref" href="#sC4-4-3">C4.4.3</a>). So predicted purchases / purchases seen within 1 day should be 1 / 0.6 = 1.67. A value far from 1.67 flags a pCVR error days before the window closes.</p>
+<aside class="co co-pitfall"><div class="co-k">Pitfall</div><p>"Roll back the model, and keep the new calibrators." The new calibrators were fit to the new model's raw outputs. On the old model they set wrong levels, and every price moves.</p>
+</aside>
+<h4 id="h-interviewer-follow-ups-30">Interviewer follow-ups</h4>
+<ol><li>What exactly is rolled back?</li><li>What can shadow mode check for an ad ranker, and what can it not check?</li><li>Which monitor catches a pCVR error first?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The whole registry entry: the model, its calibrators, its feature versions and its settings. They were fit together, so they ship and roll back together.</li><li>It checks latency, errors, feature skew, score distributions and the prices it would have set, with no user exposed. It cannot measure how users respond, because users never see its choices.</li><li>The 1-day ratio against its expected 1.67, read per hour and per segment. Spend running ahead of plan for target-CPA campaigns is a second early sign.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Deployment Workflow (Release Checklist); Train -&gt; Publish -&gt; Serve: the Model Registry; Shadow (Dark) Mode Before the Canary; Model Deployment; Release Day); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (The collection window); general practice, not yet in core (prices computed in shadow mode; the 1-day early alarm, which uses the scene's assumed 60% share).</em></p>
+<h2 id="sC4-9">C4.9 Connections and summary</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which topics also use a topic on another branch, and why?</p>
+</aside>
+<p>Each branch grew from the prompt, and each topic builds on the topic it hangs from. Several topics also use a topic on another branch. The graph below draws each such use as a dashed link. Point at a topic to see its links and the reason for each.</p>
+<figure class="viz" id="viz-C4-9-graph">
+<div class="ctl"><button type="button" data-m="0">Tree only</button><button type="button" data-m="1">Tree and links</button></div>
+<svg viewBox="0 0 720 590" role="img" aria-label="The tree of the page, plus dashed links. Each link goes from an earlier topic to a later topic that uses it." style="max-height:none"></svg>
+<div class="info" aria-live="polite"></div>
+<figcaption>The tree from the top of the page, plus a dashed line for each link. A link from an earlier topic to a later one means the later topic uses it. Point at a topic, or tap it, to see its question, its links and the reason for each. Tap it again to clear.</figcaption>
+<details class="lst"><summary>All links, as a table</summary><div class="tbl"></div></details>
+<script>
+(()=>{const lay=(D,top)=>{
+// The layout shared by the map and the graph. The root sits on top and each branch (a child of the
+// root) is a column, with each topic indented under its parent. Up to 4 branches share one row, as in
+// A1. With more, the branches sit in rows of at most 4 (5 -> 3+2, 6 -> 3+3, 7 -> 4+3, 9 -> 3+3+3),
+// and a line down the left margin joins each later row to the root. The indent stops after CAP
+// levels, so no box is narrower than MINW (4 columns: CAP 5, boxes at least 102 wide, as in A1): a
+// deeper topic sits straight below its parent, joined by a short line from the parent's bottom, and a
+// later child of such a parent is joined on the right. A branch box is filled with an opaque mix that
+// looks like A1's 14% tint on the panel, so the graph's links pass under it as under the topic boxes.
+const W=720,GP=5,IN=12,LH=14,CH=6.2,VG=8,MINW=100,RW=440;
+const N={},kids={};
+D.nodes.forEach((n,i)=>{N[n.id]=Object.assign({},n,{i});kids[n.id]=[]});
+D.nodes.forEach(n=>{if(n.p)kids[n.p].push(n.id)});
+const rid=D.nodes.find(n=>!n.p).id,mods=kids[rid],nb=Math.max(1,mods.length),cols=['c1','c2','c3','c4'];
+const nr=nb>4?Math.ceil(nb/4):1,per=Math.ceil(nb/nr),ML=nr>1?12:0;
+const CW=Math.min(360,Math.floor((W-1-ML-GP*(per-1))/per)),BR=CW-14,CAP=Math.max(1,Math.floor((BR-MINW)/IN));
+const X0=ML+Math.floor((W-1-ML-per*CW-GP*(per-1))/2);
+const wrap=(s,w)=>{const m=Math.max(4,Math.floor((w-14)/CH)),o=[],ws=[];let c='';
+s.split(' ').filter(x=>x).forEach(t=>{let f=0;while(t.length>m){let k=t.lastIndexOf('-',m-1);k=k>0?k+1:m;ws.push([t.slice(0,k),f]);t=t.slice(k);f=1}ws.push([t,f])});
+ws.forEach(([t,f])=>{const x=c?c+(f?'':' ')+t:t;if(c&&x.length>m){o.push(c);c=t}else c=x});if(c)o.push(c);return o};
+const hOf=k=>14+LH*k+8;
+const r=N[rid];r.d=0;r.lev=0;r.w=RW;r.x=(W-RW)/2;r.y=top;r.ln=wrap(r.t,RW);r.h=hOf(r.ln.length);r.c='ink';
+const bus=r.y+r.h+14;
+let rowTop=r.y+r.h+28,rowBot=0,row=-1,mh=0;
+D.nodes.forEach(n0=>{const n=N[n0.id];if(n.id===rid)return;
+if(n.p===rid){const k=mods.indexOf(n.id),q=Math.floor(k/per),c=k%per;
+if(q!==row){if(row>=0)rowTop=rowBot+34;row=q;mh=Math.max(...mods.slice(q*per,q*per+per).map(m=>hOf(wrap(N[m].t,BR).length)))}
+Object.assign(n,{d:1,lev:0,row:q,col:k,c:cols[k%4],x:X0+c*(CW+GP),w:BR,y:rowTop,h:mh,br:n.id,cur:rowTop+mh+12});n.ln=wrap(n.t,BR);
+rowBot=Math.max(rowBot,n.y+n.h);return}
+const p=N[n.p],b=N[p.br];n.br=p.br;n.d=p.d+1;n.row=b.row;n.col=b.col;n.c=b.c;
+n.lev=Math.min(p.lev+1,CAP);n.cap=n.lev===p.lev;n.first=kids[p.id][0]===n.id;
+const ind=IN*n.lev;n.x=b.x+ind;n.w=BR-ind;n.ln=wrap(n.t,n.w);n.h=hOf(n.ln.length);
+if(n.cap&&n.first)b.cur+=4;n.y=b.cur;b.cur+=n.h+VG;rowBot=Math.max(rowBot,n.y+n.h)});
+// a later child of a capped parent: a bracket on the right; nested brackets step outwards
+const BK=D.nodes.map(x=>N[x.id]).filter(n=>n.cap&&!n.first).map(n=>({n,c:n.col,y1:N[n.p].y+N[n.p].h*0.7,y2:n.y+n.h*0.3}));
+BK.sort((a,b)=>(a.y2-a.y1)-(b.y2-b.y1)).forEach((a,i)=>{let lv=0;BK.slice(0,i).forEach(b=>{if(b.c===a.c&&b.y1>=a.y1&&b.y2<=a.y2)lv=Math.max(lv,b.lv+1)});a.lv=lv;a.n.o=Math.min(17,5+4*lv)});
+const E=D.nodes.filter(n=>n.p).map(n0=>{const n=N[n0.id],p=N[n.p];let d;
+if(p.id===rid){const cx=n.x+n.w/2;d=n.row?`M${W/2} ${bus-14}V${bus}H4V${n.y-14}H${cx}V${n.y}`:`M${W/2} ${bus-14}V${bus}H${cx}V${n.y}`}
+else if(!n.cap)d=`M${p.x+6} ${p.y+p.h}V${n.y+n.h/2}H${n.x}`;
+else if(n.first)d=`M${p.x+6} ${p.y+p.h}V${n.y}`;
+else{const xr=p.x+p.w;d=`M${xr} ${p.y+p.h*0.7}H${xr+n.o}V${n.y+n.h*0.3}H${xr}`}
+return {id:n.id,d}});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const box=n=>{const col=n.c==='ink'?'var(--ink)':`var(--${n.c})`,mid=n.d===0;
+const fill=n.d===1?`style="fill:color-mix(in srgb,${col} 14%,var(--panel))"`:mid?'fill="var(--soft)"':'fill="var(--panel)"';
+const tx=mid?n.x+n.w/2:n.x+7,an=mid?' text-anchor="middle"':'';
+let s=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" ${fill} stroke="${col}" stroke-width="1.3"/>`;
+s+=`<text x="${tx}" y="${n.y+14}" font-size="11" font-weight="700"${an} fill="${col}">${n.id}</text>`;
+n.ln.forEach((l,k)=>{s+=`<text x="${tx}" y="${n.y+14+LH*(k+1)}" font-size="11.5"${an} fill="var(--ink)">${esc(l)}</text>`});
+return s};
+const H=mods.length?Math.max(...mods.map(m=>N[m].cur)):r.y+r.h+8;
+return {N,E,W,H,rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
+};
+const f=document.getElementById('viz-C4-9-graph'),svg=f.querySelector('svg'),info=f.querySelector('.info');
+const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8),N=T.N;
+const inc={},out={};D.links.forEach((l,j)=>{(out[l.a]=out[l.a]||[]).push(j);(inc[l.b]=inc[l.b]||[]).push(j)});
+// a link enters b on the left when b's box starts right of a's box; otherwise (the same branch, or a
+// branch in a later row that is not to the right) it loops round and enters b on the right
+const sd=D.links.map(l=>N[l.b].x>=N[l.a].x+N[l.a].w+6?0:1),yA={},yB={},by=g=>(x,y)=>g(x)-g(y)||x-y;
+D.nodes.forEach(n0=>{const id=n0.id,n=N[id],I=inc[id]||[],O=out[id]||[];
+const ri=I.filter(j=>sd[j]).sort(by(j=>N[D.links[j].a].y)),ro=O.slice().sort(by(j=>N[D.links[j].b].y)),li=I.filter(j=>!sd[j]).sort(by(j=>N[D.links[j].a].y));
+const R=ri.concat(ro);R.forEach((j,k)=>{const y=n.y+n.h*(k+1)/(R.length+1);if(k<ri.length)yB[j]=y;else yA[j]=y});
+li.forEach((j,k)=>{yB[j]=n.y+n.h*(k+1)/(li.length+1)})});
+const LP=D.links.map((l,j)=>{const a=N[l.a],b=N[l.b],ax=a.x+a.w,ay=yA[j],y2=yB[j];
+if(!sd[j]){const bx=b.x-3,dx=Math.max(24,(bx-ax)*0.45);return `M${ax} ${ay}C${ax+dx} ${ay} ${bx-dx} ${y2} ${bx} ${y2}`}
+const bx=b.x+b.w+3;return `M${ax} ${ay}C${ax+16} ${ay} ${bx+13} ${y2} ${bx} ${y2}`});
+let h='<defs><marker id="mk-C4-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>'+
+'<marker id="mk-C4-9-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c2)"/></marker></defs>';
+h+='<g class="lk" pointer-events="none">'+LP.map((d,j)=>`<path data-j="${j}" d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity="0.55" marker-end="url(#mk-C4-9)"/>`).join('')+'</g>';
+h+='<g class="tr" pointer-events="none" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path data-c="${e.id}" d="${e.d}"/>`).join('')+'</g>';
+h+='<g class="nds">';D.nodes.forEach(n0=>{const n=N[n0.id];h+=`<g class="nd" data-n="${n.id}" tabindex="0" style="cursor:pointer">${T.box(n)}</g>`});h+='</g>';
+h+='<g class="top" pointer-events="none"></g>';
+const ly=T.H+18;
+h+=`<path d="M8 ${ly}H40" stroke="var(--mute)" stroke-width="1.5"/><text x="46" y="${ly+4}" font-size="12" fill="var(--ink)">builds on: the tree</text>`+
+`<path d="M190 ${ly}H226" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#mk-C4-9)"/><text x="232" y="${ly+4}" font-size="12" fill="var(--ink)">also uses: a link from an earlier topic to a later one</text>`;
+svg.setAttribute('viewBox',`0 0 720 ${T.H+30}`);svg.innerHTML=h;
+const lk=[...svg.querySelectorAll('.lk path')],trG=svg.querySelector('.tr'),tr=[...trG.querySelectorAll('path')],nd=[...svg.querySelectorAll('.nd')],topG=svg.querySelector('.top');
+const ref=id=>`<a class="ref" href="#${T.hid(id)}">${id}</a> ${T.esc(N[id].t)}`;
+let mode=1,sticky=null;
+const show=id=>{topG.innerHTML='';
+lk.forEach(p=>{p.style.display=mode?'':'none';p.setAttribute('stroke-opacity',id?'0.08':'0.55')});
+trG.setAttribute('opacity',id?'0.25':'0.55');
+nd.forEach(g=>{g.setAttribute('opacity','1');g.querySelector('rect').setAttribute('stroke-width','1.3')});
+if(!id){info.innerHTML='Point at a topic, or tap it, to see its question, what it builds on, which topics it uses and which topics use it.';return}
+const n=N[id],rel=new Set([id]),ins=inc[id]||[],outs=out[id]||[];if(n.p)rel.add(n.p);
+ins.concat(outs).forEach(j=>{rel.add(D.links[j].a);rel.add(D.links[j].b)});
+nd.forEach(g=>{const k=g.dataset.n;g.setAttribute('opacity',rel.has(k)?'1':'0.3');if(k===id)g.querySelector('rect').setAttribute('stroke-width','3')});
+const e=tr.find(p=>p.dataset.c===id);let t='';
+if(e)t+=`<path d="${e.getAttribute('d')}" fill="none" stroke="var(--c2)" stroke-width="2.5"/>`;
+if(mode)ins.concat(outs).forEach(j=>{t+=`<path d="${LP[j]}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#mk-C4-9-on)"/>`});
+topG.innerHTML=t;
+const kids=D.nodes.filter(m=>m.p===id).map(m=>m.id);
+let s=`<div><strong>${id}</strong> ${T.esc(n.t)}</div>`+(n.q?`<div><em>${T.esc(n.q)}</em></div>`:'');
+s+=n.p?`<div>Builds on ${ref(n.p)}</div>`:'<div>The root of the tree.</div>';
+if(kids.length)s+=`<div>Next in the tree: ${kids.map(ref).join('; ')}</div>`;
+if(ins.length)s+='<div>Uses:</div><ul>'+ins.map(j=>`<li>${ref(D.links[j].a)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
+if(outs.length)s+='<div>Used by:</div><ul>'+outs.map(j=>`<li>${ref(D.links[j].b)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
+info.innerHTML=s};
+nd.forEach(g=>{const id=g.dataset.n,tog=()=>{sticky=sticky===id?null:id;show(sticky)};
+g.addEventListener('pointerenter',()=>show(id));g.addEventListener('pointerleave',()=>show(sticky));
+g.addEventListener('focus',()=>show(id));g.addEventListener('blur',()=>show(sticky));
+g.addEventListener('click',tog);g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tog()}})});
+const btn=[...f.querySelectorAll('.ctl button')],press=()=>btn.forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.m===mode)));
+btn.forEach(b=>b.addEventListener('click',()=>{mode=+b.dataset.m;press();show(sticky)}));press();
+const order=D.links.map((l,j)=>j).sort((x,y)=>N[D.links[x].b].i-N[D.links[y].b].i||N[D.links[x].a].i-N[D.links[y].a].i);
+const nl=D.links.length;f.querySelector('.lst summary').textContent=nl===1?'The one link, as a table':`All ${nl} links, as a table`;if(!nl)f.querySelector('.lst').hidden=true;
+f.querySelector('.lst .tbl').innerHTML='<table><thead><tr><th>Later topic</th><th>Uses this earlier topic</th><th>Why</th></tr></thead><tbody>'+
+order.map(j=>{const l=D.links[j];return `<tr><td>${ref(l.b)}</td><td>${ref(l.a)}</td><td>${T.esc(l.why)}</td></tr>`}).join('')+'</tbody></table>';
+const q=location.hash.match(/^#graph-([ABC]\d+(?:\.\d+)*)$/);if(q&&N[q[1]])sticky=q[1];
+show(sticky)})();
+</script>
+</figure>
+<h3 id="h-the-section-in-five-sentences">The section in five sentences</h3>
+<ol><li>Value ranking scores each ad by bid x pCTR x pCVR, so its predictions are money and must be calibrated.</li><li>The baseline is a two-head DCNv2 for pCTR and pCVR, calibrated per head, feeding a second-price auction.</li><li>Purchases follow clicks by days, so the labels need attribution windows and fixes for selection bias and delay.</li><li>User-experience terms, budget pacing and bid products extend the objective, and each one uses the predictions as numbers.</li><li>A new ranker launches through an A/B test with split budgets, judged on revenue, advertiser cost and user guardrails.</li></ol>
+
+<nav class="pn bottom"><a href="C3-nearby-places.html">&larr; C3 Interview design: nearby places</a><span></span></nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -254,8 +254,8 @@ CORE_RULES = [
  ("engagement: 2% of training rows, 2-5% of plays; not one undefined 2-5% rate (core 1.1, 1.4, 2.1)",
   r"\|\s*Engagement\s*\|\s*2-5%\s*\|"),
  # added 2026-12-11 (R02 entry 48, Phase 4 of REORG-PLAN.md): the corrections core made that day.
- # Each rule was replayed against the archived pre-fix notes (archive/learn-md-2026-12-11), where
- # it fires, and against the current files, where it must not.
+ # Each rule was replayed against the pre-fix notes, where it fires, and against the current
+ # files, where it must not.
  ("ranker loss has no L2 term: batch total 539.874, watch term 95% (A5.4)",
   r"544\.874|94\.5%"),
  ("per-layer gradient norms: 0.01-0.1 is one model's observed range, not a rule (A5.6, B1.3)",
@@ -300,7 +300,7 @@ def static_pages():
     """Pages of the notes kept as HTML with no md source (A1 since 2026-12-11). They hold the
     taught text, so they are scanned like learn/md."""
     md = {f.name[:2] for f in pathlib.Path("learn/md").glob("[AB][0-9]*.md")}
-    return [f for f in sorted(pathlib.Path("learn/html").glob("[AB][0-9]-*.html")) if f.name[:2] not in md]
+    return [f for f in sorted(pathlib.Path("learn/html").glob("[ABC][0-9]-*.html")) if f.name[:2] not in md]
 
 
 def html_lines(text):

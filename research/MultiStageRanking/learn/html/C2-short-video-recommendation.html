@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C2 Interview design: short-video recommendation - Multi-stage ranking</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Multi-stage ranking: learning notes</a>
+<nav class="pn"><a href="C1-ads-recommendation.html">&larr; C1 Interview design: ads recommendation</a><a href="C3-nearby-places.html">C3 Interview design: nearby places &rarr;</a></nav></header>
+<div class="layout">
+<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sC2-1">C2.1 The prompt</a><a class="l2" href="#sC2-2">C2.2 Problem navigation</a><a class="l3" href="#sC2-2-1">C2.2.1 Clarifying questions</a><a class="l3" href="#sC2-2-2">C2.2.2 Scale and latency</a><a class="l3" href="#sC2-2-3">C2.2.3 Stage selection</a><a class="l2" href="#sC2-3">C2.3 Baseline</a><a class="l3" href="#sC2-3-1">C2.3.1 Objective and labels</a><a class="l3" href="#sC2-3-2">C2.3.2 Candidate generation</a><a class="l3" href="#sC2-3-3">C2.3.3 Ranking model</a><a class="l3" href="#sC2-3-4">C2.3.4 Value blend and re-ranking</a><a class="l3" href="#sC2-3-5">C2.3.5 Serving, evaluation and launch</a><a class="l3" href="#sC2-3-6">C2.3.6 Follow-up questions after the baseline</a><a class="l2" href="#sC2-4">C2.4 Training data and labels</a><a class="l3" href="#sC2-4-1">C2.4.1 Signals, proxies and the real goal</a><a class="l3" href="#sC2-4-2">C2.4.2 Data collection</a><a class="l3" href="#sC2-4-3">C2.4.3 Delayed labels and leakage</a><a class="l3" href="#sC2-4-4">C2.4.4 Position bias and the feedback loop</a><a class="l3" href="#sC2-4-5">C2.4.5 Imbalance and calibration</a><a class="l2" href="#sC2-5">C2.5 Features</a><a class="l3" href="#sC2-5-1">C2.5.1 User history and context</a><a class="l3" href="#sC2-5-2">C2.5.2 Video and creator features</a><a class="l3" href="#sC2-5-3">C2.5.3 Content embeddings</a><a class="l3" href="#sC2-5-4">C2.5.4 Cold start</a><a class="l3" href="#sC2-5-5">C2.5.5 Training-serving consistency</a><a class="l2" href="#sC2-6">C2.6 Modeling</a><a class="l3" href="#sC2-6-1">C2.6.1 The DCNv2 ranker</a><a class="l3" href="#sC2-6-2">C2.6.2 Multi-task heads</a><a class="l3" href="#sC2-6-3">C2.6.3 Blend weights</a><a class="l3" href="#sC2-6-4">C2.6.4 Scaling to Wukong</a><a class="l3" href="#sC2-6-5">C2.6.5 Retrieval beyond two-tower</a><a class="l2" href="#sC2-7">C2.7 Evaluation and deployment</a><a class="l3" href="#sC2-7-1">C2.7.1 Offline metrics and their limits</a><a class="l3" href="#sC2-7-2">C2.7.2 A/B test design</a><a class="l3" href="#sC2-7-3">C2.7.3 Staged rollout and rollback</a><a class="l2" href="#sC2-8">C2.8 Re-ranking and exploration</a><a class="l3" href="#sC2-8-1">C2.8.1 Diversity with MMR</a><a class="l3" href="#sC2-8-2">C2.8.2 Creator exposure and freshness</a><a class="l3" href="#sC2-8-3">C2.8.3 Exploration slots</a><a class="l2" href="#sC2-9">C2.9 Connections and summary</a><a class="l3" href="#h-the-section-in-five-sentences">The section in five sentences</a></aside>
+<main class="doc">
+<h1 id="sC2">C2 Interview design: short-video recommendation</h1>
+<p class="lede">This page works through one design interview: the recommendation system for the home feed of a short-video app. It follows the order of the session. First clarify the problem and build a baseline end to end. Then answer the follow-up questions, and go deeper where time allows. Every number comes from one video system: 3 billion videos, 10 million daily users and about 300ms per request. Read the root and the baseline first. Each later branch is one area that an interviewer may probe.</p>
+<script type="application/json" id="tree-data">
+{"nodes":[
+{"id":"C2.1","t":"Short-video feed: 10 of 3 billion videos in about 300ms","p":null,"q":"An interviewer says: \"Design the recommendation system for the home feed of a short-video app.\" Which numbers do you assume, and how do you spend the time?"},
+{"id":"C2.2","t":"Problem navigation","p":"C2.1","q":"Which facts must be fixed in the first five minutes, and how do they shape the design?"},
+{"id":"C2.2.1","t":"Clarifying questions","p":"C2.2","q":"Which clarifying questions change the design, and what do you assume for each one?"},
+{"id":"C2.2.2","t":"Scale and latency","p":"C2.2.1","q":"How large is the load, and how are the 300ms divided among the steps?"},
+{"id":"C2.2.3","t":"Stage selection","p":"C2.2.2","q":"Which stages does the system need, and which fact decides each one?"},
+{"id":"C2.3","t":"Baseline","p":"C2.1","q":"What is the simplest design that works end to end, within the budget?"},
+{"id":"C2.3.1","t":"Objective and labels","p":"C2.3","q":"What does the baseline optimize, and which labels does it train on?"},
+{"id":"C2.3.2","t":"Candidate generation","p":"C2.3.1","q":"How does the baseline find 100 good candidates among 3 billion videos in about 50ms?"},
+{"id":"C2.3.3","t":"Ranking model","p":"C2.3.2","q":"Which model scores the 100 candidates, and what does it output?"},
+{"id":"C2.3.4","t":"Value blend and re-ranking","p":"C2.3.3","q":"How do three predictions become one order, and how are 10 videos picked from 50?"},
+{"id":"C2.3.5","t":"Serving, evaluation and launch","p":"C2.3.4","q":"How does one request flow through the baseline, and how is the baseline judged and shipped?"},
+{"id":"C2.3.6","t":"Follow-up questions after the baseline","p":"C2.3.5","q":"Which questions does the interviewer ask right after the baseline, and what are the short answers?"},
+{"id":"C2.4","t":"Training data and labels","p":"C2.1","q":"Which events become training data, and what can make the labels wrong?"},
+{"id":"C2.4.1","t":"Signals, proxies and the real goal","p":"C2.4","q":"Which user actions measure a good recommendation, and how do they relate to the real goal?"},
+{"id":"C2.4.2","t":"Data collection","p":"C2.4.1","q":"What must be logged, and how do user actions become labels?"},
+{"id":"C2.4.3","t":"Delayed labels and leakage","p":"C2.4.2","q":"How do late labels and leaked information distort training, and how is the data split?"},
+{"id":"C2.4.4","t":"Position bias and the feedback loop","p":"C2.4.2","q":"The logs record what the old model chose to show, and where. How does that bias the next model?"},
+{"id":"C2.4.5","t":"Imbalance and calibration","p":"C2.4.1","q":"Positive labels are rare. How do you train on them, and how do you get probabilities that the blend can use?"},
+{"id":"C2.5","t":"Features","p":"C2.1","q":"What do the models read about the user, the video and the moment?"},
+{"id":"C2.5.1","t":"User history and context","p":"C2.5","q":"How do the models represent a user, both long-term and within this session?"},
+{"id":"C2.5.2","t":"Video and creator features","p":"C2.5","q":"Which features describe a video and its creator, and how are IDs and counts encoded?"},
+{"id":"C2.5.3","t":"Content embeddings","p":"C2.5.2","q":"How do pretrained models turn a video's frames, sound and text into features?"},
+{"id":"C2.5.4","t":"Cold start","p":"C2.5.3","q":"What do the models do for a new video, a new user and a new creator?"},
+{"id":"C2.5.5","t":"Training-serving consistency","p":"C2.5","q":"How do you make the features at serving equal the features in training, including missing values?"},
+{"id":"C2.6","t":"Modeling","p":"C2.1","q":"How do the models grow past the baseline, and what does each step cost?"},
+{"id":"C2.6.1","t":"The DCNv2 ranker","p":"C2.6","q":"Why DCNv2 for the ranker, and how does it compare with logistic regression, trees and DeepFM?"},
+{"id":"C2.6.2","t":"Multi-task heads","p":"C2.6.1","q":"How do three heads share one model, how are their losses weighted, and what happens when the tasks conflict?"},
+{"id":"C2.6.3","t":"Blend weights","p":"C2.6.2","q":"How are the blend weights chosen, and how do you test them?"},
+{"id":"C2.6.4","t":"Scaling to Wukong","p":"C2.6.1","q":"When the data and the compute grow, how does the ranker grow with them?"},
+{"id":"C2.6.5","t":"Retrieval beyond two-tower","p":"C2.6","q":"How do you improve retrieval past the baseline two-tower model, and where do the stages trade cost against recall?"},
+{"id":"C2.7","t":"Evaluation and deployment","p":"C2.1","q":"How do you show that a change is better, and how do you ship it and roll it back?"},
+{"id":"C2.7.1","t":"Offline metrics and their limits","p":"C2.7","q":"Which offline metrics do you report per stage, and why can an offline gain fail online?"},
+{"id":"C2.7.2","t":"A/B test design","p":"C2.7.1","q":"How is the A/B test set up, read and decided?"},
+{"id":"C2.7.3","t":"Staged rollout and rollback","p":"C2.7.2","q":"How does a model reach all users safely, what is watched on the way, and how is it rolled back?"},
+{"id":"C2.8","t":"Re-ranking and exploration","p":"C2.1","q":"How does the slate of 10 stay varied, fair to creators and open to new videos?"},
+{"id":"C2.8.1","t":"Diversity with MMR","p":"C2.8","q":"How do you stop the 10 videos from being near-copies of each other?"},
+{"id":"C2.8.2","t":"Creator exposure and freshness","p":"C2.8.1","q":"How do you keep impressions from concentrating on a few creators and on old videos?"},
+{"id":"C2.8.3","t":"Exploration slots","p":"C2.8.2","q":"How do new and uncertain videos get their first impressions without hurting the feed?"}],"links":[
+{"a":"C2.2.1","b":"C2.3.1","why":"The objective and labels answer the clarifying question about what counts as engagement."},
+{"a":"C2.2.3","b":"C2.3.2","why":"Candidate generation exists because the ranker cannot score 3 billion videos within its budget."},
+{"a":"C2.2.2","b":"C2.3.5","why":"The request path is checked step by step against the 300ms latency budget."},
+{"a":"C2.3.1","b":"C2.4.1","why":"The baseline's three labels are the proxies that this topic compares with the real goal."},
+{"a":"C2.3.3","b":"C2.4.5","why":"The ranker's loss weights are 1 over the training-set rates that downsampling creates."},
+{"a":"C2.3.4","b":"C2.4.5","why":"The blend uses the head probabilities as numbers, so each head must be calibrated."},
+{"a":"C2.2.1","b":"C2.5.4","why":"The clarifying questions fixed new users at about 10% of traffic, which sizes the cold-start problem."},
+{"a":"C2.3.2","b":"C2.5.4","why":"Cold start depends on the retrieval sources that work without clicks."},
+{"a":"C2.4.2","b":"C2.5.5","why":"Logging the served feature values prevents training-serving skew."},
+{"a":"C2.3.3","b":"C2.6.1","why":"This topic justifies the DCNv2 ranker that the baseline chose."},
+{"a":"C2.4.5","b":"C2.6.2","why":"The loss weights are 1 over the training-set positive rates."},
+{"a":"C2.4.1","b":"C2.6.2","why":"Click and engagement can conflict because clickbait raises clicks and not engagement."},
+{"a":"C2.3.4","b":"C2.6.3","why":"The weights tuned here are the 0.5, 0.3 and 0.2 that the baseline blend fixed."},
+{"a":"C2.4.5","b":"C2.6.3","why":"The blend is an expected value only when every head is calibrated."},
+{"a":"C2.5.2","b":"C2.6.4","why":"Sparse scaling reduces the hash collisions of the ID features."},
+{"a":"C2.2.2","b":"C2.6.4","why":"The served model must still fit the ranking step's 100ms budget."},
+{"a":"C2.3.2","b":"C2.6.5","why":"The retrieval upgrades start from the baseline's two-tower model and sources."},
+{"a":"C2.2.3","b":"C2.6.5","why":"The stage trade-offs change the 100 candidates that stage selection fixed."},
+{"a":"C2.3.5","b":"C2.7.1","why":"The per-stage offline metrics extend the baseline's evaluation plan."},
+{"a":"C2.4.4","b":"C2.7.1","why":"Position bias in the logged clicks is one reason an offline gain fails online."},
+{"a":"C2.4.3","b":"C2.7.1","why":"Label delay and leakage are reasons an offline gain fails online."},
+{"a":"C2.6.3","b":"C2.7.2","why":"The blend test's arm C shows why DAU is read as a guardrail."},
+{"a":"C2.4.5","b":"C2.7.3","why":"The registry entry stores each head's calibrator and the downsampling rate."},
+{"a":"C2.4.1","b":"C2.7.3","why":"Watch time per click is the clickbait alarm after each retrieval retrain."},
+{"a":"C2.3.2","b":"C2.7.3","why":"The user tower, the item vectors and the index roll back as one unit."},
+{"a":"C2.3.4","b":"C2.8.1","why":"MMR replaces the baseline's fill in score order."},
+{"a":"C2.2.3","b":"C2.8.1","why":"Ranking passes 50 videos, so re-ranking has a pool to select from."},
+{"a":"C2.7.2","b":"C2.8.1","why":"The MMR test is read with the pre-registered guardrails."},
+{"a":"C2.4.4","b":"C2.8.2","why":"The feedback loop concentrates exposure on popular creators."},
+{"a":"C2.5.2","b":"C2.8.2","why":"Freshness features change likelihood, while a freshness slot guarantees exposure."},
+{"a":"C2.7.2","b":"C2.8.2","why":"Creator metrics need cluster or switchback randomization because both arms share creators."},
+{"a":"C2.5.4","b":"C2.8.3","why":"Exploration slots are the step of the new-video ramp that collects first clicks."},
+{"a":"C2.4.2","b":"C2.8.3","why":"P(shown) must be logged with the impression at decision time."},
+{"a":"C2.4.4","b":"C2.8.3","why":"Reweighting by 1 over P(shown) needs logged rows, and exploration creates rows for videos never shown."}],"summary":"C2.9"}
+</script>
+<figure class="viz" id="viz-C2-map">
+<svg viewBox="0 0 720 560" role="img" aria-label="The page as a tree. The root is C2.1 The prompt. Seven branches answer seven questions about it: Problem navigation (C2.2), Baseline (C2.3), Training data and labels (C2.4), Features (C2.5), Modeling (C2.6), Evaluation and deployment (C2.7) and Re-ranking and exploration (C2.8). Each topic hangs from the topic it builds on." style="max-height:none"></svg>
+<figcaption>The page as a tree. The root is C2.1 The prompt, and each branch answers one question about it. Each topic builds on the topic it hangs from. The branches sit in two rows: read the rows from top to bottom, the branches in each row from left to right, and each branch from top to bottom. A box drawn straight below the box it builds on continues a long chain. Point at a box to see the question it answers, and click it to go to the topic.</figcaption>
+<script>
+(()=>{const lay=(D,top)=>{
+// The layout shared by the map and the graph. The root sits on top and each branch (a child of the
+// root) is a column, with each topic indented under its parent. Up to 4 branches share one row, as in
+// A1. With more, the branches sit in rows of at most 4 (5 -> 3+2, 6 -> 3+3, 7 -> 4+3, 9 -> 3+3+3),
+// and a line down the left margin joins each later row to the root. The indent stops after CAP
+// levels, so no box is narrower than MINW (4 columns: CAP 5, boxes at least 102 wide, as in A1): a
+// deeper topic sits straight below its parent, joined by a short line from the parent's bottom, and a
+// later child of such a parent is joined on the right. A branch box is filled with an opaque mix that
+// looks like A1's 14% tint on the panel, so the graph's links pass under it as under the topic boxes.
+const W=720,GP=5,IN=12,LH=14,CH=6.2,VG=8,MINW=100,RW=440;
+const N={},kids={};
+D.nodes.forEach((n,i)=>{N[n.id]=Object.assign({},n,{i});kids[n.id]=[]});
+D.nodes.forEach(n=>{if(n.p)kids[n.p].push(n.id)});
+const rid=D.nodes.find(n=>!n.p).id,mods=kids[rid],nb=Math.max(1,mods.length),cols=['c1','c2','c3','c4'];
+const nr=nb>4?Math.ceil(nb/4):1,per=Math.ceil(nb/nr),ML=nr>1?12:0;
+const CW=Math.min(360,Math.floor((W-1-ML-GP*(per-1))/per)),BR=CW-14,CAP=Math.max(1,Math.floor((BR-MINW)/IN));
+const X0=ML+Math.floor((W-1-ML-per*CW-GP*(per-1))/2);
+const wrap=(s,w)=>{const m=Math.max(4,Math.floor((w-14)/CH)),o=[],ws=[];let c='';
+s.split(' ').filter(x=>x).forEach(t=>{let f=0;while(t.length>m){let k=t.lastIndexOf('-',m-1);k=k>0?k+1:m;ws.push([t.slice(0,k),f]);t=t.slice(k);f=1}ws.push([t,f])});
+ws.forEach(([t,f])=>{const x=c?c+(f?'':' ')+t:t;if(c&&x.length>m){o.push(c);c=t}else c=x});if(c)o.push(c);return o};
+const hOf=k=>14+LH*k+8;
+const r=N[rid];r.d=0;r.lev=0;r.w=RW;r.x=(W-RW)/2;r.y=top;r.ln=wrap(r.t,RW);r.h=hOf(r.ln.length);r.c='ink';
+const bus=r.y+r.h+14;
+let rowTop=r.y+r.h+28,rowBot=0,row=-1,mh=0;
+D.nodes.forEach(n0=>{const n=N[n0.id];if(n.id===rid)return;
+if(n.p===rid){const k=mods.indexOf(n.id),q=Math.floor(k/per),c=k%per;
+if(q!==row){if(row>=0)rowTop=rowBot+34;row=q;mh=Math.max(...mods.slice(q*per,q*per+per).map(m=>hOf(wrap(N[m].t,BR).length)))}
+Object.assign(n,{d:1,lev:0,row:q,col:k,c:cols[k%4],x:X0+c*(CW+GP),w:BR,y:rowTop,h:mh,br:n.id,cur:rowTop+mh+12});n.ln=wrap(n.t,BR);
+rowBot=Math.max(rowBot,n.y+n.h);return}
+const p=N[n.p],b=N[p.br];n.br=p.br;n.d=p.d+1;n.row=b.row;n.col=b.col;n.c=b.c;
+n.lev=Math.min(p.lev+1,CAP);n.cap=n.lev===p.lev;n.first=kids[p.id][0]===n.id;
+const ind=IN*n.lev;n.x=b.x+ind;n.w=BR-ind;n.ln=wrap(n.t,n.w);n.h=hOf(n.ln.length);
+if(n.cap&&n.first)b.cur+=4;n.y=b.cur;b.cur+=n.h+VG;rowBot=Math.max(rowBot,n.y+n.h)});
+// a later child of a capped parent: a bracket on the right; nested brackets step outwards
+const BK=D.nodes.map(x=>N[x.id]).filter(n=>n.cap&&!n.first).map(n=>({n,c:n.col,y1:N[n.p].y+N[n.p].h*0.7,y2:n.y+n.h*0.3}));
+BK.sort((a,b)=>(a.y2-a.y1)-(b.y2-b.y1)).forEach((a,i)=>{let lv=0;BK.slice(0,i).forEach(b=>{if(b.c===a.c&&b.y1>=a.y1&&b.y2<=a.y2)lv=Math.max(lv,b.lv+1)});a.lv=lv;a.n.o=Math.min(17,5+4*lv)});
+const E=D.nodes.filter(n=>n.p).map(n0=>{const n=N[n0.id],p=N[n.p];let d;
+if(p.id===rid){const cx=n.x+n.w/2;d=n.row?`M${W/2} ${bus-14}V${bus}H4V${n.y-14}H${cx}V${n.y}`:`M${W/2} ${bus-14}V${bus}H${cx}V${n.y}`}
+else if(!n.cap)d=`M${p.x+6} ${p.y+p.h}V${n.y+n.h/2}H${n.x}`;
+else if(n.first)d=`M${p.x+6} ${p.y+p.h}V${n.y}`;
+else{const xr=p.x+p.w;d=`M${xr} ${p.y+p.h*0.7}H${xr+n.o}V${n.y+n.h*0.3}H${xr}`}
+return {id:n.id,d}});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const box=n=>{const col=n.c==='ink'?'var(--ink)':`var(--${n.c})`,mid=n.d===0;
+const fill=n.d===1?`style="fill:color-mix(in srgb,${col} 14%,var(--panel))"`:mid?'fill="var(--soft)"':'fill="var(--panel)"';
+const tx=mid?n.x+n.w/2:n.x+7,an=mid?' text-anchor="middle"':'';
+let s=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" ${fill} stroke="${col}" stroke-width="1.3"/>`;
+s+=`<text x="${tx}" y="${n.y+14}" font-size="11" font-weight="700"${an} fill="${col}">${n.id}</text>`;
+n.ln.forEach((l,k)=>{s+=`<text x="${tx}" y="${n.y+14+LH*(k+1)}" font-size="11.5"${an} fill="var(--ink)">${esc(l)}</text>`});
+return s};
+const H=mods.length?Math.max(...mods.map(m=>N[m].cur)):r.y+r.h+8;
+return {N,E,W,H,rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
+};
+const f=document.getElementById('viz-C2-map'),svg=f.querySelector('svg');
+const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8);
+let h='<g fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path d="${e.d}"/>`).join('')+'</g>';
+D.nodes.forEach(n0=>{const n=T.N[n0.id];h+=`<a href="#${T.hid(n.id)}" aria-label="${T.esc(n.id+' '+n.t)}"><title>${T.esc(n0.q||'')}</title>${T.box(n)}</a>`});
+svg.setAttribute('viewBox',`0 0 720 ${T.H+4}`);svg.innerHTML=h})();
+</script>
+</figure>
+<h2 id="sC2-1">C2.1 The prompt</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>An interviewer says: "Design the recommendation system for the home feed of a short-video app." Which numbers do you assume, and how do you spend the time?</p>
+</aside>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user opens the app at 20:00. The phone sends a request with the user's ID, the time and the device. About 300ms later the home feed shows 10 videos. The user taps one, watches 40 seconds and likes it. The next day the user opens the app again.</p>
+</aside>
+<p>The scene below holds the numbers you assume until the interviewer gives others.</p>
+<div class="tbl"><table><thead><tr><th>What</th><th>Assumed value</th></tr></thead><tbody><tr><td>Surface (a place in the app that shows recommendations)</td><td>the home feed: no query, 10 videos per request</td></tr><tr><td>Catalog</td><td>3 billion videos; about 100,000 new ones per day</td></tr><tr><td>Users</td><td>500 million; 10 million open the app on a given day</td></tr><tr><td>Interactions</td><td>more than 100 million a day: taps, watches, likes</td></tr><tr><td>Latency</td><td>about 300ms from the request to the feed on screen</td></tr><tr><td>Funnel</td><td>3B -&gt; 100 -&gt; 50 -&gt; 10</td></tr></tbody></table></div>
+<p>Five terms are used on every branch:</p>
+<ul><li>An <strong>impression</strong> is one video shown to one user once. So one request makes 10 impressions.</li><li><strong>DAU</strong> (daily active users) is the number of users who open the app on a given day.</li><li><strong>Watch time</strong> is the number of seconds a user plays a video. On other surfaces the same measure is called dwell time.</li><li><strong>Retention</strong> is the share of users who come back, for example on day 7 (D7).</li><li>A <strong>funnel</strong> is a chain of stages. Retrieval finds 100 candidates, ranking scores them and keeps 50, and re-ranking selects the 10 shown.</li></ul>
+<p><strong>The objective in one sentence.</strong> Within about 300ms, show each user the 10 videos most likely to make that user watch, enjoy and return.</p>
+<p><strong>The time plan.</strong> The plan assumes a 45-minute session. Scale the rows for a different length.</p>
+<div class="tbl"><table><thead><tr><th>Minutes</th><th>Step</th><th>What you produce</th></tr></thead><tbody><tr><td>0-5</td><td>Clarify</td><td>assumptions for the numbers, the objective and the stages</td></tr><tr><td>5-20</td><td>Baseline</td><td>one working design: labels, stages, models, metrics, launch</td></tr><tr><td>20-25</td><td>Follow-up questions</td><td>short answers on what the baseline leaves out</td></tr><tr><td>25-40</td><td>Deep dives</td><td>the branches the interviewer picks</td></tr><tr><td>40-45</td><td>Evaluation and launch</td><td>the A/B test, the rollout and the rollback</td></tr></tbody></table></div>
+<p>Seven questions follow, one per branch of the map above.</p>
+<ol><li><strong>Problem navigation.</strong> Which facts change the design, and what do you assume when the interviewer leaves them open?</li><li><strong>Baseline.</strong> What is the simplest design that works end to end, and what does it leave out?</li><li><strong>Training data and labels.</strong> Which user actions become labels, and what can make them wrong?</li><li><strong>Features.</strong> What do the models read about the user, the video and the moment, including new users and new videos?</li><li><strong>Modeling.</strong> How do the ranker and retrieval grow past the baseline, and what does each step cost?</li><li><strong>Evaluation and deployment.</strong> How do you show that a change is better, then ship it and roll it back when needed?</li><li><strong>Re-ranking and exploration.</strong> How does the slate of 10 stay varied, fair to creators and open to new videos?</li></ol>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (The Scale Problem; Why Three Stages); general practice, not yet in core (the 45-minute time plan).</em></p>
+<h2 id="sC2-2">C2.2 Problem navigation</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which facts must be fixed in the first five minutes, and how do they shape the design?</p>
+</aside>
+<p>The prompt named the home feed and gave a table of assumed numbers. Most of them stay guesses until the interviewer confirms them. This branch turns them into questions, then into a latency budget, then into a choice of stages.</p>
+<h3 id="sC2-2-1">C2.2.1 Clarifying questions</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-2">C2.2</a> Problem navigation</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which clarifying questions change the design, and what do you assume for each one?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>You ask: "Is this the home feed or search?" The interviewer says "home feed". A home feed has no query, so retrieval must start from the user and the moment. In search, retrieval starts from the query.</p>
+</aside>
+<p>Ask only the questions whose answer changes a component. For each one, say what you assume and what changes if the answer differs. A <strong>click</strong> here is a tap that starts the video.</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Assume</th><th>If the answer differs</th></tr></thead><tbody><tr><td>Which surface?</td><td>the home feed, 10 videos per request</td><td>search starts from the query; a following feed is a lookup of followed creators</td></tr><tr><td>How does a play start?</td><td>the user clicks a video in the feed</td><td>a full-screen autoplay feed has no click, so the first label becomes a skip or a short-watch threshold</td></tr><tr><td>What counts as engagement?</td><td>a click, a watch over 30 seconds, and a like, share or rewatch</td><td>a click-only objective ranks clickbait first: videos clicked and then abandoned</td></tr><tr><td>Users and DAU?</td><td>500 million users, 10 million DAU</td><td>at 1 million DAU one model server is enough</td></tr><tr><td>Catalog size and growth?</td><td>3 billion videos, about 100,000 new per day</td><td>a catalog small enough for the ranker to score in full needs no retrieval stage</td></tr><tr><td>Latency?</td><td>about 300ms end to end</td><td>a tighter budget means fewer candidates or a smaller ranker</td></tr><tr><td>Is a system running, with logs?</td><td>yes, with impression and action logs</td><td>no logs means no labels, so the first version only collects them</td></tr><tr><td>Ads in the feed?</td><td>exactly 1 ad in the 10, in a reserved slot</td><td>a variable ad load needs comparable values for ads and videos</td></tr><tr><td>Rules on the slate?</td><td>at most 2 videos per creator; no flagged content</td><td>with no rules, re-ranking can be a plain sort</td></tr><tr><td>New users and new videos?</td><td>about 10% of traffic is new users</td><td>cold start needs sources that do not depend on clicks</td></tr></tbody></table></div>
+<p>The scene has no MAU (monthly active users) figure. DAU sets the request rate, so DAU is the number to fix.</p>
+<p><strong>The rule.</strong> State each assumption aloud, then continue. The failure is a design built on an unasked fact. The logs question has the largest consequence. With no logs there are no labels, so no model can train.</p>
+<h4 id="h-interviewer-follow-ups">Interviewer follow-ups</h4>
+<ol><li>The interviewer says the feed autoplays full screen, one video at a time. What changes?</li><li>There is no running system and no logs. What do you build first?</li><li>Why ask about ads in a feed design?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>No click exists, so the click label disappears. Every impression becomes a play. The first label becomes a skip, or a watch past a short threshold that the product team chooses. Watch labels then exist on every impression, not only after a click.</li><li>A popularity list: the most-viewed videos of a recent window, the same for every user. It gives a first number to beat, and it logs impressions and clicks. Then come heuristic rules, then logistic regression on those logs, then a deep ranking model.</li><li>The ad takes one of the 10 slots, so it changes what the feed can show. Suppose the load goes from 1 to 2 ads in 10, and sessions decrease by 10%. Ad impressions become 1.8x and organic (non-ad) impressions 0.8x. So ad load is tested with a holdback: a group of users kept on the old load for months. Its guardrails, metrics that must not get worse, are session length, D7 and DAU.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design; User Segments, Markets and Surfaces); core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics; Ads as a Recommendation Problem: Auction, Pacing and Ad Load); core <a href="../../core/A9-system/A9.2-choosing-a-design-for-the-situation.md">A9.2</a> (Scaling Insights); general practice, not yet in core (the autoplay feed).</em></p>
+<h3 id="sC2-2-2">C2.2.2 Scale and latency</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-2-1">C2.2.1</a> Clarifying questions</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How large is the load, and how are the 300ms divided among the steps?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Score every video for one request at 1ms per video. 3 billion x 1ms is 3 million seconds, about 35 days. Even at 1 million scores per second, one request takes 3,000 seconds, about 50 minutes.</p>
+</aside>
+<p>So the system cannot score the whole catalog per request. It needs a cheap first step that cuts 3 billion videos to a short list.</p>
+<p><strong>Back-of-envelope numbers.</strong> QPS (queries per second) is the number of requests served each second. An ANN (approximate nearest-neighbour) index finds vectors close to a query vector without scanning all of them.</p>
+<div class="tbl"><table><thead><tr><th>Quantity</th><th>Arithmetic</th><th>Result</th></tr></thead><tbody><tr><td>Requests per day</td><td>10M DAU x 2 requests</td><td>20 million</td></tr><tr><td>Average QPS</td><td>20M / 86,400 s</td><td>about 230</td></tr><tr><td>QPS over 14 active hours</td><td>20M / 50,400 s</td><td>about 400</td></tr><tr><td>Peak QPS (3x, illustrative)</td><td>400 x 3</td><td>about 1,200</td></tr><tr><td>Candidate scores per second at peak</td><td>1,200 x 100</td><td>120,000</td></tr><tr><td>Video embeddings of 64 numbers</td><td>3B x 64 x 4 bytes</td><td>768 GB</td></tr><tr><td>The compressed ANN index (IVF_PQ)</td><td>codes 24 GB + lists 12 GB</td><td>about 36 GB</td></tr><tr><td>Impression rows per day</td><td>20M requests x 10</td><td>200 million</td></tr></tbody></table></div>
+<p><strong>The latency budget.</strong> Each step gets the most time it may take.</p>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Budget</th></tr></thead><tbody><tr><td>Retrieval: 3B -&gt; 100</td><td>50ms</td></tr><tr><td>Ranking: 100 -&gt; 50</td><td>100ms</td></tr><tr><td>Re-ranking: 50 -&gt; 10</td><td>10ms</td></tr><tr><td>Network and service calls</td><td>50ms</td></tr><tr><td>Rendering on the phone</td><td>80ms</td></tr><tr><td>Total</td><td>290ms, so about 10ms stays unallocated</td></tr></tbody></table></div>
+<p>The three model stages get 160ms. The median request takes 120ms. The p99 is about 280ms: 99% of requests finish faster than that.</p>
+<p><strong>The rule.</strong> Size the system for the peak and the tail, then check each stage against its budget. The failure: sizing from the average undersizes the peak by 3x or more. A ranker that adds 30ms at p99 takes 280ms to about 310ms, past the 300ms budget.</p>
+<h4 id="h-interviewer-follow-ups-2">Interviewer follow-ups</h4>
+<ol><li>The median request takes 120ms. Why does that not show the budget is safe?</li><li>How many GPUs does ranking need at peak?</li><li>The raw embeddings take 768 GB. Why does the index take only about 36 GB?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The stage numbers are budgets, and most requests finish each stage well under its budget. The slowest 1% come close to using every budget at once, so p99 is 280ms. A request is fast only when every service it touches is fast. So the budget is checked at p99, and the median says little about it.</li><li>At peak, 1,200 requests per second each score 100 candidates. GPU batching serves about 200 requests per second per GPU, so about 6 GPUs serve the peak at full use. A 60% utilization target gives 10 GPUs, and two regions that can each take the whole peak give 20.</li><li>IVF_PQ groups the vectors into 1 million cells around centre points. It stores each vector as an 8-byte compressed code: 3B x 8 bytes is 24 GB. The cell lists of video IDs add 12 GB. A query searches 10 cells, about 30,000 vectors, so the search compute stays under 1ms.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (The Scale Problem; The 160ms is model time only; Fleet size against peak need; Back-of-Envelope Sizing); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Latency Budget &amp; Breakdown; Measuring Latency; Optimizing the Tail, Not the Average); core <a href="../../core/A4-retrieval/A4.6-ann-index-and-serving.md">A4.6</a> (Index Sizing and Parameter Tuning); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Guardrails on the System: Latency, Cost, Freshness, Diversity).</em></p>
+<h3 id="sC2-2-3">C2.2.3 Stage selection</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-2-2">C2.2.2</a> Scale and latency</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which stages does the system need, and which fact decides each one?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The ranker scores 100 candidates in a 50ms forward pass. 200 candidates would take about 100ms, and 300 about 150ms. The ranking step has 100ms in total, so the ranker can take about 100 candidates. Something cheaper must cut 3 billion videos to those 100.</p>
+</aside>
+<p>Four stage names are used below:</p>
+<ul><li><strong>Retrieval</strong> cuts the whole catalog to a short list of candidates with cheap models.</li><li><strong>Pre-ranking</strong> is an optional light scorer between retrieval and ranking.</li><li><strong>Ranking</strong> scores each candidate with a heavier model.</li><li><strong>Re-ranking</strong> selects the final slate under rules that look at the whole list.</li></ul>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Needed when</th><th>Here</th></tr></thead><tbody><tr><td>Retrieval</td><td>the ranker cannot score the whole catalog in its budget</td><td>yes: 3B -&gt; 100 in about 50ms</td></tr><tr><td>Pre-ranking</td><td>retrieval returns thousands of candidates</td><td>no: retrieval returns 100</td></tr><tr><td>Ranking</td><td>each impression has a label to learn from</td><td>yes: click, watch and engagement labels; 100 -&gt; 50 in about 100ms</td></tr><tr><td>Re-ranking</td><td>the slate has rules over the whole list</td><td>yes: 1 ad slot, at most 2 per creator; 50 -&gt; 10 in about 10ms</td></tr></tbody></table></div>
+<p><strong>Why ranking passes 50, not 10.</strong> Variety measures, such as the number of distinct creators, depend on which 10 videos are shown. Sorting a fixed 10 cannot change that set. So ranking hands re-ranking a pool of 50 to select from.</p>
+<p><strong>Filters come first.</strong> Before any model runs, remove videos already watched, blocked creators, the wrong region or language, policy violations and deleted videos. A filter guarantees the removal. A lower score only makes the video less likely.</p>
+<p><strong>The rule.</strong> Add a stage only when a fact requires it. The failure of an extra stage: each service boundary adds a network hop to every request. Six services that are each fast 99% of the time give a request that is fast about 94% of the time.</p>
+<h4 id="h-interviewer-follow-ups-3">Interviewer follow-ups</h4>
+<ol><li>The interviewer doubles K, the retrieval output, to 200. What changes?</li><li>When would you add pre-ranking?</li><li>Why not let ranking pick the final 10 directly?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The ranker's forward pass grows from about 50ms to about 100ms. That uses the whole ranking budget, so p99 goes past 300ms unless another step gets faster. Retrieval time barely changes, because the index search cost depends on the cells searched, not on K.</li><li>When retrieval must return thousands of candidates, as in 3B -&gt; 5,000 -&gt; 300 -&gt; 50 -&gt; 10. A small model scores the 5,000 and keeps about 300 for the large ranker. This system has none, because 100 candidates fit the ranker's budget.</li><li>Ranking scores each video alone, so it cannot see that its top 10 holds 6 videos from one creator. Re-ranking looks at the list as a whole. Its rules are config settings, so they change without a retrain.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Why Three Stages; Why ranking passes 50 and not 10; Eligibility Filtering at the Top of the Funnel); core <a href="../../core/A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md">A4.1</a> (Choosing K: Why 100, Not 50 or 300); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (Adding a Stage: Pre-Ranking); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Optimizing the Tail, Not the Average).</em></p>
+<h2 id="sC2-3">C2.3 Baseline</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What is the simplest design that works end to end, within the budget?</p>
+</aside>
+<p>The clarifying questions fixed the numbers, the 300ms budget and three stages. The baseline fills each stage with the simplest model that works. It also names the labels, the metrics and the launch, so the whole loop runs before any part gets complex.</p>
+<h3 id="sC2-3-1">C2.3.1 Objective and labels</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-3">C2.3</a> Baseline</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What does the baseline optimize, and which labels does it train on?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user sees 10 videos. The user clicks video 3, watches 40 seconds and shares it. Video 3's row gets three labels: click = 1, watch&gt;30s = 1 and engagement = share. The other 9 rows get 0 for all three.</p>
+</aside>
+<p>The goal is retention: users who come back. Retention cannot be a training label, because it is measured per user over days. No single impression has a retention value. A user shown 200 videos on Monday who returns on Tuesday gives one return. That return cannot be assigned to any one of the 200 impressions. So the ranker trains on three labels per impression, and an A/B test checks the goal. An A/B test serves a change to a random share of users and compares their metrics with the rest. This answers the clarifying question about engagement (see <a class="ref" href="#sC2-2-1">C2.2.1</a>).</p>
+<div class="tbl"><table><thead><tr><th>Label</th><th>Definition</th><th>Product rate</th><th>Known after</th></tr></thead><tbody><tr><td>Click</td><td>the user taps the video and it plays</td><td>8.5% of impressions</td><td>about 5 minutes</td></tr><tr><td>Watch&gt;30s</td><td>the user clicks and watches more than 30 seconds</td><td>5.1% of impressions</td><td>5-30 minutes</td></tr><tr><td>Engagement</td><td>a like, share or rewatch after the click</td><td>0.34% of impressions</td><td>an hour or more</td></tr></tbody></table></div>
+<p>CTR (click-through rate) is clicks per impression, 8.5% here. 60% of clicks pass 30 seconds, and 4% of clicks lead to engagement.</p>
+<p><strong>Why three labels and not one.</strong> Each single signal fails in its own way.</p>
+<ul><li>Click alone ranks clickbait first: videos that get clicked and then abandoned. CTR rises while watch time per click decreases, and users leave.</li><li>Watch time alone arrives 5-30 minutes late, and in raw seconds it favours long videos.</li><li>Engagement alone is too sparse: 0.34% of impressions.</li></ul>
+<p>So the ranker predicts all three, and a weighted sum turns them into one score.</p>
+<p><strong>Watch time against completion.</strong> Completion is the share of the video watched. A 15-second watch gives 15/30 = 50% of a 30-second video and 15/600 = 2.5% of a 600-second one. So completion favours short videos, and raw seconds favour long ones. The baseline trains on the binary watch&gt;30s label and only monitors completion.</p>
+<p><strong>The goal metrics.</strong> The A/B test reads three tiers. Primary: CTR, watch time and engagement rate. Guardrails, metrics that must not get worse: DAU, D7 retention, session length and churn (users who leave). Business: revenue and creator satisfaction.</p>
+<p><strong>The rule.</strong> Train on labels that are measured on one impression and arrive fast. Check the goals in the A/B test. The failure: copying Tuesday's return into all 200 Monday rows gives a skipped video the same label as a liked one.</p>
+<h4 id="h-interviewer-follow-ups-4">Interviewer follow-ups</h4>
+<ol><li>Why not train directly on retention?</li><li>You may ship only one label today. Which one?</li><li>Why watch&gt;30s and not completion?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Retention is measured per user, and it needs days to exist: D7 needs 7 days. The ranker scores one user-video pair, so each label must be measured on one impression. So retention is an A/B guardrail, and the three labels stand in for it.</li><li>Click. It arrives seconds after the impression and is collected within about 5 minutes, so training can iterate fast. Its known costs are clickbait and a weak quality signal. Watch time comes next, as the check on clickbait.</li><li>Completion favours short videos: 15 seconds is 15/30 = 50% of one video and 15/600 = 2.5% of another. Raw seconds favour long videos. The binary watch&gt;30s label sits between them, and completion stays a monitoring metric.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Key challenge: Scale (stratified sampling, two click rates)); core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Why Different Labels Per Stage; Watch Time Metric &amp; Normalization); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Metrics Strategy).</em></p>
+<h3 id="sC2-3-2">C2.3.2 Candidate generation</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-3-1">C2.3.1</a> Objective and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the baseline find 100 good candidates among 3 billion videos in about 50ms?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user watched three cooking videos this evening. The user tower turns that history into one vector of 64 numbers. The index returns the videos whose vectors are closest to it: mostly cooking, some baking. A popularity source adds today's most-watched videos. A content source adds new uploads that look like cooking.</p>
+</aside>
+<p>Retrieval exists because the ranker cannot score 3 billion videos (see <a class="ref" href="#sC2-2-3">C2.2.3</a>).</p>
+<p><strong>The two-tower model.</strong> It has two networks, called towers.</p>
+<ol><li>The <strong>user tower</strong> turns the user's features and recent videos into an embedding: a learned vector, here of 64 numbers. It runs once per request, in about 5ms.</li><li>The <strong>item tower</strong> turns each video's features into 64 numbers. It runs offline, so the 3 billion vectors exist before any request.</li><li>The score of a pair is the dot product of the two vectors. The video vectors do not depend on the user. So an ANN (approximate nearest-neighbour) index can search all 3 billion without scanning them.</li><li>Training uses clicks. In a batch, each clicked video should score above the batch's other clicked videos, which act as negatives.</li></ol>
+<p><strong>More sources, merged by quota.</strong> One model misses users and videos with no click history. So the baseline adds simple sources.</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Finds</th><th>Works for</th></tr></thead><tbody><tr><td>Two-tower (ANN)</td><td>videos close to the user's vector</td><td>users and videos with click history</td></tr><tr><td>Content-based</td><td>videos whose content embedding matches what the user watched</td><td>new videos, which have no clicks</td></tr><tr><td>Popularity</td><td>the most-watched videos of the last hours</td><td>every user, including new ones</td></tr><tr><td>Item-CF</td><td>videos often watched together with the user's recent videos</td><td>videos with a co-watch history</td></tr><tr><td>Social</td><td>videos from followed creators</td><td>users who follow creators</td></tr></tbody></table></div>
+<p>Item-CF (item-based collaborative filtering) is a daily table of videos watched together. A content embedding is a vector that a pretrained model computes from a video's title, frames and transcript. The minimum baseline uses the first three sources. This system's full mix fills 100 slots as two-tower 35, content-based 25, item-CF 15, popularity 15 and social 10.</p>
+<p>The sources score on different scales, so the merge takes a fixed quota from each. It removes duplicates and fills to 100 unique candidates. Duplicates matter: 5 sources x 20 can give only 65 unique videos.</p>
+<p><strong>Recall.</strong> Recall@100 is the share of videos the user would engage with that reach the 100. Two-tower alone reaches about 50%: 70% for warm users with long histories, and 15% for new users. The blended sources reach about 65%: 75% for warm users and 45% for new users.</p>
+<p><strong>Retraining.</strong> Two-tower retrains every 6-12 hours on fresh clicks. A retrain changes every vector, so the index is rebuilt, which takes about 1 hour. The new user tower serves only with the index built from its own item tower.</p>
+<p><strong>The rule.</strong> Keep at least one source that does not depend on clicks. The failure: two-tower alone recalls 15% for new users. Recall also caps the whole system, because ranking cannot add a video that retrieval missed.</p>
+<h4 id="h-interviewer-follow-ups-5">Interviewer follow-ups</h4>
+<ol><li>Why can the two-tower model not use "this user's click rate on this creator"?</li><li>Why merge by quota instead of sorting all candidates by their scores?</li><li>What does the baseline do when the vector search does not answer in time?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>That feature needs the user and the video together. The item tower must compute each video's vector without the user, so the index can be built offline. So user-video features wait for the ranker, which sees each pair.</li><li>Each source scores on its own scale: a dot product, a co-watch count, a view count. A sorted union would let the source with the largest numbers fill the list. A quota gives each source a fixed share, and duplicates are removed before filling to 100.</li><li>It degrades in a way decided in advance. If retrieval is not back in 40ms, it serves a cached list or popularity. A worse list is better than an error page.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.3-the-twotower-model.md">A4.3</a> (Architecture; What Can Be Crossed Inside a Two-Tower Model); core <a href="../../core/A4-retrieval/A4.4-training-the-twotower-model-infonce.md">A4.4</a> (In-Batch Negatives (Efficiency Trick)); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Multiple Retrieval Sources &amp; Ensemble Blending; Deduplication silently changes the allocation, and not evenly); core <a href="../../core/A7-evaluation/A7.3-ranking-metrics.md">A7.3</a> (Core Metrics; Coverage by User Segment); core <a href="../../core/A4-retrieval/A4.6-ann-index-and-serving.md">A4.6</a> (Recompute vs Retrain); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (Retraining Schedule); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (At the Tail, Degrade Rather Than Optimize); core <a href="../../core/A9-system/A9.1-how-the-stages-work-together.md">A9.1</a> (Key Dependency: Retrieval Quality Sets Ceiling).</em></p>
+<h3 id="sC2-3-3">C2.3.3 Ranking model</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-3-2">C2.3.2</a> Candidate generation</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which model scores the 100 candidates, and what does it output?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>For one candidate, the ranker reads the user's features, the video's features and the context. It outputs P(click) = 0.7, P(watch&gt;30s) = 0.6, and engagement probabilities of 0.6 none, 0.2 like, 0.15 share and 0.05 rewatch.</p>
+</aside>
+<p><strong>The ladder.</strong> Each step must beat the one before it in an A/B test.</p>
+<ol><li>Popularity: the same most-viewed list for every user.</li><li>Rules: popularity filtered by the user's favourite categories and followed creators.</li><li>Logistic regression on hand features, with crosses that an engineer lists.</li><li>A deep model that learns the crosses: DeepFM or DCNv2.</li></ol>
+<p>Logs already exist here, so the baseline ranker is a deep model: DCNv2. Without logs, start at step 1 to collect them. DeepFM learns only crosses of pairs, so it is simpler and faster. A lower-risk order ships DeepFM first, then A/B tests DCNv2 against it.</p>
+<p><strong>DCNv2</strong> (Deep &amp; Cross Network, version 2). It reads one input vector of 300 numbers per candidate: embeddings and scaled numeric features. Two networks run side by side on that input.</p>
+<ol><li>The <strong>cross network</strong> multiplies features with each other explicitly. A cross of order 3 multiplies three features. Each of the 6 layers raises the order by one, up to order 7. A low-rank weight matrix, rank 32, keeps each layer at 19,200 parameters.</li><li>The <strong>deep network</strong> is an MLP, a stack of fully connected layers: 300 -&gt; 1024 -&gt; 512 -&gt; 256 -&gt; 128. It uses ReLU, dropout and BatchNorm, which normalizes each layer's outputs.</li><li>The two outputs are joined into 428 numbers. Three heads read them. The click and watch&gt;30s heads end in a sigmoid. The engagement head ends in a softmax over none, like, share and rewatch.</li></ol>
+<p><strong>Training.</strong> The two binary heads use BCE (binary cross-entropy), and the engagement head uses cross-entropy over its four classes. The loss adds the three with weights 2.0, 3.3 and 50.0, so the rarest head counts most. The ranker retrains weekly, after all three labels have arrived.</p>
+<p><strong>Latency.</strong> The ranking step plans 90ms of its 100ms budget: load features 10ms, preprocess 5ms, forward pass 50ms, score and sort 20ms, return 5ms. All 100 candidates go through one forward pass as 100 rows.</p>
+<p><strong>The rule.</strong> Start with a model that learns its crosses and fits the budget. The failure of the simpler step: logistic regression has one weight per feature. It cannot represent "this user likes this category" unless an engineer adds that cross by hand.</p>
+<h4 id="h-interviewer-follow-ups-6">Interviewer follow-ups</h4>
+<ol><li>Why three heads in one model, and not one label that combines them?</li><li>Why not reuse the two-tower score as the ranking score?</li><li>Why does BatchNorm use statistics saved from training at serving time?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A combined label such as "(click AND watch&gt;30s) OR engagement" gives one number with no per-task metrics. When it decreases, you cannot tell which behaviour changed. Separate heads keep a per-head AUC (the chance that a random positive scores above a random negative). They also let the blend change without a retrain.</li><li>The two-tower score is one dot product of two vectors computed apart, so it has no user-video crosses. Ranking has a budget for 100 candidates, so it can afford a model that reads the user and the video together. That model also outputs one probability per label, which the blend needs.</li><li>Normalizing over one request's 100 candidates would make a video's score depend on the other videos in the same request. Saved statistics make each score depend on its own row only.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (DCNv2 Architecture Overview; Efficiency: low-rank factorization, why low rank works, layer count and rank; Architecture Design: 300-&gt;1024-&gt;512-&gt;256-&gt;128; Multi-Task Heads (Shared Representations); Batch Normalization, and BatchNorm vs LayerNorm for ranking); core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (Trade-off: MTL vs Composite Label); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (Loss function of the three heads; Decision: fixed inverse-frequency loss weights); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Latency budget (100ms total)); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (Retraining Schedule).</em></p>
+<h3 id="sC2-3-4">C2.3.4 Value blend and re-ranking</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-3-3">C2.3.3</a> Ranking model</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do three predictions become one order, and how are 10 videos picked from 50?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The candidate above had P(click) = 0.7, P(watch&gt;30s) = 0.6 and P(none) = 0.6. Its score is 0.5 x 0.7 + 0.3 x 0.6 + 0.2 x (1 - 0.6) = 0.35 + 0.18 + 0.08 = 0.61.</p>
+</aside>
+<p><strong>The blend.</strong></p>
+<pre><code>score = 0.5 x p_click + 0.3 x p_watch + 0.2 x (1 - P(none))</code></pre>
+<ul><li>P(any engagement) is 1 - P(none). The largest entry of the engagement softmax is usually "none", so the largest entry gives no information about engagement.</li><li>A head is <strong>calibrated</strong> when its predictions match the observed rates: a predicted 0.1 happens about 10% of the time.</li><li>On calibrated heads, the score is the expected value of one impression. A click is worth 0.5, a watch&gt;30s 0.3 and an engagement 0.2.</li><li>The blend weights are config, so they change without a retrain. The loss weights 2.0, 3.3 and 50.0 are a different set of numbers.</li></ul>
+<p>An ads ranker uses the same form with money: bid x pCTR x pCVR. That is the advertiser's bid times the predicted click and conversion rates. A feed has no bid, so the product team sets the value of each event. The ranker sorts the 100 by this score and passes the top 50 on.</p>
+<p><strong>Re-ranking in the baseline.</strong> Four steps, all rules:</p>
+<ol><li>Remove flagged videos from the 50 before selection starts.</li><li>Reserve one slot for the ad that the ad system chose.</li><li>Fill the other 9 slots in score order, and skip a video whose creator already has 2 slots.</li><li>Return the 10.</li></ol>
+<p>The baseline has no similarity-based variety step. The creator cap is its only diversity rule.</p>
+<p><strong>The rule.</strong> Use a hard rule for every "exactly", "at most" or "never". A score penalty only changes what is likely. The failure: a moderation penalty of 0.5 leaves a flagged video at 0.98 - 0.5 = 0.48, above a clean video at 0.45. So the flagged video is shown when it is most popular.</p>
+<h4 id="h-interviewer-follow-ups-7">Interviewer follow-ups</h4>
+<ol><li>A teammate proposes to rank by the largest engagement probability. What goes wrong?</li><li>Why are the blend weights not the loss weights?</li><li>Why does re-ranking not choose which ad to show?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The largest entry of the engagement softmax is usually P(none), because 96% of plays have no engagement. So that ranking puts the least engaging videos first. The blend uses 1 - P(none), the probability of any engagement.</li><li>Loss weights balance the training signal across heads with different positive rates, so the rare head learns. Blend weights say what each event is worth to the product. Changing the loss weights needs a retrain, and changing the blend is a config change tested by A/B.</li><li>The ad system ranks the eligible ads, runs the auction and paces budgets before re-ranking. Re-ranking receives the winner and places it in the reserved slot. So re-ranking decides only where the ad goes.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Scoring at Serving Time; Loss weights and blend weights are different numbers); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (Business Constraints: What MMR Can and Cannot Guarantee; Ad placement, moderation, new creators and ordering constraints).</em></p>
+<h3 id="sC2-3-5">C2.3.5 Serving, evaluation and launch</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-3-4">C2.3.4</a> Value blend and re-ranking</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does one request flow through the baseline, and how is the baseline judged and shipped?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A request arrives. The user's features load from a key-value store in about 5ms. Retrieval returns 100 IDs, ranking scores them, re-ranking picks 10, and the phone displays them. The median request takes 120ms, and the slowest 1% take about 280ms.</p>
+</aside>
+<p><strong>The request path</strong>, checked against the latency budget (see <a class="ref" href="#sC2-2-2">C2.2.2</a>):</p>
+<ol><li>Load the user's features from a key-value store.</li><li>Retrieval: run the user tower, search the index, merge the sources to 100 (50ms).</li><li>Load the 100 candidates' features in one batched lookup, called feature hydration.</li><li>Ranking: one forward pass over 100 rows, sort by the blend, keep 50 (100ms with step 3).</li><li>Re-ranking: filter, ad slot, creator cap, pick 10 (10ms).</li><li>Log every impression with its features and the model version.</li></ol>
+<figure class="viz" id="viz-C2-3-5-baseline">
+<svg viewBox="0 0 680 196" role="img" aria-label="The baseline for one request. The catalog of 3 billion videos goes to retrieval, which returns 100 candidates in 50ms. Ranking keeps 50 in 100ms, and re-ranking selects 10 in 10ms. A bar below splits the 300ms budget: retrieval 50, ranking 100, re-ranking 10, network 50, rendering 80, and 10 unallocated.">
+<defs><marker id="arr-C2-3-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<rect x="6" y="14" width="140" height="82" rx="8" fill="var(--soft)" stroke="var(--line)"/>
+<rect x="179" y="14" width="140" height="82" rx="8" fill="var(--c1)" fill-opacity="0.15" stroke="var(--c1)"/>
+<rect x="352" y="14" width="140" height="82" rx="8" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+<rect x="525" y="14" width="140" height="82" rx="8" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
+<text x="76" y="40">Catalog</text><text x="249" y="40">Retrieval</text><text x="422" y="40">Ranking</text><text x="595" y="40">Re-ranking</text>
+</g>
+<g font-size="13" fill="var(--ink)" text-anchor="middle">
+<text x="76" y="60">3 billion videos</text><text x="249" y="60">two-tower + sources</text><text x="422" y="60">DCNv2 + blend</text><text x="595" y="60">filter, ad, cap</text>
+</g>
+<g font-size="13" fill="var(--mute)" text-anchor="middle">
+<text x="76" y="80">+100,000 a day</text><text x="249" y="80">3B -> 100, 50ms</text><text x="422" y="80">100 -> 50, 100ms</text><text x="595" y="80">50 -> 10, 10ms</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none"><path d="M148 55 H175" marker-end="url(#arr-C2-3-5)"/><path d="M321 55 H348" marker-end="url(#arr-C2-3-5)"/><path d="M494 55 H521" marker-end="url(#arr-C2-3-5)"/></g>
+<text x="6" y="128" font-size="13" fill="var(--mute)">The 300ms budget, in ms</text>
+<text x="640" y="128" font-size="13" fill="var(--mute)" text-anchor="end">300</text>
+<rect x="40" y="138" width="100" height="30" fill="var(--c1)" fill-opacity="0.15" stroke="var(--c1)"/>
+<rect x="140" y="138" width="200" height="30" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+<rect x="340" y="138" width="20" height="30" fill="var(--c3)" fill-opacity="0.15" stroke="var(--c3)"/>
+<rect x="360" y="138" width="100" height="30" fill="var(--soft)" stroke="var(--line)"/>
+<rect x="460" y="138" width="160" height="30" fill="var(--soft)" stroke="var(--line)"/>
+<rect x="620" y="138" width="20" height="30" fill="var(--panel)" stroke="var(--mute)" stroke-dasharray="3 3"/>
+<g font-size="13" fill="var(--ink)" text-anchor="middle">
+<text x="90" y="158">retrieval 50</text><text x="240" y="158">ranking 100</text><text x="410" y="158">network 50</text><text x="540" y="158">rendering 80</text>
+<text x="350" y="186">re-ranking 10</text>
+</g>
+<text x="640" y="186" font-size="13" fill="var(--ink)" text-anchor="end">unallocated 10</text>
+</svg>
+<figcaption>The baseline for one request. Read the top row from left to right: each stage keeps fewer videos and spends more time on each. The bar below splits the 300ms budget, and the three model stages take 160ms of it. The median request takes 120ms, because most requests finish each stage well under its budget.</figcaption>
+</figure>
+<p><strong>Offline evaluation, per stage.</strong> AUC is the chance that a random positive scores above a random negative. Log loss also checks the probability values, so it detects calibration errors that AUC misses. nDCG@10 scores the order of the top 10, with more credit for good videos near the top.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Offline metric</th><th>Must beat</th></tr></thead><tbody><tr><td>Retrieval</td><td>Recall@100, by user segment</td><td>the popularity source alone</td></tr><tr><td>Ranking</td><td>AUC and log loss per head; nDCG@10 on the blend</td><td>the current model</td></tr><tr><td>Re-ranking</td><td>creator and category variety beside nDCG@10</td><td>the plain score order</td></tr></tbody></table></div>
+<p><strong>Online evaluation.</strong> An A/B test assigns users at random to the current system or the new one.</p>
+<ul><li>Primary: CTR (8.5%), watch time per session (195s), engagement rate (3.2%).</li><li>Guardrails: DAU, D7 retention, session length and p99 latency.</li><li>Duration: two whole weeks. Users react to anything new, and this novelty response decays by about day 5. D7 needs 7 days.</li></ul>
+<p>The A/B engagement rate of 3.2% is a dashboard metric with its own base. Compare it across arms only, and never with the label's 0.34% per impression.</p>
+<p><strong>Launch.</strong></p>
+<ol><li>Shadow mode: the model scores copies of live requests and serves nothing.</li><li>A canary: 1% of users get the model for an hour, to catch crashes and slow responses.</li><li>The A/B ramp: 10%, then 50/50 for two weeks.</li><li>The ship decision, then a ramp to 100%.</li></ol>
+<p>A rollback points traffic back at the previous version in about 2 minutes.</p>
+<p><strong>What the baseline leaves out.</strong> Each item is a deep dive if time allows:</p>
+<ul><li>variety by topic inside the slate, and exploration slots for new videos;</li><li>a sequence model over the user's watch history;</li><li>position-bias correction and calibration checks per head;</li><li>a larger ranker built to scale with compute, and retrieval beyond two-tower;</li><li>a long-term holdback, users kept on the old system for months, to measure retention effects.</li></ul>
+<p><strong>The rule.</strong> Offline metrics decide whether a model may enter the A/B test. The A/B test decides whether it ships. The failure: offline labels exist only for videos the old model showed. So an offline number partly measures agreement with the old model.</p>
+<h4 id="h-interviewer-follow-ups-8">Interviewer follow-ups</h4>
+<ol><li>The new baseline's offline AUC is far above what you expected. What do you suspect?</li><li>Why run two weeks when one day of traffic gives enough samples?</li><li>Ranking times out on a request. What does the user see?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Leakage: a feature or a split that uses information from after the row's time. A random split gave AUC 0.92 offline and 0.65 in production. Check that every feature can be computed before its row's timestamp, and split by time.</li><li>The MDE (minimum detectable effect) is the smallest change the test can reliably detect. At 10M DAU and 50/50, the watch-time MDE is about 0.45% after one day, so sample size is not the limit. Novelty peaks on days 2-3 and decays by day 5, weekdays differ from weekends, and D7 needs 7 days.</li><li>A fallback decided in advance: the user's precomputed fallback top 10, a cache or popularity. Without one, the degraded response is an error page. A slower model triggers the fallback more often, so the fallback rate is read per A/B arm.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Serving Architecture; Feature hydration; Latency Budget &amp; Breakdown; Measuring Latency); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Which Metrics You Would Actually Report); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Metrics Strategy; So the reason to run for two weeks is not statistical power); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Model Deployment); core <a href="../../core/A7-evaluation/A7.2-the-offline-eval-set-and-missing.md">A7.2</a> (Why Offline Numbers Do Not Transfer: The Missing-Label Problem); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Random Split (Wrong for Recommendation)); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Online and Offline Components); core <a href="../../core/A7-evaluation/A7.11-offline-up-online-flat-the-full.md">A7.11</a> (Two More Reasons Offline Gains Vanish Online); general practice, not yet in core (the A/B engagement rate and the label rate are different metrics).</em></p>
+<h3 id="sC2-3-6">C2.3.6 Follow-up questions after the baseline</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-3-5">C2.3.5</a> Serving, evaluation and launch</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which questions does the interviewer ask right after the baseline, and what are the short answers?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>You finish the baseline at minute 20. The interviewer asks: "What happens to a video uploaded five minutes ago?" A two-sentence answer names the gap and the first fix. Then the interviewer picks the next area.</p>
+</aside>
+<p>Each answer below names the gap in the baseline and the first fix, in 2-4 sentences.</p>
+<ol><li><strong>How do you handle a new video with no clicks?</strong> Content-based retrieval matches it to users by its content embedding, computed at upload from its title, frames and transcript. A reserved exploration slot shows it to a few matching users to collect first clicks. Two-tower starts to learn it after about 100 clicks and becomes its main source after about 1,000.</li><li><strong>How do you handle a new user?</strong> Start from popularity and the signup context: country, language, device. The user tower runs per request, so each new click changes the next request's vector with no retrain. Two-tower starts to help after about 10 interactions and dominates by about 100.</li><li><strong>Clicks depend on position. Does that matter?</strong> Yes. The same video in slot 1 gets about 5x the clicks it gets in slot 10. Log the slot with each impression. Then weight each click by 1 over the chance that its slot is seen, which is inverse propensity weighting. Or train with the slot as a feature, set to slot 1 at serving.</li><li><strong>Labels arrive late. How do you train?</strong> Clicks are complete after about 5 minutes, engagement after an hour or more. Retrieval retrains every 6-12 hours on clicks only. The ranker waits about 24 hours for all three labels and retrains weekly.</li><li><strong>How do you choose the blend weights?</strong> Start from the value of each event to the product, on calibrated heads. Then A/B test arms around that start, with DAU and D7 as guardrails.</li><li><strong>The feed fills with one topic. What do you add?</strong> MMR (maximal marginal relevance) in re-ranking: each next pick trades its score against its largest similarity to the videos already picked. In an illustrative A/B test, it raised watch time 3.6% and lowered CTR 2.4%.</li><li><strong>How would you scale the ranker?</strong> Fit a scaling curve on small versions first. Wukong (Zhang et al., ICML 2024) is a ranking architecture. In its paper, quality kept improving with compute after DCNv2 stopped. Its served size must still fit the 100ms ranking step.</li><li><strong>How do you detect clickbait drift?</strong> Read watch time per click beside CTR. Clickbait raises CTR while watch time per click decreases. Alarm when watch time per click decreases by more than 2% after a retrain.</li></ol>
+<p><strong>The rule.</strong> Answer each follow-up with the gap and the first fix, then stop. The failure: a long answer to one follow-up uses the time of the deep dives.</p>
+<h4 id="h-interviewer-follow-ups-9">Interviewer follow-ups</h4>
+<ol><li>The interviewer asks how you would check that the new-video fix works. What do you measure?</li><li>After a retrieval retrain, CTR rose and watch time per click decreased 3%. What do you do?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Offline: Recall@100 for new videos by age (0-24 hours, 1-7 days, older). Also catalog coverage, the share of the catalog shown at all. Online: time to first impression and the share of impressions on new uploads. Report the new-video segment on its own, because an overall number can stay flat while it changes.</li><li>A 3% decrease is past the 2% alarm, and it is the clickbait pattern. Roll back to the previous released version: the user tower and its index together. The weekly retrain on all three complete labels corrects the drift toward clicks.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New Videos (New Content); New Users (New Accounts)); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Position Bias; Estimating Position Propensities); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Feedback Delay); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (Retraining Schedule; Feedback Delay &amp; Online Training); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Choosing the Blend Weights); core <a href="../../core/A6-reranking/A6.3-the-mmr-algorithm.md">A6.3</a> (MMR Algorithm); core <a href="../../core/A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md">A6.5</a> (Engagement Metrics); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws; Why Existing Interaction Architectures Stop Scaling); core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Which Metric Is the Clickbait Canary?); core <a href="../../core/A3-features/A3.5-text-image-and-video-pretrained-encoders.md">A3.5</a> (What to Measure); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Train -&gt; Publish -&gt; Serve: the Model Registry).</em></p>
+<h2 id="sC2-4">C2.4 Training data and labels</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which events become training data, and what can make the labels wrong?</p>
+</aside>
+<p>The baseline trained on three labels: click, watch&gt;30s and engagement. This branch looks at where those labels come from: the logs, the label delays and the biases in the logs. Each topic ends in a rule with the failure it prevents.</p>
+<h3 id="sC2-4-1">C2.4.1 Signals, proxies and the real goal</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-4">C2.4</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which user actions measure a good recommendation, and how do they relate to the real goal?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Before a retrain, 100 impressions give 8 clicks of 195 seconds each: 1,560 seconds. After it, they give 11 clicks of 150 seconds each: 1,650 seconds. CTR is higher and total watch time is higher. Each click now holds 45 fewer seconds.</p>
+</aside>
+<p>That pattern is clickbait: videos that get clicked and then abandoned. The baseline's three labels are proxies (see <a class="ref" href="#sC2-3-1">C2.3.1</a>). A <strong>proxy</strong> is a label that stands in for the goal. The goal itself, the ground truth, is retention.</p>
+<div class="tbl"><table><thead><tr><th>Signal</th><th>What it shows</th><th>Arrives</th><th>Weakness</th></tr></thead><tbody><tr><td>Click</td><td>interest at first sight</td><td>seconds; collected within about 5 minutes</td><td>clickbait</td></tr><tr><td>Watch&gt;30s</td><td>the video held the user</td><td>5-30 minutes</td><td>a threshold, not the full watch time</td></tr><tr><td>Completion</td><td>share of the video watched</td><td>5-30 minutes</td><td>favours short videos</td></tr><tr><td>Like, share, rewatch</td><td>strong approval</td><td>an hour or more</td><td>sparse: 4% of plays</td></tr><tr><td>Hide, "not interested", report</td><td>explicit rejection</td><td>seconds</td><td>sparse: only some users give it</td></tr><tr><td>Retention, DAU</td><td>the goal</td><td>days; D7 needs 7 days</td><td>cannot be assigned to one impression</td></tr></tbody></table></div>
+<p><strong>Why one signal is not enough.</strong> The click is dense and fast, and clickbait raises it. Watch time is harder to fake, but it arrives late and its raw seconds favour long videos. Engagement is the strongest sign of quality, but it is too sparse to train alone. So the ranker predicts three signals, and the A/B test checks their blend against retention.</p>
+<p><strong>Graded labels for list metrics.</strong> nDCG, a score for the order of a list, uses a grade per impression and a gain of 2^grade - 1.</p>
+<div class="tbl"><table><thead><tr><th>Grade</th><th>Signal</th><th>Gain</th></tr></thead><tbody><tr><td>0</td><td>no click</td><td>0</td></tr><tr><td>1</td><td>click, watch under 30 seconds</td><td>1</td></tr><tr><td>2</td><td>click, watch&gt;30s</td><td>3</td></tr><tr><td>3</td><td>watch&gt;30s, then like or share</td><td>7</td></tr></tbody></table></div>
+<p><strong>Explicit negatives.</strong> A hide, "not interested" or report is a strong negative. Give it a large negative weight, for example 10x (illustrative), or its own head, one more output of the ranker. Monitor hides and reports per 1,000 impressions.</p>
+<p><strong>The clickbait alarm.</strong> Watch time per click is the alarm. Alarm when it decreases by more than 2% after a retrain. Then review by hand, or roll back the new model. Total watch time can still rise during the drift, as the example shows.</p>
+<p><strong>The rule.</strong> Train on proxies that are measured on one impression, and check the goal online. The failure: a click-only model raises CTR while watch time per click decreases, and retention decreases later.</p>
+<h4 id="h-interviewer-follow-ups-10">Interviewer follow-ups</h4>
+<ol><li>Why is completion rate a monitoring metric and not the label?</li><li>Total watch time rose after a change. Why is that not enough to call the change good?</li><li>Where does a "not interested" tap go?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Completion favours short videos: 15/30 = 50% for a 30-second video and 15/600 = 2.5% for a 600-second one. As a label, it would rank short videos first whatever their interest. So the label is watch&gt;30s, and completion is watched for drift.</li><li>More clicks can raise the total while each click holds less. In the example, the total rose from 1,560 to 1,650 seconds. Over the same change, watch time per click decreased from 195 to 150 seconds. Read watch time per click beside CTR, and retention in the A/B test.</li><li>It is an explicit negative on that impression: a large negative weight or a separate head. It also counts in the negative-feedback rate per 1,000 impressions. That rate arrives in seconds while D7 needs 7 days, so it is the earliest warning of unwanted content.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics); core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Explicit vs Implicit Feedback, and Graded Labels; Defining Positives and Explicit Negatives; Watch Time Metric &amp; Normalization; Which Metric Is the Clickbait Canary?); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback).</em></p>
+<h3 id="sC2-4-2">C2.4.2 Data collection</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-4-1">C2.4.1</a> Signals, proxies and the real goal</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What must be logged, and how do user actions become labels?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>At 12:00 the feed shows video V to user U in slot 3. The log writes one impression row. It holds the request ID, U, V, the time, slot 3, the model version, the retrieval source and the served features. At 12:00:05 a click arrives with the same request ID. The label join writes click = 1 on that row.</p>
+</aside>
+<p><strong>What one impression row holds.</strong></p>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Why it is logged</th></tr></thead><tbody><tr><td>request ID, user ID, video ID, timestamp</td><td>the key that joins later actions, and the time used for the split</td></tr><tr><td>slot and surface</td><td>position-bias correction</td></tr><tr><td>model version and retrieval source</td><td>debugging, and each source's share of the served slate</td></tr><tr><td>P(shown), the chance that the policy picked this video, on exploration slots</td><td>reweighting later; it cannot be recovered after the fact</td></tr><tr><td>the served feature values</td><td>training on exactly what serving saw</td></tr></tbody></table></div>
+<p><strong>Log and wait.</strong> Training reads the feature values that serving logged, and then waits for the labels. Both sides then use one number, so these features cannot differ between training and serving.</p>
+<p><strong>The pipeline.</strong></p>
+<ol><li>The app sends events to a stream, such as Kafka.</li><li>A stream processor, such as Flink or Spark Streaming, removes duplicates and bot traffic, updates counters and joins labels.</li><li>It writes each result twice: to an online store for serving (Redis) and to storage for training (HDFS or S3).</li></ol>
+<p>One computation feeds both stores, so the two sides read the same values.</p>
+<p><strong>Log quality.</strong> A served video is not always seen: the user may never scroll to its slot. Prefer the app's view events for impressions when they exist. Monitor event volumes per hour per label. A sudden decrease is a logging fault, and a retrain on those logs learns a wrong base rate.</p>
+<p><strong>Sampling.</strong> More than 100 million interactions a day is more than training needs. A 10% sample keeps 10 million rows. Stratify it by label, so the label rates stay the same. Stratify it by creator too, so the sample keeps small creators.</p>
+<p><strong>The rule.</strong> Log at decision time everything that a later fix needs. The failure: without a logged P(shown), exploration data cannot be reweighted later. The probability depended on that second's pool and policy.</p>
+<h4 id="h-interviewer-follow-ups-11">Interviewer follow-ups</h4>
+<ol><li>Why log the served features instead of recomputing them for training?</li><li>The label job stopped for 2 hours while impressions kept arriving. What happens, and how do you repair it?</li><li>Why stratify the sample by creator?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A recomputed feature can differ from the served one, such as a nightly batch value against a real-time counter. The model then trains on one number and serves on another, with no error. Logged values make both sides the same number.</li><li>Each row waits a fixed collection window for its actions. Rows whose window closed during the outage got 0 labels, so real clicks became false negatives. The event log still holds the actions. After the fix, replay the log for those 2 hours and recompute the labels.</li><li>A plain random sample keeps few rows of small creators, and the model learns little about them. Stratifying by creator keeps the catalog's variety in the training data, so the model does not overfit to large creators.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Data Collection: What to Log and How Labels Are Joined; Feature logging at serving ("log and wait"); Streaming Data Pipeline; Key challenge: Scale (stratified sampling, two click rates)); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Exploration Traffic); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback).</em></p>
+<h3 id="sC2-4-3">C2.4.3 Delayed labels and leakage</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-4-2">C2.4.2</a> Data collection</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do late labels and leaked information distort training, and how is the data split?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user clicks at 12:00, watches 40 seconds and likes the video at 13:10. A training job that closes the row at 12:05 writes click = 1, watch&gt;30s = 1 and engagement = none. The like arrives after the row closed, so a real positive becomes a negative.</p>
+</aside>
+<p><strong>Each label has its own delay.</strong></p>
+<div class="tbl"><table><thead><tr><th>Label</th><th>Arrives</th></tr></thead><tbody><tr><td>Click</td><td>seconds; collected within about 5 minutes</td></tr><tr><td>Watch&gt;30s</td><td>a 1 is known at 30 seconds; a 0 when watching stops short; 5-30 minutes in total</td></tr><tr><td>Engagement</td><td>an hour or more</td></tr></tbody></table></div>
+<p><strong>The collection window.</strong> A row's labels are final only after its window closes.</p>
+<ul><li>Too short: late actions become 0, and engagement is hit hardest.</li><li>Too long: the model learns new trends later.</li></ul>
+<p>So each training job uses its own window. Retrieval retrains every 6-12 hours on clicks only. The ranker waits about 24 hours for all three labels and retrains weekly.</p>
+<p><strong>Leakage</strong> is information from after a row's time that enters its features or its evaluation.</p>
+<ol><li><strong>Split by time.</strong> A random split puts the same days and trends in training and test. AUC is the chance that a random positive scores above a random negative. A random split gave AUC 0.92 offline against 0.65 in production.</li><li><strong>Leave a gap.</strong> Train on Aug 1-24, skip Aug 25, validate on Aug 26-28 and test on Aug 29-31. The gap is as long as the label window, so the last training rows have complete labels.</li><li><strong>Compute features as of the row's time.</strong> A video's total views computed on Sept 1 and joined to August rows gives each row its future popularity.</li></ol>
+<p><strong>The rule.</strong> A feature may use only data from before its row's timestamp. Each split leaves a gap as long as the label window. The failure is an offline score far above production.</p>
+<h4 id="h-interviewer-follow-ups-12">Interviewer follow-ups</h4>
+<ol><li>Why does the ranker retrain weekly when clicks arrive in minutes?</li><li>A "trending score" feature makes offline AUC jump. What do you check?</li><li>Why is a random split wrong even when no feature leaks?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The ranker needs all three labels, and engagement takes an hour or more. Training on fresh rows would mark late likes as 0 and make the engagement head predict too low. Retrieval trains on clicks only, so it can retrain every 6-12 hours.</li><li>Check when it was computed. If it uses clicks after the row's timestamp, it contains the label. Offline it looks excellent, and online that value does not exist yet. Recompute it as of each row's time instead of removing it.</li><li>Rows from the same days and trends appear on both sides. The model is tested on the period it trained on, while production always predicts the future. A time split measures that.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (The collection window; Feedback Delay); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Temporal Split (Correct); Leave a gap where labels are delayed; Random Split (Wrong for Recommendation); Splitting the rows is not enough - features leak too); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (Feedback Delay &amp; Online Training); core <a href="../../core/A7-evaluation/A7.11-offline-up-online-flat-the-full.md">A7.11</a> (Why Watch-Time Models Fail Online Specifically).</em></p>
+<h3 id="sC2-4-4">C2.4.4 Position bias and the feedback loop</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-4-2">C2.4.2</a> Data collection</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The logs record what the old model chose to show, and where. How does that bias the next model?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The same video is shown to the same user in slot 1, slot 5 and slot 10. Its relative click rates are 1.0, 0.6 and 0.2. A model trained on those clicks learns that slot-1 videos are better, while part of the difference comes from the slot.</p>
+</aside>
+<p><strong>Position bias: two fixes.</strong></p>
+<ol><li><strong>IPW (inverse propensity weighting).</strong> Weight each click by 1 over the chance that its slot is seen. Slots 1, 5 and 10 get weights 1, 1.67 and 5. Clip large weights, because they add variance. Estimate the chance by randomizing slots on a small share of traffic, or from natural slot changes in the logs.</li><li><strong>Position as a feature.</strong> Train with the slot as an input, and set it to slot 1 for every candidate at serving. Keep it out of the feature crosses, as a small separate term added to the score. Then recalibrate, so predicted rates match observed rates again.</li></ol>
+<p><strong>The feedback loop.</strong> The model's choices become its next training data.</p>
+<ol><li>Action videos get a little more exposure, so they get more clicks.</li><li>The next model learns from those clicks and shows even more action.</li><li>Niche creators get no impressions, so they get no labels.</li><li>CTR rises in the short term, and retention decreases in the long term. Offline AUC rises at every retrain, because each test log comes from the same loop.</li></ol>
+<p>Catalog coverage is the share of the catalog shown at all. The fixes: exploration traffic, coverage tracked across retrains, and retention as an A/B guardrail.</p>
+<p><strong>Selection bias.</strong> Videos the old model never showed have no rows at all. IPW corrects videos shown rarely. It cannot correct videos never shown, because 1 over a zero chance is undefined. Only exploration creates those rows.</p>
+<p><strong>The rule.</strong> Log the slot and P(shown) with each impression, and keep some traffic that the model did not choose. The failure: offline AUC rises at every retrain while catalog coverage decreases and impressions concentrate on fewer videos.</p>
+<h4 id="h-interviewer-follow-ups-13">Interviewer follow-ups</h4>
+<ol><li>Why must the slot be fixed to slot 1 at serving?</li><li>Can IPW fix a video that was never shown?</li><li>Offline AUC improved for five retrains in a row. Why is that not reassuring?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>At serving the slot is not known yet, because the ranking sets it. One fixed slot for every candidate removes the slot's effect from the comparison. So the candidates are ranked by the part of the score that does not come from position.</li><li>No. Its P(shown) is 0, so the weight 1/0 is undefined, and no row exists to reweight. Exploration traffic creates the rows that IPW needs.</li><li>Each test log comes from the model's own loop, so the new model is tested on data its predecessor chose. Agreement with the old choices raises AUC. Check catalog coverage and the spread of impressions across retrains, and keep retention as a guardrail.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Position Bias; Estimating Position Propensities; The Feedback Loop Trap (why high AUC can still hurt the platform); Selection Bias; Exploration Traffic); core <a href="../../core/A7-evaluation/A7.2-the-offline-eval-set-and-missing.md">A7.2</a> (Why Offline Numbers Do Not Transfer: The Missing-Label Problem; Remedies, cheapest first).</em></p>
+<h3 id="sC2-4-5">C2.4.5 Imbalance and calibration</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-4-1">C2.4.1</a> Signals, proxies and the real goal</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Positive labels are rare. How do you train on them, and how do you get probabilities that the blend can use?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>In the product, 8.5% of impressions are clicked, so 91.5% are negatives. Keep each negative with probability w = 0.085 / 0.915 = 0.093. The training set is then half clicks. A model trained on it predicts about 0.50 where the real rate is 0.085.</p>
+</aside>
+<p>Downsampling keeps every clicked row and removes only non-clicked ones. So the rates per click stay the same, and the rates per row rise.</p>
+<div class="tbl"><table><thead><tr><th>Label</th><th>Product rate, per impression</th><th>Training-set rate, after downsampling</th></tr></thead><tbody><tr><td>Click</td><td>8.5%</td><td>50%</td></tr><tr><td>Watch&gt;30s</td><td>5.1%</td><td>30%</td></tr><tr><td>Engagement</td><td>0.34%</td><td>2%</td></tr></tbody></table></div>
+<p><strong>Three tools, and which this system uses.</strong></p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>What it does</th><th>Effect on probabilities</th></tr></thead><tbody><tr><td>Downsample negatives, w = 0.093</td><td>keeps 17.0 rows per 100 impressions</td><td>inflated; corrected once, with the recorded w</td></tr><tr><td>pos_weight k</td><td>counts each positive k times in the loss</td><td>inflated; not used here</td></tr><tr><td>Task weights 2.0, 3.3 and 50.0</td><td>balance the heads against each other</td><td>none</td></tr></tbody></table></div>
+<p>The ranker's loss weights are 1 over these training-set rates (see <a class="ref" href="#sC2-3-3">C2.3.3</a>). A task weight changes how fast a head learns. It does not inflate that head's probabilities.</p>
+<p><strong>Correct the click head.</strong></p>
+<pre><code>corrected = r x p / (r x p + 1 - p),   r = w / k
+w = 0.093, k = 1:   0.50 -&gt; 0.085   0.20 -&gt; 0.023   0.80 -&gt; 0.271</code></pre>
+<p>The formula is exact for the click head only, because the sampling was decided by the click. The watch and engagement heads are fit with Platt scaling (a two-parameter sigmoid) or isotonic regression (a non-decreasing step function).</p>
+<p><strong>Calibration.</strong> The blend uses the head probabilities as numbers (see <a class="ref" href="#sC2-3-4">C2.3.4</a>). AUC does not detect a calibration error: multiplying every score by 3 leaves the order unchanged. Log loss scores the probability values, so it shows the error. So does a reliability diagram, which plots the observed rate against the predicted rate.</p>
+<ol><li>Fit one calibrator per head, on held-out data at the real rate.</li><li>Apply it after the head and before the blend.</li><li>Refit it after every retrain, and version it with the model.</li></ol>
+<p><strong>The rule.</strong> Correct each known distortion once, then check calibration per head before the blend. The failure: a p_click 3x too high dominates the blend whatever its weight. Every ranking metric still looks fine.</p>
+<h4 id="h-interviewer-follow-ups-14">Interviewer follow-ups</h4>
+<ol><li>Why not add pos_weight on top of downsampling?</li><li>The click head's AUC is unchanged after a retrain, but its log loss is worse. What happened?</li><li>Why evaluate at the real rate and not the training-set rate?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Both inflate the positive probabilities, so stacking them makes the correction harder to get right. This system downsamples and uses task weights, with no pos_weight. Correct the known distortion once, with the recorded w.</li><li>The order stayed the same and the values changed, so calibration broke. Look for a skipped or stale calibrator, or a changed w. Refit the calibrator, and check the reliability diagram.</li><li>The blend and every threshold work at the real rate. Log loss also depends on the rate: predicting the base rate gives 0.6931 at 50% and 0.2908 at 8.5%. So a number measured at 50% says little about production.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Key challenge: Scale (stratified sampling, two click rates)); core <a href="../../core/A2-data-labels/A2.3-class-imbalance.md">A2.3</a> (Ranking Training Data: Impressions, Negatives and Downsampling; Class Weighting vs Downsampling: Which and When); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (Use inverse-frequency task weights or pos_weight, never both); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (What These Metrics Do Not Measure: Calibration; Connection to <code>pos_weight</code> (A2.3)); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Random Baselines and Ceilings for Each Metric).</em></p>
+<h2 id="sC2-5">C2.5 Features</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What do the models read about the user, the video and the moment?</p>
+</aside>
+<p>The labels say what to predict. Features are what the models read in order to predict it. The baseline used a small set. This branch lists the main groups and their encodings. It also covers new users, new videos and the match between training and serving.</p>
+<h3 id="sC2-5-1">C2.5.1 User history and context</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-5">C2.5</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do the models represent a user, both long-term and within this session?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user has watched cooking videos for a year. Tonight the user watched three football clips. A profile read from a daily table still holds "cooking", so the feed shows cooking. A feature built per request from the last few videos holds "football".</p>
+</aside>
+<p><strong>Three layers.</strong> Each uses embeddings: learned vectors that stand for IDs or content.</p>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Examples</th><th>Updated</th></tr></thead><tbody><tr><td>Long-term</td><td>user ID embedding, favourite categories, creator affinity</td><td>daily or at each retrain</td></tr><tr><td>Short-term</td><td>the last ~5 videos (retrieval) or ~10 videos (ranking); real-time counters</td><td>per request</td></tr><tr><td>Context</td><td>time of day, day of week, device, network</td><td>per request</td></tr></tbody></table></div>
+<p><strong>User x video features.</strong> "This user's click rate on this creator" needs one lookup per candidate, so 100 per request. It cannot enter the item tower, the retrieval network that encodes each video without the user. So it goes into the ranker.</p>
+<p><strong>Encoding the history.</strong> The baseline mean-pools the embeddings of the last videos. It costs one average per request, and it keeps no order. Two upgrades, each to be justified by an A/B test:</p>
+<ol><li><strong>Target attention</strong> (DIN, Zhou et al., KDD 2018). Each past video gets a weight from its match with the candidate, so a football candidate weights the football history. It needs the candidate, so it runs in ranking only: 50 history items x 100 candidates is 5,000 evaluations per request.</li><li><strong>A Transformer over the history</strong>: 3 layers, 4 attention heads, 64 dimensions, up to 50 videos. Self-attention compares every pair: 50 videos give 2,500 pairs, and 500 give 250,000. So a history of thousands of actions is encoded offline into one user embedding, refreshed daily. Only the recent history is encoded per request.</li></ol>
+<p><strong>The rule.</strong> Read the short-term layer per request. The failure: a short-term profile read from a daily table shows the cooking-to-football user cooking all evening.</p>
+<h4 id="h-interviewer-follow-ups-15">Interviewer follow-ups</h4>
+<ol><li>Why can target attention not run in retrieval?</li><li>A user has 3 videos of history, and another has none. What do the history features look like?</li><li>Where do context features go in the two-tower model?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The ANN (approximate nearest-neighbour) index needs one user vector per request, computed without any video. Target attention makes the history vector depend on the candidate, so there would be one user vector per video. The ranker scores each candidate separately, so it can afford one history vector per candidate.</li><li>Mean pooling averages whatever exists, so 3 videos give a usable vector. With none, the feature is missing: use a default plus a 0/1 indicator for "missing". Context and popularity then do most of the work.</li><li>In the user tower only. Video vectors are computed offline, before the request's time and device exist. The user tower runs per request, so it can read them.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Three Layers of Personalization; Account, User x Item, Tag, Social and Model-Output Features; Calendar and Location Context Features); core <a href="../../core/A3-features/A3.4-sequence-features-watch-history-with-a.md">A3.4</a> (Overview; Why Transformer for Sequences?; Target Attention (DIN): History Weighted by the Candidate; Architecture: Locked Design); core <a href="../../core/A4-retrieval/A4.3-the-twotower-model.md">A4.3</a> (Representing Sequence Features in the User Tower; What Can Be Crossed Inside a Two-Tower Model); core <a href="../../core/A3-features/A3.3-numeric-features-scaling-and-missing-values.md">A3.3</a> (Missing Feature Values).</em></p>
+<h3 id="sC2-5-2">C2.5.2 Video and creator features</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-5">C2.5</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which features describe a video and its creator, and how are IDs and counts encoded?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A video uploaded 2 hours ago has 1,000 views: 500 views per hour. A video uploaded 144 hours ago with the same 1,000 views has 6.9 views per hour. The raw counts are equal. The rates show that the first video gains views about 70x faster.</p>
+</aside>
+<div class="tbl"><table><thead><tr><th>Group</th><th>Examples</th><th>Encoding</th></tr></thead><tbody><tr><td>IDs</td><td>video ID, creator ID, category</td><td>learned embeddings</td></tr><tr><td>Counts and rates</td><td>views, likes, smoothed CTR (click-through rate), views per hour</td><td>log(1 + x), then standardized</td></tr><tr><td>Freshness</td><td>item age = impression time - upload time</td><td>buckets, or decayed counts</td></tr><tr><td>Duration</td><td>video length in seconds</td><td>buckets at 15, 30, 60, 180 and 600 seconds</td></tr><tr><td>Content</td><td>title, frames, speech transcript</td><td>pretrained encoders</td></tr><tr><td>Creator</td><td>creator reputation</td><td>a scaled number</td></tr></tbody></table></div>
+<p><strong>One-hot or embedding.</strong> A one-hot vector has one position per value. creator_id has 50 million values. A 64-number embedding per creator takes 50M x 64 = 3.2 billion parameters, 12.8 GB. One-hot into a 1,024-unit layer would need 16x more. Size rule, where cardinality is the number of distinct values: dim = min(64, max(4, cardinality // 2)). So creator gets 64, and a category with 30 values gets 15.</p>
+<p><strong>Rare and new IDs.</strong> An ID seen too few times shares one out-of-vocabulary (OOV) row. Between retrains 25,000-50,000 new videos arrive, and they use the OOV row until the next retrain. Hashing maps many IDs into fewer rows. 1 billion IDs in 100 million rows puts about 10 IDs in each row, so unrelated videos share one vector.</p>
+<p><strong>Smoothed rates.</strong> A new video with 2 clicks in 3 impressions has a raw CTR of 0.67. Smoothing adds a prior of 100 impressions at the 8.5% base rate: (2 + 8.5) / (3 + 100) = 0.102. With 2,000 clicks in 3,000 impressions, the smoothed value is 0.648, close to the raw rate.</p>
+<p><strong>Freshness.</strong> A decayed count weights each event by 0.5 per half-life. With a 24-hour half-life, an event 24 hours old counts 0.5, and one 48 hours old counts 0.25. Compute item age at the impression's time, not at training time.</p>
+<p><strong>The rule.</strong> Encode counts as rates and logs, and compute every value as of the row's time. The failure: a raw CTR of 0.67 from 3 impressions ranks a new video above every established one.</p>
+<h4 id="h-interviewer-follow-ups-16">Interviewer follow-ups</h4>
+<ol><li>Why not hash the IDs into a table with as many rows as IDs?</li><li>Why log-scale the view counts?</li><li>The vocabulary changed at a retrain. What must ship with the model?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Hashing into as many rows as IDs still collides. About 37% of the rows stay empty, so other rows hold two or more IDs. More rows reduce the sharing. They never remove it.</li><li>Counts range from a few views to millions. log(1 + x) puts them on a comparable scale, so one viral count does not dominate the input. Then standardize.</li><li>The vocabulary maps IDs to rows, so it is part of the model version. Serving with an old vocabulary looks up the wrong rows with no error.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Three Feature Categories; Freshness Features; Real-Time Counters and Trend Features); core <a href="../../core/A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md">A3.2</a> (One-Hot Encoding vs Embeddings; Rare and Unseen Categorical Values; Embedding Dimensions for Categorical Features); core <a href="../../core/A3-features/A3.3-numeric-features-scaling-and-missing-values.md">A3.3</a> (Feature Engineering: Log Scaling vs Min-Max; Bucketizing Continuous Features); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Sparse Scaling vs Dense Scaling).</em></p>
+<h3 id="sC2-5-3">C2.5.3 Content embeddings</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-5-2">C2.5.2</a> Video and creator features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do pretrained models turn a video's frames, sound and text into features?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A cooking video is uploaded at 09:00 and has no views. Its title, 16 sampled frames and speech transcript go through pretrained encoders. Its content vector is close to the vectors of other cooking videos. So content-based retrieval can match it to cooking fans the same morning.</p>
+</aside>
+<p>A <strong>pretrained encoder</strong> is a model trained on other data that turns an input into a vector.</p>
+<div class="tbl"><table><thead><tr><th>Input</th><th>Encoder</th><th>Output size</th></tr></thead><tbody><tr><td>Text: title, description, transcript, on-screen text</td><td>BERT, or the text tower of CLIP</td><td>768 (BERT) or 512 (CLIP)</td></tr><tr><td>Images: thumbnail and frames</td><td>the image tower of CLIP, or ResNet-50</td><td>512 (CLIP) or 2,048 (ResNet-50)</td></tr><tr><td>Speech</td><td>speech-to-text, then the text encoder</td><td>as text</td></tr><tr><td>Music and sound</td><td>a pretrained audio encoder</td><td>one vector per clip</td></tr></tbody></table></div>
+<p>CLIP trains an image tower and a text tower into one shared space, on about 400 million image-text pairs. So a title and a frame of the same video are close before any click.</p>
+<p><strong>Video is frames over time.</strong> Sample frames at a fixed rate or a fixed count. Encode each frame with the image tower of CLIP, and average them. With 16 frames per video, 100,000 uploads a day need 1.6 million encodings a day. A backfill of 3 billion videos needs 48 billion. One averaged vector per video takes about 3.1 TB in fp16 (16-bit numbers), and storing every frame takes about 49 TB.</p>
+<p><strong>How the vectors enter the models.</strong></p>
+<ol><li>The encoders run once, at upload. In the request path they would cost 10-50ms per video.</li><li>The 512-number output is stored. A small projection, trained with the item tower, maps it to 64 numbers.</li><li>The encoder stays frozen: training does not change its weights. A new encoder means re-encoding every stored video, which is a migration.</li></ol>
+<p><strong>What to measure.</strong> Recall@100 for new videos by age: 0-24 hours, 1-7 days and older. Also time to first impression, and catalog coverage, the share of the catalog shown at all.</p>
+<p><strong>The rule.</strong> Run pretrained encoders at upload, store their raw output, and train only the projection. The failure: storing only the projected 64 numbers forces a re-encode of 3 billion videos whenever the projection changes.</p>
+<h4 id="h-interviewer-follow-ups-17">Interviewer follow-ups</h4>
+<ol><li>Why CLIP and not BERT plus ResNet-50?</li><li>Why average the frames instead of running a model over time?</li><li>Why must the encoder not run at serving?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>With BERT and ResNet-50 the text and image spaces never meet. The model must learn how they relate from other videos' clicks. CLIP aligned them during pretraining, so a new video's title and frames are comparable from its first second.</li><li>The average is one vector per video, about 3.1 TB in fp16. A model over time needs every frame's vector stored, about 49 TB. Start with the average, and test the upgrade.</li><li>Encoding costs 10-50ms per video. For 100 candidates that is more than the whole 300ms budget. At upload no user is waiting, so the cost goes there.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.5-text-image-and-video-pretrained-encoders.md">A3.5</a> (The Four Encoders; The Core Argument: Why CLIP for Cold-Start; Integration at Scale; Costs to plan for; What to Measure; Video Content: Frames Over Time); general practice, not yet in core (a pretrained audio encoder for music and sound).</em></p>
+<h3 id="sC2-5-4">C2.5.4 Cold start</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-5-3">C2.5.3</a> Content embeddings</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What do the models do for a new video, a new user and a new creator?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>About 100,000 videos arrive each day. A new video's ID embedding is untrained, so the two-tower model places it by its metadata alone. Two-tower alone recalls 30-40% of new videos. With the other sources, recall is 40-50%.</p>
+</aside>
+<p>New users are about 10% of traffic (see <a class="ref" href="#sC2-2-1">C2.2.1</a>). The baseline's sources behave differently for them and for new videos (see <a class="ref" href="#sC2-3-2">C2.3.2</a>).</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>New user</th><th>New video</th></tr></thead><tbody><tr><td>Two-tower</td><td>weak: no history</td><td>weak: untrained ID part</td></tr><tr><td>Item-CF (co-watch table)</td><td>none until the first watch</td><td>none: no co-watches yet</td></tr><tr><td>Content-based</td><td>thin: signup context only</td><td>works: content embeddings exist at upload</td></tr><tr><td>Popularity</td><td>works</td><td>works once it trends</td></tr><tr><td>Social</td><td>none: no follows yet</td><td>partial: only if the creator has followers</td></tr></tbody></table></div>
+<p><strong>The new-video ramp.</strong></p>
+<ol><li>At upload, its content embedding places it, and content-based retrieval matches it to users.</li><li>Exploration slots, feed slots reserved for videos with little evidence, show it to a few matching users. They collect its first clicks.</li><li>After about 100 clicks, two-tower starts to learn its ID part at each retrain. After about 1,000, two-tower becomes its main source.</li></ol>
+<p>Its ID row, its row in the embedding table, can start from its nearest videos by content embedding. It takes the mean of their ID rows instead of random values. That is a recompute with no retrain: no other vector changes, so the index stays valid.</p>
+<p><strong>The new-user ramp.</strong></p>
+<ol><li>At 0 interactions: popularity, the signup context, and seeds from lookalike users, existing users with the same signup context.</li><li>After about 10 interactions, two-tower starts to help. The user tower runs per request, so each click changes the next request's vector with no retrain.</li><li>After about 100 interactions, two-tower dominates.</li></ol>
+<p><strong>New creators.</strong> A new creator has no audience, so a share of exploration traffic goes to new creators' videos.</p>
+<p><strong>The rule.</strong> Keep sources that work at zero clicks, and measure each segment on its own. The failure: an overall recall can look fine while cold start is broken. With 20% warm, 70% regular and 10% new users, segment recalls of 75/65/45 and 90/66/10 both give about 65%.</p>
+<h4 id="h-interviewer-follow-ups-18">Interviewer follow-ups</h4>
+<ol><li>Why not give new videos a higher ranking score until they have clicks?</li><li>Why does the weight of lookalike users decrease as the user acts?</li><li>How do you measure whether cold start improved?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A boost changes the average only, with no guaranteed exposure, and a new video's ranking inputs are mostly defaults. Exploration slots guarantee that some new videos are shown. They also log P(shown), the chance of being shown, for later reweighting.</li><li>Demographic lookalikes give a stereotype of the segment. Kept past the first interactions, they replace the user's own taste with the segment's. So their weight decreases on the same 0 -&gt; ~10 -&gt; ~100 schedule on which two-tower grows.</li><li>Offline: Recall@100 for new users, and for new videos by age (0-24 hours, 1-7 days, older). Online: time to first impression, the share of impressions on new uploads, and new-user retention as its own A/B segment.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (Which Sources Are Even Available?; New item: start the ID row from similar items; New Videos (New Content); New Users (New Accounts); Lookalike Users and Initializing a New Item's ID Row; New Creators (New Channels)); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Why Multiple Sources Matter); core <a href="../../core/A7-evaluation/A7.3-ranking-metrics.md">A7.3</a> (Core Metrics; Coverage by User Segment); core <a href="../../core/A3-features/A3.5-text-image-and-video-pretrained-encoders.md">A3.5</a> (What to Measure).</em></p>
+<h3 id="sC2-5-5">C2.5.5 Training-serving consistency</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-5">C2.5</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you make the features at serving equal the features in training, including missing values?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Training reads "views in the last 7 days" from a nightly batch job, so the value is up to one day old. Serving reads a real-time counter. For a video that started trending this morning, the two values differ by all of today's views. The model learned one meaning of the feature and receives another, and no error is raised.</p>
+</aside>
+<p><strong>Training-serving skew</strong> is a feature computed differently at serving than in training.</p>
+<div class="tbl"><table><thead><tr><th>Cause</th><th>Prevention</th></tr></thead><tbody><tr><td>Two implementations of one feature</td><td>one feature definition, run by both the batch job and the streaming job</td></tr><tr><td>Different freshness</td><td>a feature store: training reads each value as of the row's time, serving reads the latest</td></tr><tr><td>Preprocessing that differs</td><td>ship the scaling constants, the vocabulary and the defaults with the model</td></tr><tr><td>Values recomputed later</td><td>log the served values and train on them (see <a class="ref" href="#sC2-4-2">C2.4.2</a>)</td></tr></tbody></table></div>
+<p><strong>Missing values.</strong></p>
+<ol><li>Fill a missing value with a default, and add an indicator feature that is 1 when the value is missing.</li><li>Keep real missing values in training, so the model learns what the default means.</li><li>Use the same default at serving. A NaN (not a number) at serving makes the output NaN.</li><li>Monitor coverage per feature. A decrease from 99% to 60% means an upstream job broke.</li></ol>
+<p><strong>Detection.</strong> Log the served features and compare them with the training values for the same rows. Before launch, shadow mode compares the feature distributions on live traffic. In shadow mode the new model scores live requests and serves nothing.</p>
+<p><strong>The rule.</strong> One feature definition, one stored history, constants shipped with the model, and served values logged. The failure: skew lowers quality with no error, and a retrain on the same mismatched values does not fix it.</p>
+<h4 id="h-interviewer-follow-ups-19">Interviewer follow-ups</h4>
+<ol><li>Why does retraining not fix skew?</li><li>A feature's coverage decreased from 99% to 60% overnight. What happened, and what does the model do?</li><li>What must the model version include besides the weights?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The new model trains on the same mismatched values, so it learns the training meaning again and still receives the serving one. Only a fix to the pipeline makes the two sides equal.</li><li>An upstream job broke, so 40% of requests get the default value. The model scores them with no error, and quality decreases. Alert on feature coverage, because latency and error rates stay normal.</li><li>The feature schema and transformation version, the vocabulary, and one calibrator per head, which maps raw scores to probabilities. Also the negative downsampling rate w and the label window. For retrieval, also the item tower and the index built with it. Each missing piece gives wrong scores with no error.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Training-serving skew, example; Preventing Training-Serving Skew); core <a href="../../core/A3-features/A3.3-numeric-features-scaling-and-missing-values.md">A3.3</a> (Missing Feature Values); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Train -&gt; Publish -&gt; Serve: the Model Registry; Shadow (Dark) Mode Before the Canary).</em></p>
+<h2 id="sC2-6">C2.6 Modeling</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do the models grow past the baseline, and what does each step cost?</p>
+</aside>
+<p>The baseline used a two-tower model for retrieval and DCNv2 with three heads for ranking. This branch explains the choice of DCNv2 and how its heads share one body. Then it covers the blend weights, scaling the ranker, and retrieval upgrades.</p>
+<h3 id="sC2-6-1">C2.6.1 The DCNv2 ranker</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-6">C2.6</a> Modeling</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Why DCNv2 for the ranker, and how does it compare with logistic regression, trees and DeepFM?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user likes cooking, and the candidate is a cooking video. Logistic regression gives each feature one weight. So it cannot score "user likes cooking AND video is cooking" unless an engineer adds that cross. DCNv2 multiplies features with each other in its cross network, and training learns which crosses matter.</p>
+</aside>
+<p>The baseline ranker is DCNv2 (see <a class="ref" href="#sC2-3-3">C2.3.3</a>). The options, from simple to complex:</p>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Where the crosses come from</th><th>Limit</th></tr></thead><tbody><tr><td>Logistic regression</td><td>hand-made crosses only</td><td>an engineer lists each cross</td></tr><tr><td>GBDT (gradient-boosted trees)</td><td>each tree path is a learned rule</td><td>no embeddings for IDs, text or images; hard to update</td></tr><tr><td>DeepFM</td><td>learned crosses of pairs</td><td>pairs only in its explicit part</td></tr><tr><td>DCNv2 (Wang et al. 2021)</td><td>learned crosses, one order more per layer</td><td>the depth and rank need tuning</td></tr></tbody></table></div>
+<p><strong>Two networks on one input.</strong> Both networks read x_0, the 300 input numbers built from the user, video and context features. The cross network multiplies features with each other, so its crosses are explicit. The deep network is an MLP: fully connected layers of 1024, 512, 256 and 128 numbers. It learns multi-way patterns implicitly, such as user age x video length x time of day. The two outputs, 300 and 128 numbers, are concatenated into 428 and feed the three heads.</p>
+<p><strong>How a cross layer works.</strong></p>
+<pre><code>x_{l+1} = x_0 (*) (W_l x_l + b_l) + x_l        (*) multiplies element by element</code></pre>
+<p>Each layer multiplies by the input x_0 once more, so the order of the crosses grows by one per layer. A full-rank W needs 300 x 300 = 90,000 numbers per layer. A rank-32 W is the product of a 300 x 32 and a 32 x 300 matrix: 19,200 numbers. So 6 layers take 115,200 parameters instead of 540,000.</p>
+<p><strong>Parallel or stacked.</strong> This ranker runs the cross and deep networks side by side and joins their outputs. Stacked, the deep network reads the cross output, so the two latencies add. In the DCNv2 paper, stacked won on Criteo and parallel on MovieLens-1M. So compare both at equal size on this system's data, then A/B test.</p>
+<p><strong>Ship order.</strong> DeepFM is the lower-risk first step: it is simpler and faster. Ship it, then A/B test DCNv2 against it. DCNv2 stays only if its higher-order crosses improve the A/B metrics.</p>
+<p><strong>The rule.</strong> Choose the model whose prerequisites exist. Logistic regression needs crosses that a person lists in advance, and DCNv2 does not. The failure of copying settings: this ranker's 6 layers and rank 32 were never measured. The paper's reference is 1-2 layers at rank d/4 = 75, where d = 300 is the input size. So depth and rank are values to test.</p>
+<h4 id="h-interviewer-follow-ups-20">Interviewer follow-ups</h4>
+<ol><li>When would GBDT be the better ranker?</li><li>Why does DCNv2 need no list of crosses?</li><li>The deep network takes about 45ms of the forward pass and the cross network about 2ms. Where do you cut time?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>With small data, or dense numeric features and no IDs with many distinct values. Trees split on raw values, so they cannot learn an embedding per user or video. Here there are 500 million user IDs and 3 billion video IDs, so a neural ranker fits.</li><li>Each cross layer multiplies every feature with every other, weighted by W. Training sets the weights, so the useful crosses get large weights without anyone naming them.</li><li>In the deep network, because the cross network is only about 2ms. In an illustrative estimate, a deep network with 60% fewer parameters cuts the 90ms ranking step to about 63ms. int8 quantization, which stores weights as 8-bit integers, took the step from 100ms to 75ms. nDCG, the list-order metric, went from 0.72 to 0.71.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (Model Families for Ranking: LR, Trees, Ensembles, Neural Networks; DCNv2 Architecture Overview; Explicit Interactions (Cross Network); Efficiency: low-rank factorization, why low rank works, layer count and rank; Stacked vs Parallel: Two Ways to Join the Cross and Deep Networks; Strategy 4: A Simpler Architecture (DeepFM instead of DCNv2); DCNv2 vs Alternatives); core <a href="../../core/A9-system/A9.2-choosing-a-design-for-the-situation.md">A9.2</a> (Every design choice made the same trade); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (High inference latency (&gt;100ms); For Ranking (100ms baseline)).</em></p>
+<h3 id="sC2-6-2">C2.6.2 Multi-task heads</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-6-1">C2.6.1</a> The DCNv2 ranker</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do three heads share one model, how are their losses weighted, and what happens when the tasks conflict?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A batch of 128 training rows holds about 64 clicks and 2.56 engagements, at the training-set rates of 50% and 2%. With equal loss weights, the click head gets about 25x more positives per batch than the engagement head. So the engagement head learns slowly.</p>
+</aside>
+<p><strong>Shared body, separate heads.</strong> The cross and deep networks form the shared body. A head is a small output layer for one task, on the joined 428 numbers. The sparse engagement head reuses what the dense click data trained into the body.</p>
+<p><strong>Loss weights.</strong></p>
+<pre><code>L_total = 2.0 x L_click + 3.3 x L_watch + 50.0 x L_eng</code></pre>
+<p>Each weight is 1 over the head's training-set positive rate: 1 / 0.50, 1 / 0.30 and 1 / 0.02 (see <a class="ref" href="#sC2-4-5">C2.4.5</a>). The rare head gets the largest weight, and no pos_weight, an extra weight on positive rows, is added on top. A weight of 100 on one task makes its updates too large, and that task's loss oscillates. Lowering its weight fixes the oscillation.</p>
+<p><strong>Negative transfer.</strong> The gradients of two tasks can change the shared layers in opposite directions. Click and engagement can conflict, because clickbait raises clicks and not engagement (see <a class="ref" href="#sC2-4-1">C2.4.1</a>). Detect it first:</p>
+<ol><li>Train each head alone once, as a single-task baseline. A multi-task head below that baseline loses quality from the sharing.</li><li>Measure the cosine between two tasks' gradients on the shared layers. A negative cosine means they conflict.</li></ol>
+<p>Then fix it in order: tune the loss weights, then MMoE, then PLE. <strong>MMoE</strong> (Ma et al., KDD 2018) has several shared expert networks and one gate per task that mixes them. <strong>PLE</strong> (Tang et al., RecSys 2020) adds experts owned by each task. A gate that sends every task to the same expert turns MMoE back into one shared body.</p>
+<p><strong>Many heads.</strong> With more heads, fixed weights get hard to set. Options: divide each loss by its running mean, uncertainty weighting (Kendall et al., CVPR 2018), or dynamic weight averaging.</p>
+<p><strong>The rule.</strong> Detect conflict before adding structure. The failure: with equal loss weights, the engagement head gets 25x fewer positives per batch and learns slowly.</p>
+<h4 id="h-interviewer-follow-ups-21">Interviewer follow-ups</h4>
+<ol><li>Why not train a separate model per head?</li><li>The engagement head's AUC decreased after the watch head was added. What do you check?</li><li>Do the loss weights change a head's probabilities?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Three models triple the serving cost inside one 100ms budget. The sparse heads also lose what they reuse from the dense click data. The cost of one model: the heads ship together, so a change to one head releases all three.</li><li>Negative transfer. AUC is the chance that a random positive scores above a random negative, so the engagement order got worse. Compare with a single-task engagement baseline, and measure the gradient cosine between the tasks on the shared layers. If they conflict, try the weights first, then MMoE, then PLE.</li><li>No. A task weight scales one head's whole loss, so it changes how fast that head learns. pos_weight and negative downsampling inflate probabilities, and this ranker corrects them with a calibrator before the blend.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (Why Multi-Task?; Task Relationships: Positive vs Negative Transfer; Detecting Negative Transfer (Warning Signs); Detecting negative transfer without reading curves; MMoE and PLE: How They Work); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (The rare head gets the largest loss weight; no pos_weight; not the blend weights; Equal weight strategy; Over-Weighting: the oscillation failure mode; Multi-Task Weighting at Scale (Many Heads)); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Key challenge: Scale (stratified sampling, two click rates)).</em></p>
+<h3 id="sC2-6-3">C2.6.3 Blend weights</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-6-2">C2.6.2</a> Multi-task heads</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How are the blend weights chosen, and how do you test them?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The product team values a click at 1, a watch&gt;30s at 3 and an engagement at 10. Divided by their sum of 14, these are 0.07, 0.21 and 0.71, which rank the same. The current blend of 0.5, 0.3 and 0.2 values one click as much as 2.5 engagements.</p>
+</aside>
+<p>The baseline fixed the blend at 0.5, 0.3 and 0.2 (see <a class="ref" href="#sC2-3-4">C2.3.4</a>).</p>
+<ol><li><strong>Start from value.</strong> Give each event its value to the product. On calibrated heads the blend is then the expected value of one impression (see <a class="ref" href="#sC2-4-5">C2.4.5</a>).</li><li><strong>Calibrate first.</strong> A head that predicts 3x too high acts as if its weight were 3x larger.</li><li><strong>A/B test arms around the start point.</strong> Before the test, fix each arm's primary metric and its guardrails, the metrics that must not get worse.</li><li><strong>Re-tune after any recalibration</strong>, in a separate change.</li></ol>
+<p><strong>A blend test (illustrative).</strong> One model, four arms of 25% each, two weeks. At 2.5 million users per arm per day, the watch-time MDE, the smallest change the test can detect, is about 0.64%.</p>
+<div class="tbl"><table><thead><tr><th>Arm</th><th>Weights</th><th>CTR</th><th>Watch time</th><th>Engagement</th><th>DAU</th><th>D7</th></tr></thead><tbody><tr><td>Control</td><td>0.5 / 0.3 / 0.2</td><td>8.5%</td><td>195s</td><td>3.2%</td><td>10M</td><td>65%</td></tr><tr><td>A</td><td>0.4 / 0.4 / 0.2</td><td>8.2% (-3.5%)</td><td>210s (+7.7%)</td><td>3.1%</td><td>10M</td><td>65.2%</td></tr><tr><td>B</td><td>0.6 / 0.2 / 0.2</td><td>8.9% (+4.7%)</td><td>185s (-5.1%)</td><td>3.0% (-6.3%)</td><td>10M</td><td>64.8%</td></tr><tr><td>C</td><td>0.4 / 0.3 / 0.3</td><td>8.1% (-4.7%)</td><td>192s (-1.5%)</td><td>3.8% (+18.8%)</td><td>9.95M (-0.5%)</td><td>65.5%</td></tr></tbody></table></div>
+<ul><li><strong>Arm A:</strong> watch time +7.7%, but CTR -3.5% is past the 3% CTR guardrail. Do not ship it as tested. Test a smaller step next, such as 0.45 / 0.35 / 0.2.</li><li><strong>Arm B:</strong> more clicks, with less watch time and engagement. That is the clickbait pattern, so reject it.</li><li><strong>Arm C:</strong> engagement +18.8%, but DAU -0.5% and CTR -4.7%. Investigate before any ship.</li></ul>
+<p><strong>The rule.</strong> Fix each arm's primary metric and guardrails before the test, and read DAU as a guardrail. The failure: read on engagement alone, arm C looks like the best arm, while its DAU decreased by 0.5%.</p>
+<h4 id="h-interviewer-follow-ups-22">Interviewer follow-ups</h4>
+<ol><li>Why not fit the blend weights with a model?</li><li>Arm A gains 7.7% watch time. Why not ship it?</li><li>Why re-tune the blend after a recalibration?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Fitting weights needs a label for the goal. Retention is measured per user over days, and no single impression has a retention label. The A/B test measures the goal directly. So the weights are set by experiment, around a start point based on value.</li><li>Its CTR decreased by 3.5%, past the 3% guardrail set before the test. The next test tries a smaller step, 0.45 / 0.35 / 0.2. The guardrail was fixed before the result was known, so the result does not change it.</li><li>The blend multiplies calibrated probabilities. A recalibration changes each head's values, so the same weights now give a different trade-off. Changing both in one release also makes the A/B result impossible to attribute.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Choosing the Blend Weights; A/B Test Structure; Example Outcome Analysis; Quarterly Iteration); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Production Checklist).</em></p>
+<h3 id="sC2-6-4">C2.6.4 Scaling to Wukong</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-6-1">C2.6.1</a> The DCNv2 ranker</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>When the data and the compute grow, how does the ranker grow with them?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Model A loses 10% of its remaining error per 4x of compute: 10.0% -&gt; 9.0% -&gt; 8.1% -&gt; 7.3%. Model B goes 10.0% -&gt; 9.0% -&gt; 8.9% -&gt; 8.9%. Fit A's rule on small models, and 256x can be predicted at about 6.6%. B shows that more compute stopped improving quality.</p>
+</aside>
+<p>A <strong>scaling law</strong> is a predictable rule linking compute, parameters or data to quality. The result is empirical: fit it on cheap small models, then predict a large one before training it.</p>
+<p><strong>Two ways to grow a ranker.</strong></p>
+<div class="tbl"><table><thead><tr><th></th><th>Sparse scaling</th><th>Dense scaling</th></tr></thead><tbody><tr><td>What grows</td><td>embedding tables</td><td>interaction layers and MLPs</td></tr><tr><td>Compute per example</td><td>almost unchanged</td><td>grows with size</td></tr><tr><td>What it improves</td><td>fewer hash collisions (see <a class="ref" href="#sC2-5-2">C2.5.2</a>)</td><td>more ways to combine features</td></tr></tbody></table></div>
+<p>Larger tables store each feature better, but they do not combine features. 39 features give 741 pairs, and 720 features give 258,840, about 350x more. So the interaction part must grow.</p>
+<p><strong>Why DCNv2 stops.</strong> In the Wukong paper (Zhang et al., ICML 2024), a wider DCNv2 MLP reached -0.43 relative log loss. Wider still, its training diverged: the loss grew instead of decreasing. A larger cross network gave no gain. Wukong improved from -0.35 at 0.53 GFLOP per example to -0.76 at 108 GFLOP. A GFLOP is a billion arithmetic operations. Relative log loss is measured against DLRM, a standard deep recommendation model, and lower is better.</p>
+<p><strong>How Wukong works.</strong> Each feature stays one embedding. Each layer runs two blocks on the same input.</p>
+<ol><li>A <strong>factorization machine block</strong> takes the dot product of every pair of embeddings. An MLP turns those scores into new embeddings. Stacked, it doubles the interaction order per layer: order 8 in 3 layers, 64 in 6.</li><li>A <strong>linear compression block</strong> takes weighted sums of the input embeddings. It keeps the lower orders and reduces the number of embeddings.</li><li>The two outputs are joined, the input is added back, and layer norm is applied.</li></ol>
+<p>DCNv2 adds one order per layer, so order 64 would take 63 cross layers.</p>
+<p><strong>When to switch.</strong> Switch when the data and the compute budget grow, and a scaling curve on small versions keeps improving. The served model must still fit the ranking budget (see <a class="ref" href="#sC2-2-2">C2.2.2</a>). So serve a small member of the family, or distil. Distillation trains a small student model on the large model's scores plus the true labels.</p>
+<p><strong>The rule.</strong> Measure the scaling curve on small versions before training a large model. The failure: a wider DCNv2 MLP reached -0.43 and then its training diverged, so the extra compute gave no quality gain.</p>
+<h4 id="h-interviewer-follow-ups-23">Interviewer follow-ups</h4>
+<ol><li>Why not make the embedding tables larger instead?</li><li>Why does doubling the order per layer matter?</li><li>The largest Wukong costs 108 GFLOP per example. How does it fit a 100ms budget?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Larger tables reduce hash collisions: 1 billion IDs in 100 million rows put about 10 IDs in each row. But they do not combine features. With hundreds of features the pairs number in the hundreds of thousands, so the interaction part limits quality.</li><li>High-order crosses need many DCNv2 layers, one order per layer. Wukong reaches order 64 in 6 layers, so depth grows slowly while the order grows fast. The compression block keeps the in-between orders available.</li><li>It does not need to. The served model is a smaller member of the same family that fits the budget. Or it is a student distilled from the large one. The student stays below its teacher, so measure the gap.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws; Sparse Scaling vs Dense Scaling; Why Existing Interaction Architectures Stop Scaling; Architecture; Scaling Up and Down); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (Training Model vs Inference Model).</em></p>
+<h3 id="sC2-6-5">C2.6.5 Retrieval beyond two-tower</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-6">C2.6</a> Modeling</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you improve retrieval past the baseline two-tower model, and where do the stages trade cost against recall?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user watches cooking and football. With one user vector, every video's score is one dot product with that vector. With two vectors, one per interest, a video's score is the larger of two dot products. So a cooking video and a football video can both score high.</p>
+</aside>
+<p>The baseline retrieves with two-tower and four simple sources (see <a class="ref" href="#sC2-3-2">C2.3.2</a>).</p>
+<p><strong>Better training, same index.</strong></p>
+<ol><li><strong>logQ correction</strong> (Yi et al., RecSys 2019). Two-tower training uses the other clicks in a batch as negatives, so popular videos appear as negatives more often. Subtract log(p_j), the video's sampling probability, from its score in training only.</li><li><strong>Mined hard negatives.</strong> Add a small share of mined negatives: videos the current model scores high for the user that the user did not click. Sample them from a band below the very top, because the user would most likely have liked the top items. The EBR paper (Huang et al. 2020) reports that the hardest negatives hurt. Random negatives still cover the long tail and new videos.</li></ol>
+<p><strong>Designs past one dot product.</strong></p>
+<div class="tbl"><table><thead><tr><th>Design</th><th>What changes</th><th>The ANN index</th></tr></thead><tbody><tr><td>Multi-interest (MIND, ComiRec)</td><td>several user vectors instead of one</td><td>kept</td></tr><tr><td>Late interaction (ColBERT)</td><td>several vectors per item</td><td>kept</td></tr><tr><td>Tree-based index (TDM, Deep Retrieval)</td><td>a learned tree, searched by beam search</td><td>replaced</td></tr><tr><td>Generative retrieval (TIGER, NeurIPS 2023)</td><td>a transformer generates the next video's code</td><td>replaced</td></tr><tr><td>Pre-ranking (COLD)</td><td>a light cross model after retrieval</td><td>kept; a stage is added</td></tr></tbody></table></div>
+<p><strong>Stage trade-offs.</strong> K, the number of retrieved candidates, is 100 to fit the ranker (see <a class="ref" href="#sC2-2-3">C2.2.3</a>).</p>
+<div class="tbl"><table><thead><tr><th>Change</th><th>Gain</th><th>Cost</th></tr></thead><tbody><tr><td>K from 100 to 200</td><td>more candidates for the ranker</td><td>forward pass from about 50ms to about 100ms</td></tr><tr><td>K to 300</td><td>more candidates still</td><td>about 150ms, so pre-ranking is needed</td></tr><tr><td>int8 quantization of the ranker</td><td>ranking step from 100ms to 75ms</td><td>nDCG from 0.72 to 0.71</td></tr><tr><td>a smaller ranker</td><td>ranking step 60ms</td><td>nDCG 0.68</td></tr></tbody></table></div>
+<p>Retrieval recall is the ceiling. At Recall@100 = 60%, 40% of what the user would engage with never reaches ranking.</p>
+<p><strong>The rule.</strong> Spend effort where the ceiling is: recall first, then ranking precision. The failure: a better ranker behind a 60% recall retrieval still reaches at most 60% recall end to end.</p>
+<h4 id="h-interviewer-follow-ups-24">Interviewer follow-ups</h4>
+<ol><li>Why does logQ apply in training only?</li><li>When would you add pre-ranking here?</li><li>Why not run a large cross model in retrieval?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>logQ corrects how the negatives were sampled, and sampling happens only in training. At serving every video gets the same dot product, with no sampling. Subtracting log(p_j) at serving would lower the scores of popular videos for no reason.</li><li>When recall needs thousands of candidates, as in 3B -&gt; 5,000 -&gt; 300 -&gt; 50 -&gt; 10. A small cross model reduces 5,000 to 300, so DCNv2 fits its budget. With 100 candidates the ranker crosses them all, so this system needs none.</li><li>A cross model scores each user-video pair, so nothing can be precomputed per video. Scoring 3 billion pairs per request is impossible. A tree index or generative retrieval removes that limit, at the cost of replacing the index.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.4-training-the-twotower-model-infonce.md">A4.4</a> (Popularity Bias from In-Batch Negatives: logQ Correction); core <a href="../../core/A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md">A4.5</a> (Adding Mined Hard Negatives: the Mechanics; Mixed Negatives: In-Batch, Random and Hard in One Setup); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (Changes That Stay Inside the Index; Changes That Replace the Index; Adding a Stage: Pre-Ranking; Choosing Among Them); core <a href="../../core/A4-retrieval/A4.1-why-retrieval-exists-and-its-budget.md">A4.1</a> (Choosing K: Why 100, Not 50 or 300); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (Trade-off: Speed vs Accuracy); core <a href="../../core/A9-system/A9.1-how-the-stages-work-together.md">A9.1</a> (Key Dependency: Retrieval Quality Sets Ceiling).</em></p>
+<h2 id="sC2-7">C2.7 Evaluation and deployment</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you show that a change is better, and how do you ship it and roll it back?</p>
+</aside>
+<p>The baseline named offline metrics, an A/B test and a staged launch. This branch makes each one precise. It covers the limits of offline numbers, then the set-up and reading of an A/B test. Then it follows a model out to all users and back.</p>
+<h3 id="sC2-7-1">C2.7.1 Offline metrics and their limits</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-7">C2.7</a> Evaluation and deployment</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which offline metrics do you report per stage, and why can an offline gain fail online?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A catalog has six videos. The old model showed three, and the user liked one of them. Three unshown videos would also have been liked, but they have no rows. A new model that picks only those three scores lowest offline, although it is the best model for this user.</p>
+</aside>
+<p>The baseline's offline plan had one metric per stage (see <a class="ref" href="#sC2-3-5">C2.3.5</a>). Each metric is read beside a reference value.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Metric</th><th>Read it beside</th></tr></thead><tbody><tr><td>Retrieval</td><td>Recall@100 and Recall@500, by user segment and video age</td><td>the popularity source alone; catalog coverage</td></tr><tr><td>Ranking, each head (one output per label)</td><td>AUC and log loss; per-user AUC</td><td>the log loss of predicting the base rate: 0.2908 at 8.5%, 0.0980 at 2%</td></tr><tr><td>Ranking, the blend</td><td>nDCG@10</td><td>the current model, because every head can improve while the blend gets worse</td></tr><tr><td>Re-ranking</td><td>category entropy, creator diversity, intra-list similarity</td><td>a relevance number such as nDCG@10</td></tr></tbody></table></div>
+<p>AUC is the chance that a random positive scores above a random negative. Per-user AUC computes it within each user and averages, because serving sorts one user's candidates at a time. Category entropy measures how evenly a slate spreads over categories. Creator diversity is the share of distinct creators among the 10. Intra-list similarity is the mean similarity of the slate's pairs.</p>
+<p><strong>Why offline and online disagree.</strong></p>
+<div class="tbl"><table><thead><tr><th>Where the gap starts</th><th>Reasons</th><th>Check</th></tr></thead><tbody><tr><td>The test measures the wrong thing</td><td>labels only for what the old model showed; position bias in the logged clicks (see <a class="ref" href="#sC2-4-4">C2.4.4</a>); the label is not the goal</td><td>a popularity baseline; A/B guardrails</td></tr><tr><td>The world changes after launch</td><td>the feedback loop; drift in inputs or base rates; label delay (see <a class="ref" href="#sC2-4-3">C2.4.3</a>)</td><td>coverage across retrains; predicted against observed rate</td></tr><tr><td>Training was not like serving</td><td>leakage; training-serving skew; only vetted videos in training</td><td>features computed as of each row's time; logged serving features</td></tr><tr><td>The rest of the system removes the gain</td><td>filters or re-ranking remove the new items; extra latency triggers the fallback</td><td>per-arm counts of removed items; fallback rate</td></tr><tr><td>The A/B test cannot detect the gain</td><td>an effect below the MDE, the smallest detectable effect; an effect diluted over all users; novelty</td><td>the MDE before the test; analysis of the touched users only; the effect by day</td></tr></tbody></table></div>
+<p><strong>The rule.</strong> Offline metrics gate entry to the A/B test, and the A/B test decides the ship. The failure: offline labels exist only for what the old model showed, so a model close to the old one scores higher. So the model that differs most can score lowest and still be the best.</p>
+<h4 id="h-interviewer-follow-ups-25">Interviewer follow-ups</h4>
+<ol><li>Global AUC rose while per-user AUC stayed flat. What happened?</li><li>A change touches 5% of traffic and lifts that segment's watch time by 4%. Why does the A/B test read flat?</li><li>Why report recall by segment?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The model learned which users click more, which raises AUC across all users' rows. No user's own order changed, and serving sorts one user's candidates at a time. So the ranking did not improve.</li><li>Overall the lift is 0.05 x 4% = 0.2%, below the MDE of about 0.45% after one day at 50/50. Triggered analysis keeps only the touched users, 250,000 per arm per day, and its MDE is about 2.0%. The 4% is then detectable, but the overall impact is still 0.2%.</li><li>An overall number can be fine while one segment is broken. With 20% warm (long-history), 70% regular and 10% new users, segment recalls of 75/65/45 and 90/66/10 both give about 65%. The second has a broken cold-start path.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Which Metrics You Would Actually Report; Random Baselines and Ceilings for Each Metric); core <a href="../../core/A7-evaluation/A7.4-classification-metrics.md">A7.4</a> (Global AUC vs Per-User AUC (GAUC)); core <a href="../../core/A7-evaluation/A7.2-the-offline-eval-set-and-missing.md">A7.2</a> (Why Offline Numbers Do Not Transfer: The Missing-Label Problem); core <a href="../../core/A7-evaluation/A7.11-offline-up-online-flat-the-full.md">A7.11</a> (Why Offline Gains Fail Online: The Full List; Two More Reasons Offline Gains Vanish Online); core <a href="../../core/A7-evaluation/A7.3-ranking-metrics.md">A7.3</a> (Core Metrics).</em></p>
+<h3 id="sC2-7-2">C2.7.2 A/B test design</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-7-1">C2.7.1</a> Offline metrics and their limits</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How is the A/B test set up, read and decided?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>DCNv2 replaces the old ranker in a 50/50 test for two weeks. Watch time goes from 195.2 to 200.1 seconds (+2.5%, p &lt; 0.01). CTR decreases 2.4%, inside the 3% guardrail, and revenue rises 2.4%. DAU and D7 show no significant change. New users show -1.5% watch time.</p>
+</aside>
+<p><strong>Before the test.</strong></p>
+<ol><li><strong>Randomize by user</strong>, so each user sees one version.</li><li><strong>Pre-register the metrics</strong>, which fixes them before the test: the primary metrics, the guardrails with their thresholds, and the business metrics.</li><li><strong>Compute the MDE.</strong> At 10M DAU and 50/50, the watch-time MDE is about 0.45% after one day.</li><li><strong>Run two whole weeks.</strong> Novelty, the reaction to anything new, peaks on days 2-3 and decays by day 5. Weekdays differ from weekends. D7 needs 7 days.</li></ol>
+<div class="tbl"><table><thead><tr><th>Tier</th><th>Metric</th><th>Threshold</th></tr></thead><tbody><tr><td>Primary</td><td>watch time per session (195s), CTR (8.5%), engagement rate (3.2%)</td><td>up, at p &lt; 0.05</td></tr><tr><td>User guardrail</td><td>DAU</td><td>decrease over 0.5%</td></tr><tr><td>User guardrail</td><td>D7 retention</td><td>decrease over 1%</td></tr><tr><td>User guardrail</td><td>session length</td><td>decrease over 5%</td></tr><tr><td>User guardrail</td><td>churn</td><td>rise over 0.5 points</td></tr><tr><td>User guardrail</td><td>CTR, in a test that targets watch time</td><td>decrease over 3%</td></tr><tr><td>System guardrail</td><td>p99 latency</td><td>over 300ms</td></tr><tr><td>System guardrail</td><td>cost per request, freshness share, exposure concentration</td><td>a threshold set before the test</td></tr><tr><td>Business</td><td>revenue, creator satisfaction</td><td>no significant decrease</td></tr></tbody></table></div>
+<p>A guardrail catches harm that the primary metrics miss. In the blend test, arm C raised engagement by 18.8% while DAU decreased by 0.5% (see <a class="ref" href="#sC2-6-3">C2.6.3</a>).</p>
+<p><strong>Validity checks before reading any metric.</strong></p>
+<ul><li><strong>Sample ratio mismatch:</strong> the arms' user counts differ from the plan. At 10M users, anything past about 0.1% is a defect, not noise.</li><li><strong>A/A test:</strong> two identical arms. About 95% of such comparisons should come back not significant at alpha 0.05.</li><li><strong>Interference:</strong> both arms share one pool of videos and creators, so one arm's behaviour can change what the other arm sees.</li></ul>
+<p><strong>The decision.</strong></p>
+<div class="tbl"><table><thead><tr><th>Result</th><th>Decision</th></tr></thead><tbody><tr><td>primary up at p &lt; 0.05; no guardrail or business metric significantly down; no critical segment harmed by more than 2%</td><td>ship</td></tr><tr><td>primary up, and a guardrail or business metric significantly down</td><td>do not ship; change the model and test again</td></tr><tr><td>mixed, or the effect shrinks in week 2</td><td>investigate</td></tr></tbody></table></div>
+<p>By these rules, the DCNv2 example ships. Watch time rose 2.5% at p &lt; 0.01, and revenue rose 2.4%. CTR stayed inside its guardrail, and DAU and D7 showed no significant change. The new-user decrease of 1.5% is below the 2% threshold, so that segment stays on the follow-up list.</p>
+<p><strong>The rule.</strong> Fix the metrics, thresholds and duration before the test starts. The failure: a test stopped on day one, with a sample already large enough, measures the novelty response.</p>
+<h4 id="h-interviewer-follow-ups-26">Interviewer follow-ups</h4>
+<ol><li>Why are DAU and D7 guardrails and not primary metrics?</li><li>How do you test a change to creator exposure?</li><li>Revenue decreased significantly while watch time rose. What do you do?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A ranking change seldom changes DAU significantly within two weeks, so DAU would almost never pass as a primary metric. As a guardrail, it still blocks a change that harms users, as arm C would have been blocked.</li><li>Creators are shared by both arms, so a user-randomized test understates the effect. A creator shown more in treatment gains popularity features, so control shows that creator more too. Randomize by cluster, such as market or language. Or run a switchback test, which alternates the whole system between versions over time.</li><li>Check that the decrease is significant, that the test ran the full two weeks, and which segment decreases. If the decrease is real, do not ship: the primary metric is a proxy, and revenue is closer to the goal. Change the model, for example the blend, and test again.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Metrics Strategy; Guardrails on the System: Latency, Cost, Freshness, Diversity; So the reason to run for two weeks is not statistical power; Experiment Phases); core <a href="../../core/A7-evaluation/A7.9-validity-checks.md">A7.9</a> (Validity: Four Checks Before Any Result Is Readable; Sample ratio mismatch (SRM); A/A test; Interference between arms); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Analyzing Results; Decision Framework); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Exposure Concentration and Creator-Side Goals).</em></p>
+<h3 id="sC2-7-3">C2.7.3 Staged rollout and rollback</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-7-2">C2.7.2</a> A/B test design</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does a model reach all users safely, what is watched on the way, and how is it rolled back?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A retrained ranker passes its offline checks on Monday. It scores copies of live requests in shadow mode, then serves 1% of users for an hour. Its p99 latency reads 310ms, above the 300ms budget. So the canary stops, and traffic returns to the old model in about 2 minutes.</p>
+</aside>
+<p><strong>The release order.</strong> Each step is cheaper than the next, and each needs what the step before produced.</p>
+<ol><li><strong>Offline validation:</strong> per-head AUC and log loss, nDCG@10 and recall.</li><li><strong>Publish to the model registry</strong>, the store of released versions. The entry holds the feature schema, one calibrator per head, the downsampling rate w and the label window (see <a class="ref" href="#sC2-4-5">C2.4.5</a>). It passes gates: metrics at or above the live version, and no NaN. The calibration ratio, mean predicted over observed rate, is near 1.0, and a load test stays under 100ms.</li><li><strong>Shadow mode:</strong> score a copy of live traffic and serve nothing. It checks latency on real payloads, errors, feature skew and score distributions.</li><li><strong>Canary:</strong> a first exposure of 1% of traffic for 1 hour. It checks crashes, errors and latency, not quality.</li><li><strong>A/B test:</strong> ramp to 10% for hours 1-24, then 50/50 for two weeks.</li><li><strong>Ship decision</strong>, by the pre-registered rules.</li><li><strong>Launch ramp</strong> from 50% to 100%, watching latency, errors and capacity. A build that differs from the tested one restarts at 1% -&gt; 10% -&gt; 50% -&gt; 100% over 3 days.</li><li><strong>Post-launch monitoring:</strong> week 1 must match the test, and month 1 checks the long-term metrics.</li></ol>
+<p><strong>Production alerts.</strong></p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Baseline</th><th>Alert when</th></tr></thead><tbody><tr><td>CTR</td><td>8.5%</td><td>below 8.0%</td></tr><tr><td>Watch time</td><td>195s</td><td>below 190s</td></tr><tr><td>DAU</td><td>10M</td><td>below 9.95M</td></tr><tr><td>p99 latency</td><td>280ms</td><td>above 300ms</td></tr><tr><td>Error rate</td><td>0.01%</td><td>above 0.05%</td></tr><tr><td>Cache hit rate</td><td>92%</td><td>below 85%</td></tr></tbody></table></div>
+<p>Model health is checked per head beside these: calibration ratio, feature coverage, and negative feedback per 1,000 impressions. After each retrieval retrain, watch time per click is the clickbait alarm (see <a class="ref" href="#sC2-4-1">C2.4.1</a>).</p>
+<p><strong>Rollback.</strong> Keep the last few versions loaded. Rollback is then a config change that points traffic at the previous version, in about 2 minutes. Parts that share a representation roll back together: the user tower, the item vectors and the index are one unit (see <a class="ref" href="#sC2-3-2">C2.3.2</a>).</p>
+<p><strong>Long-term holdback.</strong> Keep a small share of users, such as 1-5% (illustrative), on the old system for months. At 10M DAU, 1% is about 100,000 users, which can detect an effect of about 2.3%, against 0.45% at 50/50. Use it for changes whose effects arrive slowly: diversity, exploration and feed composition.</p>
+<p><strong>The rule.</strong> Every step has an exit that returns traffic to the last good version. The failure: a user tower rolled back alone queries an index built for the new tower. The wrong neighbours come back with no error.</p>
+<h4 id="h-interviewer-follow-ups-27">Interviewer follow-ups</h4>
+<ol><li>What can shadow mode not measure?</li><li>Why does the canary not decide quality?</li><li>Why does a model that differs from the tested build restart at 1%?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>User response. Users see only the current model's list, so every logged click responds to that list. Quality needs the A/B test.</li><li>One hour at 1% shows crashes, errors and latency. The users' behaviour in that hour is mostly the novelty response. The canary is also phase 1 of the A/B test, which measures quality.</li><li>A re-export or a retrain on fresher data is a new artifact that was never served. It can contain a new defect, such as a different calibrator or vocabulary. So it repeats the safety steps before it takes all traffic.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Model Deployment; Train -&gt; Publish -&gt; Serve: the Model Registry; Shadow (Dark) Mode Before the Canary; Rollout Strategy; Post-Launch Monitoring); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Monitoring &amp; Alerting; Model Health: Calibration, Feature Coverage and Negative Feedback); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Guardrails on the System: Latency, Cost, Freshness, Diversity; Experiment Phases); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Measuring Long-Term Effects); core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Which Metric Is the Clickbait Canary?).</em></p>
+<h2 id="sC2-8">C2.8 Re-ranking and exploration</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the slate of 10 stay varied, fair to creators and open to new videos?</p>
+</aside>
+<p>The baseline re-ranker removed flagged videos, reserved the ad slot and capped each creator at 2. It still picks by score, so the 10 can be near-copies of one topic. This branch adds similarity-based variety, creator and freshness goals, and exploration slots.</p>
+<h3 id="sC2-8-1">C2.8.1 Diversity with MMR</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-8">C2.8</a> Re-ranking and exploration</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you stop the 10 videos from being near-copies of each other?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The top of the 50-video pool holds five videos. A (0.92) and B (0.91) are sports videos from creator 1. C (0.88) is comedy, D (0.87) is sports and E (0.85) is music. A plain sort puts A, B and C first, and D fourth. Two of the first three are near-copies from one creator.</p>
+</aside>
+<p>The baseline fills the slots in score order (see <a class="ref" href="#sC2-3-4">C2.3.4</a>). Ranking passes 50 videos, so re-ranking has a pool to select from (see <a class="ref" href="#sC2-2-3">C2.2.3</a>).</p>
+<p><strong>MMR</strong> (maximal marginal relevance; Carbonell and Goldstein, SIGIR 1998) scores each remaining candidate against the videos already picked:</p>
+<pre><code>mmr = alpha x ranking_score - (1 - alpha) x (largest similarity to a video already picked)</code></pre>
+<p>The similarity is the cosine similarity of two video embeddings, the learned vectors of the videos.</p>
+<ol><li>Take the top-scored video first.</li><li>For each next slot, compute the MMR score of every remaining candidate.</li><li>Pick the highest, and repeat until 10 slots are filled.</li></ol>
+<p>Slot 2 at alpha = 0.5, with A already picked:</p>
+<div class="tbl"><table><thead><tr><th>Candidate</th><th>Score</th><th>Similarity to A</th><th>MMR score</th></tr></thead><tbody><tr><td>B</td><td>0.91</td><td>0.95</td><td>0.455 - 0.475 = -0.020</td></tr><tr><td>C</td><td>0.88</td><td>0.30</td><td>0.440 - 0.150 = +0.290</td></tr><tr><td>D</td><td>0.87</td><td>0.80</td><td>0.435 - 0.400 = +0.035</td></tr><tr><td>E</td><td>0.85</td><td>0.30</td><td>0.425 - 0.150 = +0.275</td></tr></tbody></table></div>
+<p>C wins slot 2. In slot 3, E wins with +0.250: its largest similarity is 0.35, to C. B is unlike C (0.25), but its 0.95 to A sets its score. One near-duplicate in the slate is enough to make a candidate redundant.</p>
+<p><strong>Alpha.</strong> Alpha multiplies relevance, so a higher alpha gives less variety. This system runs alpha = 0.6. In an illustrative sweep, alpha 0.8 gave watch time +2.6%, 0.6 gave +3.6%, and 0.3 gave +1.5%. MMR is greedy. An exact choice of 10 from 50 would check about 10 billion subsets.</p>
+<p><strong>The A/B test at alpha 0.6</strong> (illustrative; no p-values were reported).</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Control</th><th>MMR</th><th>Change</th></tr></thead><tbody><tr><td>CTR</td><td>8.5%</td><td>8.3%</td><td>-2.4%</td></tr><tr><td>Watch time</td><td>195s</td><td>202s</td><td>+3.6%</td></tr><tr><td>Category entropy</td><td>0.64</td><td>0.95</td><td>+48%</td></tr><tr><td>Creator diversity</td><td>40%</td><td>60%</td><td>+20 points</td></tr><tr><td>Intra-list similarity</td><td>0.72</td><td>0.45</td><td>-38%</td></tr></tbody></table></div>
+<p>Category entropy measures how evenly the slate spreads over categories. Creator diversity is the share of distinct creators among the 10. Intra-list similarity is the mean similarity of the slate's pairs.</p>
+<p>The test is read with guardrails fixed before it starts (see <a class="ref" href="#sC2-7-2">C2.7.2</a>). A ship needs watch time significant and no guardrail significantly down.</p>
+<p><strong>The rule.</strong> Treat diversity as a means: ship on watch time and the guardrails, and report diversity beside relevance. The failure: diversity alone is highest for random videos.</p>
+<h4 id="h-interviewer-follow-ups-28">Interviewer follow-ups</h4>
+<ol><li>Why does MMR run in re-ranking and not in ranking?</li><li>Why not reorder the ranker's top 10 for variety?</li><li>Why the largest similarity and not the average?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Ranking scores each video alone, so it has no slate to compare against. MMR's term depends on the videos already picked, which exist only while the slate is built.</li><li>Category entropy, creator diversity and intra-list similarity depend on which 10 videos are shown, not on their order. Reordering a fixed 10 changes none of them. So re-ranking selects 10 from a pool of 50.</li><li>One near-duplicate already makes a candidate redundant. An average over the picked videos would let a near-copy of A pass, because it is unlike the others. With the largest similarity, B's 0.95 to A decides its score.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.1-why-a-reranking-stage-exists.md">A6.1</a> (Why Re-Ranking Exists); core <a href="../../core/A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md">A6.2</a> (Selection, Not Sorting; How Big Should the Pool Be?); core <a href="../../core/A6-reranking/A6.3-the-mmr-algorithm.md">A6.3</a> (MMR Algorithm; Example Walkthrough; Why Max and Not Mean; Why MMR Works, and What It Costs); core <a href="../../core/A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md">A6.5</a> (Engagement Metrics; Tuning alpha for Optimal Trade-Off; Diversity Is an Instrument, Not a Goal); core <a href="../../core/A6-reranking/A6.4-measuring-diversity.md">A6.4</a> (Diversity Metrics).</em></p>
+<h3 id="sC2-8-2">C2.8.2 Creator exposure and freshness</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-8-1">C2.8.1</a> Diversity with MMR</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you keep impressions from concentrating on a few creators and on old videos?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Four creators get 100, 0, 0 and 0 impressions. The Gini coefficient of exposure adds the gaps between all ordered pairs of creators. Then it divides by 2 x n^2 x the mean. Six ordered pairs differ by 100, so G = 600 / (2 x 16 x 25) = 0.75. That is the largest value for four creators. With 25 impressions each, G = 0.</p>
+</aside>
+<p><strong>Measures.</strong></p>
+<div class="tbl"><table><thead><tr><th>Measure</th><th>Definition</th></tr></thead><tbody><tr><td>Top-1% share</td><td>the share of impressions that go to the top 1% of creators; 1% of 50 million creators is 500,000</td></tr><tr><td>Gini of exposure</td><td>0 when every creator gets the same impressions; near 1 when one creator gets them all</td></tr><tr><td>Freshness share</td><td>the share of impressions on recently uploaded videos</td></tr><tr><td>Catalog coverage</td><td>how many distinct videos were shown at all</td></tr></tbody></table></div>
+<p><strong>Why it matters.</strong></p>
+<ol><li>The feedback loop shows popular creators more, so they get more clicks, so the next model shows them more (see <a class="ref" href="#sC2-4-4">C2.4.4</a>).</li><li>Creators with no impressions stop uploading. Supply shrinks, first in niche categories.</li><li>Niche users find less to watch, and their retention decreases months later. A two-week test does not detect it.</li></ol>
+<p><strong>Methods by stage.</strong></p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Method</th><th>Limit</th></tr></thead><tbody><tr><td>Retrieval</td><td>sources that do not depend on clicks: content-based and popularity</td><td>ranking can still remove their candidates</td></tr><tr><td>Re-ranking</td><td>creator similarity in MMR; a boost or a quota for new creators</td><td>a boost changes the average; a quota guarantees a floor</td></tr><tr><td>Traffic</td><td>exploration slots for new creators</td><td>those slots can lower CTR</td></tr></tbody></table></div>
+<p><strong>Freshness.</strong> Freshness features such as item age and decayed counts change how likely a new video is to be picked (see <a class="ref" href="#sC2-5-2">C2.5.2</a>). A freshness slot in every slate guarantees that a recent upload is shown.</p>
+<p><strong>Measured as guardrails.</strong> Exposure Gini, top-1% share, coverage and freshness share get thresholds before the A/B test. Creators are shared by both arms, so creator metrics need randomization by market or language, or a switchback test (see <a class="ref" href="#sC2-7-2">C2.7.2</a>).</p>
+<p><strong>The rule.</strong> Decide whether each creator goal is a target on average or a guaranteed floor, then use a boost or a quota to match. The failure: a boost gives "new creators appear in 1-2 slots on average", and a product that needs a floor gets none.</p>
+<h4 id="h-interviewer-follow-ups-29">Interviewer follow-ups</h4>
+<ol><li>Coverage stayed the same while the top-1% share rose. Is that a problem?</li><li>Why not put creator exposure into the training loss?</li><li>Where does the freshness slot get its candidates?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Yes. Two models can show the same 1,000 videos, one evenly and one with 90% of impressions on 10 videos. Coverage counts distinct videos, so it is equal for both. A feedback loop concentrates impressions before it removes videos, so the share rises first.</li><li>Exposure is measured per creator across many impressions, so no single training row has an exposure label. It is an A/B guardrail or a secondary objective. Re-ranking rules and traffic policy enforce it.</li><li>Re-ranking reserves the slot, as it reserves the ad slot. Content-based retrieval over recent uploads supplies candidates that match the user.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Exposure Concentration and Creator-Side Goals); core <a href="../../core/A9-system/A9.1-how-the-stages-work-together.md">A9.1</a> (The Stages Are Coupled Through Data, Not Only Through Requests); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (Business Constraints: What MMR Can and Cannot Guarantee; Ad placement, moderation, new creators and ordering constraints); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Freshness Features); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Guardrails on the System: Latency, Cost, Freshness, Diversity); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design).</em></p>
+<h3 id="sC2-8-3">C2.8.3 Exploration slots</h3>
+<div class="dep">Builds on <a class="ref" href="#sC2-8-2">C2.8.2</a> Creator exposure and freshness</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do new and uncertain videos get their first impressions without hurting the feed?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A new video has 1 click in 20 impressions. An established video has 850 clicks in 10,000. Thompson sampling samples one click rate per video from its uncertainty, and shows the higher sample. The new video's sample is higher about 46% of the time. After 10 clicks in 200 impressions, it is higher about 4% of the time.</p>
+</aside>
+<p>Exploration slots are the step of the new-video ramp that collects first clicks (see <a class="ref" href="#sC2-5-4">C2.5.4</a>).</p>
+<p><strong>Where it is served.</strong> Re-ranking reserves one slot on a share of requests and fills it from an exploration pool. The pool holds new uploads and low-confidence videos that pass moderation. Content-based retrieval matches them to the user. A pool taken at random from all 3 billion videos would show mostly irrelevant ones.</p>
+<p><strong>Policies.</strong> Each policy gives a pool video some chance of being shown, P(shown).</p>
+<div class="tbl"><table><thead><tr><th>Policy</th><th>How</th><th>P(shown)</th></tr></thead><tbody><tr><td>Epsilon-greedy</td><td>with probability epsilon, a random pool video</td><td>epsilon / M for a pool of M videos, known exactly</td></tr><tr><td>UCB (upper confidence bound)</td><td>the video with the highest mean click rate plus an uncertainty bonus</td><td>none: the choice is deterministic</td></tr><tr><td>Thompson sampling</td><td>one sample per video from Beta(1 + clicks, 1 + non-clicks); the highest sample wins</td><td>exists; computed by simulation at decision time</td></tr></tbody></table></div>
+<p><strong>Logging.</strong> Log P(shown), the policy version and the slot with the impression (see <a class="ref" href="#sC2-4-2">C2.4.2</a>). With epsilon-greedy, every pool video has the same P(shown) on the exploration slots, so that slice alone needs no reweighting. Mixed with ordinary rows, the exploration rows need IPW: each row weighted by 1 over its P(shown). They are also the only rows for videos the ranker never picks, which IPW alone cannot correct (see <a class="ref" href="#sC2-4-4">C2.4.4</a>).</p>
+<p><strong>Cost.</strong> Suppose 1% of impressions are exploration, clicked at 5% instead of 8.5% (illustrative). The product click rate goes from 8.5% to 8.47%, 0.41% relative. The benefit appears in catalog coverage and new-creator retention over months. A two-week test shows the cost and not the benefit. So a long-term holdback, users kept without exploration for months, measures it.</p>
+<p><strong>The rule.</strong> Reserve a small, relevance-filtered share, and log P(shown) at decision time. The failure: with no exploration, the feed narrows at each retrain. New videos never get the 100 or so clicks that two-tower needs.</p>
+<h4 id="h-interviewer-follow-ups-30">Interviewer follow-ups</h4>
+<ol><li>Why a reserved slot and not a score boost for new videos?</li><li>Why is the exploration pool matched by content similarity?</li><li>The two-week test shows that exploration costs 0.41% of clicks. Why keep it?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A reserved slot guarantees that exploration happens, and it makes P(shown) known. A boost only changes the average and gives no known P(shown). The ad slot works the same way.</li><li>A uniform pool shows mostly irrelevant videos: a large click cost for little information. Content matching shows each new video to users likely to want it, so each impression gives a more useful label.</li><li>The benefit arrives over months: coverage, new-creator retention, and the clicks new videos need to enter two-tower. A two-week test reads only the cost. A long-term holdback measures the benefit.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Exploration Traffic); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New Videos (New Content); New Creators (New Channels)); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (Business Constraints: What MMR Can and Cannot Guarantee); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Measuring Long-Term Effects); core <a href="../../core/A7-evaluation/A7.2-the-offline-eval-set-and-missing.md">A7.2</a> (Remedies, cheapest first).</em></p>
+<h2 id="sC2-9">C2.9 Connections and summary</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which topics also use a topic on another branch, and why?</p>
+</aside>
+<p>Each topic sits under the topic it builds on. Many topics also use a topic on another branch. The baseline's choices return in the deep dives, and the data topics return in evaluation and re-ranking. The graph shows each such use as a link, with its reason.</p>
+<figure class="viz" id="viz-C2-9-graph">
+<div class="ctl"><button type="button" data-m="0">Tree only</button><button type="button" data-m="1">Tree and links</button></div>
+<svg viewBox="0 0 720 590" role="img" aria-label="The tree of the page, plus dashed links. Each link goes from an earlier topic to a later topic that uses it." style="max-height:none"></svg>
+<div class="info" aria-live="polite"></div>
+<figcaption>The tree from the top of the page, plus a dashed line for each link. A link from an earlier topic to a later one means the later topic uses it. Point at a topic, or tap it, to see its question, its links and the reason for each. Tap it again to clear.</figcaption>
+<details class="lst"><summary>All links, as a table</summary><div class="tbl"></div></details>
+<script>
+(()=>{const lay=(D,top)=>{
+// The layout shared by the map and the graph. The root sits on top and each branch (a child of the
+// root) is a column, with each topic indented under its parent. Up to 4 branches share one row, as in
+// A1. With more, the branches sit in rows of at most 4 (5 -> 3+2, 6 -> 3+3, 7 -> 4+3, 9 -> 3+3+3),
+// and a line down the left margin joins each later row to the root. The indent stops after CAP
+// levels, so no box is narrower than MINW (4 columns: CAP 5, boxes at least 102 wide, as in A1): a
+// deeper topic sits straight below its parent, joined by a short line from the parent's bottom, and a
+// later child of such a parent is joined on the right. A branch box is filled with an opaque mix that
+// looks like A1's 14% tint on the panel, so the graph's links pass under it as under the topic boxes.
+const W=720,GP=5,IN=12,LH=14,CH=6.2,VG=8,MINW=100,RW=440;
+const N={},kids={};
+D.nodes.forEach((n,i)=>{N[n.id]=Object.assign({},n,{i});kids[n.id]=[]});
+D.nodes.forEach(n=>{if(n.p)kids[n.p].push(n.id)});
+const rid=D.nodes.find(n=>!n.p).id,mods=kids[rid],nb=Math.max(1,mods.length),cols=['c1','c2','c3','c4'];
+const nr=nb>4?Math.ceil(nb/4):1,per=Math.ceil(nb/nr),ML=nr>1?12:0;
+const CW=Math.min(360,Math.floor((W-1-ML-GP*(per-1))/per)),BR=CW-14,CAP=Math.max(1,Math.floor((BR-MINW)/IN));
+const X0=ML+Math.floor((W-1-ML-per*CW-GP*(per-1))/2);
+const wrap=(s,w)=>{const m=Math.max(4,Math.floor((w-14)/CH)),o=[],ws=[];let c='';
+s.split(' ').filter(x=>x).forEach(t=>{let f=0;while(t.length>m){let k=t.lastIndexOf('-',m-1);k=k>0?k+1:m;ws.push([t.slice(0,k),f]);t=t.slice(k);f=1}ws.push([t,f])});
+ws.forEach(([t,f])=>{const x=c?c+(f?'':' ')+t:t;if(c&&x.length>m){o.push(c);c=t}else c=x});if(c)o.push(c);return o};
+const hOf=k=>14+LH*k+8;
+const r=N[rid];r.d=0;r.lev=0;r.w=RW;r.x=(W-RW)/2;r.y=top;r.ln=wrap(r.t,RW);r.h=hOf(r.ln.length);r.c='ink';
+const bus=r.y+r.h+14;
+let rowTop=r.y+r.h+28,rowBot=0,row=-1,mh=0;
+D.nodes.forEach(n0=>{const n=N[n0.id];if(n.id===rid)return;
+if(n.p===rid){const k=mods.indexOf(n.id),q=Math.floor(k/per),c=k%per;
+if(q!==row){if(row>=0)rowTop=rowBot+34;row=q;mh=Math.max(...mods.slice(q*per,q*per+per).map(m=>hOf(wrap(N[m].t,BR).length)))}
+Object.assign(n,{d:1,lev:0,row:q,col:k,c:cols[k%4],x:X0+c*(CW+GP),w:BR,y:rowTop,h:mh,br:n.id,cur:rowTop+mh+12});n.ln=wrap(n.t,BR);
+rowBot=Math.max(rowBot,n.y+n.h);return}
+const p=N[n.p],b=N[p.br];n.br=p.br;n.d=p.d+1;n.row=b.row;n.col=b.col;n.c=b.c;
+n.lev=Math.min(p.lev+1,CAP);n.cap=n.lev===p.lev;n.first=kids[p.id][0]===n.id;
+const ind=IN*n.lev;n.x=b.x+ind;n.w=BR-ind;n.ln=wrap(n.t,n.w);n.h=hOf(n.ln.length);
+if(n.cap&&n.first)b.cur+=4;n.y=b.cur;b.cur+=n.h+VG;rowBot=Math.max(rowBot,n.y+n.h)});
+// a later child of a capped parent: a bracket on the right; nested brackets step outwards
+const BK=D.nodes.map(x=>N[x.id]).filter(n=>n.cap&&!n.first).map(n=>({n,c:n.col,y1:N[n.p].y+N[n.p].h*0.7,y2:n.y+n.h*0.3}));
+BK.sort((a,b)=>(a.y2-a.y1)-(b.y2-b.y1)).forEach((a,i)=>{let lv=0;BK.slice(0,i).forEach(b=>{if(b.c===a.c&&b.y1>=a.y1&&b.y2<=a.y2)lv=Math.max(lv,b.lv+1)});a.lv=lv;a.n.o=Math.min(17,5+4*lv)});
+const E=D.nodes.filter(n=>n.p).map(n0=>{const n=N[n0.id],p=N[n.p];let d;
+if(p.id===rid){const cx=n.x+n.w/2;d=n.row?`M${W/2} ${bus-14}V${bus}H4V${n.y-14}H${cx}V${n.y}`:`M${W/2} ${bus-14}V${bus}H${cx}V${n.y}`}
+else if(!n.cap)d=`M${p.x+6} ${p.y+p.h}V${n.y+n.h/2}H${n.x}`;
+else if(n.first)d=`M${p.x+6} ${p.y+p.h}V${n.y}`;
+else{const xr=p.x+p.w;d=`M${xr} ${p.y+p.h*0.7}H${xr+n.o}V${n.y+n.h*0.3}H${xr}`}
+return {id:n.id,d}});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const box=n=>{const col=n.c==='ink'?'var(--ink)':`var(--${n.c})`,mid=n.d===0;
+const fill=n.d===1?`style="fill:color-mix(in srgb,${col} 14%,var(--panel))"`:mid?'fill="var(--soft)"':'fill="var(--panel)"';
+const tx=mid?n.x+n.w/2:n.x+7,an=mid?' text-anchor="middle"':'';
+let s=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" ${fill} stroke="${col}" stroke-width="1.3"/>`;
+s+=`<text x="${tx}" y="${n.y+14}" font-size="11" font-weight="700"${an} fill="${col}">${n.id}</text>`;
+n.ln.forEach((l,k)=>{s+=`<text x="${tx}" y="${n.y+14+LH*(k+1)}" font-size="11.5"${an} fill="var(--ink)">${esc(l)}</text>`});
+return s};
+const H=mods.length?Math.max(...mods.map(m=>N[m].cur)):r.y+r.h+8;
+return {N,E,W,H,rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
+};
+const f=document.getElementById('viz-C2-9-graph'),svg=f.querySelector('svg'),info=f.querySelector('.info');
+const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8),N=T.N;
+const inc={},out={};D.links.forEach((l,j)=>{(out[l.a]=out[l.a]||[]).push(j);(inc[l.b]=inc[l.b]||[]).push(j)});
+// a link enters b on the left when b's box starts right of a's box; otherwise (the same branch, or a
+// branch in a later row that is not to the right) it loops round and enters b on the right
+const sd=D.links.map(l=>N[l.b].x>=N[l.a].x+N[l.a].w+6?0:1),yA={},yB={},by=g=>(x,y)=>g(x)-g(y)||x-y;
+D.nodes.forEach(n0=>{const id=n0.id,n=N[id],I=inc[id]||[],O=out[id]||[];
+const ri=I.filter(j=>sd[j]).sort(by(j=>N[D.links[j].a].y)),ro=O.slice().sort(by(j=>N[D.links[j].b].y)),li=I.filter(j=>!sd[j]).sort(by(j=>N[D.links[j].a].y));
+const R=ri.concat(ro);R.forEach((j,k)=>{const y=n.y+n.h*(k+1)/(R.length+1);if(k<ri.length)yB[j]=y;else yA[j]=y});
+li.forEach((j,k)=>{yB[j]=n.y+n.h*(k+1)/(li.length+1)})});
+const LP=D.links.map((l,j)=>{const a=N[l.a],b=N[l.b],ax=a.x+a.w,ay=yA[j],y2=yB[j];
+if(!sd[j]){const bx=b.x-3,dx=Math.max(24,(bx-ax)*0.45);return `M${ax} ${ay}C${ax+dx} ${ay} ${bx-dx} ${y2} ${bx} ${y2}`}
+const bx=b.x+b.w+3;return `M${ax} ${ay}C${ax+16} ${ay} ${bx+13} ${y2} ${bx} ${y2}`});
+let h='<defs><marker id="mk-C2-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>'+
+'<marker id="mk-C2-9-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c2)"/></marker></defs>';
+h+='<g class="lk" pointer-events="none">'+LP.map((d,j)=>`<path data-j="${j}" d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity="0.55" marker-end="url(#mk-C2-9)"/>`).join('')+'</g>';
+h+='<g class="tr" pointer-events="none" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path data-c="${e.id}" d="${e.d}"/>`).join('')+'</g>';
+h+='<g class="nds">';D.nodes.forEach(n0=>{const n=N[n0.id];h+=`<g class="nd" data-n="${n.id}" tabindex="0" style="cursor:pointer">${T.box(n)}</g>`});h+='</g>';
+h+='<g class="top" pointer-events="none"></g>';
+const ly=T.H+18;
+h+=`<path d="M8 ${ly}H40" stroke="var(--mute)" stroke-width="1.5"/><text x="46" y="${ly+4}" font-size="12" fill="var(--ink)">builds on: the tree</text>`+
+`<path d="M190 ${ly}H226" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#mk-C2-9)"/><text x="232" y="${ly+4}" font-size="12" fill="var(--ink)">also uses: a link from an earlier topic to a later one</text>`;
+svg.setAttribute('viewBox',`0 0 720 ${T.H+30}`);svg.innerHTML=h;
+const lk=[...svg.querySelectorAll('.lk path')],trG=svg.querySelector('.tr'),tr=[...trG.querySelectorAll('path')],nd=[...svg.querySelectorAll('.nd')],topG=svg.querySelector('.top');
+const ref=id=>`<a class="ref" href="#${T.hid(id)}">${id}</a> ${T.esc(N[id].t)}`;
+let mode=1,sticky=null;
+const show=id=>{topG.innerHTML='';
+lk.forEach(p=>{p.style.display=mode?'':'none';p.setAttribute('stroke-opacity',id?'0.08':'0.55')});
+trG.setAttribute('opacity',id?'0.25':'0.55');
+nd.forEach(g=>{g.setAttribute('opacity','1');g.querySelector('rect').setAttribute('stroke-width','1.3')});
+if(!id){info.innerHTML='Point at a topic, or tap it, to see its question, what it builds on, which topics it uses and which topics use it.';return}
+const n=N[id],rel=new Set([id]),ins=inc[id]||[],outs=out[id]||[];if(n.p)rel.add(n.p);
+ins.concat(outs).forEach(j=>{rel.add(D.links[j].a);rel.add(D.links[j].b)});
+nd.forEach(g=>{const k=g.dataset.n;g.setAttribute('opacity',rel.has(k)?'1':'0.3');if(k===id)g.querySelector('rect').setAttribute('stroke-width','3')});
+const e=tr.find(p=>p.dataset.c===id);let t='';
+if(e)t+=`<path d="${e.getAttribute('d')}" fill="none" stroke="var(--c2)" stroke-width="2.5"/>`;
+if(mode)ins.concat(outs).forEach(j=>{t+=`<path d="${LP[j]}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#mk-C2-9-on)"/>`});
+topG.innerHTML=t;
+const kids=D.nodes.filter(m=>m.p===id).map(m=>m.id);
+let s=`<div><strong>${id}</strong> ${T.esc(n.t)}</div>`+(n.q?`<div><em>${T.esc(n.q)}</em></div>`:'');
+s+=n.p?`<div>Builds on ${ref(n.p)}</div>`:'<div>The root of the tree.</div>';
+if(kids.length)s+=`<div>Next in the tree: ${kids.map(ref).join('; ')}</div>`;
+if(ins.length)s+='<div>Uses:</div><ul>'+ins.map(j=>`<li>${ref(D.links[j].a)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
+if(outs.length)s+='<div>Used by:</div><ul>'+outs.map(j=>`<li>${ref(D.links[j].b)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
+info.innerHTML=s};
+nd.forEach(g=>{const id=g.dataset.n,tog=()=>{sticky=sticky===id?null:id;show(sticky)};
+g.addEventListener('pointerenter',()=>show(id));g.addEventListener('pointerleave',()=>show(sticky));
+g.addEventListener('focus',()=>show(id));g.addEventListener('blur',()=>show(sticky));
+g.addEventListener('click',tog);g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tog()}})});
+const btn=[...f.querySelectorAll('.ctl button')],press=()=>btn.forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.m===mode)));
+btn.forEach(b=>b.addEventListener('click',()=>{mode=+b.dataset.m;press();show(sticky)}));press();
+const order=D.links.map((l,j)=>j).sort((x,y)=>N[D.links[x].b].i-N[D.links[y].b].i||N[D.links[x].a].i-N[D.links[y].a].i);
+const nl=D.links.length;f.querySelector('.lst summary').textContent=nl===1?'The one link, as a table':`All ${nl} links, as a table`;if(!nl)f.querySelector('.lst').hidden=true;
+f.querySelector('.lst .tbl').innerHTML='<table><thead><tr><th>Later topic</th><th>Uses this earlier topic</th><th>Why</th></tr></thead><tbody>'+
+order.map(j=>{const l=D.links[j];return `<tr><td>${ref(l.b)}</td><td>${ref(l.a)}</td><td>${T.esc(l.why)}</td></tr>`}).join('')+'</tbody></table>';
+const q=location.hash.match(/^#graph-([ABC]\d+(?:\.\d+)*)$/);if(q&&N[q[1]])sticky=q[1];
+show(sticky)})();
+</script>
+</figure>
+<h3 id="h-the-section-in-five-sentences">The section in five sentences</h3>
+<ol><li>Each home-feed request needs 10 of 3 billion videos within about 300ms, for 10 million daily users.</li><li>A two-tower model and simple sources retrieve 100 candidates, DCNv2 scores them with three heads, and re-ranking selects 10 under rules.</li><li>Three labels, click, watch&gt;30s and engagement, are blended into one value, and retention is checked in the A/B test.</li><li>Late labels, position effects and logs chosen by the old model make time splits, calibration and exploration part of the design.</li><li>A change ships only after offline checks, a two-week A/B test with guardrails, and a staged rollout with a 2-minute rollback.</li></ol>
+
+<nav class="pn bottom"><a href="C1-ads-recommendation.html">&larr; C1 Interview design: ads recommendation</a><a href="C3-nearby-places.html">C3 Interview design: nearby places &rarr;</a></nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+# Tree pages: old numbers -> new numbers
+
+Every lesson page of Parts A and B is a tree page (see `LEARNING-DESIGN.md`). A tree page numbers its
+modules and topics in learning order, so the numbers changed when the page was converted. This file
+holds one table per page, from the old number of the notes to the new one. Use it to read an old
+number, for example in git history or in an old link.
+
+Core keeps its own numbers. The Source lines of the pages, the outline in `new-outline/` and
+`overview.html` use core's numbers, so they did not change. qa/, review/ and weakness/ use the older
+core numbers, which `MAPPING.md` translates.
+
+A1 was converted first. The tables for A2 to B2 come from the move tables written by their conversions
+on 2026-12-11. In those tables each old module and topic maps to exactly one new number. Where an old
+module or topic was split, it maps to the new place of its first part, and the note above the table
+names the other part. A number that no old number maps to is new. Every page has a new root (module 1)
+and a new last module, which holds the graph and the section in five sentences.
+
+Figure ids: A1's figure ids moved with their topics. The pages A2 to B2 kept their old figure ids, so
+`viz-A2-1-5-downsample` sits in topic A2.5.1.
+
+## A1 Problem clarification and system shape
+
+A1's table lists the new numbers in page order, with the old notes number and the core module of each.
+
+| New | Title | Old notes number | Core |
+|---|---|---|---|
+| A1.1 | Problem statement (the root) | new | A1.1, A1.3 |
+| A1.2 | Scale and latency | A1.3 | A1.3 |
+| A1.2.1 | Scoring every video | A1.3.1 | A1.3 |
+| A1.2.2 | The three-stage funnel | A1.3.2 (first half) | A1.3 |
+| A1.2.3 | Latency budget | A1.3.2 (second half) | A1.3, A8.1 |
+| A1.2.4 | Re-ranking rules | A1.3.3 | A1.3, A6 |
+| A1.2.5 | Eligibility filters | A1.3.4 | A1.3 |
+| A1.2.6 | Online, nearline and offline | A1.3.5 | A1.3 |
+| A1.2.7 | Capacity estimates | A1.3.6 | A1.3 |
+| A1.3 | Objectives and metrics | A1.2 | A1.2 |
+| A1.3.1 | Feedback signals | A1.2.1 (first half) | A1.2 |
+| A1.3.2 | Choosing the signals | A1.2.1 (second half) | A1.2 |
+| A1.3.3 | Labels and goals | A1.2.2 (first half) | A1.2 |
+| A1.3.4 | Offline evaluation and the A/B test | A1.2.2 (second half) | A1.2, A5.5 |
+| A1.3.5 | Creator exposure | A1.2.4 | A1.2 |
+| A1.3.6 | Value per impression | A1.2.3 | A1.2 |
+| A1.3.7 | Ad auctions | new (core had no topic in the notes) | A1.2 |
+| A1.4 | Requirements | A1.1 | A1.1 |
+| A1.4.1 | Requirements that shape the funnel | A1.1.1 (questions 1-8) | A1.1 |
+| A1.4.2 | Consent, markets and surfaces | A1.1.2 | A1.1 |
+| A1.4.3 | Requirements that add rules | A1.1.1 (questions 9-14) | A1.1 |
+| A1.4.4 | Expiring items | A1.1.3 | A1.1 |
+| A1.5 | Baselines | A1.4 | A1.4 |
+| A1.5.1 | The baseline ladder | A1.4.1 | A1.4 |
+| A1.6 | Connections and summary (graph, five sentences) | new | none |
+
+Figure ids moved with their topics, for example `viz-A1-3-2-funnel` became `viz-A1-2-2-funnel`.
+Two wording fixes inside figures: the consent figure says "the user" in place of a gendered pronoun, and
+the ladder figure ends at DCNv2 alone.
+
+The other pages' references to A1 were renumbered by this table: 74 references in 20 files under
+`learn/md/`. Their Source lines cite core, so they did not change.
+
+The outline file `learn/authoring/new-outline/A1.md` still lists core's four modules. It was left as it
+is, because it describes core A1 and the outline pipeline and `overview.html` read it.
+
+## A2 Training data and labels
+
+Old A2.1 was split. Its topics A2.1.1 to A2.1.4 form the branch A2.2 Data collection, and A2.1.5 moved
+to A2.5.1. Old A2.1.1's production table moved to the root A2.1; the rest of that topic is A2.2.1. Old
+A2.3 (class imbalance) became A2.5, after the bias branch, and old A2.5 (drift) became A2.7, after
+offline-online consistency. New: the root A2.1 and the summary A2.8.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A2.1 | Raw data, collection and sampling | A2.2 | Data collection |
+| A2.1.1 | Sources and pipeline | A2.2.1 | Sources and pipeline |
+| A2.1.2 | Streaming data pipeline | A2.2.4 | Streaming data pipeline |
+| A2.1.3 | Data collection: what to log, and how labels are joined | A2.2.2 | Impression logs and the label join |
+| A2.1.4 | Label delay and the collection window | A2.2.3 | Label delay and the collection window |
+| A2.1.5 | Stratified sampling and two click rates | A2.5.1 | Stratified sampling and two click rates |
+| A2.2 | Labels | A2.3 | Labels |
+| A2.2.1 | Different labels per stage | A2.3.1 | Labels per stage |
+| A2.2.2 | Explicit vs implicit feedback, and graded labels | A2.3.2 | Explicit and implicit feedback, and graded labels |
+| A2.2.3 | Defining positives and explicit negatives | A2.3.3 | Positives, explicit negatives and sample weights |
+| A2.2.4 | Retrieval positives and negatives | A2.3.4 | Retrieval positives and negatives |
+| A2.2.5 | Watch time: raw duration vs completion rate | A2.3.5 | Watch time: raw duration and completion rate |
+| A2.2.6 | Watch time is the clickbait alarm | A2.3.6 | The clickbait alarm |
+| A2.2.7 | Human labels and label quality | A2.3.7 | Human labels and label quality |
+| A2.3 | Class imbalance | A2.5 | Sampling and class imbalance |
+| A2.3.1 | Imbalanced labels: pos_weight | A2.5.2 | Imbalanced labels: pos_weight |
+| A2.3.2 | Negative sampling for ranking training data | A2.5.3 | Negative sampling for ranking training data |
+| A2.3.3 | Class weighting vs downsampling: which and when | A2.5.4 | Class weighting vs downsampling |
+| A2.4 | Bias in logged data | A2.4 | Bias in logged data |
+| A2.4.1 | Position bias | A2.4.1 | Position bias |
+| A2.4.2 | Selection bias and the feedback loop | A2.4.2 | Selection bias and the feedback loop |
+| A2.4.3 | Popularity bias, network effect and recency bias | A2.4.3 | Popularity bias, network effect and recency bias |
+| A2.4.4 | Exploration traffic: serving, policies, cost and logging | A2.4.4 | Exploration traffic |
+| A2.5 | Drift | A2.7 | Drift |
+| A2.5.1 | Kinds of drift | A2.7.1 | Kinds of drift |
+| A2.5.2 | Detecting drift and telling the kinds apart | A2.7.2 | Detecting drift and telling the kinds apart |
+| A2.5.3 | Handling drift | A2.7.3 | Handling drift |
+| A2.5.4 | Concept drift vs overfitting | A2.7.4 | Concept drift vs overfitting |
+| A2.6 | Offline-online consistency: splits, leakage and skew | A2.6 | Offline-online consistency |
+| A2.6.1 | Temporal split | A2.6.1 | Temporal split |
+| A2.6.2 | Rolling (walk-forward) validation instead of k-fold | A2.6.2 | Rolling (walk-forward) validation |
+| A2.6.3 | Three typical leakage cases | A2.6.3 | Three typical leakage cases |
+| A2.6.4 | Point-in-time correctness: the fix | A2.6.4 | Point-in-time correctness |
+| A2.6.5 | Training-serving skew | A2.6.5 | Training-serving skew |
+| A2.6.6 | Sample vs population | A2.6.6 | Sample vs population |
+
+## A3 Feature engineering
+
+No topic was split or merged. Sequence features (old A3.4) now come after content encoders and became
+A3.6. Topics were also reordered inside every branch. New: the root A3.1 and the summary A3.7.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A3.1 | Feature categories | A3.2 | Feature groups |
+| A3.1.1 | Three layers of personalization | A3.2.2 | Three layers of personalization |
+| A3.1.2 | Feature categories and importance | A3.2.1 | Feature groups and importance |
+| A3.1.3 | Account, user x item, tag, social and model-output features | A3.2.5 | Account, user x item, tag, social and model-output features |
+| A3.1.4 | Freshness features | A3.2.4 | Freshness features |
+| A3.1.5 | Real-time counters and trend features | A3.2.3 | Real-time counters and trend features |
+| A3.2 | Categorical features: one-hot, sparse and dense, embeddings | A3.3 | Categorical features |
+| A3.2.1 | One-hot encoding vs embeddings | A3.3.2 | One-hot encoding vs embeddings |
+| A3.2.2 | Sparse vs dense | A3.3.3 | Sparse vs dense |
+| A3.2.3 | Embedding size for categorical features | A3.3.1 | Embedding size for categorical features |
+| A3.3 | Numeric features: scaling and missing values | A3.4 | Numeric features |
+| A3.3.1 | Log scaling for power-law features | A3.4.2 | Log scaling for power-law features |
+| A3.3.2 | Min-max scaling for bounded features | A3.4.3 | Min-max scaling for bounded features |
+| A3.3.3 | Choosing a scaling, and ending in a common range | A3.4.1 | Scaling to a common range |
+| A3.3.4 | Missing feature values | A3.4.4 | Missing feature values |
+| A3.4 | Sequence features: watch history with a transformer | A3.6 | Sequence features |
+| A3.4.1 | The problem, and what ships today | A3.6.1 | Watch history as a fixed-size input |
+| A3.4.2 | Pooling, attention pooling and transformer compared | A3.6.2 | Pooling, attention pooling and transformer compared |
+| A3.4.3 | Short-term and long-term sequence models in industry | A3.6.7 | Short-term and long-term sequence models in industry |
+| A3.4.4 | Target attention (DIN): history weighted by the candidate | A3.6.8 | Target attention (DIN) |
+| A3.4.5 | The locked transformer design | A3.6.3 | The locked transformer design |
+| A3.4.6 | Training: pretrain, then freeze | A3.6.4 | Pretraining and freezing |
+| A3.4.7 | The frozen encoder and the retrained item tower | A3.6.5 | The frozen encoder and the retrained item tower |
+| A3.4.8 | Integration and serving cost | A3.6.6 | Integration and serving cost |
+| A3.5 | Text, image and video: pre-trained encoders | A3.5 | Content encoders |
+| A3.5.1 | Why content encoders matter here | A3.5.1 | Content features for new videos |
+| A3.5.2 | BERT, ResNet-50 and CLIP compared | A3.5.2 | BERT, ResNet-50 and CLIP compared |
+| A3.5.3 | Why CLIP for cold start | A3.5.4 | CLIP for cold start |
+| A3.5.4 | When to use each encoder | A3.5.5 | Choosing a content encoder |
+| A3.5.5 | Integration: projection and offline precompute | A3.5.3 | Projection and offline precompute |
+| A3.5.6 | Costs and what to measure | A3.5.6 | Encoder costs and measurement |
+| A3.5.7 | Video content: frames over time | A3.5.7 | Video frames over time |
+
+## A4 Modeling: retrieval
+
+No topic was split or merged. Old modules were merged: A4.1 + A4.6 -> A4.2, and A4.4 + A4.5 -> A4.5. Old
+module A4.9 had one topic, and it became topic A4.4.5, so the table maps both A4.9 and A4.9.1 to A4.4.5.
+New: the root A4.1 and the summary A4.9.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A4.1 | Why retrieval exists and its budget | A4.2 | Vector search |
+| A4.1.1 | Why exact search is impossible | A4.2.1 | Exact and approximate search |
+| A4.1.2 | Where the latency goes | A4.2.7 | Retrieval latency |
+| A4.1.3 | Choosing K: why 100, not 50 or 300 | A4.2.8 | Choosing K |
+| A4.2 | Collaborative filtering | A4.3 | Collaborative filtering |
+| A4.2.1 | CF is a principle, IDs are addresses, and two-tower is one implementation | A4.3.1 | The CF principle |
+| A4.2.2 | User-based CF: does not scale | A4.3.2 | User-based CF |
+| A4.2.3 | Item-based CF: scales | A4.3.3 | Item-based CF |
+| A4.2.4 | Matrix factorization, and why it lost | A4.3.4 | Matrix factorization |
+| A4.2.5 | Stability dynamics: the rule behind all four | A4.3.5 | Staleness and the refresh cycle |
+| A4.3 | The two-tower model | A4.4 | The two-tower model |
+| A4.3.1 | The two-tower model: what it adds and what it costs | A4.4.2 | Trade-offs against MF |
+| A4.3.2 | Architecture | A4.4.1 | Two-tower architecture |
+| A4.3.3 | Representing watch history in the user tower | A4.4.3 | Watch history input |
+| A4.3.4 | Feature crossing inside a two-tower model | A4.4.4 | Feature crossing |
+| A4.3.5 | Content and social sub-towers in the item tower | A4.4.7 | Content and social sub-towers |
+| A4.4 | Training the two-tower model: InfoNCE | A4.5 | Training |
+| A4.4.1 | Why contrastive loss and not cross-entropy | A4.5.1 | Contrastive loss |
+| A4.4.2 | The InfoNCE loss | A4.5.2 | The InfoNCE loss |
+| A4.4.3 | In-batch negatives and batch size | A4.5.3 | In-batch negatives |
+| A4.4.4 | Popularity bias and the logQ correction | A4.5.4 | The logQ correction |
+| A4.4.5 | Temperature | A4.5.5 | Temperature |
+| A4.4.6 | Why temperature must be tuned in InfoNCE | A4.5.6 | Tuning the temperature |
+| A4.4.7 | Temperature or learning rate: which to adjust | A4.5.7 | Temperature or learning rate |
+| A4.4.8 | InfoNCE, sampled softmax, BCE and triplet loss compared | A4.5.8 | Loss functions compared |
+| A4.5 | Negatives: in-batch, random and hard | A4.5 | Training |
+| A4.5.1 | Hard negatives: a small mixture, not all-in | A4.5.13 | Kinds of negatives |
+| A4.5.2 | When the model needs hard negatives | A4.8.4 | Hard negatives as a fix |
+| A4.5.3 | Why hard negatives alone fail | A4.5.9 | Hard negatives |
+| A4.5.4 | Hard negative mechanics | A4.5.10 | Mining hard negatives |
+| A4.5.5 | Mixed negatives: in-batch, random and hard in one setup | A4.5.11 | Mixed negatives |
+| A4.5.6 | False negatives, temperature, and what to watch | A4.5.12 | False negatives |
+| A4.6 | ANN index and serving | A4.2 | Vector search |
+| A4.6.1 | Similarity metric and normalization | A4.2.2 | Similarity and normalization |
+| A4.6.2 | IVF: nlist and nprobe | A4.2.3 | IVF: nlist and nprobe |
+| A4.6.3 | nlist above the sqrt(N) guidance | A4.2.6 | Sizing nlist |
+| A4.6.4 | Choosing the index type | A4.2.4 | Index types |
+| A4.6.5 | Index sizing and memory | A4.2.5 | Index memory |
+| A4.6.6 | Recompute vs retrain, and the index rebuild | A4.4.6 | Recompute, retrain and rebuild |
+| A4.7 | Multiple retrieval sources | A4.6 | Multiple sources |
+| A4.7.1 | Why one source is not enough | A4.6.1 | Blending sources |
+| A4.7.2 | The five sources and what each needs | A4.6.2 | The five sources |
+| A4.7.3 | Quota merge vs score fusion | A4.6.3 | Quota merge and score fusion |
+| A4.7.4 | Deduplication and source failure | A4.6.4 | Deduplication and failure |
+| A4.7.5 | Blend weights and segment-dependent weights | A4.6.5 | Blend weights |
+| A4.8 | Cold start: new users, videos and creators | A4.7 | Cold start |
+| A4.8.1 | Cold start: which sources are alive | A4.7.1 | Live and dead sources |
+| A4.8.2 | What a weak embedding for a new item means | A4.7.2 | Weak embeddings |
+| A4.8.3 | Ramping new videos and new users | A4.7.3 | Ramping new videos and users |
+| A4.8.4 | New creators | A4.7.4 | New creators |
+| A4.9 | Retrieval architectures beyond two-tower | A4.4.5 | Designs beyond two-tower |
+| A4.9.1 | Alternatives and the pre-ranking stage | A4.4.5 | Designs beyond two-tower |
+| A4.10 | Debugging low recall | A4.8 | Debugging low recall |
+| A4.10.1 | CTR drop after an index rebuild | A4.8.1 | CTR drop after a rebuild |
+| A4.10.2 | Diagnosing low recall: the measurement ladder | A4.8.2 | The measurement ladder |
+| A4.10.3 | Fixes when recall is genuinely too low | A4.8.3 | Fixes for low recall |
+
+## A5 Modeling: ranking
+
+No topic was split or merged. Ranking architecture (A5.3) now comes before multi-task learning (old
+A5.2, now A5.4), and its topics were reordered. New: the root A5.1 and the summary A5.9.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A5.1 | The ranking problem | A5.2 | Role of the ranker |
+| A5.1.1 | The job: from recall to precision | A5.2.2 | Recall and precision |
+| A5.1.2 | Click, watch time and engagement | A5.2.1 | Click, watch time and engagement |
+| A5.1.3 | Why the two-tower model is not the ranker | A5.2.3 | Limits of the two-tower model |
+| A5.2 | Multi-task structure and task conflict | A5.4 | Multi-task learning |
+| A5.2.1 | One model, three heads | A5.4.1 | Multi-task heads |
+| A5.2.2 | Alternatives to multi-task heads | A5.4.2 | Alternatives to multi-task heads |
+| A5.2.3 | Learning-to-rank losses: pointwise, pairwise, listwise | A5.4.3 | Learning-to-rank losses |
+| A5.2.4 | Positive and negative transfer | A5.4.4 | Positive and negative transfer |
+| A5.2.5 | Detecting negative transfer | A5.4.5 | Detecting negative transfer |
+| A5.2.6 | MMoE and PLE: how they work | A5.4.6 | MMoE and PLE |
+| A5.3 | Ranking architecture: DCNv2 and alternatives | A5.3 | Ranking architecture |
+| A5.3.1 | Model families: LR, trees, random forest, GBDT and neural networks | A5.3.8 | Model families |
+| A5.3.2 | Wide and Deep | A5.3.9 | Wide and Deep |
+| A5.3.3 | DCNv2 overview | A5.3.1 | DCNv2 overview |
+| A5.3.4 | The cross network | A5.3.2 | Cross network |
+| A5.3.5 | How layers build higher-order interactions | A5.3.4 | Interaction order |
+| A5.3.6 | Low-rank factorization of the cross weights | A5.3.3 | Low-rank cross weights |
+| A5.3.7 | The deep network | A5.3.5 | Deep network |
+| A5.3.8 | Combining the paths and sharing the heads | A5.3.7 | Path combination and shared heads |
+| A5.3.9 | Normalization: BatchNorm, not LayerNorm | A5.3.6 | Normalization |
+| A5.3.10 | Choosing an architecture: DCNv2 vs alternatives | A5.3.10 | Architecture choice |
+| A5.4 | Training the ranker: losses, task weights and settings | A5.5 | Training |
+| A5.4.1 | Inputs and the forward pass | A5.5.1 | Inputs and the forward pass |
+| A5.4.2 | The total loss, and why watch time is not regressed in seconds | A5.5.4 | Total loss |
+| A5.4.3 | Watch time as a regression head | A5.5.5 | Watch-time regression |
+| A5.4.4 | Task loss weights for three heads | A5.5.2 | Task loss weights |
+| A5.4.5 | Over-weighting, retuning, and the order to try strategies | A5.5.3 | Over-weighting and retuning |
+| A5.4.6 | Weighting at many heads | A5.5.6 | Weighting at many heads |
+| A5.4.7 | Temperature does not balance tasks | A5.5.7 | Temperature and task balance |
+| A5.4.8 | The ranker's training settings | A5.5.8 | Training settings |
+| A5.5 | Serving: from three heads to one order | A5.6 | Score blending |
+| A5.5.1 | Score compositing | A5.6.1 | Score compositing |
+| A5.5.2 | Calibration before the blend | A5.6.2 | Calibration |
+| A5.5.3 | Choosing the blend weights, and how they differ from loss weights | A5.6.3 | Blend weights |
+| A5.5.4 | Tuning blend weights by A/B test | A5.6.4 | Blend-weight A/B tests |
+| A5.6 | Debugging the ranker | A5.7 | Debugging |
+| A5.6.1 | Performance drop after a retrain: ablation | A5.7.1 | Path ablation |
+| A5.6.2 | The ranker debugging ladder: measure before ablating | A5.7.2 | Debugging ladder |
+| A5.7 | Scaling the ranker: Wukong | A5.8 | Scaling |
+| A5.7.1 | Scaling laws | A5.8.1 | Scaling laws |
+| A5.7.2 | Sparse vs dense scaling | A5.8.2 | Sparse and dense scaling |
+| A5.7.3 | Why existing interaction architectures stop scaling | A5.8.3 | Limits of interaction architectures |
+| A5.7.4 | Architecture: the interaction layer | A5.8.4 | Wukong interaction layer |
+| A5.7.5 | Optimized FM and the attentive projection | A5.8.5 | Optimized FM and the attentive projection |
+| A5.7.6 | Why the order doubles | A5.8.6 | Order doubling |
+| A5.7.7 | Why it works, and scaling up and down | A5.8.7 | Scaling up and down |
+
+## A6 Modeling: re-ranking
+
+No topic was split or merged. Business rules (old A6.6) now come before diversity metrics: they became
+A6.5, and diversity metrics (old A6.4) became A6.6. Old A6.2.5 moved to A6.2.4. New: the root A6.1 and
+the summary A6.10.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A6.1 | Why a re-ranking stage exists | A6.2 | Set-level objectives |
+| A6.1.1 | Where the stage sits | A6.2.1 | The last stage |
+| A6.1.2 | Set-level objectives a pointwise scorer cannot express | A6.2.2 | Pointwise scoring |
+| A6.1.3 | Why more capacity, better labels or a diversity feature do not fix it | A6.2.3 | Fixes inside ranking |
+| A6.2 | What re-ranking does: selection, then ordering | A6.3 | Selection and ordering |
+| A6.2.1 | Stage attribution: which stage does what | A6.3.1 | Stage attribution |
+| A6.2.2 | Selection, not sorting | A6.3.2 | Subset selection |
+| A6.2.3 | How big the pool should be | A6.3.3 | Pool size |
+| A6.2.4 | When the ordering matters | A6.3.4 | The ordering step |
+| A6.2.5 | Why re-ranking is a separate box | A6.2.4 | A separate stage |
+| A6.3 | The MMR algorithm | A6.4 | The MMR algorithm |
+| A6.3.1 | The trade-off and the formula | A6.4.1 | The MMR formula |
+| A6.3.2 | The greedy procedure, worked | A6.4.2 | Greedy selection |
+| A6.3.3 | Candidates get harder to admit as the slate fills | A6.4.3 | Waiting candidates |
+| A6.3.4 | Why max and not mean | A6.4.4 | Max versus mean |
+| A6.3.5 | What greedy MMR buys and what it costs | A6.4.5 | Greedy and exhaustive search |
+| A6.3.6 | MMR vs learned re-ranking | A6.4.6 | Learned re-ranking |
+| A6.4 | Measuring diversity | A6.6 | Diversity metrics |
+| A6.4.1 | What a re-ranking experiment measures | A6.6.1 | The re-ranking experiment |
+| A6.4.2 | Shannon entropy: what it measures | A6.6.2 | Shannon entropy |
+| A6.4.3 | Reading an entropy number: ceiling first, then control | A6.6.3 | Reading an entropy number |
+| A6.4.4 | Creator diversity, and what it is blind to | A6.6.4 | Creator diversity |
+| A6.4.5 | Intra-list similarity | A6.6.5 | Intra-list similarity |
+| A6.4.6 | MMR and entropy: the lever and the gauge | A6.6.6 | Lever and gauge |
+| A6.5 | Tuning alpha and reading the A/B test | A6.7 | Testing and tuning |
+| A6.5.1 | The A/B result: report both halves | A6.7.1 | The A/B result |
+| A6.5.2 | Metric hierarchy: defending a CTR drop | A6.7.2 | Metric hierarchy |
+| A6.5.3 | The alpha sweep | A6.7.3 | The alpha sweep |
+| A6.5.4 | Diversity is an instrument, not a goal | A6.7.4 | Instrumental metrics |
+| A6.6 | Business constraints: nudge or guarantee | A6.5 | Business rules |
+| A6.6.1 | A score adjustment cannot deliver a guarantee | A6.5.1 | Nudges and guarantees |
+| A6.6.2 | Ads, moderation, new creators and ordering rules | A6.5.2 | Ads, moderation, new creators and ordering rules |
+| A6.7 | Debugging re-ranking | A6.8 | Debugging |
+| A6.7.1 | Diversity does not move: four causes | A6.8.1 | Flat diversity |
+| A6.7.2 | The degenerate case: a pool of near-duplicates | A6.8.2 | Near-duplicate pools |
+| A6.7.3 | When a tuned constant stops working | A6.8.3 | Tuned constants |
+| A6.8 | Cross-domain transfer | A6.9 | Other domains |
+| A6.8.1 | The set-level failure in other domains | A6.9.1 | The set-level failure in other domains |
+| A6.8.2 | MMR in other domains, and the RAG case | A6.9.2 | MMR in other domains |
+| A6.8.3 | The diversity metrics in e-commerce search | A6.9.3 | Metrics in e-commerce search |
+
+## A7 Evaluation: offline and online
+
+No topic was split or merged, but old modules were merged and split: A7.1.1, A7.1.2 + A7.2.2, A7.2.3 ->
+A7.2; A7.4 + A7.5 -> A7.4; A7.6 + A7.7 with A7.2.1 and A7.1.4 -> A7.5; A7.9 + A7.10 -> A7.7; A7.11 +
+A7.1.3 -> A7.8. A split old module maps to the branch that holds its first topic, so old A7.2 maps to
+A7.5, because old A7.2.1 became A7.5.1. New: the root A7.1 and the summary A7.9.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A7.1 | Why offline good does not mean online good | A7.2 | Offline and online |
+| A7.1.1 | Offline, online, production: the terms | A7.2.1 | Offline, online and production data |
+| A7.1.2 | Two different problems | A7.2.2 | The offline and online problems |
+| A7.1.3 | The reasons for the gap | A7.8.2 | Reasons for the gap |
+| A7.1.4 | What offline can answer, and what is central | A7.5.7 | Offline evaluation as a filter |
+| A7.2 | The offline eval set and missing labels | A7.5 | Offline reporting |
+| A7.2.1 | Three decisions before any metric | A7.5.1 | The offline eval set |
+| A7.2.2 | The missing-label problem | A7.2.3 | The missing-label problem |
+| A7.2.3 | Remedies: accept the ceiling, IPW, exploration | A7.2.4 | Remedies for missing labels |
+| A7.3 | Ranking metrics | A7.3 | Ranking metrics |
+| A7.3.1 | What each metric reads | A7.3.1 | Set, order and value metrics |
+| A7.3.2 | Recall@K and reporting by segment | A7.3.2 | Recall@K by segment |
+| A7.3.3 | Coverage by segment, TTNN alone vs blended | A7.3.3 | Retrieval sources by segment |
+| A7.3.4 | Precision@K, ceilings and averaging | A7.3.4 | Precision@K, ceilings and averaging |
+| A7.3.5 | nDCG@K and MRR | A7.3.5 | nDCG@K and MRR |
+| A7.4 | Classification metrics | A7.4 | Classification metrics and calibration |
+| A7.4.1 | Two ways to use a model's scores, and why sweep | A7.4.1 | Fixed slots and score cutoffs |
+| A7.4.2 | ROC-AUC vs PR-AUC: one denominator | A7.4.2 | ROC-AUC and PR-AUC |
+| A7.4.3 | Class balance and the downsampling trap | A7.4.3 | Class balance and downsampling |
+| A7.4.4 | Why ROC-AUC is still needed | A7.4.4 | ROC-AUC beside PR-AUC, and per-user AUC |
+| A7.4.5 | PR-AUC vs nDCG@K | A7.4.5 | PR-AUC beside nDCG@K |
+| A7.5 | Calibration and log loss | A7.4 | Classification metrics and calibration |
+| A7.5.1 | Why rank metrics cannot see calibration | A7.4.6 | Calibration |
+| A7.5.2 | Log loss, RIG and the calibration diagnostics | A7.4.7 | Log loss, RIG and the calibration diagnostics |
+| A7.5.3 | How to calibrate a head | A7.4.8 | Platt scaling and isotonic regression |
+| A7.6 | The metric menu per stage, with baselines | A7.5 | Offline reporting |
+| A7.6.1 | Which metrics each stage reports | A7.5.3 | Metrics per stage |
+| A7.6.2 | Random baselines and ceilings for each metric | A7.5.4 | Random baselines and ceilings |
+| A7.7 | Making offline numbers trustworthy | A7.5 | Offline reporting |
+| A7.7.1 | Popularity baseline and catalog coverage | A7.5.5 | Popularity baseline and catalog coverage |
+| A7.7.2 | Offline significance: small variance, large bias | A7.5.6 | Offline significance |
+| A7.7.3 | Debugging a metric that moved with no model change | A7.5.2 | Debugging a metric change |
+| A7.8 | A/B experiment design | A7.6 | A/B test design |
+| A7.8.1 | Offline bias vs online variance | A7.6.1 | Offline bias and online variance |
+| A7.8.2 | Hypothesis and variants | A7.6.2 | Hypothesis and variants |
+| A7.8.3 | Metric tiers: primary, guardrail, business | A7.6.3 | Metric tiers |
+| A7.8.4 | Why the test still runs two weeks | A7.6.4 | Test duration |
+| A7.8.5 | Experiment phases | A7.6.5 | Experiment phases |
+| A7.9 | Validity checks | A7.7 | Validity and decision |
+| A7.9.1 | Four validity checks, and which ones stay silent | A7.7.1 | Validity checks |
+| A7.9.2 | Randomization unit and analysis unit | A7.7.2 | Randomization unit and analysis unit |
+| A7.9.3 | Sample ratio mismatch and the A/A test | A7.7.3 | Sample ratio mismatch and the A/A test |
+| A7.9.4 | Interference between arms | A7.7.4 | Interference between arms |
+| A7.10 | Analysis and decision | A7.7 | Validity and decision |
+| A7.10.1 | Reading a result and deciding | A7.7.5 | The ship decision |
+| A7.10.2 | Pitfalls: confounding, segments, bad data | A7.7.6 | Confounding, segments and bad data |
+| A7.10.3 | Long-term effects: holdbacks, surrogates, novelty and cohorts | A7.7.7 | Long-term effects |
+| A7.11 | Offline up, online flat: the full checklist | A7.8 | The offline-online gap |
+| A7.11.1 | Offline-online correlation | A7.8.1 | Offline-online correlation |
+| A7.11.2 | Putting it together: the checklist and a worked case | A7.8.3 | The gap checklist |
+| A7.11.3 | Two more reasons offline gains vanish online | A7.8.4 | Gains lost outside the model |
+
+## A8 Deployment and operations
+
+No topic was split or merged. Old modules were merged: A8.1 + A8.2 -> A8.2 Latency, A8.5 + A8.6 -> A8.5
+Retraining, and A8.7 + A8.8 -> A8.6 Monitoring and recovery. Old A8.3, A8.4 and A8.9 became A8.3, A8.4
+and A8.7. New: the root A8.1 and the summary A8.8.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A8.1 | The request path and the latency budget | A8.2 | Latency |
+| A8.1.1 | The request path | A8.2.1 | Request path |
+| A8.1.2 | The 300ms end-to-end budget | A8.2.2 | End-to-end latency budget |
+| A8.1.3 | The ranker's 100ms budget | A8.2.3 | Ranker latency budget |
+| A8.1.4 | Percentiles and the tail | A8.2.4 | Percentiles and tail latency |
+| A8.1.5 | Latency by user segment | A8.2.5 | Latency by user segment |
+| A8.2 | Making the system faster | A8.2 | Latency |
+| A8.2.1 | The four ways to make anything faster | A8.2.6 | Kinds of latency fix |
+| A8.2.2 | Retrieval optimisations, and why cutting K is the wrong lever | A8.2.7 | Retrieval optimizations |
+| A8.2.3 | Ranking optimisations: profiling, smaller networks, quantization, GPU batching | A8.2.8 | Ranker optimizations |
+| A8.2.4 | Degrading at the tail | A8.2.9 | Graceful degradation |
+| A8.3 | Caching and pre-computation | A8.3 | Caching |
+| A8.3.1 | Why cache, and the rule that sorts everything | A8.3.1 | Cacheability |
+| A8.3.2 | What is cached | A8.3.2 | Cached objects |
+| A8.3.3 | TTLs, invalidation and refresh cadence by input | A8.3.3 | TTLs, invalidation and refresh cadence |
+| A8.3.4 | Tiered caching | A8.3.4 | Tiered caching |
+| A8.3.5 | How caching fails | A8.3.5 | Cache failure modes |
+| A8.3.6 | Cache health monitoring | A8.3.6 | Cache health monitoring |
+| A8.3.7 | What happens when a user hides or dislikes a video | A8.3.7 | Hides and dislikes |
+| A8.4 | Releasing a model | A8.4 | Model release |
+| A8.4.1 | Release checklist: from training to release day | A8.4.1 | Release checklist |
+| A8.4.2 | Train -> publish -> serve: the model registry | A8.4.2 | Model registry |
+| A8.4.3 | Canary, gradual rollout and rollback | A8.4.3 | Canary, gradual rollout and rollback |
+| A8.4.4 | After launch: monitoring and upkeep | A8.4.4 | Post-launch monitoring and upkeep |
+| A8.5 | Retraining schedule | A8.5 | Retraining |
+| A8.5.1 | Retrain cadence per stage | A8.5.1 | Retrain cadence |
+| A8.5.2 | Online vs offline retraining | A8.5.2 | Online and offline retraining |
+| A8.5.3 | What a retrieval retrain actually involves | A8.5.3 | Retrieval retrain cycle |
+| A8.5.4 | Partial retraining and when online learning is worth it | A8.5.4 | Partial retraining and online learning |
+| A8.6 | Training infrastructure | A8.5 | Retraining |
+| A8.6.1 | Training at scale: data and model parallelism | A8.5.5 | Data and model parallelism |
+| A8.6.2 | CPU vs GPU, synchronous vs asynchronous training, parameter servers | A8.5.6 | Training hardware and parameter servers |
+| A8.7 | Monitoring and alerting | A8.6 | Monitoring and recovery |
+| A8.7.1 | Three views of system health | A8.6.1 | Three views of system health |
+| A8.7.2 | Model health: calibration, feature coverage and negative feedback | A8.6.2 | Model health |
+| A8.7.3 | Dashboards and thresholds | A8.6.3 | Dashboards and thresholds |
+| A8.7.4 | Alert severity and alert fatigue | A8.6.4 | Alert severity and alert fatigue |
+| A8.7.5 | Triage when latency spikes | A8.6.5 | Latency triage |
+| A8.7.6 | Silent failures: damage that improves the dashboard | A8.6.6 | Silent failures |
+| A8.8 | Disaster recovery | A8.6 | Monitoring and recovery |
+| A8.8.1 | Fallback scenarios | A8.6.7 | Fallback scenarios |
+| A8.8.2 | Principles for fallbacks | A8.6.8 | Fallback principles |
+| A8.9 | Cost | A8.7 | Cost |
+| A8.9.1 | The bill for 10M DAU, and where it goes | A8.7.1 | Cost breakdown |
+
+## A9 The system as a whole
+
+Old A9.1 became two branches: A9.2 (old A9.1.1 and A9.1.2) and the new A9.3 Coupling across retrains
+(old A9.1.3 and A9.1.4). The table maps A9.1 to A9.2, the branch with its first part. Old A9.1.3 was
+split into A9.3.1 Training feedback loop and the new A9.3.2 Shared representations; the table maps it to
+A9.3.1. New: the root A9.1, A9.3, A9.3.2 and the summary A9.6.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| A9.1 | How the stages work together | A9.2 | The request path |
+| A9.1.1 | Information flow through the pipeline | A9.2.1 | Information flow |
+| A9.1.2 | Retrieval sets the ceiling | A9.2.2 | The recall ceiling |
+| A9.1.3 | Coupling through data: feedback loop and shared representations | A9.3.1 | Training feedback loop |
+| A9.1.4 | Cross-stage consistency and retraining schedules | A9.3.3 | Retraining schedules |
+| A9.2 | Choosing a design for the situation | A9.4 | Design choices |
+| A9.2.1 | Choose the option whose prerequisites exist | A9.4.1 | Prerequisites of a design option |
+| A9.2.2 | Scaling by platform size | A9.4.2 | Scaling by platform size |
+| A9.3 | Lessons and the improvement cycle | A9.5 | Lessons and the improvement cycle |
+| A9.3.1 | Four lessons | A9.5.1 | Four lessons |
+| A9.3.2 | Continuous improvement cycle | A9.5.2 | Continuous improvement cycle |
+
+## B1 Training a neural network
+
+Old B1.3.1 was split into B1.4.1 Backpropagation through many layers (its steps 1 to 5) and the new
+B1.4.4 The ranker's backward pass; the table maps it to B1.4.1. Optimizers (old B1.5) now come before
+regularization (old B1.4, now B1.6), and early stopping (old B1.4.4) moved to B1.6.2. New: the root
+B1.1, B1.4.4 and the summary B1.9.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| B1.1 | Loss, backpropagation and the update | B1.2 | Loss, backpropagation and the update |
+| B1.1.1 | The three steps of one update | B1.2.1 | The three steps of one update |
+| B1.1.2 | Losses on logits, for numerical stability | B1.2.2 | Losses on logits |
+| B1.1.3 | Regression losses: MSE, MAE and Huber | B1.2.3 | Regression losses: MSE, MAE and Huber |
+| B1.2 | Activation functions | B1.3 | Activation functions |
+| B1.2.1 | Why non-linear activations, and which one goes where | B1.3.1 | Non-linear activations |
+| B1.2.2 | ReLU sparsity vs dead neurons | B1.3.2 | ReLU sparsity and dead neurons |
+| B1.2.3 | tanh and GELU | B1.3.3 | tanh and GELU |
+| B1.3 | Vanishing and exploding gradients, and normalization | B1.4 | Vanishing and exploding gradients, and normalization |
+| B1.3.1 | Why deep gradients vanish or explode | B1.4.1 | Backpropagation through many layers |
+| B1.3.2 | Detecting and fixing unstable gradients | B1.4.2 | Gradient norms and clipping |
+| B1.3.3 | Normalization: BatchNorm and LayerNorm | B1.4.3 | Normalization layers |
+| B1.4 | Regularization and overfitting | B1.6 | Regularization and overfitting |
+| B1.4.1 | The overfitting signature | B1.6.1 | The overfitting signature |
+| B1.4.2 | Dropout | B1.6.3 | Dropout |
+| B1.4.3 | L2 and L1 penalties | B1.6.4 | L2 and L1 penalties |
+| B1.4.4 | Early stopping, and combining the tools | B1.6.2 | Early stopping, bias and variance |
+| B1.4.5 | Counting parameters, and model size vs data size | B1.6.5 | Parameter counts and data size |
+| B1.5 | Optimizers | B1.5 | Optimizers |
+| B1.5.1 | Gradient descent and momentum | B1.5.1 | Gradient descent and momentum |
+| B1.5.2 | Adam | B1.5.2 | Adam |
+| B1.5.3 | AdamW: weight decay outside the division | B1.5.3 | AdamW and decoupled weight decay |
+| B1.5.4 | Adagrad, RMSProp, and which optimizer for which parameters | B1.5.4 | Adagrad and RMSProp |
+| B1.6 | Learning rate schedule and batch size | B1.7 | Learning rate schedule and batch size |
+| B1.6.1 | Changing the learning rate during training | B1.7.1 | Learning rate schedules |
+| B1.6.2 | Batch size and the learning rate | B1.7.2 | Batch size and the learning rate |
+| B1.6.3 | Hyperparameter tuning | B1.7.3 | Hyperparameter tuning |
+| B1.7 | Attention and transformers | B1.8 | Attention and transformers |
+| B1.7.1 | Attention and the transformer block | B1.8.1 | Attention and the transformer block |
+
+## B2 Statistics for experiments
+
+Old B2.1.3 was split. Its standard-error part became the new B2.2.1 Standard error, and the rest is
+B2.2.4, which keeps the old title; the table maps it to B2.2.4. New: the root B2.1, B2.2.1 and the
+summary B2.6.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| B2.1 | Hypothesis test basics | B2.2 | Hypothesis tests |
+| B2.1.1 | p-values and confidence intervals | B2.2.2 | p-values and confidence intervals |
+| B2.1.2 | Type I and Type II errors, and power | B2.2.3 | Type I and Type II errors, and power |
+| B2.1.3 | Choosing the test statistic | B2.2.4 | Choosing the test statistic |
+| B2.2 | Sample size, power and MDE | B2.3 | Sample size |
+| B2.2.1 | Sample size per arm | B2.3.1 | Sample size per arm |
+| B2.2.2 | MDE and the cost of more power | B2.3.2 | MDE and the cost of more power |
+| B2.2.3 | When sample size binds | B2.3.3 | When sample size binds |
+| B2.3 | Variance reduction with CUPED | B2.4 | Variance reduction |
+| B2.3.1 | Reducing variance with CUPED | B2.4.1 | CUPED |
+| B2.4 | Pitfalls: peeking and multiple comparisons | B2.5 | Peeking and multiple comparisons |
+| B2.4.1 | Peeking | B2.5.1 | Peeking |
+| B2.4.2 | Multiple comparisons | B2.5.2 | Multiple comparisons |

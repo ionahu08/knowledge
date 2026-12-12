@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C3 Interview design: nearby places - Multi-stage ranking</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="home" href="index.html">Multi-stage ranking: learning notes</a>
+<nav class="pn"><a href="C2-short-video-recommendation.html">&larr; C2 Interview design: short-video recommendation</a><a href="C4-value-ranking.html">C4 Interview design: ranking for value &rarr;</a></nav></header>
+<div class="layout">
+<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sC3-1">C3.1 The prompt</a><a class="l2" href="#sC3-2">C3.2 Problem navigation</a><a class="l3" href="#sC3-2-1">C3.2.1 Clarifying questions</a><a class="l3" href="#sC3-2-2">C3.2.2 Success actions and the objective</a><a class="l3" href="#sC3-2-3">C3.2.3 Scale, latency and stages</a><a class="l2" href="#sC3-3">C3.3 Baseline</a><a class="l3" href="#sC3-3-1">C3.3.1 Popular-nearby and the baseline ladder</a><a class="l3" href="#sC3-3-2">C3.3.2 Baseline labels, objective and features</a><a class="l3" href="#sC3-3-3">C3.3.3 Baseline stages and serving</a><a class="l3" href="#sC3-3-4">C3.3.4 Baseline evaluation and launch</a><a class="l3" href="#sC3-3-5">C3.3.5 Follow-up questions after the baseline</a><a class="l2" href="#sC3-4">C3.4 Geographic retrieval</a><a class="l3" href="#sC3-4-1">C3.4.1 Geographic cells and radius queries</a><a class="l3" href="#sC3-4-2">C3.4.2 Density and the adaptive radius</a><a class="l3" href="#sC3-4-3">C3.4.3 Distance and travel time</a><a class="l3" href="#sC3-4-4">C3.4.4 Time of day and opening hours</a><a class="l2" href="#sC3-5">C3.5 Training data and labels</a><a class="l3" href="#sC3-5-1">C3.5.1 Proxy labels and the true goal</a><a class="l3" href="#sC3-5-2">C3.5.2 Delayed and noisy visit labels</a><a class="l3" href="#sC3-5-3">C3.5.3 Imbalance, sampling and calibration</a><a class="l3" href="#sC3-5-4">C3.5.4 Position bias and feedback loops</a><a class="l3" href="#sC3-5-5">C3.5.5 Leakage and time-based splits</a><a class="l3" href="#sC3-5-6">C3.5.6 Location privacy and consent</a><a class="l2" href="#sC3-6">C3.6 Features</a><a class="l3" href="#sC3-6-1">C3.6.1 User, place and context features</a><a class="l3" href="#sC3-6-2">C3.6.2 Photos and reviews as embeddings</a><a class="l3" href="#sC3-6-3">C3.6.3 Freshness of place data</a><a class="l3" href="#sC3-6-4">C3.6.4 Missing data and cold start</a><a class="l3" href="#sC3-6-5">C3.6.5 Training-serving consistency</a><a class="l2" href="#sC3-7">C3.7 Modeling</a><a class="l3" href="#sC3-7-1">C3.7.1 Two-tower retrieval with location</a><a class="l3" href="#sC3-7-2">C3.7.2 DCNv2 ranker with multi-task heads</a><a class="l3" href="#sC3-7-3">C3.7.3 Multi-stage trade-offs</a><a class="l3" href="#sC3-7-4">C3.7.4 Scaling the ranker to Wukong</a><a class="l2" href="#sC3-8">C3.8 Evaluation and deployment</a><a class="l3" href="#sC3-8-1">C3.8.1 Offline evaluation with location-aware splits</a><a class="l3" href="#sC3-8-2">C3.8.2 Online metrics and the A/B test</a><a class="l3" href="#sC3-8-3">C3.8.3 Staged rollout, guardrails and rollback</a><a class="l2" href="#sC3-9">C3.9 Connections and summary</a><a class="l3" href="#h-the-section-in-five-sentences">The section in five sentences</a></aside>
+<main class="doc">
+<h1 id="sC3">C3 Interview design: nearby places</h1>
+<p class="lede">This page prepares one system design question: recommend nearby places in a local discovery feed. The root states the question, the numbers to assume and a time plan. The branches follow the order of a strong answer: clarify, build a baseline end to end, then go deeper where the interviewer leads. Each topic uses only the topics above it on the map.</p>
+<script type="application/json" id="tree-data">
+{"nodes":[
+{"id":"C3.1","t":"The prompt: 10 places within reach in about 200ms","p":null,"q":"The interviewer says: \"Design a recommendation system for nearby places.\" What is the task, which numbers do you assume, and how do you spend the time?"},
+{"id":"C3.2","t":"Problem navigation","p":"C3.1","q":"Which facts about the product change the design, and what do you assume when the interviewer does not give them?"},
+{"id":"C3.2.1","t":"Clarifying questions","p":"C3.2","q":"Which questions do you ask in the first five minutes, and what do you assume for each?"},
+{"id":"C3.2.2","t":"Success actions and the objective","p":"C3.2.1","q":"Which user actions count as success, and what does the system optimize?"},
+{"id":"C3.2.3","t":"Scale, latency and stages","p":"C3.2.1","q":"How much traffic does the system serve, and which stages fit in 200ms?"},
+{"id":"C3.3","t":"Baseline","p":"C3.1","q":"What is the simplest design that works end to end, and what is asked right after it?"},
+{"id":"C3.3.1","t":"Popular-nearby and the baseline ladder","p":"C3.3","q":"What do you ship first, before any learned model?"},
+{"id":"C3.3.2","t":"Baseline labels, objective and features","p":"C3.3.1","q":"What does the baseline learn from, what does it predict, and which features does it use?"},
+{"id":"C3.3.3","t":"Baseline stages and serving","p":"C3.3.2","q":"Which stages run for one request, what does each return, and how do they fit in 200ms?"},
+{"id":"C3.3.4","t":"Baseline evaluation and launch","p":"C3.3.3","q":"How is the baseline judged before and after launch, and what does it leave out on purpose?"},
+{"id":"C3.3.5","t":"Follow-up questions after the baseline","p":"C3.3","q":"Which questions come right after the baseline, and what are short answers to them?"},
+{"id":"C3.4","t":"Geographic retrieval","p":"C3.1","q":"How does the system find the places within reach, whatever the density and the hour?"},
+{"id":"C3.4.1","t":"Geographic cells and radius queries","p":"C3.4","q":"How does the server find every place within 1 km of the user in a few milliseconds?"},
+{"id":"C3.4.2","t":"Density and the adaptive radius","p":"C3.4.1","q":"How does the radius change between a dense city center and a small town?"},
+{"id":"C3.4.3","t":"Distance and travel time","p":"C3.4.2","q":"How does distance enter the score, and when is straight-line distance the wrong measure?"},
+{"id":"C3.4.4","t":"Time of day and opening hours","p":"C3.4.1","q":"How do the hour, the day and the opening hours change what is shown?"},
+{"id":"C3.5","t":"Training data and labels","p":"C3.1","q":"Which logged events become labels, and what goes wrong with each?"},
+{"id":"C3.5.1","t":"Proxy labels and the true goal","p":"C3.5","q":"Clicks, saves, directions and calls stand in for a visit. How do you choose among them and check them?"},
+{"id":"C3.5.2","t":"Delayed and noisy visit labels","p":"C3.5.1","q":"A visit is detected hours later, from noisy locations. How do you turn it into a label?"},
+{"id":"C3.5.3","t":"Imbalance, sampling and calibration","p":"C3.5.1","q":"Positives are 5%, 1% and 0.3% of impressions. How do you train on that and keep the probabilities right?"},
+{"id":"C3.5.4","t":"Position bias and feedback loops","p":"C3.5","q":"The logs hold only what the old system showed, in the order it showed them. How does that bias the next model?"},
+{"id":"C3.5.5","t":"Leakage and time-based splits","p":"C3.5","q":"How can information from after a request leak into training or evaluation, and how do you split the data?"},
+{"id":"C3.5.6","t":"Location privacy and consent","p":"C3.5","q":"What may the system collect about where users are, and how does consent change the data and the models?"},
+{"id":"C3.6","t":"Features","p":"C3.1","q":"Which features describe the user, the place and the moment, and how are they kept correct?"},
+{"id":"C3.6.1","t":"User, place and context features","p":"C3.6","q":"Which concrete features describe the user, the place, the context and their interactions, and how is each one encoded?"},
+{"id":"C3.6.2","t":"Photos and reviews as embeddings","p":"C3.6.1","q":"How do photos and review text become features, and what does that cost?"},
+{"id":"C3.6.3","t":"Freshness of place data","p":"C3.6.1","q":"Places open, close, move and change their hours. How does the system keep place data fresh?"},
+{"id":"C3.6.4","t":"Missing data and cold start","p":"C3.6.1","q":"What does the model receive when a value is missing, a place is new, or a user has no history?"},
+{"id":"C3.6.5","t":"Training-serving consistency","p":"C3.6","q":"How do you make sure the model gets the same feature values at serving as in training?"},
+{"id":"C3.7","t":"Modeling","p":"C3.1","q":"How do the baseline models grow: better retrieval, more heads and a larger ranker?"},
+{"id":"C3.7.1","t":"Two-tower retrieval with location","p":"C3.7","q":"How does the two-tower model work for places, and how is it trained?"},
+{"id":"C3.7.2","t":"DCNv2 ranker with multi-task heads","p":"C3.7","q":"What does the DCNv2 ranker look like, which heads does it have, and how are they combined?"},
+{"id":"C3.7.3","t":"Multi-stage trade-offs","p":"C3.7.2","q":"Which stages fit a dense city, a small town and a wide search, and what does each extra stage cost?"},
+{"id":"C3.7.4","t":"Scaling the ranker to Wukong","p":"C3.7.2","q":"When does growing DCNv2 stop paying off, and what does Wukong change?"},
+{"id":"C3.8","t":"Evaluation and deployment","p":"C3.1","q":"How is a new model judged offline and online, launched, and rolled back?"},
+{"id":"C3.8.1","t":"Offline evaluation with location-aware splits","p":"C3.8","q":"How do you build an offline test that predicts the online result for places?"},
+{"id":"C3.8.2","t":"Online metrics and the A/B test","p":"C3.8.1","q":"Which online metrics decide, and should the test split users or regions?"},
+{"id":"C3.8.3","t":"Staged rollout, guardrails and rollback","p":"C3.8.2","q":"After a win, how do you launch the model, watch it and, if needed, undo it?"}],"links":[
+{"a":"C3.2.2","b":"C3.3.2","why":"The baseline's two heads and its score come from the success ladder and the expected-value objective."},
+{"a":"C3.2.3","b":"C3.3.3","why":"Each serving step gets its share of the 200ms budget, and the small town skips retrieval by the stage rules."},
+{"a":"C3.3.1","b":"C3.3.5","why":"The first short answer points back to popular-nearby, step 0 of the ladder."},
+{"a":"C3.3.3","b":"C3.3.5","why":"The answer on closures relies on the per-request closure check of the serving steps."},
+{"a":"C3.3.3","b":"C3.4.1","why":"The cell index implements the baseline's first serving step, the geo filter."},
+{"a":"C3.4.3","b":"C3.4.4","why":"The open-at-arrival filter adds the travel time to the request time."},
+{"a":"C3.2.2","b":"C3.5.1","why":"The proxies are the rungs of the success ladder, checked against visits."},
+{"a":"C3.3.2","b":"C3.5.3","why":"Every head trains on all impressions, so most rows are negatives, which downsampling then thins."},
+{"a":"C3.4.4","b":"C3.5.5","why":"Test candidates must pass the same opening-hours filter as at serving."},
+{"a":"C3.5.2","b":"C3.5.5","why":"The gap in the time split covers the 24-hour visit window."},
+{"a":"C3.4.1","b":"C3.5.6","why":"Logs store the coarse cells of the geo index in place of raw coordinates."},
+{"a":"C3.5.2","b":"C3.5.6","why":"Precise location traces are kept only until the visit label is joined."},
+{"a":"C3.4.3","b":"C3.6.1","why":"Distance and travel time enter the feature table as context features."},
+{"a":"C3.4.4","b":"C3.6.1","why":"Local hour, day of week and holiday flags enter the feature table."},
+{"a":"C3.6.2","b":"C3.6.3","why":"A new place gets content vectors as soon as its photos and reviews are added."},
+{"a":"C3.3.1","b":"C3.6.4","why":"Popular-nearby serves new users and new markets, which have no history."},
+{"a":"C3.5.4","b":"C3.6.4","why":"Exploration slots give a new place its first actions."},
+{"a":"C3.6.2","b":"C3.6.4","why":"Photo and review vectors are the main evidence about a new place."},
+{"a":"C3.4.3","b":"C3.6.5","why":"A walker moves about 0.8 km in 10 minutes, so a cached location skews every distance."},
+{"a":"C3.5.6","b":"C3.6.5","why":"Users without consent get coarse inputs at serving, so training must coarsen them the same way."},
+{"a":"C3.3.3","b":"C3.7.1","why":"The two-tower model runs the baseline's retrieval step inside the geo filter."},
+{"a":"C3.4.1","b":"C3.7.1","why":"Distance fits in neither tower, so the cell filter handles it in retrieval."},
+{"a":"C3.6.2","b":"C3.7.1","why":"The place tower reads the photo vector of each place."},
+{"a":"C3.2.2","b":"C3.7.2","why":"The heads are combined at serving by the expected-value score on calibrated probabilities."},
+{"a":"C3.5.2","b":"C3.7.2","why":"Rows without background consent have no visit label, so they add no visit loss."},
+{"a":"C3.5.3","b":"C3.7.2","why":"The rare heads get larger loss weights because their labels are rare."},
+{"a":"C3.4.2","b":"C3.7.3","why":"The adaptive radius sets how many candidates a request has, and so which funnel it needs."},
+{"a":"C3.7.1","b":"C3.7.3","why":"The same two-tower model feeds every funnel shape."},
+{"a":"C3.2.3","b":"C3.7.4","why":"A year at 400 million impressions a day gives about 146 billion rows."},
+{"a":"C3.6.1","b":"C3.7.4","why":"More feature sources raise the number of feature pairs the ranker must combine."},
+{"a":"C3.3.4","b":"C3.8.1","why":"Popular-nearby and the baseline metrics are the comparison points of the offline test."},
+{"a":"C3.4.4","b":"C3.8.1","why":"Each request's offline candidates must be open at its time, as at serving."},
+{"a":"C3.5.5","b":"C3.8.1","why":"The offline test uses the time split with a gap."},
+{"a":"C3.5.2","b":"C3.8.2","why":"Visits are read only after their 24-hour window closes."},
+{"a":"C3.6.3","b":"C3.8.3","why":"A bad change to place data needs its own rollback, apart from the model."},
+{"a":"C3.7.1","b":"C3.8.3","why":"The two-tower model and its index roll back together as one unit."}],"summary":"C3.9"}
+</script>
+<figure class="viz" id="viz-C3-map">
+<svg viewBox="0 0 720 560" role="img" aria-label="The page as a tree. The root is C3.1 The prompt. Seven branches answer seven questions about it: Problem navigation (C3.2), Baseline (C3.3), Geographic retrieval (C3.4), Training data and labels (C3.5), Features (C3.6), Modeling (C3.7) and Evaluation and deployment (C3.8). Each topic hangs from the topic it builds on." style="max-height:none"></svg>
+<figcaption>The page as a tree. The root is C3.1 The prompt, and each branch answers one question about it. Each topic builds on the topic it hangs from. The branches sit in two rows: read the rows from top to bottom, the branches in each row from left to right, and each branch from top to bottom. Point at a box to see the question it answers, and click it to go to the topic.</figcaption>
+<script>
+(()=>{const lay=(D,top)=>{
+// The layout shared by the map and the graph. The root sits on top and each branch (a child of the
+// root) is a column, with each topic indented under its parent. Up to 4 branches share one row, as in
+// A1. With more, the branches sit in rows of at most 4 (5 -> 3+2, 6 -> 3+3, 7 -> 4+3, 9 -> 3+3+3),
+// and a line down the left margin joins each later row to the root. The indent stops after CAP
+// levels, so no box is narrower than MINW (4 columns: CAP 5, boxes at least 102 wide, as in A1): a
+// deeper topic sits straight below its parent, joined by a short line from the parent's bottom, and a
+// later child of such a parent is joined on the right. A branch box is filled with an opaque mix that
+// looks like A1's 14% tint on the panel, so the graph's links pass under it as under the topic boxes.
+const W=720,GP=5,IN=12,LH=14,CH=6.2,VG=8,MINW=100,RW=440;
+const N={},kids={};
+D.nodes.forEach((n,i)=>{N[n.id]=Object.assign({},n,{i});kids[n.id]=[]});
+D.nodes.forEach(n=>{if(n.p)kids[n.p].push(n.id)});
+const rid=D.nodes.find(n=>!n.p).id,mods=kids[rid],nb=Math.max(1,mods.length),cols=['c1','c2','c3','c4'];
+const nr=nb>4?Math.ceil(nb/4):1,per=Math.ceil(nb/nr),ML=nr>1?12:0;
+const CW=Math.min(360,Math.floor((W-1-ML-GP*(per-1))/per)),BR=CW-14,CAP=Math.max(1,Math.floor((BR-MINW)/IN));
+const X0=ML+Math.floor((W-1-ML-per*CW-GP*(per-1))/2);
+const wrap=(s,w)=>{const m=Math.max(4,Math.floor((w-14)/CH)),o=[],ws=[];let c='';
+s.split(' ').filter(x=>x).forEach(t=>{let f=0;while(t.length>m){let k=t.lastIndexOf('-',m-1);k=k>0?k+1:m;ws.push([t.slice(0,k),f]);t=t.slice(k);f=1}ws.push([t,f])});
+ws.forEach(([t,f])=>{const x=c?c+(f?'':' ')+t:t;if(c&&x.length>m){o.push(c);c=t}else c=x});if(c)o.push(c);return o};
+const hOf=k=>14+LH*k+8;
+const r=N[rid];r.d=0;r.lev=0;r.w=RW;r.x=(W-RW)/2;r.y=top;r.ln=wrap(r.t,RW);r.h=hOf(r.ln.length);r.c='ink';
+const bus=r.y+r.h+14;
+let rowTop=r.y+r.h+28,rowBot=0,row=-1,mh=0;
+D.nodes.forEach(n0=>{const n=N[n0.id];if(n.id===rid)return;
+if(n.p===rid){const k=mods.indexOf(n.id),q=Math.floor(k/per),c=k%per;
+if(q!==row){if(row>=0)rowTop=rowBot+34;row=q;mh=Math.max(...mods.slice(q*per,q*per+per).map(m=>hOf(wrap(N[m].t,BR).length)))}
+Object.assign(n,{d:1,lev:0,row:q,col:k,c:cols[k%4],x:X0+c*(CW+GP),w:BR,y:rowTop,h:mh,br:n.id,cur:rowTop+mh+12});n.ln=wrap(n.t,BR);
+rowBot=Math.max(rowBot,n.y+n.h);return}
+const p=N[n.p],b=N[p.br];n.br=p.br;n.d=p.d+1;n.row=b.row;n.col=b.col;n.c=b.c;
+n.lev=Math.min(p.lev+1,CAP);n.cap=n.lev===p.lev;n.first=kids[p.id][0]===n.id;
+const ind=IN*n.lev;n.x=b.x+ind;n.w=BR-ind;n.ln=wrap(n.t,n.w);n.h=hOf(n.ln.length);
+if(n.cap&&n.first)b.cur+=4;n.y=b.cur;b.cur+=n.h+VG;rowBot=Math.max(rowBot,n.y+n.h)});
+// a later child of a capped parent: a bracket on the right; nested brackets step outwards
+const BK=D.nodes.map(x=>N[x.id]).filter(n=>n.cap&&!n.first).map(n=>({n,c:n.col,y1:N[n.p].y+N[n.p].h*0.7,y2:n.y+n.h*0.3}));
+BK.sort((a,b)=>(a.y2-a.y1)-(b.y2-b.y1)).forEach((a,i)=>{let lv=0;BK.slice(0,i).forEach(b=>{if(b.c===a.c&&b.y1>=a.y1&&b.y2<=a.y2)lv=Math.max(lv,b.lv+1)});a.lv=lv;a.n.o=Math.min(17,5+4*lv)});
+const E=D.nodes.filter(n=>n.p).map(n0=>{const n=N[n0.id],p=N[n.p];let d;
+if(p.id===rid){const cx=n.x+n.w/2;d=n.row?`M${W/2} ${bus-14}V${bus}H4V${n.y-14}H${cx}V${n.y}`:`M${W/2} ${bus-14}V${bus}H${cx}V${n.y}`}
+else if(!n.cap)d=`M${p.x+6} ${p.y+p.h}V${n.y+n.h/2}H${n.x}`;
+else if(n.first)d=`M${p.x+6} ${p.y+p.h}V${n.y}`;
+else{const xr=p.x+p.w;d=`M${xr} ${p.y+p.h*0.7}H${xr+n.o}V${n.y+n.h*0.3}H${xr}`}
+return {id:n.id,d}});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const box=n=>{const col=n.c==='ink'?'var(--ink)':`var(--${n.c})`,mid=n.d===0;
+const fill=n.d===1?`style="fill:color-mix(in srgb,${col} 14%,var(--panel))"`:mid?'fill="var(--soft)"':'fill="var(--panel)"';
+const tx=mid?n.x+n.w/2:n.x+7,an=mid?' text-anchor="middle"':'';
+let s=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" ${fill} stroke="${col}" stroke-width="1.3"/>`;
+s+=`<text x="${tx}" y="${n.y+14}" font-size="11" font-weight="700"${an} fill="${col}">${n.id}</text>`;
+n.ln.forEach((l,k)=>{s+=`<text x="${tx}" y="${n.y+14+LH*(k+1)}" font-size="11.5"${an} fill="var(--ink)">${esc(l)}</text>`});
+return s};
+const H=mods.length?Math.max(...mods.map(m=>N[m].cur)):r.y+r.h+8;
+return {N,E,W,H,rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
+};
+const f=document.getElementById('viz-C3-map'),svg=f.querySelector('svg');
+const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8);
+let h='<g fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path d="${e.d}"/>`).join('')+'</g>';
+D.nodes.forEach(n0=>{const n=T.N[n0.id];h+=`<a href="#${T.hid(n.id)}" aria-label="${T.esc(n.id+' '+n.t)}"><title>${T.esc(n0.q||'')}</title>${T.box(n)}</a>`});
+svg.setAttribute('viewBox',`0 0 720 ${T.H+4}`);svg.innerHTML=h})();
+</script>
+</figure>
+<h2 id="sC3-1">C3.1 The prompt</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The interviewer says: "Design a recommendation system for nearby places." What is the task, which numbers do you assume, and how do you spend the time?</p>
+</aside>
+<aside class="co co-example"><div class="co-k">Example</div><p>At 12:30 on a Tuesday, a user in a city center opens the app's "Nearby" feed. The phone sends the user's ID, the local time and the current location. The server returns 10 place cards: restaurants, cafes, shops and attractions. The user opens one card and taps "Directions".</p>
+</aside>
+<p>The numbers below are assumptions. Say them out loud, and ask the interviewer to correct them.</p>
+<div class="tbl"><table><thead><tr><th>What</th><th>Assumed value</th></tr></thead><tbody><tr><td>Places in the catalog</td><td>50 million worldwide</td></tr><tr><td>Users</td><td>100 million monthly active, 20 million daily active</td></tr><tr><td>Requests</td><td>2 feed opens per daily user: 40 million requests a day</td></tr><tr><td>Cards per request</td><td>10</td></tr><tr><td>Server time per request</td><td>about 200ms at p99</td></tr><tr><td>Places near the user</td><td>about 3,000 within 1 km in a city center; about 60 within 8 km in a small town</td></tr></tbody></table></div>
+<p>These terms are used on every branch:</p>
+<ul><li>A <strong>place</strong> is a venue with a fixed location that a user can visit: a restaurant, cafe, shop or attraction.</li><li>An <strong>impression</strong> is one place card shown to one user once. So one request makes 10 impressions.</li><li><strong>DAU</strong> (daily active users) counts the users who open the app on a given day. <strong>MAU</strong> counts them over a month.</li><li>The <strong>radius</strong> is the distance around the user inside which places are candidates.</li><li><strong>Latency</strong> is the time from the request to the response. <strong>p99</strong> latency is the time within which 99% of requests finish.</li></ul>
+<p><strong>The job in one sentence.</strong> For each request, choose 10 places within reach that this user is likely to act on and visit, within about 200ms.</p>
+<p><strong>The time plan</strong> for a 45-minute session (an assumption; stretch each row for 60 minutes):</p>
+<div class="tbl"><table><thead><tr><th>Minutes</th><th>Step</th><th>Branch</th></tr></thead><tbody><tr><td>0-5</td><td>Clarify the product, the scale, the success actions and the latency</td><td>Problem navigation</td></tr><tr><td>5-17</td><td>The baseline, end to end</td><td>Baseline</td></tr><tr><td>17-22</td><td>The follow-up questions right after the baseline</td><td>Baseline</td></tr><tr><td>22-38</td><td>Deep dives, in the order the interviewer chooses</td><td>Geographic retrieval; Training data and labels; Features; Modeling</td></tr><tr><td>38-45</td><td>Evaluation, the A/B test and the launch</td><td>Evaluation and deployment</td></tr></tbody></table></div>
+<p>Seven questions follow from the job sentence. Each one is a branch of the map above.</p>
+<ol><li><strong>Problem navigation.</strong> Which facts must be known before any stage is drawn, and what do you assume when they are not given?</li><li><strong>Baseline.</strong> What is the simplest design that works end to end, and what is asked right after it?</li><li><strong>Geographic retrieval.</strong> How does the system find the places within reach, in a dense city and in a small town, at the right hour?</li><li><strong>Training data and labels.</strong> Which logged events become labels, when the real goal is a visit that is rare, late and noisy?</li><li><strong>Features.</strong> Which user, place and context features enter the models, and how do they stay fresh and consistent?</li><li><strong>Modeling.</strong> How do the baseline models grow: better retrieval, more heads and a larger ranker?</li><li><strong>Evaluation and deployment.</strong> How is a new model judged offline and online, rolled out and rolled back?</li></ol>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes); the numbers are assumptions made for this page.</em></p>
+<h2 id="sC3-2">C3.2 Problem navigation</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which facts about the product change the design, and what do you assume when the interviewer does not give them?</p>
+</aside>
+<p>The prompt gave a job sentence and a table of assumed numbers. Each number answers a question that comes before any design. This branch lists those questions, the success actions behind "likely to act on", and the arithmetic that decides the stages.</p>
+<h3 id="sC3-2-1">C3.2.1 Clarifying questions</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-2">C3.2</a> Problem navigation</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which questions do you ask in the first five minutes, and what do you assume for each?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two candidates get the same prompt. Candidate 1 designs a feed for a user standing in a street, with an "open now" rule and the phone's location. The interviewer meant a trip planner: the user picks a city and a Saturday evening next month. Both the "open now" rule and the phone's location are wrong for that product. Candidate 2 asked "now or planning?" in the first minute.</p>
+</aside>
+<p>Ask the questions whose answers change a stage. For each one, state the answer you will assume.</p>
+<div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th>Assumed answer</th><th>What the answer changes</th></tr></thead><tbody><tr><td>1</td><td>What counts as a place?</td><td>restaurants, cafes, shops and attractions</td><td>which actions exist per category: a park cannot be booked</td></tr><tr><td>2</td><td>How many places and users?</td><td>50M places; 100M MAU, 20M DAU</td><td>traffic, index size, and how fast an A/B test collects users</td></tr><tr><td>3</td><td>Where does the request come from: a feed, a search box or a map?</td><td>a feed with no query</td><td>what retrieval starts from: the user, the location and the time</td></tr><tr><td>4</td><td>Going now, or planning a later visit?</td><td>now, within about an hour</td><td>an "open now" filter and the live location; planning uses a chosen area and time</td></tr><tr><td>5</td><td>How far may places be, and how does the user travel?</td><td>about 1 km on foot in a city; further by car elsewhere</td><td>the radius, and so the number of candidates per request</td></tr><tr><td>6</td><td>Which actions count as success?</td><td>click, save, directions, call, booking, visit</td><td>the labels and the objective</td></tr><tr><td>7</td><td>What is the latency budget, and at which percentile?</td><td>about 200ms at p99 on the server</td><td>how many stages, and how large each model can be</td></tr><tr><td>8</td><td>What exists today?</td><td>a simple feed with impression logs</td><td>with no logs, the first version must collect them</td></tr><tr><td>9</td><td>Which markets and languages?</td><td>many countries and languages</td><td>local time and weekend days, multilingual review text, metrics per market</td></tr><tr><td>10</td><td>Are there sponsored places (ads)?</td><td>none in this design</td><td>ads would add a second candidate set and an auction</td></tr><tr><td>11</td><td>Which privacy rules apply?</td><td>precise location only with consent</td><td>which inputs exist per user, and which users give visit labels</td></tr></tbody></table></div>
+<p><strong>Rule.</strong> Spend about five minutes here, then move on. When the interviewer leaves a question open, assume an answer and say so.</p>
+<p><strong>What goes wrong without it.</strong> A design built on an unasked fact fails at the stage that depended on it. In the example, the trip planner needs a chosen area and time in place of the live location and "open now". Retrieval and the filter both change.</p>
+<p><strong>Two answers decide the shape early.</strong> Question 4 decides whether time means "now" or a chosen hour. Question 11 decides who has a precise location. Without consent, only a coarse area is available, such as the city from the IP address.</p>
+<h4 id="h-interviewer-follow-ups">Interviewer follow-ups</h4>
+<ol><li>The interviewer says: "Assume users plan trips a week ahead." Which parts of the design change?</li><li>Why ask about location consent in the first five minutes?</li><li>The app also has a search box. What changes for a request that comes from it?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The area becomes the one the user picks, in place of the phone's location. "Open now" becomes "open at the planned time". Distance is measured from a chosen point, such as the hotel. Saves and bookings become the main success actions, because nobody goes there today.</li><li>Consent decides which inputs exist. Without a precise location, retrieval uses a coarse area, and distance is coarse too. Visits can be detected only for users who share their location later. So the consent rate sets how many users get the full design and how many visit labels exist.</li><li>A search request carries a query, so retrieval starts from the query text and the location together. Relevance to the query comes first: a good cafe is still a failure for the query "pharmacy". The main labels become a click on a result and whether the user stops searching.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design; User Segments, Markets and Surfaces); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Calendar and Location Context Features); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes); now vs planning: general practice, not yet in core.</em></p>
+<h3 id="sC3-2-2">C3.2.2 Success actions and the objective</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-2-1">C3.2.1</a> Clarifying questions</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which user actions count as success, and what does the system optimize?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A place card gets 1,000 impressions (assumed counts). 50 users open the card, 5 save the place, and 10 tap "Directions", call or book. Hours later, 3 users are detected at the place.</p>
+</aside>
+<p>The actions form a ladder, from weak to strong:</p>
+<div class="tbl"><table><thead><tr><th>Action</th><th>Per 1,000 impressions (assumed)</th><th>What it shows</th><th>Known after</th></tr></thead><tbody><tr><td>Click: open the card</td><td>50</td><td>interest, sometimes only curiosity</td><td>seconds</td></tr><tr><td>Save</td><td>5</td><td>interest for later</td><td>seconds</td></tr><tr><td>Intent action: directions, call or booking</td><td>10</td><td>a plan to go</td><td>seconds to minutes</td></tr><tr><td>Visit</td><td>3</td><td>the goal: the user went</td><td>hours, and only with location consent</td></tr></tbody></table></div>
+<p><strong>Labels and goals differ.</strong> A <strong>label</strong> is known per impression and soon, so a model can train on it. A <strong>goal</strong> is measured per user over days, such as visits per user per week, so only an A/B test can read it. Here click, intent and visit are labels; visits per user is a goal.</p>
+<p><strong>Rank by expected value per impression.</strong> Each label gets one model output, called a <strong>head</strong>, that predicts its probability. The score adds each probability times the value of its action:</p>
+<pre><code>score = 1 x pClick + 10 x pIntent      values assumed: one intent action = 10 clicks
+
+           pClick   pIntent   score
+Place A    0.10     0.005     0.10 + 0.05 = 0.15
+Place B    0.05     0.020     0.05 + 0.20 = 0.25</code></pre>
+<p>Place B ranks first, although Place A gets twice the clicks.</p>
+<p><strong>The probabilities must be calibrated.</strong> A <strong>calibrated</strong> probability matches the observed rate: of cards given pClick 0.05, about 5% are opened. If pClick were 3 times too high, the click term would act like a weight of 3.</p>
+<p><strong>What goes wrong.</strong> Ranking on clicks alone rewards curiosity: a striking photo of a place 15 km away gets the click and no visit. Training on visits alone leaves 3 positives per 1,000 impressions, known hours later, from consenting users only.</p>
+<h4 id="h-interviewer-follow-ups-2">Interviewer follow-ups</h4>
+<ol><li>Why not train on visits only, since a visit is the goal?</li><li>The product team values a booking at 20 clicks and directions at 5 clicks. Where do these numbers go?</li><li>Is "visits per user per week" a label or an A/B metric?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Visits are rare, late and partial. At 3 per 1,000 impressions, most places have few positives. They arrive hours later, and only from users who share their location. So visits enter as one head beside denser labels, and as an A/B metric.</li><li>Into the serving score: score = 1 x pClick + 5 x pDirections + 20 x pBooking. Only the ratios matter. The score is an expected value only if each head is calibrated. A/B tests then tune the values, with no retraining.</li><li>An A/B metric. It is measured per user over a week, so no single impression has it. The per-impression labels are its proxies, and the A/B test checks that improving them raises visits per user.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics; CTR vs CVR, and Optimizing for Value); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Choosing the Blend Weights); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Labels: actions and visits, not only clicks).</em></p>
+<h3 id="sC3-2-3">C3.2.3 Scale, latency and stages</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-2-1">C3.2.1</a> Clarifying questions</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How much traffic does the system serve, and which stages fit in 200ms?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>Traffic and storage.</strong> <strong>QPS</strong> is queries, here requests, per second. Size the system for the peak:</p>
+<pre><code>requests per day       20M DAU x 2 feed opens      = 40M
+average over 24 hours  40M / 86,400 s               = about 460 QPS
+over 14 active hours   40M / 50,400 s               = about 790 QPS
+peak (assumed 3x the active-hours average)         = about 2,400 QPS
+impressions per day    40M x 10 cards               = 400M
+impression log         400M x 1 KB (assumed row)    = 400 GB a day
+place vectors          50M x 64 numbers x 4 bytes   = 12.8 GB</code></pre>
+<p><strong>The latency budget,</strong> an assumed split of the 200ms:</p>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Budget</th></tr></thead><tbody><tr><td>Geo filter and retrieval</td><td>40ms</td></tr><tr><td>Feature fetch</td><td>30ms</td></tr><tr><td>Ranking about 100 candidates</td><td>100ms</td></tr><tr><td>Final rules</td><td>10ms</td></tr><tr><td>Network and slack</td><td>20ms</td></tr></tbody></table></div>
+<p><strong>Deciding the stages.</strong> A <strong>stage</strong> is one step of the funnel that cuts the candidates. Four rules decide which stages exist:</p>
+<ol><li><strong>Retrieval</strong>, a cheap model that cuts the candidates, is needed when the ranker cannot score them all in its budget. Assume the ranker scores about 100 in 100ms. A city center has about 3,000 places within 1 km, 30 times too many. A small town has about 60 within 8 km, so the ranker scores all of them.</li><li><strong>Pre-ranking</strong>, a small model between retrieval and ranking, is needed when retrieval returns thousands. Here retrieval returns about 100, so there is none.</li><li><strong>Ranking</strong>, a larger model that scores each candidate, is needed when each impression has a label. Clicks and intent actions are such labels.</li><li><strong>Final rules</strong> are needed when the list has rules over the whole list, such as "at most 3 places of one category".</li></ol>
+<p>Peak ranking work is 2,400 requests x 100 candidates = 240,000 scores per second.</p>
+<p><strong>What goes wrong.</strong> Sizing on the 24-hour average undersizes the peak about 5 times (2,400 / 460). A design without retrieval asks the ranker for 3,000 scores per city request, 30 times its budget.</p>
+<h4 id="h-interviewer-follow-ups-3">Interviewer follow-ups</h4>
+<ol><li>Peak traffic doubles on Friday evenings. What changes?</li><li>Why not batch all 3,000 city-center places through the ranker on a GPU?</li><li>Must every server hold all 12.8 GB of place vectors?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The capacity, not the stages. Ranking work at that peak is 4,800 x 100 = 480,000 scores per second, so the fleet must be sized for it. If it cannot grow, a timeout serves a cheaper list to the slowest requests, such as the most popular open places nearby.</li><li>Batching raises throughput, but the cost per request still grows with the number of candidates. Measure it: if the ranker scores 3,000 places within budget at peak load, retrieval inside the radius becomes optional. The stage decision follows the measured cost.</li><li>No. A request needs only the places near the user, so the index can be split by region. Each server then holds one region's places, and a request goes to the server for its area. 12.8 GB also fits in one server's memory, so a full copy per server works too.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Back-of-Envelope Sizing; Eligibility Filtering at the Top of the Funnel); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design, deciding the stages from the answers); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (The Funnel Can Include a Pre-Ranking Stage); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (At the Tail, Degrade Rather Than Optimize).</em></p>
+<h2 id="sC3-3">C3.3 Baseline</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What is the simplest design that works end to end, and what is asked right after it?</p>
+</aside>
+<p>Problem navigation fixed the numbers: 50 million places, about 2,400 requests per second at peak, and 10 cards in about 200ms. It also fixed the success ladder, from click to visit. The baseline builds every part once, in its simplest form, within the first 17 minutes.</p>
+<h3 id="sC3-3-1">C3.3.1 Popular-nearby and the baseline ladder</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-3">C3.3</a> Baseline</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What do you ship first, before any learned model?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The first version of the feed is a list called <strong>popular-nearby</strong>. For a request, it takes the places within the radius that are open now. It sorts them by a smoothed rating. Every user at the same spot and hour sees the same list.</p>
+</aside>
+<p><strong>Smoothing.</strong> A rating from 2 reviews is mostly noise. So pull each rating toward a prior, the average rating, with a weight of a pseudo-reviews:</p>
+<pre><code>smoothed rating = (sum of stars + a x prior) / (reviews + a)       prior 4.0, a = 20 (assumed)
+
+Place A: 2 reviews of 5.0 stars      (10 + 80) / 22      = 4.09
+Place B: 900 reviews, 4.6 average    (4,140 + 80) / 920  = 4.59</code></pre>
+<p>Without smoothing, Place A ranks first on two reviews.</p>
+<p><strong>The ladder.</strong> Ship the simplest system that runs end to end. Then replace one part at a time, and keep a change only if it wins an A/B test.</p>
+<div class="tbl"><table><thead><tr><th>Step</th><th>System</th><th>Needs</th><th>Adds</th></tr></thead><tbody><tr><td>0</td><td>Popular-nearby</td><td>the place catalog, opening hours, the user's location</td><td>a running pipeline, logs, a floor to beat</td></tr><tr><td>1</td><td>Rules: popular-nearby filtered to the user's favorite categories and price levels</td><td>user history</td><td>personalization with no training</td></tr><tr><td>2</td><td>Logistic regression on hand-made features: distance, category match, smoothed rating</td><td>impression logs with labels</td><td>a learned score; a test of the training pipeline</td></tr><tr><td>3</td><td>A two-tower model for retrieval and a DCNv2 ranker</td><td>everything above</td><td>learned retrieval and learned feature crosses</td></tr></tbody></table></div>
+<p>A <strong>two-tower model</strong> turns the user and the context into one vector, and each place into another. A pair's score is the dot product of the two vectors. <strong>DCNv2</strong> is a ranking network: a cross network that learns products of features, beside a plain deep network.</p>
+<p><strong>Why the baseline comes first.</strong></p>
+<ol><li><strong>It gives a floor to beat.</strong> A learned model must beat popular-nearby before it ships.</li><li><strong>It tests the pipeline end to end:</strong> logging, label joins, serving and the A/B split. A defect then shows up where no model can be the cause.</li><li><strong>It collects the logs</strong> that the learned models train on.</li></ol>
+<p><strong>It stays after the learned models ship.</strong> It is a retrieval source beside two-tower. It is the fallback list when the ranker is too slow. It serves new users and new markets, which have no history.</p>
+<p><strong>What goes wrong.</strong> A deep model shipped first leaves two suspects for every bad result: the model and the pipeline. One experiment cannot tell them apart.</p>
+<p><strong>In the answer,</strong> spend about a minute on step 0. Then present step 3 as the baseline design.</p>
+<h4 id="h-interviewer-follow-ups-4">Interviewer follow-ups</h4>
+<ol><li>Popular-nearby must still check opening hours. How can it serve as a fast fallback?</li><li>Popular-nearby scores close to the learned model offline. Does that mean the model adds little?</li><li>What does popular-nearby use in a new country with no logs?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The slow part is precomputed: the sorted list of places per map area changes rarely, so it can be cached. Whether each place is open changes by the minute, so that check runs live, and it is cheap. Caching the whole list for an hour would show places that closed twenty minutes ago.</li><li>No. In logged data, the places with labels are the ones the old system showed, and those are the popular ones. So the offline comparison favours popular-nearby by an unknown amount. Only the A/B test settles the gap.</li><li>Catalog data only: ratings and review counts smoothed toward a prior, and opening hours. It logs impressions and actions from the first day. These become the first local labels.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Real-Time Counters and Trend Features, smoothing low counts); core <a href="../../core/A7-evaluation/A7.7-making-offline-numbers-trustworthy.md">A7.7</a> (Compare Against a Popularity Baseline); core <a href="../../core/A8-deployment/A8.3-caching-and-precomputation.md">A8.3</a> (A Cached Object Is Only As Cacheable As Its Most Volatile Field).</em></p>
+<h3 id="sC3-3-2">C3.3.2 Baseline labels, objective and features</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-3-1">C3.3.1</a> Popular-nearby and the baseline ladder</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What does the baseline learn from, what does it predict, and which features does it use?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>Training rows.</strong> Each row is one impression: the user, the place, the context, the slot on screen, and what happened next. A card shown and not opened is a negative for every head.</p>
+<p><strong>Two heads,</strong> from the success ladder (see <a class="ref" href="#sC3-2-2">C3.2.2</a>). Assume the intent buttons sit inside the opened card, so every intent action follows a click.</p>
+<div class="tbl"><table><thead><tr><th>Head</th><th>Label is 1 when</th><th>Rate (assumed)</th><th>Label known after</th></tr></thead><tbody><tr><td>Click</td><td>the user opens the card</td><td>5% of impressions</td><td>seconds</td></tr><tr><td>Intent</td><td>the user taps directions, calls or books within 1 hour</td><td>1% of impressions</td><td>the 1-hour window (assumed)</td></tr></tbody></table></div>
+<p>Visits wait for a later model, because they are rare and arrive hours later.</p>
+<p><strong>Both heads train on all impressions.</strong> So the intent head predicts P(click and intent) for every candidate, which is what serving needs. A head trained only on clicked rows would learn from a different population: users click places they already expect to like.</p>
+<p><strong>The objective.</strong> Score = pClick + 10 x pIntent, on calibrated heads (see <a class="ref" href="#sC3-2-2">C3.2.2</a>). Changing the 10 is a configuration change with no retraining.</p>
+<p><strong>A small feature set,</strong> about 15 features:</p>
+<div class="tbl"><table><thead><tr><th>Group</th><th>Features</th></tr></thead><tbody><tr><td>User</td><td>home area as a coarse map cell; top categories from past actions; usual price level; usual travel distance</td></tr><tr><td>Place</td><td>category; price level 1-4; smoothed rating; log of the review count; place ID; closes within 30 minutes</td></tr><tr><td>Context</td><td>distance from the user; local hour; day of week; weekend or holiday flag</td></tr></tbody></table></div>
+<p>The <strong>place ID</strong> gets an <strong>embedding</strong>: a learned vector per place. It holds what the other features miss, such as a famous view. A new place has no trained vector yet, so it uses a shared vector for unseen IDs.</p>
+<p><strong>What goes wrong.</strong> Without distance, the ranker orders by quality alone. A top-rated place 15 km away then ranks above a good place 300 m away. Without the intent head, the feed favours places that get many opens and few plans to go.</p>
+<h4 id="h-interviewer-follow-ups-5">Interviewer follow-ups</h4>
+<ol><li>Why train the intent head on all impressions, not only on clicked ones?</li><li>Why is "open now" not a feature in the baseline?</li><li>Which single feature would you add first if it were missing, and why?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Serving scores every candidate, clicked or not. A head trained on clicked rows learns from users who already chose to open the card, a different population. On all impressions, a non-clicked row is a 0, and the head predicts the probability that serving needs.</li><li>The filter already removed closed places, so every candidate has the value 1. A feature with one value carries no information. "Closes within 30 minutes" still varies, so it stays.</li><li>Distance. Without it, a top-rated place 15 km away beats a good place 300 m away. It is cheap: one formula per candidate, from the user's location and the place's coordinates.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.3-class-imbalance.md">A2.3</a> (Ranking Training Data: Impressions, Negatives and Downsampling); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Place features; Distance enters the score); core <a href="../../core/A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md">A3.2</a> (Rare and Unseen Categorical Values).</em></p>
+<h3 id="sC3-3-3">C3.3.3 Baseline stages and serving</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-3-2">C3.3.2</a> Baseline labels, objective and features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which stages run for one request, what does each return, and how do they fit in 200ms?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A walking user in a city center opens the feed at 12:30. Follow the request through five steps, each with its share of the budget (see <a class="ref" href="#sC3-2-3">C3.2.3</a>).</p>
+</aside>
+<ol><li><strong>Geo filter, 5ms.</strong> The server reads the places stored under the map cells that cover 1 km around the user: about 3,000. It keeps the eligible ones: open now, not closed for good, and above a minimum quality, such as a smoothed rating of 3.0 (assumed). Assume most of them pass at lunch time.</li><li><strong>Retrieval, 35ms.</strong> Two sources run inside that set. Two-tower computes the user vector and returns the 80 places with the highest dot products. It searches an <strong>ANN index</strong> (approximate nearest neighbour), which finds close vectors without comparing all of them. Popular-nearby adds its top 30. After duplicates are removed, about 100 remain.</li><li><strong>Feature fetch, 30ms.</strong> The server reads each candidate's features from the <strong>feature store</strong>, a database that serves the same feature values to training and to serving. It computes the distance to each place.</li><li><strong>Ranking, 100ms.</strong> DCNv2 scores the 100 candidates with its two heads. Score = pClick + 10 x pIntent.</li><li><strong>Final rules, 10ms.</strong> Keep at most 3 places of one category and 1 place of one chain (assumed caps). Return the top 10.</li></ol>
+<p>Network and slack take the last 20ms.</p>
+<p><strong>A small town differs.</strong> About 60 places lie within 8 km of a driving user. The ranker can score all 60, so step 2 is skipped.</p>
+<figure class="viz" id="viz-C3-3-3-funnel">
+<svg viewBox="0 0 720 372" role="img" aria-label="Two funnels for one request. City center: 3,000 places after the geo filter, about 100 after retrieval, 100 ranked, top 10 after the rules. Small town: 60 places, retrieval skipped, 60 ranked, top 10. Below, a bar splits the 200 ms budget: 40 for filter and retrieval, 30 for features, 100 for ranking, 10 for rules and 20 for slack.">
+<defs><marker id="arr-C3-3-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker></defs>
+<text x="4" y="20" font-size="14" font-weight="700" fill="var(--ink)">City center, walking: 1 km radius</text>
+<g stroke="var(--line)" fill="var(--soft)">
+<rect x="4" y="32" width="120" height="52" rx="8"/><rect x="152" y="32" width="120" height="52" rx="8"/><rect x="300" y="32" width="120" height="52" rx="8"/><rect x="448" y="32" width="120" height="52" rx="8"/>
+</g>
+<rect x="596" y="32" width="120" height="52" rx="8" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+<g font-size="14" fill="var(--ink)" text-anchor="middle">
+<text x="64" y="54">geo filter</text><text x="212" y="54">retrieval</text><text x="360" y="54">ranking</text><text x="508" y="54">rules</text><text x="656" y="54">feed</text>
+</g>
+<g font-size="13" fill="var(--ink)" text-anchor="middle">
+<text x="64" y="74">3,000 places</text><text x="212" y="74">about 100</text><text x="360" y="74">100 scored</text><text x="508" y="74">top 10</text><text x="656" y="74">10 cards</text>
+</g>
+<g font-size="13" fill="var(--mute)" text-anchor="middle">
+<text x="64" y="104">within 1 km,</text><text x="64" y="120">open now</text>
+<text x="212" y="104">two-tower 80 +</text><text x="212" y="120">popular-nearby 30</text>
+<text x="360" y="104">DCNv2,</text><text x="360" y="120">click and intent</text>
+<text x="508" y="104">caps per category</text><text x="508" y="120">and per chain</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-C3-3-3)"><path d="M126 58 H148"/><path d="M274 58 H296"/><path d="M422 58 H444"/><path d="M570 58 H592"/></g>
+<line x1="4" y1="134" x2="716" y2="134" stroke="var(--line)"/>
+<text x="4" y="158" font-size="14" font-weight="700" fill="var(--ink)">Small town, driving: 8 km radius</text>
+<g stroke="var(--line)" fill="var(--soft)">
+<rect x="4" y="170" width="120" height="52" rx="8"/><rect x="300" y="170" width="120" height="52" rx="8"/><rect x="448" y="170" width="120" height="52" rx="8"/>
+</g>
+<rect x="152" y="170" width="120" height="52" rx="8" fill="none" stroke="var(--mute)" stroke-dasharray="5 4"/>
+<rect x="596" y="170" width="120" height="52" rx="8" fill="var(--c2)" fill-opacity="0.15" stroke="var(--c2)"/>
+<g font-size="14" text-anchor="middle">
+<text x="64" y="192" fill="var(--ink)">geo filter</text><text x="212" y="192" fill="var(--mute)">retrieval</text><text x="360" y="192" fill="var(--ink)">ranking</text><text x="508" y="192" fill="var(--ink)">rules</text><text x="656" y="192" fill="var(--ink)">feed</text>
+</g>
+<g font-size="13" text-anchor="middle">
+<text x="64" y="212" fill="var(--ink)">60 places</text><text x="212" y="212" fill="var(--mute)">skipped</text><text x="360" y="212" fill="var(--ink)">60 scored</text><text x="508" y="212" fill="var(--ink)">top 10</text><text x="656" y="212" fill="var(--ink)">10 cards</text>
+</g>
+<g font-size="13" fill="var(--mute)" text-anchor="middle">
+<text x="64" y="242">within 8 km,</text><text x="64" y="258">open now</text>
+<text x="212" y="242">all 60 fit the</text><text x="212" y="258">ranker's budget</text>
+<text x="360" y="242">DCNv2,</text><text x="360" y="258">click and intent</text>
+<text x="508" y="242">caps per category</text><text x="508" y="258">and per chain</text>
+</g>
+<g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-C3-3-3)"><path d="M126 196 H148"/><path d="M274 196 H296"/><path d="M422 196 H444"/><path d="M570 196 H592"/></g>
+<line x1="4" y1="274" x2="716" y2="274" stroke="var(--line)"/>
+<text x="4" y="298" font-size="14" font-weight="700" fill="var(--ink)">Server budget at p99: 200 ms (assumed)</text>
+<g stroke="var(--ink)" stroke-width="1">
+<rect x="10" y="308" width="140" height="22" fill="var(--c1)" fill-opacity="0.55"/>
+<rect x="150" y="308" width="105" height="22" fill="var(--c4)" fill-opacity="0.55"/>
+<rect x="255" y="308" width="350" height="22" fill="var(--c2)" fill-opacity="0.55"/>
+<rect x="605" y="308" width="35" height="22" fill="var(--c3)" fill-opacity="0.55"/>
+<rect x="640" y="308" width="70" height="22" fill="var(--soft)"/>
+</g>
+<g font-size="13" fill="var(--ink)" text-anchor="middle">
+<text x="80" y="348">filter + retrieval</text><text x="202" y="348">features</text><text x="430" y="348">ranking (DCNv2)</text><text x="622" y="348">rules</text><text x="675" y="348">slack</text>
+</g>
+<g font-size="13" fill="var(--mute)" text-anchor="middle">
+<text x="80" y="364">40 ms</text><text x="202" y="364">30 ms</text><text x="430" y="364">100 ms</text><text x="622" y="364">10 ms</text><text x="675" y="364">20 ms</text>
+</g>
+</svg>
+<figcaption>Compare the two rows: in the city center, retrieval cuts about 3,000 places to about 100 before the ranker; in the small town, all 60 go straight to the ranker. The bar splits the assumed 200 ms server budget across the steps.</figcaption>
+</figure>
+<p><strong>Where each part runs.</strong> Place vectors and the popular-nearby lists are computed offline. The user vector, the distances and the open-now check run per request. If ranking runs out of time, the server returns popular-nearby for the user's cell: the <strong>fallback</strong>.</p>
+<p><strong>Filters, not penalties.</strong> "Never show a closed place" is a guarantee, so it is a filter. A score penalty only lowers the score, and a very high score can still outweigh it.</p>
+<p><strong>What goes wrong.</strong> Removing closed places only at the end wastes the ranking budget. At 22:00, if 40 of 100 candidates are closed, 40% of ranking time goes to places that cannot be shown. The slate may also come up short.</p>
+<h4 id="h-interviewer-follow-ups-6">Interviewer follow-ups</h4>
+<ol><li>Why does the geo filter run before two-tower retrieval and not after it?</li><li>The ranker times out on 1% of requests at peak. What do those users see?</li><li>Why combine two-tower with popular-nearby instead of using two-tower alone?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Assume a city holds 20,000 of the 50 million places, 0.04%. An ANN top 100 over all places then holds about 100 x 0.0004 = 0.04 places from that city. Filtering after retrieval would leave the ranker almost nothing.</li><li>The popular-nearby list for their cell, open now. It is precomputed, so it returns within the budget. The list is reasonable but not personal. A rising fallback rate is an alert: the ranker or the feature store is slow.</li><li>Two-tower can miss strong places whose vectors are far from the user's vector, such as a famous place outside the user's usual categories. Popular-nearby adds them at little cost. Two sources also keep the feed working if one of them fails.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Retrieval is filtered by geography); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Eligibility Filtering at the Top of the Funnel; Online and Offline Components); core <a href="../../core/A4-retrieval/A4.3-the-twotower-model.md">A4.3</a> (Architecture); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Multiple Retrieval Sources &amp; Ensemble Blending); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (Business Constraints: What MMR Can and Cannot Guarantee); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (At the Tail, Degrade Rather Than Optimize).</em></p>
+<h3 id="sC3-3-4">C3.3.4 Baseline evaluation and launch</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-3-3">C3.3.3</a> Baseline stages and serving</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How is the baseline judged before and after launch, and what does it leave out on purpose?</p>
+</aside>
+<p><strong>When to raise it.</strong> In the baseline.</p>
+<p><strong>Offline, on a time split.</strong> Train on days 1-24, skip day 25, validate on days 26-28, and test on days 29-31. The skipped day is a <strong>gap</strong>: production never has the newest labels, so the test should not have them either. Restrict each test request's candidates to places within its radius and open at its time.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Metric</th><th>What it reads</th></tr></thead><tbody><tr><td>Retrieval</td><td>Recall@100: the share of places the user later acted on that were among the 100 retrieved</td><td>whether the right place reaches the ranker</td></tr><tr><td>Ranking</td><td>AUC per head: the chance that a random positive scores above a random negative</td><td>the order</td></tr><tr><td>Ranking</td><td>log loss per head: the average of -log(probability given to the true label)</td><td>the probability values, so calibration</td></tr><tr><td>Ranking</td><td>AUC per request, averaged over requests</td><td>the order inside one list, which serving sorts</td></tr><tr><td>Slate</td><td>nDCG@10: credit for good places, more for those near the top</td><td>the final order</td></tr></tbody></table></div>
+<p>Compute every metric for popular-nearby too. The learned model must beat it.</p>
+<p><strong>Online, an A/B test.</strong> An <strong>A/B test</strong> splits users at random between the current system (control) and the new one (treatment), at the same time. Run it for two whole weeks, so weekdays and weekends are both covered and the novelty response fades.</p>
+<ul><li><strong>Primary metric:</strong> intent actions per user per day.</li><li><strong>Secondary metrics:</strong> click rate, saves, visits per consenting user.</li><li><strong>Guardrails</strong> block a launch when they get worse: p99 latency above 200ms, the share of shown places that were closed, and hides per 1,000 impressions.</li><li><strong>D7 retention</strong>, the share of users still active 7 days later, is a guardrail too.</li></ul>
+<p><strong>Launch.</strong> A <strong>canary</strong> sends 1% of traffic to the new system for an hour, to catch crashes. Then come the A/B test, the ship decision and a ramp to 100%. A <strong>rollback</strong> switches back to the previous model version by configuration, in minutes.</p>
+<p><strong>Left out on purpose:</strong> visit labels, travel time, photos and reviews, position-bias correction, exploration, diversity beyond the caps, and larger models. Name them. Each one is a deep dive the interviewer may choose.</p>
+<p><strong>What goes wrong.</strong> An offline test that keeps places closed at request time counts places the user could not visit. Recall then does not predict the A/B result.</p>
+<h4 id="h-interviewer-follow-ups-7">Interviewer follow-ups</h4>
+<ol><li>Why is the primary metric intent actions per user and not the click rate?</li><li>The test shows click rate +3% and intent actions per user -1%. Do you ship?</li><li>Why split by user and not by request?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Clicks can be curiosity. Intent actions are the closest signal to a visit that every user produces within minutes. Visits per user would be better, but they exist only for consenting users and arrive late, so they are secondary.</li><li>No. The primary metric fell, so the extra opens did not become plans to go. The treatment probably shows eye-catching places that users do not choose. Check segments and guardrails, but a drop in the primary metric blocks the launch.</li><li>One user must always see one variant. A recommender learns from behaviour it caused, so a user who switches variants per request carries effects from one to the other. The analysis then runs per user as well.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Temporal Split; Leave a gap where labels are delayed); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Evaluation); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Which Metrics You Would Actually Report); core <a href="../../core/A7-evaluation/A7.4-classification-metrics.md">A7.4</a> (Global AUC vs Per-User AUC, GAUC); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Guardrails on the System; Experiment Phases); core <a href="../../core/A7-evaluation/A7.9-validity-checks.md">A7.9</a> (Randomization unit, and matching the analysis unit to it); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Model Deployment; Rollback plan).</em></p>
+<h3 id="sC3-3-5">C3.3.5 Follow-up questions after the baseline</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-3">C3.3</a> Baseline</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which questions come right after the baseline, and what are short answers to them?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<p>Prepare a short answer for each. Each answer is the entry to a deep dive.</p>
+<ol><li><strong>"Why not just sort the places within 1 km by rating?"</strong> That is popular-nearby (see <a class="ref" href="#sC3-3-1">C3.3.1</a>). It ignores the user: a vegetarian and a steak lover get the same list. It stays as a retrieval source and as the fallback.</li><li><strong>"What if the user is in a village with 10 places?"</strong> The radius grows until enough open places are inside it. The ranker then scores all of them, so retrieval is a plain lookup. If the list is still short, show fewer cards.</li><li><strong>"How do you handle a brand-new place?"</strong> It enters the geo filter on its first day. Its category, price level and photos give it a score, and its ID uses the shared vector for unseen IDs. A small share of slots reserved for little-shown places, called exploration, gets it its first actions.</li><li><strong>"How do you know a recommendation led to a visit?"</strong> Only for users who allow background location. The phone stays near the place for some minutes, hours after the impression. That label is late and noisy, so it becomes one head and an A/B metric.</li><li><strong>"Cards at the top get more clicks. Does that bias the model?"</strong> Yes: the same place gets more clicks in slot 1 than in slot 10. Log the slot, give it to the model in training, and set it to slot 1 for every candidate at serving.</li><li><strong>"A place closes for good. How fast does the feed stop showing it?"</strong> As fast as the catalog learns of it, because the closure check runs per request (see <a class="ref" href="#sC3-3-3">C3.3.3</a>). The slow parts, such as the index, can lag behind, and the live check covers the gap.</li><li><strong>"How would you make the ranker larger?"</strong> First add heads for saves and visits. When wider and deeper DCNv2 layers stop helping, move to an architecture built to scale, such as Wukong.</li><li><strong>"How do you protect location data?"</strong> Precise location only with consent; without it, a coarse area such as the city. Store coarse cells in logs, and delete precise traces once the visit label is built.</li></ol>
+<h4 id="h-interviewer-follow-ups-8">Interviewer follow-ups</h4>
+<ol><li>Which two of these questions would you answer before the interviewer asks, and why?</li><li>The interviewer asks question 7 while you are still on the baseline. What do you do?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Closures (question 6) and privacy (question 8). Both are requirements the product must meet, so a baseline without them looks incomplete. One sentence each inside the baseline is enough.</li><li>Give the short answer in two or three sentences, then finish the baseline. Every deep dive builds on a finished baseline. Offer to return to scaling once the baseline is complete.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New item: start the ID row from similar items); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Position Bias; Exploration Traffic); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling the ranker: Wukong); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Calendar and Location Context Features).</em></p>
+<h2 id="sC3-4">C3.4 Geographic retrieval</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the system find the places within reach, whatever the density and the hour?</p>
+</aside>
+<p>The baseline's first step read the places near the user and kept those open now. It treated "near" as a fixed circle and "open" as yes or no. This branch looks inside that step: how the map is indexed, how the radius adapts, how distance enters the score, and how time enters.</p>
+<h3 id="sC3-4-1">C3.4.1 Geographic cells and radius queries</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-4">C3.4</a> Geographic retrieval</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the server find every place within 1 km of the user in a few milliseconds?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A user stands in a city center, and the server needs every place within 1 km. Measuring the distance to all 50 million places takes far too long. So each place is stored under a <strong>cell</strong>: one small area of a fixed grid over the map.</p>
+</aside>
+<p>Two common grids:</p>
+<ul><li><strong>Geohash</strong> names a cell with a short string. Each extra character makes the cell smaller. A 6-character geohash is a cell of about 1.2 km x 0.6 km at the equator.</li><li><strong>S2</strong> cells are another grid of the same kind, with cells of several sizes.</li></ul>
+<p><strong>The steps of a radius query:</strong></p>
+<ol><li><strong>Offline:</strong> compute each place's cell from its coordinates. Build an index from each cell ID to the places in it.</li><li><strong>Per request:</strong> compute the cells that the circle around the user overlaps.</li><li>Read the places in those cells. Compute each one's exact distance, and drop those beyond the radius.</li><li>Apply the eligibility filters: open now, not closed for good, above the minimum quality.</li></ol>
+<figure class="viz" id="viz-C3-4-1-cells">
+<svg viewBox="0 0 720 470" role="img" aria-label="A grid of map cells. A dashed circle of 1 km around a user overlaps 10 cells: the user's own cell and 9 more. The user stands 50 m from the east edge of her cell, and a place 100 m away lies in the next cell.">
+<text x="4" y="24" font-size="14" font-weight="700" fill="var(--ink)">Cells read for one request: radius 1 km, cells of 1.2 km x 0.6 km</text>
+<rect x="140" y="100" width="240" height="300" fill="var(--c1)" fill-opacity="0.12"/>
+<rect x="140" y="220" width="120" height="60" fill="var(--c2)" fill-opacity="0.2"/>
+<g stroke="var(--line)" stroke-width="1">
+<path d="M20 40 V460 M140 40 V460 M260 40 V460 M380 40 V460 M500 40 V460"/>
+<path d="M20 40 H500 M20 100 H500 M20 160 H500 M20 220 H500 M20 280 H500 M20 340 H500 M20 400 H500 M20 460 H500"/>
+</g>
+<rect x="140" y="100" width="240" height="300" fill="none" stroke="var(--c1)" stroke-width="2"/>
+<rect x="140" y="220" width="120" height="60" fill="none" stroke="var(--c2)" stroke-width="2"/>
+<circle cx="255" cy="250" r="100" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 5"/>
+<circle cx="255" cy="250" r="4" fill="var(--c2)"/>
+<circle cx="265" cy="250" r="4" fill="var(--c3)"/>
+<rect x="530" y="60" width="14" height="14" fill="var(--c2)" fill-opacity="0.2" stroke="var(--c2)"/>
+<rect x="530" y="100" width="14" height="14" fill="var(--c1)" fill-opacity="0.12" stroke="var(--c1)"/>
+<circle cx="537" cy="162" r="4" fill="var(--c2)"/>
+<circle cx="537" cy="212" r="4" fill="var(--c3)"/>
+<path d="M526 262 H548" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 5"/>
+<g font-size="13" fill="var(--ink)">
+<text x="552" y="72">the user's own cell</text>
+<text x="552" y="112">9 more cells that the</text><text x="552" y="128">1 km circle overlaps</text>
+<text x="552" y="166">the user, 50 m from</text><text x="552" y="182">the edge of her cell</text>
+<text x="552" y="216">a place 100 m away,</text><text x="552" y="232">in the next cell</text>
+<text x="552" y="266">1 km around the user</text>
+</g>
+<g font-size="13" fill="var(--mute)">
+<text x="530" y="312">Reading only the user's</text><text x="530" y="328">own cell misses the</text><text x="530" y="344">orange place.</text>
+</g>
+</svg>
+<figcaption>The dashed circle of 1 km overlaps 10 cells: the user's own cell (magenta) and 9 more (blue). Reading only the user's own cell would miss the orange place 100 m away, across the edge.</figcaption>
+</figure>
+<p><strong>Why read every overlapped cell.</strong> A user near the edge of her own cell has close places in the next cell. Reading only her own cell misses a place 100 m away across the edge.</p>
+<p><strong>Choosing the cell size.</strong> Cells much smaller than the radius mean many cell reads per request. Cells much larger mean many places read and then dropped by the exact distance. A cell size near the radius keeps both costs small.</p>
+<p><strong>Where the filter runs.</strong> Two-tower search can run inside the filter in two ways. The ANN index can skip places whose cell is not on the list: an <strong>attribute filter</strong>. Or the system keeps a separate index per region. A strict attribute filter can lower the ANN's recall, so measure it.</p>
+<p><strong>What goes wrong.</strong> Without the filter, ANN search over all places returns almost nothing nearby (see <a class="ref" href="#sC3-3-3">C3.3.3</a>). With only the user's own cell, nearby places across an edge are missing from the feed.</p>
+<h4 id="h-interviewer-follow-ups-9">Interviewer follow-ups</h4>
+<ol><li>Why not compute the exact distance to every place?</li><li>Why might a team keep one index per region instead of one global index with a cell filter?</li><li>The radius is 1 km, but the cells read cover more than 2 km across. Is that a problem?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>50 million distances per request, at 2,400 requests per second, is 120 billion distance computations per second. The cell index reads a few cells, and computes exact distances only for the few thousand places in them.</li><li>Each regional index is small, and each can be rebuilt on its own schedule. This suits a few large, stable regions. One index with an attribute filter needs the index to support filters, and a strict filter can lower recall.</li><li>No. Step 3 computes the exact distance and drops every place beyond 1 km. The only cost is reading the extra places, which a cell size near the radius keeps small.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, retrieval is filtered by geography); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Further channels, the geo channel); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Eligibility Filtering at the Top of the Funnel, where the filter runs); the choice of cell size: general practice, not yet in core.</em></p>
+<h3 id="sC3-4-2">C3.4.2 Density and the adaptive radius</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-4-1">C3.4.1</a> Geographic cells and radius queries</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the radius change between a dense city center and a small town?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A fixed 1 km radius returns about 3,000 places in a city center (assumed). In a village it may return 2, or none. A fixed 10 km radius fixes the village and returns far too many places downtown.</p>
+</aside>
+<p><strong>The adaptive radius.</strong> Start from a radius set by the travel mode, then grow it until enough places pass the filters:</p>
+<ol><li>Start at 1 km for a walking user: about 12 minutes at 5 km/h. Start at 8 km for a driving user: about 10 minutes at 50 km/h.</li><li>Count the places that pass the eligibility filters (see <a class="ref" href="#sC3-4-1">C3.4.1</a>).</li><li>If fewer than a target, such as 50 (assumed), double the radius and count again.</li><li>Stop at a cap: 4 km on foot and 32 km by car (assumed). If the count is still short, show fewer cards.</li></ol>
+<div class="tbl"><table><thead><tr><th>Request (assumed counts)</th><th>Start</th><th>Counts</th><th>Final radius</th></tr></thead><tbody><tr><td>City center, lunch, walking</td><td>1 km</td><td>3,000</td><td>1 km; retrieval picks 100</td></tr><tr><td>City center, 23:00, walking</td><td>1 km</td><td>40, then 160 at 2 km</td><td>2 km</td></tr><tr><td>Small town, driving</td><td>8 km</td><td>60</td><td>8 km; the ranker scores all 60</td></tr><tr><td>Village, driving</td><td>8 km</td><td>12, then 35 at 16 km, then 80 at 32 km</td><td>32 km</td></tr></tbody></table></div>
+<p><strong>Density changes the features too.</strong> A count such as "intent actions in the last 30 days" grows with the number of people who pass by. A favourite village restaurant may get 30 a month, and an average downtown cafe 300. The model then reads the village favourite as weak. Use smoothed rates per impression, or the place's rank within its own area.</p>
+<p><strong>Distance means something different, too.</strong> 2 km is far on foot downtown and close by car in the countryside. So give the model the travel mode, or the distance divided by the start radius.</p>
+<p><strong>What goes wrong.</strong> A fixed radius gives an empty feed in villages and a huge candidate set downtown. Growth with no cap shows places an hour away. Raw counts make every rural place look weak.</p>
+<h4 id="h-interviewer-follow-ups-10">Interviewer follow-ups</h4>
+<ol><li>Why double the radius instead of growing it 1 km at a time?</li><li>Late at night only 40 places are open within 1 km downtown. What does the user see?</li><li>Why count only eligible places when deciding the radius?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Each step reads more cells and counts again, so fewer steps keep the latency small. From 8 km, doubling reaches 32 km in 2 steps; 1 km steps would take 24. Doubling can overshoot the target, and the ranker handles the extra places.</li><li>40 is below the target of 50, so the radius doubles to 2 km and the count is redone: 160 places. Some cards are now up to 24 minutes away on foot. Distance must then weigh more in the score, so the near places still come first.</li><li>The feed can show only eligible places. Counting all places, a downtown request at 23:00 would see 3,000, keep 1 km, and then find only 40 open. The radius decision must use the same filters as serving.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, the radius depends on density and travel mode); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Real-Time Counters and Trend Features, smoothing low counts); the doubling rule, the caps and ranks within an area: general practice, not yet in core.</em></p>
+<h3 id="sC3-4-3">C3.4.3 Distance and travel time</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-4-2">C3.4.2</a> Density and the adaptive radius</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does distance enter the score, and when is straight-line distance the wrong measure?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two cafes are each 600 m from a user in a straight line. Cafe A is on the user's side of a river. Cafe B is across it, and the detour to the nearest bridge makes the walk 2.5 km (assumed). At 5 km/h, Cafe A is 7 minutes away and Cafe B is 30 minutes away.</p>
+</aside>
+<p><strong>Two ways for distance to enter the score:</strong></p>
+<ol><li><strong>As a ranking feature,</strong> crossed with the category and with the user's usual travel distance. The model then learns that users go further for dinner than for coffee, if the data shows it.</li><li><strong>As a term after the model:</strong> score = predicted value x decay(distance). The curve is easy to read, and it can change with no retraining. One curve for every category is wrong for most of them.</li></ol>
+<pre><code>decay = 1 / (1 + distance / 1 km)        one possible curve, assumed
+
+good place,   300 m:  0.20 x 1 / 1.3  = 0.154
+famous place, 15 km:  0.30 x 1 / 16   = 0.019</code></pre>
+<p><strong>Travel time is closer to what the user feels.</strong> Straight-line distance ignores rivers, highways, one-way streets and the travel mode. A routing service returns the travel time over the real road and path network. It costs far more than one formula. So compute it only for the top few dozen ranked places, and re-order those.</p>
+<p><strong>Travel mode.</strong> The phone's motion shows whether the user is still, walking or driving. The mode sets the start radius (see <a class="ref" href="#sC3-4-2">C3.4.2</a>) and changes what a distance means.</p>
+<p><strong>A stale location makes every distance wrong.</strong> A walker at 5 km/h moves about 0.8 km in 10 minutes. A driver at 50 km/h moves about 8 km. So the location is read per request, from the phone.</p>
+<p><strong>What goes wrong.</strong> Without distance, a top-rated place 15 km away ranks above a good place 300 m away. With straight-line distance only, Cafe B looks as close as Cafe A.</p>
+<h4 id="h-interviewer-follow-ups-11">Interviewer follow-ups</h4>
+<ol><li>When would you choose the decay term over distance as a feature?</li><li>Why not compute travel time for all 3,000 downtown candidates?</li><li>How would you check whether the decay curve is right?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>When the team must read and adjust the trade-off without a retrain, such as for a launch in a city where people walk more. As a feature, the model learns a different decay per category and user, which is usually more accurate. Both can run together: distance as a feature, and a mild decay as a guard.</li><li>Most of the 3,000 never reach the top 10, and each routing call costs far more than the straight-line formula. Travel time changes the order mainly among places with close scores. So compute it for the ranked top few dozen.</li><li>Group impressions by distance and category, and compare the observed intent rate per group with the curve. A category whose rate falls more slowly than the curve, such as dinner, needs a flatter curve or a learned decay. Then confirm the change in an A/B test.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, distance enters the score and real-time location as a context feature); travel time, routing cost and the example decay curve: general practice, not yet in core.</em></p>
+<h3 id="sC3-4-4">C3.4.4 Time of day and opening hours</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-4-1">C3.4.1</a> Geographic cells and radius queries</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do the hour, the day and the opening hours change what is shown?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>At 07:30 a user near a train station opens the feed. The best-rated place within 1 km is a bar that opens at 17:00. A cafe 400 m away is open and closes at 07:55. A bakery 900 m away is open until noon.</p>
+</aside>
+<p><strong>Three uses of time:</strong></p>
+<ol><li><strong>A filter: open at arrival.</strong> In "now" mode a place must be open when the user arrives: now plus the travel time (see <a class="ref" href="#sC3-4-3">C3.4.3</a>). The cafe is about 5 minutes away on foot, so the user arrives at 07:35, before it closes. The bar fails the filter. A cafe that closes at 07:55 but lies 30 minutes away would fail too.</li><li><strong>A feature: category x hour.</strong> As an illustration, cafes get more actions in the morning and bars at night. Day of week, the local weekend days and public holidays matter too, per market.</li><li><strong>Planning mode.</strong> The user picks a time, such as Saturday 19:00. The filter and the time features use that time in place of now.</li></ol>
+<p><strong>Use local time.</strong> The hour and the day must be the place's local time. A server that uses its own time zone shifts every hour feature for users elsewhere. Breakfast places then appear at dinner time.</p>
+<p><strong>Opening hours change.</strong> Holidays, seasons and temporary closures override the weekly schedule. So store a weekly schedule plus exceptions by date. Check "open" live per request: it changes by the minute, while the list of places per cell changes rarely.</p>
+<p><strong>What goes wrong.</strong> An "open now" value cached for an hour shows places that closed twenty minutes ago. Missing hours treated as "open" send users to locked doors.</p>
+<h4 id="h-interviewer-follow-ups-12">Interviewer follow-ups</h4>
+<ol><li>A place has no opening hours in the catalog. Do you show it in "now" mode?</li><li>Why does logistic regression need a category x hour cross, while DCNv2 does not?</li><li>A public holiday falls on a Thursday. What breaks?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Unknown is not "open". Keep it only if recent actions at this hour show that it is usually open. Otherwise drop it in "now" mode, or label it "hours unknown". Add an "hours missing" flag, so the model learns what unknown hours predict.</li><li>Logistic regression adds one weight per feature, so "cafe" and "morning" each add their own amount. It cannot express "high only when both hold" unless someone lists the cross. DCNv2's cross layers multiply features, so they can learn that product from the data.</li><li>Day of week says Thursday, but many places keep Sunday hours, and users behave as on a weekend. A holiday flag per market and holiday exceptions in the opening hours fix both. Without them, the feed shows closed places as open.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, place features); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Calendar and Location Context Features); core <a href="../../core/A8-deployment/A8.3-caching-and-precomputation.md">A8.3</a> (A Cached Object Is Only As Cacheable As Its Most Volatile Field); core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (Model Families for Ranking: LR, Trees, Ensembles, Neural Networks; Explicit Interactions (Cross Network)); open at arrival, local time zones and schedule exceptions: general practice, not yet in core.</em></p>
+<h2 id="sC3-5">C3.5 Training data and labels</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which logged events become labels, and what goes wrong with each?</p>
+</aside>
+<p>The baseline trained two heads, click and intent, on every impression. The geographic branch added the radius, distance and opening hours to every request. This branch covers the data behind the labels: proxies, late visits, rare positives, bias from what was shown, leakage and privacy.</p>
+<h3 id="sC3-5-1">C3.5.1 Proxy labels and the true goal</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-5">C3.5</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Clicks, saves, directions and calls stand in for a visit. How do you choose among them and check them?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Two places each get 1,000 impressions (assumed counts). Place A gets 80 clicks, 4 intent actions and 1 visit. Place B gets 30 clicks, 12 intent actions and 6 visits. The click rate favours A by 2.7 times. Visits favour B by 6 times.</p>
+</aside>
+<p>A <strong>proxy</strong> is a label that is fast and frequent, used in place of a goal that is slow or rare. The success ladder (see <a class="ref" href="#sC3-2-2">C3.2.2</a>) runs from weak proxies to the goal:</p>
+<div class="tbl"><table><thead><tr><th>Label</th><th>Strength</th><th>Kind of feedback</th></tr></thead><tbody><tr><td>Click</td><td>weak positive</td><td>implicit: the user stated no preference</td></tr><tr><td>Save</td><td>medium positive; often a plan for later</td><td>implicit</td></tr><tr><td>Directions, call, booking</td><td>strong positive</td><td>implicit, close to a decision</td></tr><tr><td>Visit</td><td>the goal</td><td>observed later, with consent</td></tr><tr><td>Hide, "not interested", report</td><td>strong negative</td><td>explicit: the user stated it</td></tr></tbody></table></div>
+<p><strong>Check each proxy against the goal.</strong></p>
+<ol><li>On consenting users, measure how often each action leads to a detected visit, per category and travel mode.</li><li>In past A/B tests, check that the proxy and visits per user changed in the same direction.</li><li>Drop a proxy whose changes did not follow visits.</li></ol>
+<p><strong>Keep one head per label.</strong> Combine the heads at serving, with a value per action. One combined label would fix those values at training time, and changing them would need a retrain.</p>
+<p><strong>Negative labels matter too.</strong> A card shown and not opened is a weak negative: the user may not have looked at it. A hide shows that the user saw the place and rejected it. Train on hides as their own label, or as negatives with a larger weight.</p>
+<p><strong>What goes wrong.</strong> Clicks alone favour curiosity: Place A wins above. Saves alone favour places for a trip next month over lunch now.</p>
+<h4 id="h-interviewer-follow-ups-13">Interviewer follow-ups</h4>
+<ol><li>Why keep separate heads for click, intent and visit, instead of one label "any action"?</li><li>How would you check that "directions" is a good proxy for visits?</li><li>What does a hide add that a plain non-click does not?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Each head stays readable and can be calibrated on its own. The serving values can then change with no retraining. The dense click head also trains the shared layers that the sparse visit head uses.</li><li>Measure, on consenting users, how often directions lead to a detected visit, per category and travel mode. Then check past A/B tests: when directions per user rose, did visits per user rise too? A proxy that changed without visits should not be the primary metric.</li><li>Certainty. A non-click can mean the user never looked. A hide means the user saw the place and rejected it. As a label, it gives the model clear examples of places to avoid. Hides per 1,000 impressions also serve as a guardrail.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Explicit vs Implicit Feedback, and Graded Labels; Defining Positives and Explicit Negatives); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, labels); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Measuring Long-Term Effects, surrogate metrics); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Scoring at Serving Time).</em></p>
+<h3 id="sC3-5-2">C3.5.2 Delayed and noisy visit labels</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-5-1">C3.5.1</a> Proxy labels and the true goal</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>A visit is detected hours later, from noisy locations. How do you turn it into a label?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>At 12:30 a user sees a card for a ramen shop and taps "Directions". From 13:05 the phone stays within 30 m of the shop for 25 minutes. The pipeline records a visit, 35 minutes after the impression. A bakery shares the same entrance, so the visit could belong to either place.</p>
+</aside>
+<p><strong>Building the label, step by step:</strong></p>
+<ol><li><strong>Consent.</strong> Only users who allow background location give visit labels.</li><li><strong>Detection.</strong> A visit needs the phone to stay within some distance of the place for some minimum time. Both thresholds are design choices, tuned on visits that users confirm.</li><li><strong>Attribution.</strong> Credit the visit to an impression of that place in a window before it, such as 24 hours (assumed).</li><li><strong>Joining.</strong> Write the label only after the window closes. Until then, a 0 may still become a 1.</li></ol>
+<p><strong>Noise.</strong> Location error is larger among tall buildings. Places that share an entrance, a mall or a building are hard to tell apart. A user who waits at a bus stop next to a cafe looks like a visitor.</p>
+<p><strong>Delay.</strong> The newest impressions have visits that have not arrived yet. Two fixes:</p>
+<ol><li><strong>Wait for the window to close.</strong> The labels are correct, and the newest training data is a day old.</li><li><strong>Model the delay.</strong> Learn the distribution of time from impression to visit, and treat a recent 0 as "not yet".</li></ol>
+<p><strong>Selection.</strong> Users who allow background location may differ from the others: they may use the app more, or travel more. A visit head trained on them predicts for people like them. So check its calibration in each segment.</p>
+<p><strong>What goes wrong.</strong> Training on yesterday's impressions with a 24-hour window labels late visits as 0, so pVisit comes out too low. New places suffer most, because all their impressions are recent.</p>
+<h4 id="h-interviewer-follow-ups-14">Interviewer follow-ups</h4>
+<ol><li>Why does training on recent rows bias pVisit low, and which places suffer most?</li><li>Two shops share an entrance. How do you reduce wrong credit?</li><li>Why not make visits the primary metric of the A/B test?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A visit can arrive up to 24 hours after the impression. Rows younger than that still miss some visits, which read as 0. A place whose impressions are all recent, such as a new place, loses the largest share of its positives.</li><li>Require a longer stay, and use the shop's outline on the map where it is known. Prefer the place the user acted on before the visit, such as by tapping directions. If the two remain equally likely, drop the label instead of guessing.</li><li>Visits exist only for consenting users, and they arrive up to a day late. A primary metric must cover every user and be readable during the test. Visits per consenting user stay a secondary metric that must not fall.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, labels); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value, delayed conversions); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (The collection window; Feedback Delay); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Selection Bias); visit detection, attribution, noise sources and the consent segment: general practice, not yet in core.</em></p>
+<h3 id="sC3-5-3">C3.5.3 Imbalance, sampling and calibration</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-5-1">C3.5.1</a> Proxy labels and the true goal</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Positives are 5%, 1% and 0.3% of impressions. How do you train on that and keep the probabilities right?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>One day has 400 million impressions. At the assumed rates it holds 20 million clicks, 4 million intent actions and 1.2 million visits. The other 380 million impressions have no click.</p>
+</aside>
+<p>The heads train on every impression (see <a class="ref" href="#sC3-3-2">C3.3.2</a>), so most rows are negatives.</p>
+<p><strong>Downsampling negatives:</strong></p>
+<ol><li><strong>Why.</strong> Once the model has trained a while, most negatives are easy. It predicts close to 0 for them, so they add little to learning, yet they cost most of the compute.</li><li><strong>How.</strong> Keep every positive row. Keep each negative with probability w. One negative per click gives w = 0.05 / 0.95 = 0.053. The day's 400 million rows become 40 million, half of them clicks.</li><li><strong>Correct the click head.</strong> It now predicts at the training rate, 50%. Map it back with the known formula:</li></ol>
+<pre><code>corrected = w x p / (w x p + 1 - p)
+w = 0.053, p = 0.50   -&gt;   corrected = 0.05</code></pre>
+<ol start="4"><li><strong>Calibrate the other heads on held-out data.</strong> The intent head's negatives include clicked rows without intent, and those were all kept. So its rate changed by no single factor. Fit <strong>Platt scaling</strong>, a small logistic fit on the scores, or <strong>isotonic regression</strong>, a monotone step function, at the real rate.</li><li><strong>Evaluate at the real rate.</strong> With fewer negatives, precision looks higher than serving will see.</li><li><strong>Record w with the model.</strong> A retrain with a new w and the old correction makes every probability wrong.</li></ol>
+<p><strong>Loss weights for rare heads.</strong> The rarer head gets a larger weight in the training loss, so that its few positives still shape the shared layers. Use these task weights or a positive-class weight inside one head, never both.</p>
+<p><strong>Why calibration matters here.</strong> The score multiplies each probability by an action value. A pClick 10 times too high turns the click value of 1 into 10, so clicks outweigh intent. Check the <strong>calibration ratio</strong>, mean prediction over observed rate, per head and per area.</p>
+<p><strong>What goes wrong.</strong> Skipping the correction leaves pClick at 0.5 where the truth is 0.05.</p>
+<h4 id="h-interviewer-follow-ups-15">Interviewer follow-ups</h4>
+<ol><li>Why keep all positives and drop only negatives?</li><li>Why does the correction formula fit the click head but not the intent head?</li><li>Why does a downsampled test set flatter the model?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Positives are rare, so each one carries much of the signal. Most negatives are easy: their predictions are already near 0, so they add almost nothing to learning. Dropping them saves compute and loses little.</li><li>The click head's negatives are exactly the rows that were sampled, so its rate changed by one known factor. The intent head's negatives also include clicked rows without intent, which were all kept. Its rate changed by no single factor, so it needs a fit on held-out data.</li><li>With fewer negatives, fewer of them score above the positives, so precision rises. Serving faces all the negatives. So report metrics on held-out data at the real rate.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.3-class-imbalance.md">A2.3</a> (Ranking Training Data: Impressions, Negatives and Downsampling; Class Weighting vs Downsampling: Which and When); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (The rare head gets the largest loss weight; no pos_weight; not the blend weights; Use inverse-frequency task weights or pos_weight, never both); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (Calibration and log loss); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback).</em></p>
+<h3 id="sC3-5-4">C3.5.4 Position bias and feedback loops</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-5">C3.5</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The logs hold only what the old system showed, in the order it showed them. How does that bias the next model?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The same cafe is shown to similar users in slot 1 and in slot 10. In slot 1 its click rate is 5 times higher (illustrative: 1.0 against 0.2, relative to slot 1). The cafe did not change; only the slot did.</p>
+</aside>
+<p><strong>Position bias.</strong> Higher slots get more clicks, whatever the place. Two fixes:</p>
+<ol><li><strong>Position as a training feature, fixed at serving.</strong> Log each impression's slot and give it to the model in training. At serving the slot is not known yet, so every candidate gets slot 1. The shift is then the same for all candidates, and the order does not change.</li><li><strong>Inverse propensity weighting.</strong> Weight each click by 1 / the chance that its slot was seen. This needs those chances estimated, and some randomness in serving.</li></ol>
+<p>For fix 1, keep position in a small separate part of the model, whose output is added to the score. Inside the deep layers it would interact with other features, and slot 1 would then change the order.</p>
+<p><strong>The feedback loop.</strong> The model shows popular places more, so they collect more actions. The next model then learns that they are better. Each retrain narrows the feed further, and new places get no first actions. Offline AUC rises at every step, so it gives no warning.</p>
+<p><strong>Exploration breaks the loop.</strong> Reserve a small share of slots, such as 1% (illustrative), for new and little-shown places near the user. Log the chance that each was shown, so the data can be reweighted later. Measure the cost: actions on exploration slots against ordinary slots at the same position.</p>
+<p><strong>Track across retrains:</strong> catalog coverage, the share of open places in each area that got at least one impression in a week. Also track the share of impressions that goes to the top 1% of places.</p>
+<p><strong>What goes wrong.</strong> Without exploration, new places never collect a first action, so the model never learns them.</p>
+<h4 id="h-interviewer-follow-ups-16">Interviewer follow-ups</h4>
+<ol><li>Why must the same place appear in different slots for the position feature to work?</li><li>How would you see the feed narrowing before users complain?</li><li>Exploration slots lose some actions now. How do you argue for them?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The model must separate the place's quality from the slot's effect. If a place always appears in slot 1, every one of its rows has both effects at once, so the model cannot split them.</li><li>Track catalog coverage per area and the top-1% share across retrains. A steady fall in coverage, or a rising top-1% share, shows narrowing. A long-running holdback on the old model measures it directly.</li><li>Their cost is small and measurable: the gap in actions between exploration and ordinary slots, times their 1% share. Their benefit is new places that get first actions and grow, which shows in coverage over months. Without them the loop narrows the feed at every retrain.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Position Bias; Estimating Position Propensities; The Feedback Loop Trap; Selection Bias; Exploration Traffic); core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Guardrails on the System: Latency, Cost, Freshness, Diversity); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Measuring Long-Term Effects).</em></p>
+<h3 id="sC3-5-5">C3.5.5 Leakage and time-based splits</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-5">C3.5</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How can information from after a request leak into training or evaluation, and how do you split the data?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A team joins today's place table to last month's impressions. A new ramen shop had 4 reviews last month and has 120 today. Many came from users who went there after seeing it in the feed. Every old impression now carries today's rating. The model learns from a value that did not exist at the time of the impression.</p>
+</aside>
+<div class="tbl"><table><thead><tr><th>Leak</th><th>How it enters</th><th>Fix</th></tr></thead><tbody><tr><td>Random split</td><td>the same user's later sessions are in training</td><td>split by time</td></tr><tr><td>Feature values from the future</td><td>ratings, review counts or "closed" flags read from today's table</td><td>read each value as of the row's time</td></tr><tr><td>Labels from the future</td><td>a training row's visit arrives inside the test period</td><td>a gap of at least the visit window between training and test</td></tr><tr><td>Impossible candidates</td><td>test candidates that were closed or out of reach at request time</td><td>filter test candidates as serving did (see <a class="ref" href="#sC3-4-4">C3.4.4</a>)</td></tr></tbody></table></div>
+<p><strong>The split.</strong> Train on days 1-24, skip day 25, validate on days 26-28, and test on days 29-31. The skipped day is the gap for the 24-hour visit window (see <a class="ref" href="#sC3-5-2">C3.5.2</a>). For a stable estimate, repeat the split on later windows: this is rolling validation.</p>
+<p><strong>Point-in-time features.</strong> Every feature must come from data strictly before its row's time. A feature store with timestamps gives this, and so do features logged at serving.</p>
+<p><strong>Hold out cities.</strong> A time split tests the next days in the same cities. To test a launch in a new market, also hold out a few whole cities.</p>
+<p><strong>What goes wrong.</strong> A leaked model scores far better offline than it ever does in production, and the gap shows only after launch.</p>
+<h4 id="h-interviewer-follow-ups-17">Interviewer follow-ups</h4>
+<ol><li>Why is today's rating a leak for last month's rows?</li><li>Why also hold out whole cities?</li><li>How long should the gap be, and what does it cost?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>It includes reviews written after those impressions, some by users who went because of them. The model learns from a value it will never have at serving time. Read each place's rating as of the row's timestamp.</li><li>A time split tests the next days in the same cities, where place IDs and cell embeddings are well trained. A new market has neither. Held-out cities show how the model does with only content and context features.</li><li>At least the longest label window: 1 day for a 24-hour visit window. Production always serves with the newest labels missing, so the gap makes the test match it. It costs one day of training data per split.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Temporal Split; Leave a gap where labels are delayed; Rolling (Walk-Forward) Validation Instead of k-Fold; Random Split; Splitting the rows is not enough - features leak too); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, evaluation); held-out cities and the place-table examples: general practice, not yet in core.</em></p>
+<h3 id="sC3-5-6">C3.5.6 Location privacy and consent</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-5">C3.5</a> Training data and labels</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What may the system collect about where users are, and how does consent change the data and the models?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Three users open the feed. User A shares no location. User B shares a precise location while the app is open. User C also allows background location, so the app can detect visits.</p>
+</aside>
+<div class="tbl"><table><thead><tr><th>Consent</th><th>Retrieval uses</th><th>Distance feature</th><th>Visit label</th></tr></thead><tbody><tr><td>None</td><td>a coarse area, such as the city from the IP address</td><td>coarse, or missing</td><td>none</td></tr><tr><td>Precise, while the app is open</td><td>the phone's location per request</td><td>exact</td><td>none</td></tr><tr><td>Background</td><td>the phone's location per request</td><td>exact</td><td>yes</td></tr></tbody></table></div>
+<p><strong>Rules, each with its failure:</strong></p>
+<ol><li><strong>Read consent at request time,</strong> before any read of personal data. A flag read from a daily table serves data the user withdrew yesterday.</li><li><strong>Train with the same coarseness as serving.</strong> A model trained on exact distances and served city-level ones receives inputs it never saw.</li><li><strong>Store coarse cells in logs</strong> (see <a class="ref" href="#sC3-4-1">C3.4.1</a>), not raw coordinates. Raw traces in training data show where people live and work.</li><li><strong>Keep precise traces only as long as the visit label needs them</strong> (see <a class="ref" href="#sC3-5-2">C3.5.2</a>). Delete them once the label is joined.</li><li><strong>Treat home and work areas as sensitive.</strong> Store them as coarse cells, and only for users who consent.</li></ol>
+<p><strong>One model or two.</strong> One model with a flag "precise location off" shares everything learned from place and context features. It fits when few users lack a precise location. A separate model on coarse inputs gives a clear boundary for audits. It fits when many users lack one, or when an audit requires it.</p>
+<p><strong>What goes wrong.</strong> A location read from a cache after consent was withdrawn uses data the user took back.</p>
+<h4 id="h-interviewer-follow-ups-18">Interviewer follow-ups</h4>
+<ol><li>A user withdraws location consent at 14:00. What must stop, and what happens to the logs?</li><li>Why train the no-consent path on coarse inputs?</li><li>Why store coarse cells in logs even for consenting users?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Every read after 14:00: the request's location, cached location features, and any user vector built from precise history. The consent check comes before each of them. Logs already written follow the retention rules: coarse cells only, and precise traces deleted once their labels are joined.</li><li>At serving these users have only a coarse area. A model trained on exact distances would get inputs it never saw, which is training-serving skew. Trained on coarse inputs, it learns what they predict.</li><li>Training needs area effects, and a cell gives them. Raw coordinates add little for training, and they show where people live and work if the data leaks. Coarse cells also match what users without consent have at serving.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, real-time location and privacy); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Calendar and Location Context Features); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (User Segments, Markets and Surfaces, opt-in and opt-out users); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Privacy and retention); consent levels, home or work areas, and one model or two: general practice, not yet in core.</em></p>
+<h2 id="sC3-6">C3.6 Features</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which features describe the user, the place and the moment, and how are they kept correct?</p>
+</aside>
+<p>The baseline used about 15 features. The geographic branch added travel mode, travel time and opening hours, and the data branch fixed how rows and splits are built. This branch widens the feature set, then covers what breaks features: stale place data, missing values, new places and training-serving mismatches.</p>
+<h3 id="sC3-6-1">C3.6.1 User, place and context features</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-6">C3.6</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which concrete features describe the user, the place, the context and their interactions, and how is each one encoded?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>One ranking row. The user's home area is a downtown cell. She acts on ramen and cafes, usually at price level 2, and usually walks under 1 km. The place is a ramen shop at price level 2, rated 4.4 from 320 reviews, 450 m away and open until 15:00. It is Tuesday 12:30 local time, she is walking, and it is raining.</p>
+</aside>
+<div class="tbl"><table><thead><tr><th>Group</th><th>Feature</th><th>Encoding</th></tr></thead><tbody><tr><td>User</td><td>home area</td><td>coarse cell ID, embedding</td></tr><tr><td>User</td><td>category affinity: the share of past actions per category</td><td>numbers</td></tr><tr><td>User</td><td>usual price level; usual travel distance per travel mode</td><td>numbers</td></tr><tr><td>User</td><td>the last 20 places acted on</td><td>place embeddings, averaged</td></tr><tr><td>Place</td><td>category</td><td>embedding</td></tr><tr><td>Place</td><td>price level 1-4</td><td>one-hot</td></tr><tr><td>Place</td><td>smoothed rating; log of the review count</td><td>numbers</td></tr><tr><td>Place</td><td>intent actions in the last 7 days, as a smoothed rate</td><td>a number from a streaming counter</td></tr><tr><td>Place</td><td>place ID; cell ID</td><td>embeddings</td></tr><tr><td>Context</td><td>distance; travel time for the top places (see <a class="ref" href="#sC3-4-3">C3.4.3</a>)</td><td>numbers, bucketed</td></tr><tr><td>Context</td><td>local hour; day of week; holiday flag (see <a class="ref" href="#sC3-4-4">C3.4.4</a>)</td><td>embeddings and flags</td></tr><tr><td>Context</td><td>travel mode: still, walking or driving</td><td>one-hot</td></tr><tr><td>Context</td><td>weather, where available</td><td>a category, with a missing flag</td></tr><tr><td>Interaction</td><td>visited before; distance divided by usual distance; affinity for this place's category</td><td>numbers</td></tr></tbody></table></div>
+<p><strong>One-hot or embedding.</strong> <strong>One-hot</strong> gives each value its own slot in a vector as long as the number of values. It suits small sets: price level has 4 values, travel mode 3. An <strong>embedding</strong> gives each value a learned vector of d numbers, and values that behave alike get similar vectors. It suits large sets. 50 million place IDs at d = 64 take 50M x 64 x 4 bytes = 12.8 GB. One-hot into a first layer of 1,024 units would need 16 times more weights.</p>
+<p><strong>What goes wrong.</strong> Using the home area as the location sends a traveller places near home. The location of the request must come from the phone.</p>
+<h4 id="h-interviewer-follow-ups-19">Interviewer follow-ups</h4>
+<ol><li>Why give the model both distance and distance divided by the usual distance?</li><li>Price level has 4 values. One-hot or embedding?</li><li>Weather is available in only some markets. How do you add it without hurting the others?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Distance says how far; the ratio says how far for this user. A driver who usually goes 8 km finds 2 km close, and a walker who usually goes 500 m finds it far. A cross network could learn the ratio, but an explicit feature makes it cheap to learn and easy to read.</li><li>Either. At 4 values an embedding would have about 4 numbers per value, the same width as one-hot, so the choice changes little. Embeddings matter at high cardinality, such as place IDs.</li><li>As a feature that can be missing: a default value plus a "weather missing" flag, or a "missing" row for a category. Keep rows without weather in training, so the flag learns. Report metrics per market to see where it helps.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Three Feature Categories; Real-Time Counters and Trend Features; Calendar and Location Context Features); core <a href="../../core/A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md">A3.2</a> (One-Hot Encoding vs Embeddings); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, place features); core <a href="../../core/A3-features/A3.3-numeric-features-scaling-and-missing-values.md">A3.3</a> (Missing Feature Values); weather as a feature: general practice, not yet in core.</em></p>
+<h3 id="sC3-6-2">C3.6.2 Photos and reviews as embeddings</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-6-1">C3.6.1</a> User, place and context features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do photos and review text become features, and what does that cost?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A new ramen shop has 6 photos, 12 reviews and no impressions yet. A pretrained encoder turns each photo and each review into a vector. The shop's average photo vector is close to those of other casual ramen shops. So the models can treat the new shop like its look-alikes from the first day.</p>
+</aside>
+<p>A <strong>pretrained encoder</strong> is a model trained elsewhere on large data, used here only to turn content into vectors. A text-image encoder such as CLIP puts images and text into one shared space.</p>
+<p><strong>The pipeline:</strong></p>
+<ol><li><strong>Encode once, offline.</strong> Run the frozen encoder when a photo or review is added. An encoder takes about 10-50ms per item, far too slow for the request path.</li><li><strong>Store the encoder output,</strong> such as 512 numbers per photo.</li><li><strong>Pool per place.</strong> Average the photo vectors, and separately the review vectors.</li><li><strong>Project inside the model.</strong> A learned layer maps the 512 numbers to 64. It trains with the tower or the ranker, and its output is scaled to length 1.</li><li><strong>Serve from storage.</strong> The request path reads stored vectors and never runs the encoder.</li></ol>
+<p><strong>Why store the raw output.</strong> The projection is part of the model, and it changes at every retrain. A 64-number vector saved when a photo was added came from an old projection. So it no longer fits the new model. The frozen encoder's output never changes.</p>
+<p><strong>Frozen or fine-tuned.</strong> A frozen encoder needs no training of a large model, and the small projection learns what matters here. Fine-tuning on clicks costs much more compute.</p>
+<p><strong>Reviews come in many languages.</strong> Use a multilingual text encoder. An encoder trained mostly on one language gives weak vectors for the others, so new places in those markets start weak.</p>
+<p><strong>What goes wrong.</strong> Running the encoder per request costs 100 candidates x 10ms = 1 second, five times the whole budget.</p>
+<h4 id="h-interviewer-follow-ups-20">Interviewer follow-ups</h4>
+<ol><li>Where do these embeddings help most: on well-known places or on new ones?</li><li>Why average the photo vectors per place, and what does averaging lose?</li><li>Why not store the 64-number projected vector to save space?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>On new places. A well-known place has its own ID vector and counters, which carry most of the signal. A new place has neither, so its photos and reviews are the main evidence of what it is like.</li><li>Places have different numbers of photos, and the model needs one vector of fixed size. Averaging gives that. It loses detail: a menu photo and a room photo blend into one vector. Separate averages for photos and reviews keep those two kinds apart.</li><li>The projection changes at every retrain, so a stored projected vector is stale after the next one. The 512-number output stays valid, and each retrain re-projects it cheaply.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.5-text-image-and-video-pretrained-encoders.md">A3.5</a> (Text and Image Encodings; Integration at Scale; The Core Argument: Why CLIP for Cold-Start); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (User Segments, Markets and Surfaces, markets and languages); pooling per place: general practice, not yet in core.</em></p>
+<h3 id="sC3-6-3">C3.6.3 Freshness of place data</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-6-1">C3.6.1</a> User, place and context features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Places open, close, move and change their hours. How does the system keep place data fresh?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A bakery closes for good on Monday. The catalog hears of it on Wednesday, from a user report. For two days the feed keeps showing it, and users who walk there find a locked door.</p>
+</aside>
+<p><strong>Place data changes at different speeds:</strong></p>
+<div class="tbl"><table><thead><tr><th>Data</th><th>Changes</th><th>Update path</th></tr></thead><tbody><tr><td>Exists, location, opening hours, closed for good</td><td>rarely, but each change matters at once</td><td>a live list of recent changes, checked per request</td></tr><tr><td>Rating, review count</td><td>daily</td><td>a daily batch job</td></tr><tr><td>Intent actions in the last hour or day</td><td>by the minute</td><td>a streaming counter</td></tr><tr><td>Photo and review vectors</td><td>when content is added</td><td>the encoder runs on the new content</td></tr><tr><td>Place vectors in the retrieval index</td><td>at each retrain</td><td>an index rebuild, plus new places added between rebuilds</td></tr></tbody></table></div>
+<p><strong>Split by speed.</strong> The list of places per cell changes rarely, so it can be cached. Whether a place is open, or closed for good, can change today, so it is checked live. When one fast field would force a short cache time on a large object, split the object.</p>
+<p><strong>Where change signals come from.</strong> Owners update their hours. Users report closures and wrong hours. Activity is a signal too: intent actions and visits that drop to zero while impressions continue suggest a closure. Compare with the place's usual level for that hour and day, so a quiet Monday is not read as a closure.</p>
+<p><strong>New places.</strong> A new place joins the geo index for its cell on its first day. Its photo and review vectors exist as soon as content is added (see <a class="ref" href="#sC3-6-2">C3.6.2</a>).</p>
+<p><strong>What goes wrong.</strong> An index rebuilt twice a day with no live list serves a closed place for up to 12 hours. A cached "open now" shows places that closed twenty minutes ago.</p>
+<h4 id="h-interviewer-follow-ups-21">Interviewer follow-ups</h4>
+<ol><li>Why not rebuild the whole place index every few minutes?</li><li>How can the system detect a closure that nobody reports?</li><li>A place moves to a new street. What must change?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A rebuild over 50 million places costs time and compute, and almost all places are unchanged. A small live list of changes, checked per request, gives the fast path. New places can be added to the index between rebuilds.</li><li>From activity: actions and visits fall to zero while impressions continue. Compare with the place's usual level for that hour and day. Then ask the owner or a few users to confirm before removing it.</li><li>Its cell in the geo index, its coordinates for distance, and its area features. Its ID vector and history can stay, since the business is the same. Watch its first weeks, because the new street may bring a different audience.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A8-deployment/A8.3-caching-and-precomputation.md">A8.3</a> (A Cached Object Is Only As Cacheable As Its Most Volatile Field); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Eligibility Filtering at the Top of the Funnel, the request-time check); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Items with a Limited Lifetime: A Candidate Set That Changes); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Freshness Features; Real-Time Counters and Trend Features); change signals from owners, users and activity, and moved places: general practice, not yet in core.</em></p>
+<h3 id="sC3-6-4">C3.6.4 Missing data and cold start</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-6-1">C3.6.1</a> User, place and context features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What does the model receive when a value is missing, a place is new, or a user has no history?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Three rows arrive. A new user has no past actions, so "usual travel distance" is unknown. A new cafe has no rating and no trained ID vector. A market stall never had its opening hours filled in.</p>
+</aside>
+<p><strong>Missing values:</strong></p>
+<div class="tbl"><table><thead><tr><th>Kind</th><th>Fix</th><th>Failure if skipped</th></tr></thead><tbody><tr><td>Number</td><td>a default, such as the training median, plus a flag "missing"</td><td>a usual distance of 0 m describes a user who goes nowhere</td></tr><tr><td>Category or ID</td><td>a reserved "missing" vector and an "unseen" vector</td><td>the lookup fails, or returns an arbitrary vector</td></tr></tbody></table></div>
+<ul><li>Keep rows with missing values in training. Otherwise the flags and the reserved vectors never train.</li><li>Store each default with the model, and use the same one at training and serving.</li><li>Monitor the missing rate per feature at serving. A sudden rise means a broken pipeline.</li></ul>
+<p><strong>Cold start:</strong></p>
+<div class="tbl"><table><thead><tr><th>Who</th><th>What exists</th><th>What to use</th></tr></thead><tbody><tr><td>New user</td><td>location, time, device, language</td><td>popular-nearby for the area (see <a class="ref" href="#sC3-3-1">C3.3.1</a>); context features; the user vector learns from the first actions</td></tr><tr><td>New place</td><td>category, price, location; photos and reviews if any</td><td>content vectors (see <a class="ref" href="#sC3-6-2">C3.6.2</a>); an ID vector started from the average of its nearest look-alike places; exploration slots (see <a class="ref" href="#sC3-5-4">C3.5.4</a>)</td></tr><tr><td>New market</td><td>no local logs</td><td>popular-nearby from catalog data; multilingual encoders; one global model with market features; exploration</td></tr></tbody></table></div>
+<p><strong>What goes wrong.</strong> A new place depends on its untrained ID vector, so two-tower ranks it low. With no exploration, it never collects the actions that would train that vector.</p>
+<h4 id="h-interviewer-follow-ups-22">Interviewer follow-ups</h4>
+<ol><li>Why not drop training rows with missing values?</li><li>Walk a new downtown cafe through its first week.</li><li>Why start a new place's ID vector from look-alikes and not at random?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Then the flags and reserved vectors never train, and serving sends missing values to untrained parameters. Dropping them also removes new users from training, so the model never learns the case it must serve.</li><li>On day 1 it joins the geo index for its cell, and its photos give content vectors. Its ID vector starts from the average of similar places, and its smoothed rates start at the prior. Exploration slots show it to nearby users, and its first actions update the counters. A retrain then gives its ID vector its own audience.</li><li>A random vector adds noise to every score until a retrain. The average of places that look and read alike starts it near them. The risk is that it inherits their audience, which may differ, so its own actions must replace that start.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A3-features/A3.3-numeric-features-scaling-and-missing-values.md">A3.3</a> (Missing Feature Values); core <a href="../../core/A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md">A3.2</a> (Rare and Unseen Categorical Values); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (New item: start the ID row from similar items; New Users); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (Exploration Traffic); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (User Segments, Markets and Surfaces, a new market).</em></p>
+<h3 id="sC3-6-5">C3.6.5 Training-serving consistency</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-6">C3.6</a> Features</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you make sure the model gets the same feature values at serving as in training?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Training computes "distance" from the location the phone sent with each request. To save time, serving reads a location cached 10 minutes earlier. For a walking user the served distance can be off by about 0.8 km (see <a class="ref" href="#sC3-4-3">C3.4.3</a>), close to the whole walking radius.</p>
+</aside>
+<p><strong>Training-serving skew</strong> is a difference between the feature values in training and at serving. Its usual causes for places:</p>
+<div class="tbl"><table><thead><tr><th>Cause</th><th>Example</th><th>Prevention</th></tr></thead><tbody><tr><td>Two implementations</td><td>distance in km in training, in miles at serving</td><td>one feature definition, used by both</td></tr><tr><td>Different freshness</td><td>a rating from a nightly table in training, a live value at serving</td><td>a feature store: training reads values as of each row's time, serving reads the latest</td></tr><tr><td>Different coarseness</td><td>exact location in training, city level at serving for users without consent (see <a class="ref" href="#sC3-5-6">C3.5.6</a>)</td><td>coarsen the training inputs the same way</td></tr><tr><td>Different time zone</td><td>local hour in training, server hour at serving</td><td>one time function, tested on users in several zones</td></tr><tr><td>Recomputed later</td><td>travel time rebuilt months later on a new road map</td><td>log the served values with the impression, and train on them</td></tr></tbody></table></div>
+<p><strong>Logging served features is the strongest prevention.</strong> Training then uses exactly the values that serving used. It costs storage, and a new feature has no history until it has been logged for a while.</p>
+<p><strong>Detection is still needed.</strong> Compare logged serving values with training values on a sample of rows. Before a launch, <strong>shadow mode</strong> runs the new model on a copy of live requests, without serving its output. It checks the feature distributions.</p>
+<p><strong>What goes wrong.</strong> Retraining does not fix skew, because the new model trains on the same mismatched values.</p>
+<h4 id="h-interviewer-follow-ups-23">Interviewer follow-ups</h4>
+<ol><li>A new feature, travel time, is added. How do you get training data for it?</li><li>How does shadow mode catch skew before users see the model?</li><li>Why does retraining not fix skew?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Either log it from launch day and wait some weeks, or backfill it with a point-in-time computation. A backfill must use the same routing code and the road data of each row's time. Otherwise the backfill itself creates skew.</li><li>The new model scores live requests, and the features it receives are logged. Their distributions are compared with the training data. A missing join or a unit change shows as a shifted distribution, and no user sees the model.</li><li>The new model trains on the same training values, and it still meets different values at serving. The fix is in the pipeline: one definition, or logged values.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (Training-serving skew, example; Preventing Training-Serving Skew); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Feature logging at serving, log and wait); core <a href="../../core/A3-features/A3.1-feature-categories.md">A3.1</a> (Calendar and Location Context Features, the same coarseness at training and serving); core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Shadow (Dark) Mode Before the Canary); the unit and time-zone examples: general practice, not yet in core.</em></p>
+<h2 id="sC3-7">C3.7 Modeling</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do the baseline models grow: better retrieval, more heads and a larger ranker?</p>
+</aside>
+<p>The baseline paired a two-tower model inside the geo filter with a DCNv2 ranker that has click and intent heads. The branches above added visit labels, bias corrections, content vectors and fresher features. This branch changes the models to use them, and states the cost of each change.</p>
+<h3 id="sC3-7-1">C3.7.1 Two-tower retrieval with location</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-7">C3.7</a> Modeling</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the two-tower model work for places, and how is it trained?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The baseline's retrieval step (see <a class="ref" href="#sC3-3-3">C3.3.3</a>) runs this model. The user tower reads the user's last 20 places, category affinities, travel mode and local hour, and outputs 64 numbers. The place tower reads the place ID, category, price level, cell and photo vector (see <a class="ref" href="#sC3-6-2">C3.6.2</a>), and outputs 64 numbers. The score is the dot product of the two vectors.</p>
+</aside>
+<p><strong>The rule for each tower.</strong> The place vectors are computed offline for all 50 million places, so the place tower may use nothing about the user. The test for each input: can it be computed without the user? Context such as the hour and the travel mode goes into the user tower.</p>
+<p><strong>Distance fits in neither tower.</strong> It depends on both the user and the place. So distance acts in the geo filter (see <a class="ref" href="#sC3-4-1">C3.4.1</a>) and as a ranker feature.</p>
+<p><strong>Training:</strong></p>
+<ol><li><strong>Positives:</strong> (user, place) pairs with an intent action, plus clicks at a lower weight.</li><li><strong>Loss: InfoNCE.</strong> For each positive, a softmax over the batch asks the model to score the true place above the other places in the batch.</li><li><strong>In-batch negatives:</strong> the other rows' places serve as negatives, at no extra cost.</li><li><strong>logQ correction:</strong> popular places appear as negatives more often. Subtract the log of each place's sampling frequency from its score in the loss. Otherwise the model learns to push popular places down.</li></ol>
+<p><strong>Negatives from the same area.</strong> In-batch negatives come from all over the world. A place in another city is easy to reject, and the geo filter removes it anyway. Serving needs the order among places on the same streets. So build some batches from one region, or add random places from the user's area. Keep them a fraction of the batch, because an unshown nearby place may be one the user would like.</p>
+<p><strong>Other sources inside the filter:</strong></p>
+<ul><li>popular-nearby;</li><li>item-based co-occurrence: "users who acted on this place also acted on these";</li><li>a category index for explicit filters, such as "vegan".</li></ul>
+<p>Merge them to about 100 candidates.</p>
+<p><strong>What goes wrong.</strong> With only world-wide negatives, the model learns which city a place is in, and little about which place on the street. Recall inside the radius stays low.</p>
+<h4 id="h-interviewer-follow-ups-24">Interviewer follow-ups</h4>
+<ol><li>Why can't distance be an input to either tower?</li><li>What does the logQ correction fix here?</li><li>How would you check that same-area negatives helped?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Distance needs both the user's location and the place's location. The place vectors are computed offline without any user, and the user vector without any place. So distance enters where both are known: the geo filter and the ranker.</li><li>Popular places appear as in-batch negatives as often as they appear as positives in other rows. Without a correction, the loss pushes them down for being popular. Subtracting the log of each place's frequency removes that push.</li><li>Compare Recall@100 with candidates restricted to the radius, on the same time-split test, with and without them. Then confirm intent actions per user in an A/B test.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A4-retrieval/A4.3-the-twotower-model.md">A4.3</a> (Architecture; What Can Be Crossed Inside a Two-Tower Model); core <a href="../../core/A4-retrieval/A4.4-training-the-twotower-model-infonce.md">A4.4</a> (InfoNCE Loss Deep Dive; In-Batch Negatives (Efficiency Trick); Popularity Bias from In-Batch Negatives: logQ Correction); core <a href="../../core/A4-retrieval/A4.5-negatives-inbatch-random-and-hard.md">A4.5</a> (Mixed Negatives: In-Batch, Random and Hard in One Setup); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Further channels); same-area negatives: general practice, not yet in core.</em></p>
+<h3 id="sC3-7-2">C3.7.2 DCNv2 ranker with multi-task heads</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-7">C3.7</a> Modeling</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What does the DCNv2 ranker look like, which heads does it have, and how are they combined?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>One candidate becomes about 300 numbers after the embedding lookups (assumed). Two networks read them side by side. Their outputs are joined, and one small head per label reads the result.</p>
+</aside>
+<p><strong>A starting shape.</strong> The DCNv2 paper's reference values are 1 to 2 cross layers, with a rank of one quarter of the input size. The deep network sizes below are assumed; tune both on data.</p>
+<pre><code>input            300 numbers: user, place, context, distance
+cross network    2 layers, rank 75                    -&gt; 300 numbers
+deep network     300 -&gt; 512 -&gt; 256 -&gt; 128             -&gt; 128 numbers
+joined           300 + 128                            =  428 numbers
+heads            click, save, intent, visit           -&gt; one probability each</code></pre>
+<p><strong>The cross network</strong> learns products of features. Each layer computes x_next = x0 * (W x + b) + x, where * multiplies element by element. Each layer raises the highest product order by one, so 2 layers reach order 3, such as category x hour x travel mode. With rank 75, each W is stored as two thin matrices: 2 x 300 x 75 = 45,000 numbers per layer. The full matrix has 90,000.</p>
+<p><strong>Heads.</strong> Click and intent are dense, save is in between, and visit is sparse. They share the cross and deep networks. So the visit head starts from a representation trained on about 17 times more click positives (5% / 0.3%). Rows without background consent have no visit label, so they add no visit loss (see <a class="ref" href="#sC3-5-2">C3.5.2</a>).</p>
+<p><strong>Loss weights.</strong> The rarer head gets the larger weight in the training loss (see <a class="ref" href="#sC3-5-3">C3.5.3</a>), so its few positives still shape the shared layers.</p>
+<p><strong>Serving weights are different numbers.</strong> The score is the sum of value x probability over calibrated heads (see <a class="ref" href="#sC3-2-2">C3.2.2</a>). Changing a loss weight needs a retrain; a serving weight is a configuration change, tuned by A/B tests.</p>
+<p><strong>When heads conflict.</strong> Click and visit can conflict: a curious click is not a plan. If adding the visit head lowers the click head's AUC, the tasks need different shared features. This is <strong>negative transfer</strong>. <strong>MMoE</strong> and <strong>PLE</strong> replace the shared layers with several expert networks and a learned mix per head.</p>
+<p><strong>What goes wrong.</strong> Blending uncalibrated heads lets an inflated head act like a larger weight.</p>
+<h4 id="h-interviewer-follow-ups-25">Interviewer follow-ups</h4>
+<ol><li>Why does the ranker need a deep network as well as the cross network?</li><li>Why does a rare head get a larger loss weight, but not necessarily a larger serving weight?</li><li>How would you choose the number of cross layers?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The cross network learns products of features up to a fixed order: order 3 with 2 layers. The deep network learns other non-linear patterns in its ReLU layers. It learns products poorly, and it needs many parameters for them. So each part learns patterns that the other learns poorly. Every head reads both outputs: 300 + 128 = 428 numbers.</li><li>The loss weight decides what the model learns: without it, the rare head's few positives barely change the shared layers. The serving weight decides how much an action is worth to the product. They answer different questions, so they are set separately.</li><li>Train a small grid, such as 1, 2, 3 and 4 layers, and compare per-head validation log loss, AUC and latency. Take the smallest setting within noise of the best. Then A/B test it against the current model.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (DCNv2 Architecture Overview; Explicit Interactions (Cross Network); How Layers Build Higher-Order Interactions; Efficiency: low-rank factorization, why low rank works, layer count and rank; Why Deep Network Complements Cross Network); core <a href="../../core/A5-ranking/A5.4-training-the-ranker-losses-task-weights.md">A5.4</a> (The rare head gets the largest loss weight; no pos_weight; not the blend weights); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (Loss weights and blend weights are different numbers); core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (MMoE and PLE: How They Work; Detecting Negative Transfer (Warning Signs)); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, labels); no visit loss for rows without consent: general practice, not yet in core.</em></p>
+<h3 id="sC3-7-3">C3.7.3 Multi-stage trade-offs</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-7-2">C3.7.2</a> DCNv2 ranker with multi-task heads</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which stages fit a dense city, a small town and a wide search, and what does each extra stage cost?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>Three requests get three funnels. A walker downtown has about 3,000 places, cut to 100 by retrieval before the ranker. A driver in a small town has about 60 places, all ranked. A driver around a big city reaches 32 km and about 20,000 places (assumed).</p>
+</aside>
+<div class="tbl"><table><thead><tr><th>Request</th><th>After the geo filter</th><th>Stages</th><th>Why</th></tr></thead><tbody><tr><td>Walker downtown</td><td>3,000</td><td>two-tower and popular-nearby -&gt; 100 -&gt; DCNv2 -&gt; rules -&gt; 10</td><td>the ranker scores about 100 in its budget</td></tr><tr><td>Driver, small town</td><td>60</td><td>DCNv2 -&gt; rules -&gt; 10</td><td>every candidate fits the ranker</td></tr><tr><td>Driver, wide area</td><td>20,000</td><td>two-tower -&gt; 1,000 -&gt; pre-ranking -&gt; 100 -&gt; DCNv2 -&gt; rules -&gt; 10</td><td>a dot product picks 100 of 20,000 poorly, so retrieval keeps 1,000</td></tr></tbody></table></div>
+<p>The radius rule (see <a class="ref" href="#sC3-4-2">C3.4.2</a>) decides which row a request falls in. The two-tower model (see <a class="ref" href="#sC3-7-1">C3.7.1</a>) is the same in all three.</p>
+<p><strong>Pre-ranking</strong> is a small model with some crosses between user and place features. It costs a second model to train, serve and keep in step with the ranker's objective.</p>
+<p><strong>Each stage can lose a place for good.</strong> A place dropped by retrieval never reaches the ranker. So measure recall at each cut, inside the radius.</p>
+<p><strong>Final ordering: guarantees and nudges.</strong></p>
+<ul><li><strong>Caps are guarantees:</strong> at most 1 place per chain, at most 3 of one category. A cap holds on every request.</li><li><strong>MMR is a nudge.</strong> <strong>Maximal marginal relevance</strong> picks the slate one place at a time. Each pick maximizes alpha x score - (1 - alpha) x the highest similarity to the places already picked. Similarity can combine category, price level and distance. Typical alpha values are 0.5 to 0.7; tune alpha in an A/B test.</li></ul>
+<p><strong>Model size against latency.</strong> A larger ranker may not score 100 candidates in 100ms. The options are fewer candidates, a small model trained to copy the large one (distillation), or the large model on the top 30 only.</p>
+<p><strong>What goes wrong.</strong> With no diversity step, the feed can show ten ramen shops on one street. A penalty for chains holds only on average, so some lists still show one chain twice.</p>
+<h4 id="h-interviewer-follow-ups-26">Interviewer follow-ups</h4>
+<ol><li>When do you add pre-ranking, and what does it cost?</li><li>Why a cap for chains, but MMR for category variety?</li><li>In the small town, why not skip the ranker and sort by distance?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>When retrieval must return more candidates than the ranker can score in its budget, such as 1,000 against 100. A small cross model cuts them to 100. It costs a second model to train, serve and keep consistent with the ranker.</li><li>"At most 1 per chain" is a hard rule, so it needs a guarantee: a cap. Category variety is a soft goal: MMR gives up a little score for less similarity, and alpha sets how much. A chain penalty would hold only on average.</li><li>Distance alone ignores taste and quality: the closest place may be a petrol-station cafe. With 60 candidates the ranker costs little. It orders by predicted value and still uses distance as an input.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design, deciding the stages from the answers); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (Adding a Stage: Pre-Ranking); core <a href="../../core/A6-reranking/A6.3-the-mmr-algorithm.md">A6.3</a> (MMR Algorithm); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (Business Constraints: What MMR Can and Cannot Guarantee); core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, re-ranking by category, price level and distance); core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Up and Down, distillation).</em></p>
+<h3 id="sC3-7-4">C3.7.4 Scaling the ranker to Wukong</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-7-2">C3.7.2</a> DCNv2 ranker with multi-task heads</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>When does growing DCNv2 stop paying off, and what does Wukong change?</p>
+</aside>
+<p><strong>When to raise it.</strong> If the interviewer asks.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The team adds features (see <a class="ref" href="#sC3-6-1">C3.6.1</a>): review and photo vectors, visit sequences, weather, nearby events. The feature count grows from 40 to 200 (assumed). The number of feature pairs grows from 780 to 19,900, about 25 times. The team widens DCNv2's deep network, and the validation loss stops improving.</p>
+</aside>
+<p><strong>A scaling law</strong> links compute to quality: each multiple of compute lowers the error by about the same share. Fit the line on small models, then predict a large model before paying for it. A flat line says to spend elsewhere.</p>
+<p><strong>Two ways to grow a ranker:</strong></p>
+<div class="tbl"><table><thead><tr><th></th><th>Sparse scaling</th><th>Dense scaling</th></tr></thead><tbody><tr><td>What grows</td><td>embedding tables: more rows, longer vectors</td><td>interaction layers and MLPs</td></tr><tr><td>Compute per example</td><td>almost unchanged</td><td>grows with size</td></tr><tr><td>What it buys</td><td>sharper place and user IDs</td><td>more ways to combine features</td></tr></tbody></table></div>
+<p><strong>Why DCNv2 stops.</strong> In the Wukong paper's comparison, a wider DCNv2 MLP first helped, then its training loss diverged. A larger cross network gave no gain.</p>
+<p><strong>What Wukong changes.</strong> Each layer runs two blocks on the list of feature embeddings:</p>
+<ol><li>A <strong>factorization machine block</strong> takes the dot product of every pair of embeddings. An MLP turns the pair scores into new embeddings. Stacking these blocks doubles the interaction order per layer.</li><li>A <strong>linear compression block</strong> recombines the embeddings with no activation, so lower orders survive.</li></ol>
+<p>The two outputs are joined, added to the input and normalized: X_next = LN(concat(FMB(X), LCB(X)) + X). In the paper, quality kept improving steadily while compute grew about 200 times.</p>
+<p><strong>When to move.</strong> DCNv2's gains flatten as it grows, there are many feature sources, and the data is large. A year of this feed, 400 million impressions a day (see <a class="ref" href="#sC3-2-3">C3.2.3</a>), is about 146 billion rows. That is the size of the paper's internal dataset.</p>
+<p><strong>Serving it.</strong> A large model may not score 100 candidates in 100ms. Distill it into a small model, or run it on the top candidates only.</p>
+<p><strong>What goes wrong.</strong> Wukong on small data gives a large model that overfits. A model past the latency budget gives timeouts and fallback lists.</p>
+<h4 id="h-interviewer-follow-ups-27">Interviewer follow-ups</h4>
+<ol><li>What is a scaling law, and how do you use one before buying compute?</li><li>Why does a wider MLP not give what Wukong's FM blocks give?</li><li>The paper's largest model is huge. How can a version of it serve in 100ms?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>A rule that links compute to error: each multiple of compute lowers the error by about the same share. Train small models at a few sizes, fit the line, and predict the large one. If the line is flat, more compute will not help.</li><li>An MLP builds a product of features from ReLU pieces, which approximate a product poorly and need many pieces per combination. An FM block computes products of embeddings directly. Stacked blocks double the order per layer, so interactions grow with depth.</li><li>Scale it down: the paper also reports small versions that work well on small datasets. Or distill: train a small model to match the large model's predictions. Both trade some quality for latency.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws; Sparse Scaling vs Dense Scaling; Why Existing Interaction Architectures Stop Scaling; Architecture; Scaling Up and Down).</em></p>
+<h2 id="sC3-8">C3.8 Evaluation and deployment</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How is a new model judged offline and online, launched, and rolled back?</p>
+</aside>
+<p>The baseline named its offline metrics, its A/B test and its launch steps. The branches since then added visit labels, density and time, and larger models. This branch makes the offline test location-aware, chooses between user and region splits, and stages the launch.</p>
+<h3 id="sC3-8-1">C3.8.1 Offline evaluation with location-aware splits</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-8">C3.8</a> Evaluation and deployment</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How do you build an offline test that predicts the online result for places?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>A new ranker raises global AUC from 0.75 to 0.77 (illustrative). AUC per request stays at 0.68. The new model learned which users act more often. That changes no list, because each list belongs to one user.</p>
+</aside>
+<p><strong>Six rules for the test set:</strong></p>
+<ol><li><strong>Split by time, with a gap</strong> for the visit window (see <a class="ref" href="#sC3-5-5">C3.5.5</a>).</li><li><strong>Rebuild each request's candidates as serving saw them:</strong> inside the radius at request time, open at that time, after the same filters (see <a class="ref" href="#sC3-4-4">C3.4.4</a>).</li><li><strong>Report metrics per stage.</strong> Retrieval: Recall@100 inside the radius. Ranking: AUC and log loss per head, and AUC per request. Slate: nDCG@10 with graded credit, such as 3 for an intent action and 1 for a click.</li><li><strong>Group AUC by request.</strong> One user's requests differ by place and hour, and serving sorts one request at a time.</li><li><strong>Read segments:</strong> city center and small town, walking and driving, new and returning users, and each market.</li><li><strong>Compare with baselines:</strong> popular-nearby and the current model (see <a class="ref" href="#sC3-3-4">C3.3.4</a>).</li></ol>
+<p><strong>Why offline can still mislead.</strong> Places the old system never showed have no labels. Top slots get extra clicks. Features can differ between the log and serving. So offline numbers choose which models reach an A/B test, and the A/B test decides.</p>
+<p><strong>Held-out cities.</strong> For a launch in new markets, also test on whole cities left out of training.</p>
+<p><strong>What goes wrong.</strong> A test that keeps closed or unreachable places counts places nobody could visit. Recall then stops predicting the A/B result.</p>
+<h4 id="h-interviewer-follow-ups-28">Interviewer follow-ups</h4>
+<ol><li>Why group AUC by request here, rather than by user?</li><li>Offline nDCG improves only in city centers. What do you check before the A/B test?</li><li>Why give an intent action more credit than a click in nDCG?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>The same user downtown at noon and at home at night gets two different candidate sets. Grouping by user would compare places that never competed in one list. Grouping by request compares only places that did.</li><li>That small towns did not get worse: the overall number can rise while a small segment falls. Check the segment sizes, since cities dominate the overall number. Name the segments to read before the A/B test starts.</li><li>nDCG should reward what the product values. An intent action is closer to a visit than a click, so placing it high matters more. The credits follow the serving values, so offline and online measure the same thing.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A6-reranking/A6.8-crossdomain-transfer.md">A6.8</a> (Location-Based Recommendation: How the Funnel Changes, evaluation); core <a href="../../core/A7-evaluation/A7.4-classification-metrics.md">A7.4</a> (Global AUC vs Per-User AUC, GAUC); core <a href="../../core/A7-evaluation/A7.6-the-metric-menu-per-stage-with.md">A7.6</a> (Which Metrics You Would Actually Report); core <a href="../../core/A7-evaluation/A7.3-ranking-metrics.md">A7.3</a> (nDCG@K; Coverage by User Segment); core <a href="../../core/A7-evaluation/A7.7-making-offline-numbers-trustworthy.md">A7.7</a> (Compare Against a Popularity Baseline); core <a href="../../core/A7-evaluation/A7.2-the-offline-eval-set-and-missing.md">A7.2</a> (Why Offline Numbers Do Not Transfer: The Missing-Label Problem); core <a href="../../core/A7-evaluation/A7.11-offline-up-online-flat-the-full.md">A7.11</a> (Offline-Online Correlation); held-out cities: general practice, not yet in core.</em></p>
+<h3 id="sC3-8-2">C3.8.2 Online metrics and the A/B test</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-8-1">C3.8.1</a> Offline evaluation with location-aware splits</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which online metrics decide, and should the test split users or regions?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<aside class="co co-example"><div class="co-k">Example</div><p>The treatment raises the click rate from 5.0% to 5.5%. Actions per click fall from 20% to 17%. So actions per impression fall from 0.05 x 0.20 = 1.0% to 0.055 x 0.17 = 0.935%. The click rate alone would have shipped a worse feed.</p>
+</aside>
+<p><strong>Metric tiers:</strong></p>
+<div class="tbl"><table><thead><tr><th>Tier</th><th>Metric</th><th>Role</th></tr></thead><tbody><tr><td>Primary</td><td>intent actions per user per day</td><td>decides the launch</td></tr><tr><td>Secondary</td><td>click rate; actions per click; saves; visits per consenting user per week</td><td>explain the primary result</td></tr><tr><td>User guardrails</td><td>D7 retention; hides per 1,000 impressions</td><td>must not get worse</td></tr><tr><td>System guardrails</td><td>p99 latency within 200ms; cost per request; share of shown places that were closed; coverage of open places per area</td><td>must not get worse</td></tr></tbody></table></div>
+<p><strong>The split unit:</strong></p>
+<div class="tbl"><table><thead><tr><th>Unit</th><th>Use when</th><th>Cost</th></tr></thead><tbody><tr><td>User</td><td>the default: one user always sees one variant</td><td>users in both arms share the same places</td></tr><tr><td>Region</td><td>the treatment changes shared state: popularity counters, crowding at places, what owners see</td><td>far fewer units than users, so wider intervals</td></tr><tr><td>Time, alternating (switchback)</td><td>a change to the whole system in one area</td><td>effects can carry over between periods</td></tr></tbody></table></div>
+<p><strong>Interference.</strong> Treatment users send more people to a few places. Those places' popularity counters rise, and control users see them more too. Part of the treatment effect then reaches the control arm, and the measured gain is smaller than the true one. Crowding works the same way: treatment users who fill a place change what control users find there.</p>
+<p><strong>Region tests done right.</strong> Assign many regions to the arms at random, run both arms at the same time, and analyze per region. Two named cities, one per arm, differ in weather, holidays and events. A festival in one of them then reads as a model effect.</p>
+<p><strong>Duration.</strong> Run two whole weeks, so weekdays and weekends are both covered and the novelty response fades. Read visits only after their window closes (see <a class="ref" href="#sC3-5-2">C3.5.2</a>).</p>
+<p><strong>What goes wrong.</strong> A test split by region but analyzed per user treats correlated users as independent. The p-values are then too small, and false wins appear.</p>
+<h4 id="h-interviewer-follow-ups-29">Interviewer follow-ups</h4>
+<ol><li>Why read visits only after their window closes?</li><li>When would you split by region, and what does it cost?</li><li>Why not launch in one city and compare it with another?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Visits arrive up to 24 hours after an impression. On the last day of the test, the newest impressions still miss some visits in both arms. Waiting one more day lets them arrive, so the count is complete.</li><li>When the treatment changes something users share in an area: popularity counters, crowding, or what owners see. Assign many regions at random and analyze per region. With far fewer units, the intervals are wider, so the test needs a larger effect or more time.</li><li>The cities differ in more than the model: weather, holidays and local events. A festival in the treated city reads as a model effect. Randomizing many regions at once spreads such events over both arms.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A7-evaluation/A7.8-ab-experiment-design.md">A7.8</a> (Metrics Strategy; Guardrails on the System: Latency, Cost, Freshness, Diversity; Experiment Phases); core <a href="../../core/A7-evaluation/A7.9-validity-checks.md">A7.9</a> (Randomization unit, and matching the analysis unit to it; Interference between arms); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Pitfalls 3-5: confounding, data quality, ignoring segments); core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value); crowding at places as interference: general practice, not yet in core.</em></p>
+<h3 id="sC3-8-3">C3.8.3 Staged rollout, guardrails and rollback</h3>
+<div class="dep">Builds on <a class="ref" href="#sC3-8-2">C3.8.2</a> Online metrics and the A/B test</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>After a win, how do you launch the model, watch it and, if needed, undo it?</p>
+</aside>
+<p><strong>When to raise it.</strong> If time allows.</p>
+<p><strong>The release sequence.</strong> Each step is cheaper than the next, and it needs what the step before produced.</p>
+<ol><li><strong>Offline validation</strong> on the time-split test (see <a class="ref" href="#sC3-8-1">C3.8.1</a>).</li><li><strong>Registry:</strong> publish the model as one versioned artifact, with its calibrators, its sampling rate w and its feature definitions.</li><li><strong>Shadow mode:</strong> score a copy of live requests, serve nothing, and check latency, errors and feature distributions.</li><li><strong>Canary:</strong> 1% of traffic for an hour, watching crashes, errors and latency.</li><li><strong>A/B test:</strong> 10% for a day, then 50/50 for two weeks.</li><li><strong>Ship decision,</strong> by rules set before the test.</li><li><strong>Launch ramp</strong> to 100%, watching capacity, latency and errors.</li><li><strong>Monitoring,</strong> with a small holdback that stays on the old model for months.</li></ol>
+<p><strong>Region by region.</strong> Within the canary and the ramp, start with a few regions that differ. Pick a dense center, a suburb and a small town, across two time zones and two languages. A problem tied to local data, such as opening hours in a new format, then reaches few users first.</p>
+<p><strong>Guardrails during rollout:</strong></p>
+<ul><li>p99 latency, and the error and fallback rates;</li><li>the share of shown places that were closed;</li><li>the calibration ratio per head and per region;</li><li>hides per 1,000 impressions, and the missing rate per feature.</li></ul>
+<p><strong>Rollback.</strong> When a guardrail crosses its threshold, switch to the previous version in the registry by configuration, in minutes. Roll back the two-tower model and its index together, as one unit (see <a class="ref" href="#sC3-7-1">C3.7.1</a>). A bad catalog change, such as wrong opening hours, needs its own rollback (see <a class="ref" href="#sC3-6-3">C3.6.3</a>). A model rollback does not undo it.</p>
+<p><strong>What goes wrong.</strong> A rollback of the user tower alone, with the new index kept, scores pairs of vectors from two different trainings. Their dot products have no meaning, so retrieval returns arbitrary places.</p>
+<h4 id="h-interviewer-follow-ups-30">Interviewer follow-ups</h4>
+<ol><li>Why does shadow mode come before the canary?</li><li>What does a long-running holdback measure that the two-week test cannot?</li><li>The opening-hours feed for one country breaks on launch day. Which guardrail shows it first, and what do you roll back?</li></ol>
+<details><summary>Answers</summary>
+<ol><li>Shadow mode finds latency problems, errors and skew with no user exposed. The canary exposes real users, so it should start only after those checks pass.</li><li>The slow, cumulative effects: whether new places keep getting first impressions, whether coverage shrinks, and retention over months. These build up after any two-week test ends.</li><li>The share of shown places that were closed, in that country, and the hides that follow. Restore the last good version of the hours data and keep the model. A model rollback would not help, because the bad input is not in the model.</li></ol>
+</details>
+<p class="src"><em>Source: core <a href="../../core/A8-deployment/A8.4-releasing-a-model.md">A8.4</a> (Model Deployment; Rollout Strategy; Shadow (Dark) Mode Before the Canary; Train -&gt; Publish -&gt; Serve: the Model Registry); core <a href="../../core/A8-deployment/A8.7-monitoring-and-alerting.md">A8.7</a> (Model Health: Calibration, Feature Coverage and Negative Feedback); core <a href="../../core/A7-evaluation/A7.10-analysis-and-decision.md">A7.10</a> (Measuring Long-Term Effects); rollout by region and the rollback of catalog data: general practice, not yet in core.</em></p>
+<h2 id="sC3-9">C3.9 Connections and summary</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which topics also use a topic on another branch, and why?</p>
+</aside>
+<p>The map at the top of the page is a tree: each topic builds on one topic above it. Many topics also use a topic on another branch. For example, the offline test (see <a class="ref" href="#sC3-8-1">C3.8.1</a>) rebuilds each request's candidates with the opening-hours filter (see <a class="ref" href="#sC3-4-4">C3.4.4</a>). The graph below adds these uses as dashed lines, so the tree becomes a graph.</p>
+<figure class="viz" id="viz-C3-9-graph">
+<div class="ctl"><button type="button" data-m="0">Tree only</button><button type="button" data-m="1">Tree and links</button></div>
+<svg viewBox="0 0 720 590" role="img" aria-label="The tree of the page, plus dashed links. Each link goes from an earlier topic to a later topic that uses it." style="max-height:none"></svg>
+<div class="info" aria-live="polite"></div>
+<figcaption>The tree from the top of the page, plus a dashed line for each link. A link from an earlier topic to a later one means the later topic uses it. Point at a topic, or tap it, to see its question, its links and the reason for each. Tap it again to clear.</figcaption>
+<details class="lst"><summary>All links, as a table</summary><div class="tbl"></div></details>
+<script>
+(()=>{const lay=(D,top)=>{
+// The layout shared by the map and the graph. The root sits on top and each branch (a child of the
+// root) is a column, with each topic indented under its parent. Up to 4 branches share one row, as in
+// A1. With more, the branches sit in rows of at most 4 (5 -> 3+2, 6 -> 3+3, 7 -> 4+3, 9 -> 3+3+3),
+// and a line down the left margin joins each later row to the root. The indent stops after CAP
+// levels, so no box is narrower than MINW (4 columns: CAP 5, boxes at least 102 wide, as in A1): a
+// deeper topic sits straight below its parent, joined by a short line from the parent's bottom, and a
+// later child of such a parent is joined on the right. A branch box is filled with an opaque mix that
+// looks like A1's 14% tint on the panel, so the graph's links pass under it as under the topic boxes.
+const W=720,GP=5,IN=12,LH=14,CH=6.2,VG=8,MINW=100,RW=440;
+const N={},kids={};
+D.nodes.forEach((n,i)=>{N[n.id]=Object.assign({},n,{i});kids[n.id]=[]});
+D.nodes.forEach(n=>{if(n.p)kids[n.p].push(n.id)});
+const rid=D.nodes.find(n=>!n.p).id,mods=kids[rid],nb=Math.max(1,mods.length),cols=['c1','c2','c3','c4'];
+const nr=nb>4?Math.ceil(nb/4):1,per=Math.ceil(nb/nr),ML=nr>1?12:0;
+const CW=Math.min(360,Math.floor((W-1-ML-GP*(per-1))/per)),BR=CW-14,CAP=Math.max(1,Math.floor((BR-MINW)/IN));
+const X0=ML+Math.floor((W-1-ML-per*CW-GP*(per-1))/2);
+const wrap=(s,w)=>{const m=Math.max(4,Math.floor((w-14)/CH)),o=[],ws=[];let c='';
+s.split(' ').filter(x=>x).forEach(t=>{let f=0;while(t.length>m){let k=t.lastIndexOf('-',m-1);k=k>0?k+1:m;ws.push([t.slice(0,k),f]);t=t.slice(k);f=1}ws.push([t,f])});
+ws.forEach(([t,f])=>{const x=c?c+(f?'':' ')+t:t;if(c&&x.length>m){o.push(c);c=t}else c=x});if(c)o.push(c);return o};
+const hOf=k=>14+LH*k+8;
+const r=N[rid];r.d=0;r.lev=0;r.w=RW;r.x=(W-RW)/2;r.y=top;r.ln=wrap(r.t,RW);r.h=hOf(r.ln.length);r.c='ink';
+const bus=r.y+r.h+14;
+let rowTop=r.y+r.h+28,rowBot=0,row=-1,mh=0;
+D.nodes.forEach(n0=>{const n=N[n0.id];if(n.id===rid)return;
+if(n.p===rid){const k=mods.indexOf(n.id),q=Math.floor(k/per),c=k%per;
+if(q!==row){if(row>=0)rowTop=rowBot+34;row=q;mh=Math.max(...mods.slice(q*per,q*per+per).map(m=>hOf(wrap(N[m].t,BR).length)))}
+Object.assign(n,{d:1,lev:0,row:q,col:k,c:cols[k%4],x:X0+c*(CW+GP),w:BR,y:rowTop,h:mh,br:n.id,cur:rowTop+mh+12});n.ln=wrap(n.t,BR);
+rowBot=Math.max(rowBot,n.y+n.h);return}
+const p=N[n.p],b=N[p.br];n.br=p.br;n.d=p.d+1;n.row=b.row;n.col=b.col;n.c=b.c;
+n.lev=Math.min(p.lev+1,CAP);n.cap=n.lev===p.lev;n.first=kids[p.id][0]===n.id;
+const ind=IN*n.lev;n.x=b.x+ind;n.w=BR-ind;n.ln=wrap(n.t,n.w);n.h=hOf(n.ln.length);
+if(n.cap&&n.first)b.cur+=4;n.y=b.cur;b.cur+=n.h+VG;rowBot=Math.max(rowBot,n.y+n.h)});
+// a later child of a capped parent: a bracket on the right; nested brackets step outwards
+const BK=D.nodes.map(x=>N[x.id]).filter(n=>n.cap&&!n.first).map(n=>({n,c:n.col,y1:N[n.p].y+N[n.p].h*0.7,y2:n.y+n.h*0.3}));
+BK.sort((a,b)=>(a.y2-a.y1)-(b.y2-b.y1)).forEach((a,i)=>{let lv=0;BK.slice(0,i).forEach(b=>{if(b.c===a.c&&b.y1>=a.y1&&b.y2<=a.y2)lv=Math.max(lv,b.lv+1)});a.lv=lv;a.n.o=Math.min(17,5+4*lv)});
+const E=D.nodes.filter(n=>n.p).map(n0=>{const n=N[n0.id],p=N[n.p];let d;
+if(p.id===rid){const cx=n.x+n.w/2;d=n.row?`M${W/2} ${bus-14}V${bus}H4V${n.y-14}H${cx}V${n.y}`:`M${W/2} ${bus-14}V${bus}H${cx}V${n.y}`}
+else if(!n.cap)d=`M${p.x+6} ${p.y+p.h}V${n.y+n.h/2}H${n.x}`;
+else if(n.first)d=`M${p.x+6} ${p.y+p.h}V${n.y}`;
+else{const xr=p.x+p.w;d=`M${xr} ${p.y+p.h*0.7}H${xr+n.o}V${n.y+n.h*0.3}H${xr}`}
+return {id:n.id,d}});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const box=n=>{const col=n.c==='ink'?'var(--ink)':`var(--${n.c})`,mid=n.d===0;
+const fill=n.d===1?`style="fill:color-mix(in srgb,${col} 14%,var(--panel))"`:mid?'fill="var(--soft)"':'fill="var(--panel)"';
+const tx=mid?n.x+n.w/2:n.x+7,an=mid?' text-anchor="middle"':'';
+let s=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="6" ${fill} stroke="${col}" stroke-width="1.3"/>`;
+s+=`<text x="${tx}" y="${n.y+14}" font-size="11" font-weight="700"${an} fill="${col}">${n.id}</text>`;
+n.ln.forEach((l,k)=>{s+=`<text x="${tx}" y="${n.y+14+LH*(k+1)}" font-size="11.5"${an} fill="var(--ink)">${esc(l)}</text>`});
+return s};
+const H=mods.length?Math.max(...mods.map(m=>N[m].cur)):r.y+r.h+8;
+return {N,E,W,H,rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
+};
+const f=document.getElementById('viz-C3-9-graph'),svg=f.querySelector('svg'),info=f.querySelector('.info');
+const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8),N=T.N;
+const inc={},out={};D.links.forEach((l,j)=>{(out[l.a]=out[l.a]||[]).push(j);(inc[l.b]=inc[l.b]||[]).push(j)});
+// a link enters b on the left when b's box starts right of a's box; otherwise (the same branch, or a
+// branch in a later row that is not to the right) it loops round and enters b on the right
+const sd=D.links.map(l=>N[l.b].x>=N[l.a].x+N[l.a].w+6?0:1),yA={},yB={},by=g=>(x,y)=>g(x)-g(y)||x-y;
+D.nodes.forEach(n0=>{const id=n0.id,n=N[id],I=inc[id]||[],O=out[id]||[];
+const ri=I.filter(j=>sd[j]).sort(by(j=>N[D.links[j].a].y)),ro=O.slice().sort(by(j=>N[D.links[j].b].y)),li=I.filter(j=>!sd[j]).sort(by(j=>N[D.links[j].a].y));
+const R=ri.concat(ro);R.forEach((j,k)=>{const y=n.y+n.h*(k+1)/(R.length+1);if(k<ri.length)yB[j]=y;else yA[j]=y});
+li.forEach((j,k)=>{yB[j]=n.y+n.h*(k+1)/(li.length+1)})});
+const LP=D.links.map((l,j)=>{const a=N[l.a],b=N[l.b],ax=a.x+a.w,ay=yA[j],y2=yB[j];
+if(!sd[j]){const bx=b.x-3,dx=Math.max(24,(bx-ax)*0.45);return `M${ax} ${ay}C${ax+dx} ${ay} ${bx-dx} ${y2} ${bx} ${y2}`}
+const bx=b.x+b.w+3;return `M${ax} ${ay}C${ax+16} ${ay} ${bx+13} ${y2} ${bx} ${y2}`});
+let h='<defs><marker id="mk-C3-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>'+
+'<marker id="mk-C3-9-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c2)"/></marker></defs>';
+h+='<g class="lk" pointer-events="none">'+LP.map((d,j)=>`<path data-j="${j}" d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" stroke-opacity="0.55" marker-end="url(#mk-C3-9)"/>`).join('')+'</g>';
+h+='<g class="tr" pointer-events="none" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path data-c="${e.id}" d="${e.d}"/>`).join('')+'</g>';
+h+='<g class="nds">';D.nodes.forEach(n0=>{const n=N[n0.id];h+=`<g class="nd" data-n="${n.id}" tabindex="0" style="cursor:pointer">${T.box(n)}</g>`});h+='</g>';
+h+='<g class="top" pointer-events="none"></g>';
+const ly=T.H+18;
+h+=`<path d="M8 ${ly}H40" stroke="var(--mute)" stroke-width="1.5"/><text x="46" y="${ly+4}" font-size="12" fill="var(--ink)">builds on: the tree</text>`+
+`<path d="M190 ${ly}H226" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#mk-C3-9)"/><text x="232" y="${ly+4}" font-size="12" fill="var(--ink)">also uses: a link from an earlier topic to a later one</text>`;
+svg.setAttribute('viewBox',`0 0 720 ${T.H+30}`);svg.innerHTML=h;
+const lk=[...svg.querySelectorAll('.lk path')],trG=svg.querySelector('.tr'),tr=[...trG.querySelectorAll('path')],nd=[...svg.querySelectorAll('.nd')],topG=svg.querySelector('.top');
+const ref=id=>`<a class="ref" href="#${T.hid(id)}">${id}</a> ${T.esc(N[id].t)}`;
+let mode=1,sticky=null;
+const show=id=>{topG.innerHTML='';
+lk.forEach(p=>{p.style.display=mode?'':'none';p.setAttribute('stroke-opacity',id?'0.08':'0.55')});
+trG.setAttribute('opacity',id?'0.25':'0.55');
+nd.forEach(g=>{g.setAttribute('opacity','1');g.querySelector('rect').setAttribute('stroke-width','1.3')});
+if(!id){info.innerHTML='Point at a topic, or tap it, to see its question, what it builds on, which topics it uses and which topics use it.';return}
+const n=N[id],rel=new Set([id]),ins=inc[id]||[],outs=out[id]||[];if(n.p)rel.add(n.p);
+ins.concat(outs).forEach(j=>{rel.add(D.links[j].a);rel.add(D.links[j].b)});
+nd.forEach(g=>{const k=g.dataset.n;g.setAttribute('opacity',rel.has(k)?'1':'0.3');if(k===id)g.querySelector('rect').setAttribute('stroke-width','3')});
+const e=tr.find(p=>p.dataset.c===id);let t='';
+if(e)t+=`<path d="${e.getAttribute('d')}" fill="none" stroke="var(--c2)" stroke-width="2.5"/>`;
+if(mode)ins.concat(outs).forEach(j=>{t+=`<path d="${LP[j]}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#mk-C3-9-on)"/>`});
+topG.innerHTML=t;
+const kids=D.nodes.filter(m=>m.p===id).map(m=>m.id);
+let s=`<div><strong>${id}</strong> ${T.esc(n.t)}</div>`+(n.q?`<div><em>${T.esc(n.q)}</em></div>`:'');
+s+=n.p?`<div>Builds on ${ref(n.p)}</div>`:'<div>The root of the tree.</div>';
+if(kids.length)s+=`<div>Next in the tree: ${kids.map(ref).join('; ')}</div>`;
+if(ins.length)s+='<div>Uses:</div><ul>'+ins.map(j=>`<li>${ref(D.links[j].a)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
+if(outs.length)s+='<div>Used by:</div><ul>'+outs.map(j=>`<li>${ref(D.links[j].b)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
+info.innerHTML=s};
+nd.forEach(g=>{const id=g.dataset.n,tog=()=>{sticky=sticky===id?null:id;show(sticky)};
+g.addEventListener('pointerenter',()=>show(id));g.addEventListener('pointerleave',()=>show(sticky));
+g.addEventListener('focus',()=>show(id));g.addEventListener('blur',()=>show(sticky));
+g.addEventListener('click',tog);g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tog()}})});
+const btn=[...f.querySelectorAll('.ctl button')],press=()=>btn.forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.m===mode)));
+btn.forEach(b=>b.addEventListener('click',()=>{mode=+b.dataset.m;press();show(sticky)}));press();
+const order=D.links.map((l,j)=>j).sort((x,y)=>N[D.links[x].b].i-N[D.links[y].b].i||N[D.links[x].a].i-N[D.links[y].a].i);
+const nl=D.links.length;f.querySelector('.lst summary').textContent=nl===1?'The one link, as a table':`All ${nl} links, as a table`;if(!nl)f.querySelector('.lst').hidden=true;
+f.querySelector('.lst .tbl').innerHTML='<table><thead><tr><th>Later topic</th><th>Uses this earlier topic</th><th>Why</th></tr></thead><tbody>'+
+order.map(j=>{const l=D.links[j];return `<tr><td>${ref(l.b)}</td><td>${ref(l.a)}</td><td>${T.esc(l.why)}</td></tr>`}).join('')+'</tbody></table>';
+const q=location.hash.match(/^#graph-([ABC]\d+(?:\.\d+)*)$/);if(q&&N[q[1]])sticky=q[1];
+show(sticky)})();
+</script>
+</figure>
+<h3 id="h-the-section-in-five-sentences">The section in five sentences</h3>
+<ol><li>A nearby-places feed picks 10 of the places within reach in about 200ms, so a filter on map cells comes before any model.</li><li>The baseline ships popular-nearby first, then two-tower retrieval inside the filter, a DCNv2 ranker with click and intent heads, and rules.</li><li>A visit is the goal, but it is rare, late and noisy, so faster actions are the main labels.</li><li>Distance, travel mode, local time, opening hours and fresh place data decide what is reachable, and each must match between training and serving.</li><li>A new model is judged offline on time-split, location-aware data, then in an A/B test, and launched in stages with a rollback ready.</li></ol>
+
+<nav class="pn bottom"><a href="C2-short-video-recommendation.html">&larr; C2 Interview design: short-video recommendation</a><a href="C4-value-ranking.html">C4 Interview design: ranking for value &rarr;</a></nav>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

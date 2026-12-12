@@ -1,25 +1,31 @@
 # Authoring guide: the learning notes (learn/)
 
-This guide is the contract for every page in `learn/md/`. Read all of it before writing. Then read
-`learn/authoring/example.md`, which is one finished topic (2.2.6 Temperature) written to this guide.
-Then read `archive/learn-md-2026-12-11/01-problem-and-system-shape.md`, the first full page. On 2026-12-07 the reader
-read it and asked for the same depth and format on every page: "keep this depth", "follow the
-current formats". It is the reference for page, module and topic structure, depth, sentence style,
-callouts, Check yourself questions and figures. Match it.
+Every lesson page is a tree page kept as HTML in `learn/html/`, with no md source (since 2026-12-11). A
+tree page has one root, one parent per topic, no reference to material not yet taught, a map at the top
+and a graph of the links at the end. `learn/authoring/LEARNING-DESIGN.md` sets this page design and the
+workflow for writing and editing a page. Read it first. Where it disagrees with this guide, it wins.
 
-**Numbering since 2026-12-11.** The notes follow the reorganized structure: Part A (A1-A9) and Part B
-(B1, B2), one page per section, one module per core file. Where this guide writes `N`, `N.M` or
-`N.M.K`, read a section code such as `A4`, `A4.3` or `A4.3.2`; links are written "See A4.3.2", and
-figure ids are `viz-A4-3-2-short-name`. The topic list is `learn/authoring/new-outline/<An>.md`
-(see `overview.html`), and core is `core/<An>-*/<An.m>-*.md`. The page named above is archived in
-`archive/learn-md-2026-12-11/`; its topics now sit in A1, A5 and A7. `example.md` still uses the old
-numbers (2.2.6 is now A4.4.6).
+This guide keeps the rules for what goes inside a page: the topic format (section 3, "The topic" and
+"Architectures"), the sentence rules (section 4), math (section 5), the figure rules (section 6), the
+grounding rules (section 7) and the known confusions (section 8). In section 3, rule R6 replaces the
+page opening and the module opening paragraph, and rule R9 moves "The question." into a box under the
+heading. Section 2 (files and build) and section 10 (process) describe the md workflow that ended on
+2026-12-11. LEARNING-DESIGN.md section 3 and its checklist in section 5 replace them. Section 9 still
+holds for content: every point of the outline is taught, but under the page's own numbers.
 
-**Tree pages since 2026-12-11.** A1 is a tree page: one root, one parent per topic, no reference to
-material not yet taught, a map at the top and a graph of the links at the end, and no md source. Read
-`learn/authoring/LEARNING-DESIGN.md` before converting or editing a tree page. Where it disagrees with
-this guide, it wins for that page. Its rules will reach the other pages one at a time, after the reader
-reviews A1.
+Read all of this guide before writing. Then read `learn/authoring/example.md`, which is one finished
+topic (2.2.6 Temperature, now A4.5.6) written to this guide in the old md format. Then read a finished
+page, such as A1 (`learn/html/A1-problem.html`). On 2026-12-07 the reader read the first full page and
+asked for the same depth and format on every page: "keep this depth", "follow the current formats". A1
+keeps that depth. It is the reference for topic structure, depth, sentence style, callouts, Check
+yourself questions and figures. Match it.
+
+**Numbering.** A page numbers its modules and topics in learning order, so its numbers differ from
+core's. Core is `core/<An>-*/<An.m>-*.md`, the outline `learn/authoring/new-outline/<An>.md` lists
+core's topics by core's numbers, and each topic's Source line names its core module.
+`learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. Where this guide
+writes `N`, `N.M` or `N.M.K`, read a section code such as `A4`, `A4.3` or `A4.3.2`. A link to a topic
+is written "(see A4.3.2)", and a new figure id is `viz-A4-3-2-short-name`.
 
 ## 1. What the notes are, and who reads them
 
@@ -169,7 +175,9 @@ first time it appears on the page.
 the honest answer is "nothing computes X; you choose X", say that first.
 
 **No interview framing.** Never "an interviewer would ask", never rank material by how often it is
-asked. When something matters more, say how much of the system's behaviour it explains.
+asked. When something matters more, say how much of the system's behaviour it explains. The Part C
+pages (C1 to C4) are the exception: they are interview designs, and LEARNING-DESIGN.md section 7 sets
+their format.
 
 **No unsourced authority.** Never claim what a named company runs internally. Cite a method's origin
 (for example Carbonell and Goldstein, SIGIR 1998, for MMR) and say the practice is standard.

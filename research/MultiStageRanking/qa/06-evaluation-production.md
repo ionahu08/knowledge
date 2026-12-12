@@ -874,6 +874,11 @@ No monitor added later will find them.
 
 *Source: core 6.2, Validity*
 
+> **SUPERSEDED in part, 2026-12-11.** Only contamination through shared signals errs in the
+> reassuring direction. Competition for a shared, finite resource, such as an advertiser's daily
+> budget, makes the measured effect larger than the truth, so the result looks FINE. Corrected in
+> core A7.9 (old 6.2), Interference between arms.
+
 ---
 
 ### 131. Categorizing three latency fixes and their limits

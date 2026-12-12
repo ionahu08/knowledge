@@ -11,10 +11,15 @@
 Static checks: plain ASCII, figure ids unique and prefixed "viz-", figure scripts parse
 (node --check), and a style lint. Lint lines are warnings: they point at sentences to reread
 (LaTeX, cleft sentences, idioms the user has banned, interview framing), not at certain errors.
+Interview framing is allowed on the Part C pages (C1-C4), which are interview designs by the user's
+request (2026-12-11), so that lint rule skips them.
 
-Pages kept as HTML with no md source (A1 since 2026-12-11) get the same checks on the HTML. A page that
-holds a tree (<script type="application/json" id="tree-data">) also gets the tree checks: its headings
-follow the tree, each topic's "Builds on" line names its parent, and no text points forward. See
+Pages kept as HTML with no md source (A1 since 2026-12-11, the other tree pages as they are converted)
+get the same checks on the HTML. A page that holds a tree (<script type="application/json"
+id="tree-data">) also gets the tree checks: its headings follow the tree, each topic's "Builds on" line
+names its parent, and no text points forward. Forward means a later topic of the same page, or a page
+after this one in the site order (ORDER: A1, A2, ..., A9, B1, B2, C1, ..., C4): the page may not mention a later page
+or link to it, outside its Source lines. So A4 may cite A2.3.1 and must not name A5. See
 learn/authoring/LEARNING-DESIGN.md.
 """
 import argparse, html, json, pathlib, re, shutil, subprocess, sys, tempfile
@@ -36,8 +41,8 @@ LINT = [
 
 def static_pages():
     """Pages in html/ with no md source: they are edited as HTML, so they are checked as HTML."""
-    md = {f.name[:2] for f in MDDIR.glob("[AB][0-9]*.md")}
-    return [f for f in sorted(OUT.glob("[AB][0-9]-*.html")) if f.name[:2] not in md]
+    md = {f.name[:2] for f in MDDIR.glob("[ABC][0-9]*.md")}
+    return [f for f in sorted(OUT.glob("[ABC][0-9]-*.html")) if f.name[:2] not in md]
 
 
 def doc_text(t):
@@ -74,6 +79,8 @@ def static_html_checks(prefix, ids):
                 ok = False
         for line in doc_text(t):
             for pat, why in LINT:
+                if why.startswith("interview framing") and f.name.startswith("C"):
+                    continue   # Part C is interview design, by the user's request
                 if re.search(pat, line):
                     print(f"lint        {f.name}: {why}\n            {line[:110]}")
         for m in re.finditer(r"<figure\b([^>]*)>", t):
@@ -105,14 +112,45 @@ def static_html_checks(prefix, ids):
     return ok
 
 
-LATER = re.compile(r"\b(A[2-9]|B[12])(\.\d+)*\b")
+ORDER = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "B1", "B2", "C1", "C2", "C3", "C4"]   # the site's reading order
+
+
+def later_pages(name):
+    """The codes of the pages after page `name` (a file name, such as A4-retrieval.html) in ORDER.
+    A4 -> A5 ... B2. B2 -> none."""
+    code = name[:2]
+    return ORDER[ORDER.index(code) + 1:] if code in ORDER else []
+
+
+def page_lines(main):
+    """The text a reader sees in a page's main column, one block per line, for the later-page check:
+    no scripts or styles, only the <text> and <title> of an SVG, and the aria-label of a figure.
+    The Source lines (<p class="src">) are dropped, because they cite core by core's numbers, and so
+    is the navigation bar at the bottom, because it links the next page by design."""
+    def svg_text(m):
+        label = re.match(r'<svg\b[^>]*?\baria-label="([^"]*)"', m.group(0))
+        parts = [label.group(1)] if label else []
+        parts += [x for _, x in re.findall(r"<(text|title)\b[^>]*>(.*?)</\1>", m.group(0), flags=re.S)]
+        return "\n" + "\n".join(parts) + "\n"
+    t = main.split('<nav class="pn bottom">')[0]
+    t = re.sub(r"<(script|style)\b.*?</\1>", "\n", t, flags=re.S)
+    t = re.sub(r'<p class="src">.*?</p>', "\n", t, flags=re.S)
+    t = re.sub(r"<svg\b.*?</svg>", svg_text, t, flags=re.S)
+    t = re.sub(r'<[^>]*\baria-label="([^"]*)"[^>]*>', lambda m: "\n" + m.group(1) + "\n", t)
+    t = re.sub(r"</(p|li|h[1-4]|div|summary|aside|figcaption|td|th|tr|pre|text|title|button)>|<br\s*/?>", "\n", t)
+    return [html.unescape(x).strip() for x in re.sub(r"<[^>]+>", "", t).split("\n") if x.strip()]
 
 
 def tree_checks(name, t):
     """A tree page: the reader meets topics in tree order and is never sent forward.
-    Errors: headings out of tree order, a "Builds on" line that is not the parent, a link to a
-    later topic, a mention of a later page. Warning: a link to an earlier topic on another branch
-    that tree-data does not list as a link (the graph at the end would miss it)."""
+    Errors: headings out of tree order, a "Builds on" line that is not the parent, a title that is
+    a question, a module or topic with no "Question to answer" box under its heading (and its
+    Builds-on line), a tree-data question (q) that differs from its box, a link to a later topic, and,
+    outside the Source lines, a mention of a later page or a link to one. Later pages are the pages
+    after this one in ORDER, so the check is relative to the page: A1 may not name A2 to B2, A5 may
+    name A1 to A4 and not A6 to B2, and B2 may name every other page. Warning: a link to an earlier
+    topic on another branch that tree-data does not list as a link (the graph at the end would miss
+    it)."""
     ok = True
     D = json.loads(re.search(r'<script type="application/json" id="tree-data">(.*?)</script>', t, flags=re.S).group(1))
     nodes = [n["id"] for n in D["nodes"]]
@@ -160,6 +198,22 @@ def tree_checks(name, t):
         dep = re.search(r'href="#(s[A-Z0-9-]+)"', m.group(2) or "")
         if not dep or dep.group(1).replace("-", ".")[1:] != par[x]:
             err(f'{x}: the line after its heading must be <div class="dep">Builds on ... {par[x]}</div>')
+    # titles are names; the question each module and topic answers sits in a box under the title
+    qof = {n["id"]: " ".join(n.get("q", "").split()) for n in D["nodes"]}
+    for m in re.finditer(r'<h([23]) id="(s[A-Z0-9-]+)">(.*?)</h\1>\s*(?:<div class="dep">.*?</div>\s*)?'
+                         r'(<aside class="co co-goal"><div class="co-k">Question to answer</div>(.*?)</aside>)?',
+                         main, flags=re.S):
+        x = m.group(2).replace("-", ".")[1:]
+        if x not in pos and x != D["summary"]:
+            continue
+        title = html.unescape(re.sub(r"<[^>]+>", "", m.group(3))).strip()
+        if title.endswith("?"):
+            err(f"{x}: a title is a name, not a question ({title}); put the question in the box under it")
+        if not m.group(4):
+            err(f'{x}: the heading (and its Builds-on line) must be followed by <aside class="co co-goal">, '
+                f'the question to answer')
+        elif x in qof and qof[x] != " ".join(html.unescape(re.sub(r"<[^>]+>", "", m.group(5))).split()):
+            err(f"{x}: tree-data q must repeat the question in its box")
     ends = [p for p, h in heads if h == D["summary"]]
     teach = main[:ends[0]] if ends else main
     blank = lambda m: " " * len(m.group(0))   # keep offsets, so positions still match the headings
@@ -181,11 +235,17 @@ def tree_checks(name, t):
             a = par.get(a)
         if target not in up and (target, here) not in links:
             print(f"tree        {name}: {here} uses {target}, which is not its ancestor; add the link to tree-data")
-    for blk in re.findall(r"<(?:p|li|td|th|h[1-4]|div|figcaption|summary)\b(?![^>]*class=\"src\")[^>]*>(.*?)</", re.sub(
-            r"<(script|svg|style)\b.*?</\1>", " ", main.split('<nav class="pn bottom">')[0], flags=re.S), flags=re.S):
-        txt = html.unescape(re.sub(r"<[^>]+>", "", blk))
-        if LATER.search(txt):
-            err(f"mentions a later page ({LATER.search(txt).group(0)}): {txt.strip()[:90]}")
+    later = later_pages(name)
+    if later:
+        mention = re.compile(r"\b(" + "|".join(later) + r")(\.\d+)*\b")
+        for line in page_lines(main):
+            m = mention.search(line)
+            if m:
+                err(f"mentions a later page ({m.group(0)}): {line[:90]}")
+        body = re.sub(r"<(script|style)\b.*?</\1>", " ", main.split('<nav class="pn bottom">')[0], flags=re.S)
+        for m in re.finditer(r'href="([ABC]\d)-[^"]*"', re.sub(r'<p class="src">.*?</p>', " ", body, flags=re.S)):
+            if m.group(1) in later:
+                err(f"links to a later page: {m.group(0)}")
     return ok
 
 
@@ -229,13 +289,13 @@ def static_checks(prefix):
 
 def link_checks(pages):
     ok = True
-    # pages in subfolders (the dated archive) count too, under their path relative to html/
+    # pages in subfolders count too, under their path relative to html/
     anchors = {p.relative_to(OUT).as_posix(): set(re.findall(r'\bid="([^"]+)"', p.read_text())) for p in OUT.rglob("*.html")}
     # overview.html builds its section, module and topic anchors in its script ("n" + number, dots as
     # dashes), so they are computed here from the outline it is built from
     if "overview.html" in anchors:
-        for f in (ROOT / "authoring/new-outline").glob("[AB][0-9].md"):
-            for num in re.findall(r"^#{1,3} ([AB]\d+(?:\.\d+)*) ", f.read_text(), flags=re.M):
+        for f in (ROOT / "authoring/new-outline").glob("[ABC][0-9].md"):
+            for num in re.findall(r"^#{1,3} ([ABC]\d+(?:\.\d+)*) ", f.read_text(), flags=re.M):
                 anchors["overview.html"].add("n" + num.replace(".", "-"))
     for p in pages:
         # links that a script builds at load time are checked by --render, not here

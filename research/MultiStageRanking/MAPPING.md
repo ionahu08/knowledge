@@ -2,7 +2,7 @@
 
 Core moved on 2026-12-11 (REORG-PLAN.md, Phase 3) from `core/section-N-*/N.M-*.md` to one file per module of the new structure, `core/<Section>-*/<An.m>-*.md`.
 qa/, review/, weakness/ and trajectory.md keep the old numbers. Use this file to find where an old section now lives.
-Old files are archived in `archive/core-2026-12-11/`. Cross-references inside core were rewritten to the new numbers.
+Cross-references inside core were rewritten to the new numbers.
 
 ## Old module -> new modules
 

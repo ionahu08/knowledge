@@ -46,6 +46,7 @@ blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--line);colo
 .co-pitfall{border-left:5px solid var(--c3)}.co-pitfall .co-k{color:var(--c3)}
 .co-weak{border-left:5px solid var(--c3);background:color-mix(in srgb,var(--c3) 8%,var(--panel))}.co-weak .co-k{color:var(--c3)}
 .co-fixed{border-left:5px solid var(--c2);background:color-mix(in srgb,var(--c2) 7%,var(--panel))}.co-fixed .co-k{color:var(--c2)}
+.co-goal{border-left:5px solid var(--ink);background:var(--soft)}.co-goal .co-k{color:var(--ink)}.co-goal p{font-weight:600}
 .tbl{overflow-x:auto;margin:16px 0}
 table{border-collapse:collapse;font:15px/1.4 system-ui,sans-serif;min-width:60%}
 th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}

@@ -10,36 +10,36 @@
 <header class="top"><a class="home" href="index.html">Multi-stage ranking: learning notes</a>
 <nav class="pn"><span></span><a href="A2-data-and-labels.html">A2 Training data and labels &rarr;</a></nav></header>
 <div class="layout">
-<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sA1-1">A1.1 One request</a><a class="l2" href="#sA1-2">A1.2 Why not score every video?</a><a class="l3" href="#sA1-2-1">A1.2.1 Scoring every video takes days</a><a class="l3" href="#sA1-2-2">A1.2.2 The funnel: three stages</a><a class="l3" href="#sA1-2-3">A1.2.3 The 300ms budget</a><a class="l3" href="#sA1-2-4">A1.2.4 Why ranking passes on 50 videos</a><a class="l3" href="#sA1-2-5">A1.2.5 Rules that remove videos before scoring</a><a class="l3" href="#sA1-2-6">A1.2.6 When each part runs: online, nearline, offline</a><a class="l3" href="#sA1-2-7">A1.2.7 How big the system is</a><a class="l2" href="#sA1-3">A1.3 What makes a pick good?</a><a class="l3" href="#sA1-3-1">A1.3.1 What the feed can observe: three signals</a><a class="l3" href="#sA1-3-2">A1.3.2 Why one signal is not enough</a><a class="l3" href="#sA1-3-3">A1.3.3 Labels and goals</a><a class="l3" href="#sA1-3-4">A1.3.4 Offline evaluation and the A/B test</a><a class="l3" href="#sA1-3-5">A1.3.5 Creators: how concentrated exposure is</a><a class="l3" href="#sA1-3-6">A1.3.6 The value of one impression</a><a class="l3" href="#sA1-3-7">A1.3.7 Ads: one slot, sold by auction</a><a class="l2" href="#sA1-4">A1.4 Which facts decide the design?</a><a class="l3" href="#sA1-4-1">A1.4.1 Eight facts that shape the funnel</a><a class="l3" href="#sA1-4-2">A1.4.2 Users: consent, markets and surfaces</a><a class="l3" href="#sA1-4-3">A1.4.3 Six facts that add rules</a><a class="l3" href="#sA1-4-4">A1.4.4 Items that expire</a><a class="l2" href="#sA1-5">A1.5 What to build first?</a><a class="l3" href="#sA1-5-1">A1.5.1 A working baseline first</a><a class="l2" href="#sA1-6">A1.6 How the pieces connect</a><a class="l3" href="#h-the-section-in-five-sentences">The section in five sentences</a></aside>
+<aside class="toc"><div class="toc-h">On this page</div><a class="l2" href="#sA1-1">A1.1 Problem statement</a><a class="l2" href="#sA1-2">A1.2 Scale and latency</a><a class="l3" href="#sA1-2-1">A1.2.1 Scoring every video</a><a class="l3" href="#sA1-2-2">A1.2.2 The three-stage funnel</a><a class="l3" href="#sA1-2-3">A1.2.3 Latency budget</a><a class="l3" href="#sA1-2-4">A1.2.4 Re-ranking rules</a><a class="l3" href="#sA1-2-5">A1.2.5 Eligibility filters</a><a class="l3" href="#sA1-2-6">A1.2.6 Online, nearline and offline</a><a class="l3" href="#sA1-2-7">A1.2.7 Capacity estimates</a><a class="l2" href="#sA1-3">A1.3 Objectives and metrics</a><a class="l3" href="#sA1-3-1">A1.3.1 Feedback signals</a><a class="l3" href="#sA1-3-2">A1.3.2 Choosing the signals</a><a class="l3" href="#sA1-3-3">A1.3.3 Labels and goals</a><a class="l3" href="#sA1-3-4">A1.3.4 Offline evaluation and the A/B test</a><a class="l3" href="#sA1-3-5">A1.3.5 Creator exposure</a><a class="l3" href="#sA1-3-6">A1.3.6 Value per impression</a><a class="l3" href="#sA1-3-7">A1.3.7 Ad auctions</a><a class="l2" href="#sA1-4">A1.4 Requirements</a><a class="l3" href="#sA1-4-1">A1.4.1 Requirements that shape the funnel</a><a class="l3" href="#sA1-4-2">A1.4.2 Consent, markets and surfaces</a><a class="l3" href="#sA1-4-3">A1.4.3 Requirements that add rules</a><a class="l3" href="#sA1-4-4">A1.4.4 Expiring items</a><a class="l2" href="#sA1-5">A1.5 Baselines</a><a class="l3" href="#sA1-5-1">A1.5.1 The baseline ladder</a><a class="l2" href="#sA1-6">A1.6 Connections and summary</a><a class="l3" href="#h-the-section-in-five-sentences">The section in five sentences</a></aside>
 <main class="doc">
 <h1 id="sA1">A1 Problem clarification and system shape</h1>
-<p class="lede">This page starts from one request: a user opens the app, and the system has about 300ms to pick 10 of 3 billion videos. Every topic below grows from that request, and each one uses only the topics above it on the map.</p>
+<p class="lede">This page starts from one request: a user opens the app, and the system has about 300ms to pick 10 of 3 billion videos. Every topic below grows from that request, and each one uses only the topics above it on the map. Each module and topic opens with the question it answers.</p>
 <script type="application/json" id="tree-data">
 {"nodes":[
-{"id":"A1.1","t":"One request: 10 of 3 billion videos in about 300ms","p":null},
-{"id":"A1.2","t":"Why not score every video?","p":"A1.1"},
-{"id":"A1.2.1","t":"Scoring every video takes days","p":"A1.2"},
-{"id":"A1.2.2","t":"The funnel: three stages","p":"A1.2.1"},
-{"id":"A1.2.3","t":"The 300ms budget","p":"A1.2.2"},
-{"id":"A1.2.4","t":"Why ranking passes on 50","p":"A1.2.2"},
-{"id":"A1.2.5","t":"Rules that remove videos","p":"A1.2.2"},
-{"id":"A1.2.6","t":"When each part runs","p":"A1.2.2"},
-{"id":"A1.2.7","t":"How big the system is","p":"A1.2.6"},
-{"id":"A1.3","t":"What makes a pick good?","p":"A1.1"},
-{"id":"A1.3.1","t":"Three signals","p":"A1.3"},
-{"id":"A1.3.2","t":"Why one signal is not enough","p":"A1.3.1"},
-{"id":"A1.3.3","t":"Labels and goals","p":"A1.3.2"},
-{"id":"A1.3.4","t":"Offline check and A/B test","p":"A1.3.3"},
-{"id":"A1.3.5","t":"Creators: concentrated exposure","p":"A1.3.4"},
-{"id":"A1.3.6","t":"The value of one impression","p":"A1.3.2"},
-{"id":"A1.3.7","t":"Ads: one slot, sold by auction","p":"A1.3.6"},
-{"id":"A1.4","t":"Which facts decide the design?","p":"A1.1"},
-{"id":"A1.4.1","t":"Eight facts that shape the funnel","p":"A1.4"},
-{"id":"A1.4.2","t":"Users: consent, markets, surfaces","p":"A1.4.1"},
-{"id":"A1.4.3","t":"Six facts that add rules","p":"A1.4.1"},
-{"id":"A1.4.4","t":"Items that expire","p":"A1.4.3"},
-{"id":"A1.5","t":"What to build first?","p":"A1.1"},
-{"id":"A1.5.1","t":"A working baseline first","p":"A1.5"}],"links":[
+{"id":"A1.1","t":"Problem statement: 10 of 3 billion videos in about 300ms","p":null,"q":"What must the system do for one request, and with which numbers?"},
+{"id":"A1.2","t":"Scale and latency","p":"A1.1","q":"3 billion videos and 300ms: can the system score every video? If not, what does it do instead?"},
+{"id":"A1.2.1","t":"Scoring every video","p":"A1.2","q":"If one model scores every video for one request, how long does that take?"},
+{"id":"A1.2.2","t":"The three-stage funnel","p":"A1.2.1","q":"How does the system cut 3 billion videos to 10 within the budget?"},
+{"id":"A1.2.3","t":"Latency budget","p":"A1.2.2","q":"The three stages take 160ms of the 300ms. Is the rest spare?"},
+{"id":"A1.2.4","t":"Re-ranking rules","p":"A1.2.2","q":"The user sees only 10 videos. Why does ranking hand 50 to re-ranking?"},
+{"id":"A1.2.5","t":"Eligibility filters","p":"A1.2.2","q":"Some videos must never reach a user, or should not reach this user again. Which rules remove them, and where do the rules run?"},
+{"id":"A1.2.6","t":"Online, nearline and offline","p":"A1.2.2","q":"Which parts of the system run while the user waits, which run as events arrive, and which run in batch? Which rule decides?"},
+{"id":"A1.2.7","t":"Capacity estimates","p":"A1.2.6","q":"From the number of daily users and the size of the catalog, how many requests per second must the system serve? How much storage and memory does it need?"},
+{"id":"A1.3","t":"Objectives and metrics","p":"A1.1","q":"What does the system measure, so that it knows a pick was good?"},
+{"id":"A1.3.1","t":"Feedback signals","p":"A1.3","q":"After a video is shown, what can the system observe, and when?"},
+{"id":"A1.3.2","t":"Choosing the signals","p":"A1.3.1","q":"Why not train the ranker on one signal? And if only one can ship first, which one?"},
+{"id":"A1.3.3","t":"Labels and goals","p":"A1.3.2","q":"The platform wants users to come back, and it wants revenue. So why does the ranker train on clicks, watch time and engagement?"},
+{"id":"A1.3.4","t":"Offline evaluation and the A/B test","p":"A1.3.3","q":"Where are the goals checked, and what must a new model show before it ships?"},
+{"id":"A1.3.5","t":"Creator exposure","p":"A1.3.4","q":"The metrics so far measure the user side. A recommender also decides which creators get impressions. How is the concentration of impressions on a few creators measured, why does it matter, and how is it controlled?"},
+{"id":"A1.3.6","t":"Value per impression","p":"A1.3.2","q":"A store, an app store or an ad system cares about the action after the click: a purchase, an install, a booking. Should it rank by the click rate, by the conversion rate, or by something else? And why is the conversion rate hard to learn?"},
+{"id":"A1.3.7","t":"Ad auctions","p":"A1.3.6","q":"One of the 10 slots holds an ad. How is the ad chosen, and what does the advertiser pay?"},
+{"id":"A1.4","t":"Requirements","p":"A1.1","q":"The numbers so far belong to one product. Which facts change the design for another product, and which part does each one change?"},
+{"id":"A1.4.1","t":"Requirements that shape the funnel","p":"A1.4","q":"Which facts about the product must be known before any stage is drawn? And what breaks when one of them is assumed in place of asked?"},
+{"id":"A1.4.2","t":"Consent, markets and surfaces","p":"A1.4.1","q":"Question 1 asks who the users are. Three more facts about them change the design: whether a user allows personalization, the user's market and language, and where in the app the request comes from. What does each one change?"},
+{"id":"A1.4.3","t":"Requirements that add rules","p":"A1.4.1","q":"Which further facts add a requirement that a stage must meet? Each one must be known before that stage is drawn."},
+{"id":"A1.4.4","t":"Expiring items","p":"A1.4.3","q":"Some items exist only for a window of time. What changes in the design when items expire?"},
+{"id":"A1.5","t":"Baselines","p":"A1.1","q":"The full system takes a long time to build. What is built first?"},
+{"id":"A1.5.1","t":"The baseline ladder","p":"A1.5","q":"Why ship a popularity list and a simple model before the deep ranker?"}],"links":[
 {"a":"A1.2.3","b":"A1.2.6","why":"Online work must fit the 300ms budget, so only work that depends on the request runs online."},
 {"a":"A1.2.2","b":"A1.3.1","why":"The ranker's three heads predict the three labels."},
 {"a":"A1.2.2","b":"A1.3.3","why":"The ranker scores one (user, video) pair at a time, so a label must belong to one impression."},
@@ -72,8 +72,8 @@
 {"a":"A1.2.6","b":"A1.5.1","why":"A good offline score with a poor online result points to training-serving skew."}],"summary":"A1.6"}
 </script>
 <figure class="viz" id="viz-A1-map">
-<svg viewBox="0 0 720 560" role="img" aria-label="The page as a tree. The root, A1.1, is one request. Four branches answer four questions about it: speed (A1.2), quality (A1.3), the product facts (A1.4) and the first version (A1.5). Each topic hangs from the topic it builds on." style="max-height:none"></svg>
-<figcaption>The page as a tree. The root is one request, and each branch answers one question about it. Each topic builds on the topic it hangs from. Read the branches left to right, each one from top to bottom. Click a box to go to its topic.</figcaption>
+<svg viewBox="0 0 720 560" role="img" aria-label="The page as a tree. The root, A1.1, is the problem statement: one request. Four branches answer four questions about it: scale and latency (A1.2), objectives and metrics (A1.3), requirements (A1.4) and baselines (A1.5). Each topic hangs from the topic it builds on." style="max-height:none"></svg>
+<figcaption>The page as a tree. The root is the problem statement for one request, and each branch answers one question about it. Each topic builds on the topic it hangs from. Read the branches left to right, each one from top to bottom. Point at a box to see the question it answers, and click it to go to the topic.</figcaption>
 <script>
 (()=>{const lay=(D,top)=>{
 const W=720,CW=176,GP=5,BR=162,IN=12,LH=14,CH=6.2,VG=8;
@@ -106,12 +106,13 @@ return {N,E,W,H:Math.max(...cur),rid,box,esc,hid:id=>'s'+id.replace(/\./g,'-')};
 const f=document.getElementById('viz-A1-map'),svg=f.querySelector('svg');
 const D=JSON.parse(document.getElementById('tree-data').textContent),T=lay(D,8);
 let h='<g fill="none" stroke="var(--mute)" stroke-opacity="0.55" stroke-width="1.5">'+T.E.map(e=>`<path d="${e.d}"/>`).join('')+'</g>';
-D.nodes.forEach(n0=>{const n=T.N[n0.id];h+=`<a href="#${T.hid(n.id)}" aria-label="${T.esc(n.id+' '+n.t)}">${T.box(n)}</a>`});
+D.nodes.forEach(n0=>{const n=T.N[n0.id];h+=`<a href="#${T.hid(n.id)}" aria-label="${T.esc(n.id+' '+n.t)}"><title>${T.esc(n0.q||'')}</title>${T.box(n)}</a>`});
 svg.setAttribute('viewBox',`0 0 720 ${T.H+4}`);svg.innerHTML=h})();
 </script>
 </figure>
-<h2 id="sA1-1">A1.1 One request</h2>
-<p><strong>The question.</strong> What must the system do for one request, and with which numbers?</p>
+<h2 id="sA1-1">A1.1 Problem statement</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What must the system do for one request, and with which numbers?</p>
+</aside>
 <aside class="co co-example"><div class="co-k">Example</div><p>A user opens the app at 20:00. The phone sends a request that carries the user's ID, the time and the device. About 300ms later the home feed shows 10 videos.</p>
 </aside>
 <figure class="viz" id="viz-A1-1-request">
@@ -153,13 +154,16 @@ svg.setAttribute('viewBox',`0 0 720 ${T.H+4}`);svg.innerHTML=h})();
 <ul><li>An <strong>impression</strong> is one video shown to one user once. So one request makes 10 impressions.</li><li><strong>DAU</strong> (daily active users) is the number of users who open the app on a given day. Here it is 10 million.</li><li><strong>Latency</strong> is the time from the request to the drawn feed. Here the limit is about 300ms.</li></ul>
 <p><strong>The job in one sentence.</strong> For each request, choose 10 of 3 billion videos that this user is likely to enjoy, within about 300ms.</p>
 <p>Four questions follow from that sentence. Each one is a branch of the map above.</p>
-<ol><li><strong>Speed.</strong> 3 billion videos and 300ms: can the system score every video?</li><li><strong>Quality.</strong> "Likely to enjoy": what does the system measure, so that it knows a pick was good?</li><li><strong>Facts.</strong> The numbers in the table belong to this product. Which facts must be known before designing, and what changes when they differ?</li><li><strong>First version.</strong> The full system takes a long time to build. What is built first?</li></ol>
+<ol><li><strong>Scale and latency.</strong> 3 billion videos and 300ms: can the system score every video?</li><li><strong>Objectives and metrics.</strong> "Likely to enjoy": what does the system measure, so that it knows a pick was good?</li><li><strong>Requirements.</strong> The numbers in the table belong to this product. Which facts must be known before designing, and what changes when they differ?</li><li><strong>Baselines.</strong> The full system takes a long time to build. What is built first?</li></ol>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design, questions 1 to 6); core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (The Scale Problem).</em></p>
-<h2 id="sA1-2">A1.2 Why not score every video?</h2>
+<h2 id="sA1-2">A1.2 Scale and latency</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>3 billion videos and 300ms: can the system score every video? If not, what does it do instead?</p>
+</aside>
 <p>Speed comes first, because it decides the shape of the whole system. The simplest design gives every video a score and keeps the top 10. This module first measures how far that design misses the 300ms of the request. Then it builds the design that fits: a chain of three stages.</p>
-<h3 id="sA1-2-1">A1.2.1 Scoring every video takes days</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2">A1.2</a> Why not score every video?</div>
-<p><strong>The question.</strong> If one model scores every video for one request, how long does that take?</p>
+<h3 id="sA1-2-1">A1.2.1 Scoring every video</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2">A1.2</a> Scale and latency</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>If one model scores every video for one request, how long does that take?</p>
+</aside>
 <p>The arithmetic for one request, with 3 billion videos and one user:</p>
 <ul><li>At 1ms per video: 3 billion x 1ms = 3 million seconds, about 35 days.</li><li>At 1 million videos per second, a very fast model: 3,000 seconds, about 50 minutes.</li><li>The budget is 0.3 seconds, and 3,000 / 0.3 = 10,000. So even the fast case is 10,000 times too slow.</li></ul>
 <p>Drag the slider. Each step makes scoring 10 times faster.</p>
@@ -197,9 +201,10 @@ r.addEventListener('input',draw);draw()})();
 <ol><li>3,000 seconds, which is 50 minutes. 3,000 / 0.3 = 10,000 times the budget.</li><li>300 million / 1 million = 300 seconds, which is 1,500 times the 0.2-second budget. So the store also needs a cheap first step that cuts the catalog to a short list. Its expensive model then scores only that list.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (The Scale Problem); qa Q1.</em></p>
-<h3 id="sA1-2-2">A1.2.2 The funnel: three stages</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2-1">A1.2.1</a> Scoring every video takes days</div>
-<p><strong>The question.</strong> How does the system cut 3 billion videos to 10 within the budget?</p>
+<h3 id="sA1-2-2">A1.2.2 The three-stage funnel</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2-1">A1.2.1</a> Scoring every video</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>How does the system cut 3 billion videos to 10 within the budget?</p>
+</aside>
 <p>It cuts in three stages. Each stage keeps fewer videos, so each later stage can spend more time on each video. This chain of stages is called a <strong>funnel</strong>.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>One request, followed through the three stages.</p>
 <div class="tbl"><table><thead><tr><th>Stage</th><th>Videos in -&gt; out</th><th>Time budget</th><th>Model</th><th>Job</th></tr></thead><tbody><tr><td>Retrieval</td><td>3 billion -&gt; 100</td><td>about 50ms</td><td>simple</td><td>find candidates the user may like</td></tr><tr><td>Ranking</td><td>100 -&gt; 50</td><td>about 100ms</td><td>complex</td><td>score each candidate precisely</td></tr><tr><td>Re-ranking</td><td>50 -&gt; 10</td><td>about 10ms</td><td>simple</td><td>choose the final 10 as a set</td></tr></tbody></table></div>
@@ -249,9 +254,10 @@ r.addEventListener('input',draw);draw()})();
 <ol><li>Retrieval: 3 billion -&gt; 100, two-tower plus the index, about 50ms. Ranking: 100 -&gt; 50, DCNv2, about 100ms. Re-ranking: 50 -&gt; 10, MMR, about 10ms. The three stages take about 160ms together.</li><li>At most 60%. The ranker only orders what the first stage returns, and no later stage can add a missed product. So the effort should go to the first stage's recall first.</li><li>Retrieval must search 3 billion videos per request, and an index can search only by a dot product with stored lists. So every video's list must be computed in advance, without the user. The ranker sees only 100 candidates, so it can run a model that reads the user and the video together.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Why Three Stages; What Is True Across All of Them; These counts are this system's design); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (Five Retrieval Sources); core <a href="../../core/A9-system/A9.1-how-the-stages-work-together.md">A9.1</a> (feature hydration; retrieval quality sets the ceiling); core <a href="../../core/A4-retrieval/A4.9-retrieval-architectures-beyond-twotower.md">A4.9</a> (pre-ranking); qa Q1, Q2, Q3, Q41, Q142; review <a href="../../review/R02-review-2026-09-21.md">R02</a> #8.</em></p>
-<h3 id="sA1-2-3">A1.2.3 The 300ms budget</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The funnel: three stages</div>
-<p><strong>The question.</strong> The three stages take 160ms of the 300ms. Is the rest spare?</p>
+<h3 id="sA1-2-3">A1.2.3 Latency budget</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The three-stage funnel</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The three stages take 160ms of the 300ms. Is the rest spare?</p>
+</aside>
 <p>No. The 160ms is model time only. The request also crosses the network and is drawn on the phone.</p>
 <div class="tbl"><table><thead><tr><th>Part of the request</th><th>Budget</th></tr></thead><tbody><tr><td>Retrieval</td><td>about 50ms</td></tr><tr><td>Ranking</td><td>about 100ms</td></tr><tr><td>Re-ranking</td><td>about 10ms</td></tr><tr><td>The three model stages</td><td>160ms</td></tr><tr><td>Network: sending the request to a free server, and passing data between services</td><td>about 50ms</td></tr><tr><td>Rendering on the phone: loading the thumbnails and drawing the screen</td><td>about 80ms</td></tr><tr><td>Total</td><td>about 290ms of 300ms</td></tr></tbody></table></div>
 <p>So only about 10ms is unallocated.</p>
@@ -295,9 +301,10 @@ r.addEventListener('input',draw);draw()})();
 <ol><li>50 + 100 + 10 = 160ms for the stages. The network adds about 50ms and rendering about 80ms, so the total is about 290ms. About 10ms is unallocated.</li><li>The report gives no percentile, and a mean says nothing about the slowest requests. Here p99 is 280ms against the 300ms limit, while the median is 120ms.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (The 160ms is model time only); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Measuring Latency); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (question 5).</em></p>
-<h3 id="sA1-2-4">A1.2.4 Why ranking passes on 50 videos</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The funnel: three stages</div>
-<p><strong>The question.</strong> The user sees only 10 videos. Why does ranking hand 50 to re-ranking?</p>
+<h3 id="sA1-2-4">A1.2.4 Re-ranking rules</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The three-stage funnel</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The user sees only 10 videos. Why does ranking hand 50 to re-ranking?</p>
+</aside>
 <p>Re-ranking applies rules that hold for the whole list of 10. In this system there are four:</p>
 <ul><li><strong>At most 2 videos per creator.</strong> One creator cannot fill the feed.</li><li><strong>Exactly 1 ad, in a reserved slot.</strong> The ad comes from a separate ad system, so ranking does not choose it.</li><li><strong>Moderation.</strong> A video flagged for review must not be shown.</li><li><strong>Variety of categories.</strong> This is a soft goal: MMR trades a video's score against its similarity to the videos already picked.</li></ul>
 <p>These rules have common names. A cap per creator is a <strong>fairness</strong> rule. A share of recent videos, such as one fresh video in every slate, is a <strong>freshness</strong> rule. The ad slot and moderation are <strong>business</strong> rules.</p>
@@ -351,9 +358,10 @@ f.querySelector('#b132x').addEventListener('click',reset);reset()})();
 <ol><li>It can only reorder them. The diversity measures look only at which videos are in the list. Every order keeps the same 10, so every diversity number stays the same.</li><li>Both halves. Ranking sorts 100 by score and cuts at 50. Re-ranking selects 10 of the 50 and orders them, and each pick depends on what it already picked.</li><li>The last stage, because the cap is a rule about the whole list. The stage before it must pass on more than 20 products. Then the last stage can replace a brand's fourth product with another brand's product.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Why ranking passes 50 and not 10); core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (questions 10 and 13); core <a href="../../core/A6-reranking/A6.1-why-a-reranking-stage-exists.md">A6.1</a> (Why Re-Ranking Exists); core <a href="../../core/A6-reranking/A6.2-what-reranking-does-selection-then-ordering.md">A6.2</a> (Selection, Not Sorting; How Big Should the Pool Be?); core <a href="../../core/A6-reranking/A6.4-measuring-diversity.md">A6.4</a> (Shannon Entropy); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (Business Constraints); qa Q85, Q86, Q91; weakness 05; review <a href="../../review/R02-review-2026-09-21.md">R02</a> #29.</em></p>
-<h3 id="sA1-2-5">A1.2.5 Rules that remove videos before scoring</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The funnel: three stages</div>
-<p><strong>The question.</strong> Some videos must never reach a user, or should not reach this user again. Which rules remove them, and where do the rules run?</p>
+<h3 id="sA1-2-5">A1.2.5 Eligibility filters</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The three-stage funnel</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Some videos must never reach a user, or should not reach this user again. Which rules remove them, and where do the rules run?</p>
+</aside>
 <p>The three stages order videos by how much the user is likely to enjoy them. A score cannot promise that a video never appears. So a set of rules, the <strong>eligibility filter</strong>, removes such videos before or inside retrieval.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>One request, as an illustration. Retrieval returns 100 candidates. Among them are 6 videos the user watched yesterday and 2 from a creator the user blocked. Moderation removed 1 more at 13:00, after the last index rebuild. That makes 9 ineligible candidates.</p>
 </aside>
@@ -410,9 +418,10 @@ f.querySelector('#b132x').addEventListener('click',reset);reset()})();
 <ol><li>The index still holds the video until the next rebuild, so retrieval can return it. The request path checks every candidate against the current removal list and drops it before ranking. Moderation also checks the 50 once more before MMR, as the last check.</li><li>It is like the liveness filter: a job expires as a live room does. It can run inside the search, as an attribute filter on the deadline. It can also run after retrieval, against the current time. The index also needs new jobs added as they are posted.</li><li>Ranking receives 110 - 14 = 96 candidates, fewer than its 100. One fix is to retrieve more extra candidates, so that the filter rarely removes more than the extra. The other is to move the filter into the search, as an attribute filter, so that ineligible videos are never returned.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Eligibility Filtering at the Top of the Funnel); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (the penalty example); core <a href="../../core/A8-deployment/A8.8-disaster-recovery.md">A8.8</a> (the fallback list applies the hard filters); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #47.</em></p>
-<h3 id="sA1-2-6">A1.2.6 When each part runs: online, nearline, offline</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The funnel: three stages</div>
-<p><strong>The question.</strong> Which parts of the system run while the user waits, which run as events arrive, and which run in batch? Which rule decides?</p>
+<h3 id="sA1-2-6">A1.2.6 Online, nearline and offline</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The three-stage funnel</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which parts of the system run while the user waits, which run as events arrive, and which run in batch? Which rule decides?</p>
+</aside>
 <p>The system splits its work by when each computation runs:</p>
 <ul><li><strong>Online</strong> work runs in the request path while the user waits. So it must fit the 300ms budget (see <a class="ref" href="#sA1-2-3">A1.2.3</a>).</li><li><strong>Nearline</strong> work runs on the event stream: the flow of clicks, views and likes as they happen. Its results update within seconds to minutes.</li><li><strong>Offline</strong>, or batch, work runs on a schedule, over hours, with no user waiting.</li></ul>
 <aside class="co co-example"><div class="co-k">Example</div><p>One video's day, from upload to a request.</p>
@@ -455,9 +464,10 @@ f.querySelector('#b132x').addEventListener('click',reset);reset()})();
 <ol><li>The video tower runs offline, because video embeddings do not depend on the request and 3 billion videos cannot be embedded per request. The user tower runs online, because it must see the user's latest actions. "Views in the last hour" is nearline: it changes within minutes and many requests share it. The final order is online, because it depends on this user now. The item-CF table is offline, recomputed daily.</li><li>Nearline: it changes within minutes and every request shares it. Offline, a nightly table would be up to a day old, and stories expire within a day. Online, recounting the raw events for every request does not fit the latency budget.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Online and Offline Components); core <a href="../../core/A8-deployment/A8.3-caching-and-precomputation.md">A8.3</a> (What to Cache: User Embeddings; A Cached Object Is Only As Cacheable As Its Most Volatile Field); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (GPU inference with batching); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (retraining cadence); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #47.</em></p>
-<h3 id="sA1-2-7">A1.2.7 How big the system is</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-2-6">A1.2.6</a> When each part runs: online, nearline, offline</div>
-<p><strong>The question.</strong> From the number of daily users and the size of the catalog, how many requests per second must the system serve? How much storage and memory does it need?</p>
+<h3 id="sA1-2-7">A1.2.7 Capacity estimates</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-2-6">A1.2.6</a> Online, nearline and offline</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>From the number of daily users and the size of the catalog, how many requests per second must the system serve? How much storage and memory does it need?</p>
+</aside>
 <p><strong>QPS</strong> is queries per second: here, requests per second. A back-of-envelope estimate multiplies a few known numbers and keeps one or two digits. The aim is the order of size, because that decides the design.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>Traffic for this system.</p>
 <pre><code>requests per day       10M DAU x 2 requests per user   = 20M
@@ -529,11 +539,14 @@ mixed precision    2 fp16 weight + 2 fp16 gradient + 4 fp32 copy + 8 (m, v)  = 1
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.3-scale-and-the-funnel-three-stages.md">A1.3</a> (Back-of-Envelope Sizing; Fleet size against peak need); core <a href="../../core/A8-deployment/A8.2-making-the-system-faster.md">A8.2</a> (GPU inference with batching); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (latency under load); core <a href="../../core/A8-deployment/A8.3-caching-and-precomputation.md">A8.3</a> (the cost of a cache miss); core <a href="../../core/A4-retrieval/A4.6-ann-index-and-serving.md">A4.6</a> (IVF_PQ index size); core <a href="../../core/A8-deployment/A8.6-training-infrastructure.md">A8.6</a> and <a href="../../core/B1-training/B1.5-optimizers.md">B1.5</a> (embedding table memory); core <a href="../../core/A8-deployment/A8.9-cost.md">A8.9</a> (Cost); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #47, #48.</em></p>
 <h4 id="h-what-to-remember">What to remember</h4>
 <ul><li>3 billion videos and about 300ms per request. Scoring every video takes about 35 days at 1ms each, and 50 minutes at 1 million per second: 10,000 times too slow. So the system cuts first.</li><li>The funnel: retrieval 3 billion -&gt; 100 (two-tower and an index, about 50ms, Recall@100); ranking 100 -&gt; 50 (DCNv2 with three heads, about 100ms, Precision@10 and nDCG@10); re-ranking 50 -&gt; 10 (MMR, about 10ms, diversity plus nDCG).</li><li>Retrieval sets the ceiling: a video it misses never comes back. Ranking can afford precision, because it sees only 100.</li><li>The stages take 160ms. With the network (about 50ms) and the phone (about 80ms) a request takes about 290ms, so about 10ms is spare. Here p50 is 120ms and p99 is 280ms.</li><li>Ranking passes on 50, because rules about the whole list need spare videos. Reordering a fixed 10 cannot change any diversity measure.</li><li>A rule that must always hold is a filter before ranking, never a score penalty. A current removal list is checked per request, because the index is rebuilt only every 6-12 hours.</li><li>Precompute what does not depend on the request; compute per request what does; keep fast shared counts nearline.</li><li>Size from the peak: about 1,200 QPS here, which needs 6 GPUs at full use and 10 at a 60% target. Embedding tables dominate memory: 768 GB for the video embeddings.</li></ul>
-<h2 id="sA1-3">A1.3 What makes a pick good?</h2>
+<h2 id="sA1-3">A1.3 Objectives and metrics</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>What does the system measure, so that it knows a pick was good?</p>
+</aside>
 <p>A1.2 built the shape of the system. Its ranking stage predicts three things for each candidate: a click, more than 30 seconds watched, and a like, share or rewatch. This module explains why those three, and how the system checks that its picks were good. It starts from what the feed can observe after one impression.</p>
-<h3 id="sA1-3-1">A1.3.1 What the feed can observe: three signals</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-3">A1.3</a> What makes a pick good?</div>
-<p><strong>The question.</strong> After a video is shown, what can the system observe, and when?</p>
+<h3 id="sA1-3-1">A1.3.1 Feedback signals</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-3">A1.3</a> Objectives and metrics</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>After a video is shown, what can the system observe, and when?</p>
+</aside>
 <aside class="co co-example"><div class="co-k">Example</div><p>One impression, and what can follow it.</p>
 <ol><li>At 20:00:00 the video appears in the feed. This is the impression.</li><li>At 20:00:04 the user taps it. This is a <strong>click</strong>. The tap starts the video, so a click is also a <strong>view</strong>: one play.</li><li>The user watches for 45 seconds. This is the <strong>watch time</strong>.</li><li>The user likes the video. A like, a share or a rewatch is a <strong>strong engagement</strong>.</li></ol>
 </aside>
@@ -570,9 +583,10 @@ mixed precision    2 fp16 weight + 2 fp16 gradient + 4 fp32 copy + 8 (m, v)  = 1
 <ol><li>About 85 are clicked, because the click rate is 8.5%. 60% of those are watched past 30 seconds: 0.60 x 85 = 51, which is 5.1% of the impressions.</li><li>The click label is final first, and the engagement label last. A click comes seconds after the impression, so after a few minutes a missing click is a real 0. A like or a rewatch can still come an hour later, so a 0 recorded too early can turn into a 1.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (Feedback Delay; rates per click do not change with downsampling); qa Q4.</em></p>
-<h3 id="sA1-3-2">A1.3.2 Why one signal is not enough</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-3-1">A1.3.1</a> What the feed can observe: three signals</div>
-<p><strong>The question.</strong> Why not train the ranker on one signal? And if only one can ship first, which one?</p>
+<h3 id="sA1-3-2">A1.3.2 Choosing the signals</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-3-1">A1.3.1</a> Feedback signals</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Why not train the ranker on one signal? And if only one can ship first, which one?</p>
+</aside>
 <aside class="co co-example"><div class="co-k">Example</div><p>Two videos, each shown to users 100 times.</p>
 <div class="tbl"><table><thead><tr><th></th><th>Video 1: an honest cooking video</th><th>Video 2: a shocking thumbnail, "YOU WON'T BELIEVE THIS"</th></tr></thead><tbody><tr><td>Clicks per 100 shown</td><td>5</td><td>20</td></tr><tr><td>Watch time per click</td><td>4 minutes (240 s)</td><td>6 seconds</td></tr><tr><td>Total seconds watched</td><td>5 x 240 = 1,200</td><td>20 x 6 = 120</td></tr></tbody></table></div>
 </aside>
@@ -609,8 +623,9 @@ mixed precision    2 fp16 weight + 2 fp16 gradient + 4 fp32 copy + 8 (m, v)  = 1
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Business Objectives &amp; Metrics: Why not optimize just one; If you could ship only ONE signal); core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Watch Time Metric and Normalization; the clickbait drift signature); core <a href="../../core/A5-ranking/A5.2-multitask-structure-and-task-conflict.md">A5.2</a> (Multi-Task vs Composite Labels); qa Q4, Q5, Q7, Q42; review <a href="../../review/R02-review-2026-09-21.md">R02</a> #6, <a href="../../review/R01-review-2026-09-16.md">R01</a> #15.</em></p>
 <h3 id="sA1-3-3">A1.3.3 Labels and goals</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-3-2">A1.3.2</a> Why one signal is not enough</div>
-<p><strong>The question.</strong> The platform wants users to come back, and it wants revenue. So why does the ranker train on clicks, watch time and engagement?</p>
+<div class="dep">Builds on <a class="ref" href="#sA1-3-2">A1.3.2</a> Choosing the signals</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The platform wants users to come back, and it wants revenue. So why does the ranker train on clicks, watch time and engagement?</p>
+</aside>
 <p>Retention, DAU and revenue are the real goals. They cannot be training labels, because a label must belong to one impression.</p>
 <p><strong>A label belongs to one impression.</strong> The ranker scores one (user, video) pair at a time (see <a class="ref" href="#sA1-2-2">A1.2.2</a>). So each training row is one impression, and its label must say what happened to that impression.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>A user opens the app on Monday and is shown 200 videos. Each impression is one training row.</p>
@@ -631,7 +646,8 @@ mixed precision    2 fp16 weight + 2 fp16 gradient + 4 fp32 copy + 8 (m, v)  = 1
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Signals and goals: Why they are not labels); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #24.</em></p>
 <h3 id="sA1-3-4">A1.3.4 Offline evaluation and the A/B test</h3>
 <div class="dep">Builds on <a class="ref" href="#sA1-3-3">A1.3.3</a> Labels and goals</div>
-<p><strong>The question.</strong> Where are the goals checked, and what must a new model show before it ships?</p>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Where are the goals checked, and what must a new model show before it ships?</p>
+</aside>
 <p>Two evaluations answer two different questions.</p>
 <div class="tbl"><table><thead><tr><th></th><th>Offline evaluation</th><th>A/B test</th></tr></thead><tbody><tr><td>Data</td><td>a held-out log of past impressions</td><td>live traffic: the new model for one group of users, the current model for a control group</td></tr><tr><td>When</td><td>before any user sees the new model</td><td>on real users, for two whole weeks</td></tr><tr><td>Measures</td><td>how well the model predicts the labels; Recall@100, Precision@10 and nDCG@10 on the log (see <a class="ref" href="#sA1-2-2">A1.2.2</a>)</td><td>the labels again, on live traffic, and the goals</td></tr><tr><td>Answers</td><td>"is this model obviously broken?"</td><td>"is this model better?"</td></tr><tr><td>Cost</td><td>cheap, fast and safe</td><td>expensive and slow, and real users see the change</td></tr></tbody></table></div>
 <p>A model can win offline and lose online. So the A/B test decides.</p>
@@ -678,9 +694,10 @@ mixed precision    2 fp16 weight + 2 fp16 gradient + 4 fp32 copy + 8 (m, v)  = 1
 <ol><li>"DAU rarely moves" is the reason DAU is a guardrail and not the primary metric. It is no reason to ignore a drop. A guardrail must not get worse, and here it fell. So the change does not ship as it is: it is investigated for at least two more weeks.</li><li>It belongs to one click and is known within minutes of it, so it can be a training label. It is a completion rate, so it favours short articles, which are easier to finish.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Two evaluations; Where they are checked; Placing any other metric; Ratings; the metric table); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (the three tiers; Why DAU and retention are guardrails; Treatment C); core <a href="../../core/A7-evaluation/A7.1-why-offline-good-does-not-mean.md">A7.1</a> (offline and online evaluation); core <a href="../../core/A2-data-labels/A2.2-labels.md">A2.2</a> (Raw Duration vs Completion Rate); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #24, #35; R01 #20.</em></p>
-<h3 id="sA1-3-5">A1.3.5 Creators: how concentrated exposure is</h3>
+<h3 id="sA1-3-5">A1.3.5 Creator exposure</h3>
 <div class="dep">Builds on <a class="ref" href="#sA1-3-4">A1.3.4</a> Offline evaluation and the A/B test</div>
-<p><strong>The question.</strong> The metrics so far measure the user side. A recommender also decides which creators get impressions. How is the concentration of impressions on a few creators measured, why does it matter, and how is it controlled?</p>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The metrics so far measure the user side. A recommender also decides which creators get impressions. How is the concentration of impressions on a few creators measured, why does it matter, and how is it controlled?</p>
+</aside>
 <p>A change can raise user metrics while it moves impressions to fewer creators. So the creator side needs its own measures. A creator's <strong>exposure</strong> is the number of impressions the creator's videos receive.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>Four creators share 100 impressions. Three ways to split them:</p>
 <div class="tbl"><table><thead><tr><th>Split</th><th>Creator 1</th><th>Creator 2</th><th>Creator 3</th><th>Creator 4</th><th>Top creator's share</th><th>Gini</th></tr></thead><tbody><tr><td>Even</td><td>25</td><td>25</td><td>25</td><td>25</td><td>25%</td><td>0</td></tr><tr><td>Concentrated</td><td>70</td><td>10</td><td>10</td><td>10</td><td>70%</td><td>0.45</td></tr><tr><td>All to one</td><td>100</td><td>0</td><td>0</td><td>0</td><td>100%</td><td>0.75</td></tr></tbody></table></div>
@@ -730,9 +747,10 @@ svg.innerHTML=h};r.addEventListener('input',draw);draw()})();
 <ol><li>n = 4 and the mean is 25. Creator 1 differs from each other creator by 20: 3 pairs, and 3 more in the reverse order. All other pairs differ by 0. The sum is 6 x 20 = 120. The divisor is 2 x 16 x 25 = 800. So G = 120 / 800 = 0.15.</li><li>It belongs in the A/B test, as a guardrail. Ship only if the Gini coefficient and the top-1% share of sellers do not rise past a set amount. Sellers are shared by both arms, so a user-randomized test understates the effect. Randomize by cluster, such as a market, or run a switchback test.</li><li>First, interference: the boosted creators' popularity rises, so the control arm shows them more too, and the gap between the arms shrinks. Second, timing: a creator's decision to keep uploading, and the supply it creates, plays out over months, longer than two weeks.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Exposure Concentration and Creator-Side Goals); core <a href="../../core/A7-evaluation/A7.9-validity-checks.md">A7.9</a> (Interference Between Arms); core <a href="../../core/A2-data-labels/A2.4-bias-in-logged-data.md">A2.4</a> (The Feedback Loop Trap); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (new creators); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #46.</em></p>
-<h3 id="sA1-3-6">A1.3.6 The value of one impression</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-3-2">A1.3.2</a> Why one signal is not enough</div>
-<p><strong>The question.</strong> A store, an app store or an ad system cares about the action after the click: a purchase, an install, a booking. Should it rank by the click rate, by the conversion rate, or by something else? And why is the conversion rate hard to learn?</p>
+<h3 id="sA1-3-6">A1.3.6 Value per impression</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-3-2">A1.3.2</a> Choosing the signals</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>A store, an app store or an ad system cares about the action after the click: a purchase, an install, a booking. Should it rank by the click rate, by the conversion rate, or by something else? And why is the conversion rate hard to learn?</p>
+</aside>
 <p><strong>Click and conversion.</strong> A click is the user opening the item from the impression. A <strong>conversion</strong> is a later action with business value that follows the click: a purchase, an install, a subscription, a booking. Three rates describe them:</p>
 <pre><code>CTR    = clicks / impressions        one label per impression, known in minutes
 CVR    = conversions / clicks        defined only on clicked impressions, known after days
@@ -815,9 +833,10 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{k=+b.dat
 <ol><li>pCTR alone puts A first (0.10), but A converts only 1 in 100 clicks. pCVR alone puts C first (0.50), but only 1 impression in 1,000 is clicked. The product computes expected conversions per impression: 0.001 for A, 0.002 for B and 0.0005 for C. So it puts B first, with 2 conversions per 1,000 impressions.</li><li>X: 0.04 x 0.10 = 0.004. Y: 0.08 x 0.03 = 0.0024. So X ranks higher. If X's pCTR is really 2x too high, its true pCTR is 0.02 and its product is 0.002. Then Y ranks higher. The ranking was wrong, and the CTR head's rank metrics do not show it. That is why both heads are calibrated before the product.</li><li>Nothing computes blend weights from calibration. Calibration only corrects each head's probabilities to real rates. The weights are values per event, chosen from business value and tuned by A/B test. Calibration is what lets the weighted sum mean the expected value of an impression.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (CTR vs CVR, and Optimizing for Value); core <a href="../../core/A2-data-labels/A2.1-raw-data-collection-and-sampling.md">A2.1</a> (label rates per click); core <a href="../../core/A5-ranking/A5.5-serving-from-three-heads-to-one.md">A5.5</a> (score compositing); core <a href="../../core/A7-evaluation/A7.5-calibration-and-log-loss.md">A7.5</a> (calibration); weakness 04 (calibration vs blend weights); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #44, <a href="../../review/R01-review-2026-09-16.md">R01</a> #8.</em></p>
-<h3 id="sA1-3-7">A1.3.7 Ads: one slot, sold by auction</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-3-6">A1.3.6</a> The value of one impression</div>
-<p><strong>The question.</strong> One of the 10 slots holds an ad. How is the ad chosen, and what does the advertiser pay?</p>
+<h3 id="sA1-3-7">A1.3.7 Ad auctions</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-3-6">A1.3.6</a> Value per impression</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>One of the 10 slots holds an ad. How is the ad chosen, and what does the advertiser pay?</p>
+</aside>
 <p>An ad system is a second recommender with a third party in it: the advertiser. It uses the same funnel (see <a class="ref" href="#sA1-2-2">A1.2.2</a>):</p>
 <ol><li><strong>Retrieval</strong> returns the ads eligible for this request: the targeting matches the user, the campaign is running, and budget remains.</li><li><strong>Ranking</strong> predicts pCTR, and pCVR where the advertiser pays for conversions.</li><li><strong>An auction</strong> picks the winner and sets its price. Organic ranking has no such step.</li><li><strong>Budget pacing</strong> decides whether an ad takes part at all.</li><li><strong>The winner fills the reserved ad slot</strong> of the 10 (see <a class="ref" href="#sA1-2-4">A1.2.4</a>).</li></ol>
 <p><strong>The auction ranks by expected revenue per impression.</strong> Each ad's value is its bid times the probability of the event the advertiser pays for. A <strong>bid</strong> is what the advertiser pays for one event. <strong>eCPM</strong> is the expected revenue of 1,000 impressions.</p>
@@ -882,11 +901,14 @@ organic impressions per user:  (8 / 9) x 0.9 = 0.8 x the old number</code></pre>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.2-objectives-signals-labels-and-business-goals.md">A1.2</a> (Ads as a Recommendation Problem: Auction, Pacing and Ad Load); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #44.</em></p>
 <h4 id="h-what-to-remember-2">What to remember</h4>
 <ul><li>After an impression the system can observe a click (interest, known in minutes), watch time (satisfaction, 5-30 minutes) and strong engagement (quality, an hour or more, 2-5% of views). Here 8.5% of impressions are clicked and 5.1% are watched past 30 seconds.</li><li>Each signal alone fails: clicks alone favour clickbait, watch time alone is slow, engagement alone is too sparse. If only one can ship, ship click, with watch time as the guardrail.</li><li>A label belongs to one impression. Retention, DAU, revenue and ROI belong to users, the platform or a campaign, so they cannot be labels.</li><li>Offline evaluation checks the labels on a log. The A/B test checks the goals in three tiers: primary, guardrail and business. Treatment C raised engagement by 18.8% while DAU fell by 0.5%.</li><li>Creator exposure is an A/B metric: the top-1% share reads the head, the Gini coefficient the whole spread. 70, 10, 10, 10 gives 0.45. A user-randomized test understates it.</li><li>Rank by the value of one impression: pCTR x pCVR x value per conversion. Both heads must be calibrated, and pCVR must be learned over all impressions.</li><li>An ad auction ranks by bid x pCTR, and the winner pays the second price. A pCTR error on some ads picks the wrong winner and the wrong price.</li></ul>
-<h2 id="sA1-4">A1.4 Which facts decide the design?</h2>
-<p>A1.2 and A1.3 used this product's facts: 3 billion videos, a 300ms budget, three labels and one ad slot. Another product has other facts, and its design changes with them. This module lists the facts to collect before drawing any stage, and the part of the design each fact decides. Every decision it names was built in A1.2 or A1.3.</p>
-<h3 id="sA1-4-1">A1.4.1 Eight facts that shape the funnel</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-4">A1.4</a> Which facts decide the design?</div>
-<p><strong>The question.</strong> Which facts about the product must be known before any stage is drawn? And what breaks when one of them is assumed in place of asked?</p>
+<h2 id="sA1-4">A1.4 Requirements</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The numbers so far belong to one product. Which facts change the design for another product, and which part does each one change?</p>
+</aside>
+<p>A1.2 and A1.3 used this product's facts: 3 billion videos, a 300ms budget, three labels and one ad slot. Another product has other facts, and its design changes with them. This module lists the facts to collect before drawing any stage, and the part of the design each fact decides. Every decision it names was built in A1.2 or A1.3. Together, these facts are called the requirements.</p>
+<h3 id="sA1-4-1">A1.4.1 Requirements that shape the funnel</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-4">A1.4</a> Requirements</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which facts about the product must be known before any stage is drawn? And what breaks when one of them is assumed in place of asked?</p>
+</aside>
 <aside class="co co-example"><div class="co-k">Example</div><p>Three facts a team assumed, and where each design broke.</p>
 <div class="tbl"><table><thead><tr><th>Assumed</th><th>The real answer</th><th>Where the design breaks</th></tr></thead><tbody><tr><td>the product is a home feed</td><td>it is a search box</td><td>retrieval: nothing turns the typed query into candidates</td></tr><tr><td>"300ms" is a limit on the mean request</td><td>the limit is on p99</td><td>the slowest requests: a mean inside the budget says nothing about them</td></tr><tr><td>logs with labels exist</td><td>the product is new, with no logs</td><td>ranking: there is no label to train on</td></tr></tbody></table></div>
 </aside>
@@ -947,9 +969,10 @@ ks.addEventListener('change',draw);kl.addEventListener('change',draw);draw()})()
 <ol><li>Retrieval: the catalog has 3B videos, far more than the about 100 that ranking scores in its 100ms (answers 3 and 5). Pre-ranking: not needed, because retrieval returns 100 and ranking scores all of them. Ranking: needed, because the logs give a click, watch&gt;30s and engagement label per impression (answers 4 and 7). Re-ranking: needed, because the slate has an ad slot, a creator cap and moderation.</li><li>Only ranking. All 800 products fit in what the ranker scores in its budget, so no retrieval stage is needed, and so no pre-ranking either. The logs give labels, so a learned ranker is possible. With no list-level rule, the ranker's top K is the slate.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design; Deciding the stages from the answers); core <a href="../../core/A8-deployment/A8.1-the-request-path-and-the-latency.md">A8.1</a> (Measuring Latency); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #44, #46, #47.</em></p>
-<h3 id="sA1-4-2">A1.4.2 Users: consent, markets and surfaces</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-4-1">A1.4.1</a> Eight facts that shape the funnel</div>
-<p><strong>The question.</strong> Question 1 asks who the users are. Three more facts about them change the design: whether a user allows personalization, the user's market and language, and where in the app the request comes from. What does each one change?</p>
+<h3 id="sA1-4-2">A1.4.2 Consent, markets and surfaces</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-4-1">A1.4.1</a> Requirements that shape the funnel</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Question 1 asks who the users are. Three more facts about them change the design: whether a user allows personalization, the user's market and language, and where in the app the request comes from. What does each one change?</p>
+</aside>
 <p><strong>1. Opted-in and opted-out users.</strong> An <strong>opted-out</strong> user has declined personalization or tracking consent. For that user the system may not use personal history or cross-app features, which are signals collected in other apps. Privacy law requires this in many markets, so it is a hard rule of the design.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>A user opted in last month. At 12:00 today the user opts out. The serving system reads the consent flag from a daily table that is refreshed at midnight.</p>
 </aside>
@@ -991,9 +1014,10 @@ ks.addEventListener('change',draw);kl.addEventListener('change',draw);draw()})()
 <ol><li>Until the midnight refresh, every request reads "opted in" from the table. So the feature lookup returns the user's personal history, and the models use it for 12 hours. The fix is to read the live consent flag at every request, before any read of personal data.</li><li>The new market has no local logs and no local popularity. So retrieval runs on content-based retrieval, global popularity filtered by the market's language, and exploration traffic until local logs exist. A multilingual text encoder keeps the content-based source useful for titles in the new language. Metrics reported per market catch a failure that a global average would hide.</li><li>Ranking, because the problem is ordering. The candidates are the recent uploads of the creators the user follows, so retrieval is a lookup and returns a small set. The hard work is ordering that set well, and a missed upload from a followed creator is the failure the user sees.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (User Segments, Markets and Surfaces); core <a href="../../core/A8-deployment/A8.3-caching-and-precomputation.md">A8.3</a> (Cache Invalidation Strategy: user features 1 hour; What Happens When a User Hides a Video); core <a href="../../core/A7-evaluation/A7.3-ranking-metrics.md">A7.3</a> (Always report recall by segment); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (cold start); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #46.</em></p>
-<h3 id="sA1-4-3">A1.4.3 Six facts that add rules</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-4-1">A1.4.1</a> Eight facts that shape the funnel</div>
-<p><strong>The question.</strong> Which further facts add a requirement that a stage must meet? Each one must be known before that stage is drawn.</p>
+<h3 id="sA1-4-3">A1.4.3 Requirements that add rules</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-4-1">A1.4.1</a> Requirements that shape the funnel</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which further facts add a requirement that a stage must meet? Each one must be known before that stage is drawn.</p>
+</aside>
 <div class="tbl"><table><thead><tr><th>#</th><th>Question</th><th>This system</th><th>What the answer decides</th><th>If assumed wrong</th></tr></thead><tbody><tr><td>9</td><td>Does the product show ads, and how?</td><td>yes: exactly 1 ad in the 10, in a reserved slot; how the ad is chosen is not specified for this system</td><td>a second candidate set, the eligible ads, with its own ranking, an auction and budget pacing (see <a class="ref" href="#sA1-3-7">A1.3.7</a>); a reserved slot at re-ranking; a calibrated pCTR, because the price uses it</td><td>ads added late take slots from other videos, with no rule for where or how often; a pCTR too high for some ads picks the wrong winner and the wrong price</td></tr><tr><td>10</td><td>Which diversity requirements apply, and which are hard rules?</td><td>at most 2 videos per creator, a hard rule; category variety as a soft goal, through MMR</td><td>whether re-ranking is needed (see <a class="ref" href="#sA1-2-4">A1.2.4</a>); which rules become quotas and which become score adjustments</td><td>a hard rule built as a score penalty holds only on average</td></tr><tr><td>11</td><td>What share of users and items are in cold start?</td><td>about 10% of traffic is new users; about 100,000 new videos per day</td><td>the weight of the retrieval sources that need no history: content-based, popularity and exploration traffic; metrics reported per segment (see <a class="ref" href="#sA1-4-2">A1.4.2</a>)</td><td>the two-tower model alone reaches 15% Recall@100 for new users against 70% for users with history, while the average looks acceptable</td></tr><tr><td>12</td><td>Which fairness and compliance rules apply: consent, age limits, content rules, exposure for creators?</td><td>consent per user; flagged content removed before re-ranking selects; creator exposure as an A/B metric (see <a class="ref" href="#sA1-3-5">A1.3.5</a>)</td><td>which rules are filters before any model (see <a class="ref" href="#sA1-2-5">A1.2.5</a>), which are slate rules, and which are A/B guardrails</td><td>a content rule added later as a score penalty lets flagged content through when it is most popular; a stale consent flag serves data the user withdrew</td></tr><tr><td>13</td><td>How fresh must the feed be?</td><td>the index is rebuilt every 6-12 hours (see <a class="ref" href="#sA1-2-6">A1.2.6</a>); the user tower reads the session at every request; one fresh video in every slate</td><td>how the index is updated and how often models retrain; which features must be real-time</td><td>a news or live product served from an index rebuilt every 6-12 hours misses most of its items</td></tr><tr><td>14</td><td>When is a prediction triggered: per request, once at item creation, or at an event?</td><td>per request for retrieval and ranking; video embeddings computed offline</td><td>which models must fit the latency budget: only those run per request. A model run once at upload, such as a policy classifier, can be large. A notification product starts from an event, such as a followed creator's upload</td><td>a creation-time model placed in the request path runs once per candidate per request, 100 times here, in place of once per video; a notification product designed as a feed has no request to start from</td></tr></tbody></table></div>
 <p><strong>Follow question 11.</strong> The two-tower model learns each user from that user's history. About 10% of traffic is new users, with almost no history. For them the two-tower model alone finds 15% of the videos they would engage with, against 70% for users with history. A design that checks only the average misses this, because new users are a small share. So question 11 decides how much weight the sources without history get, and it asks for metrics per segment.</p>
 <aside class="co co-key"><div class="co-k">Key idea</div><p>Each of these six facts adds a rule that a stage must meet. Ads add an auction and a reserved slot. Hard diversity rules add a quota at re-ranking. Cold start adds sources that need no history. Compliance adds filters, freshness sets the index update path, and the trigger decides which models must fit the latency budget.</p>
@@ -1004,9 +1028,10 @@ ks.addEventListener('change',draw);kl.addEventListener('change',draw);draw()})()
 <ol><li>A penalty only makes a video less likely, so the rule holds only on average. A video scored 0.98 drops to 0.48 and still beats a clean video at 0.45. So the rule must be a filter that runs before any model, the eligibility filter.</li><li>Question 14, the trigger. A notification starts from an event, the upload, and no request comes from the user. A feed design starts from a request, so it has nothing to start from. The product needs a pipeline that starts from the event.</li></ol>
 </details>
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Clarifying Questions Before Any Design, questions 9 to 14); core <a href="../../core/A4-retrieval/A4.7-multiple-retrieval-sources.md">A4.7</a> (TTNN recall by user segment); core <a href="../../core/A7-evaluation/A7.3-ranking-metrics.md">A7.3</a> (new users are about 10% of traffic); core <a href="../../core/A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md">A6.6</a> (the penalty example); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #44, #46, #47.</em></p>
-<h3 id="sA1-4-4">A1.4.4 Items that expire</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-4-3">A1.4.3</a> Six facts that add rules</div>
-<p><strong>The question.</strong> Some items exist only for a window of time. What changes in the design when items expire?</p>
+<h3 id="sA1-4-4">A1.4.4 Expiring items</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-4-3">A1.4.3</a> Requirements that add rules</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Some items exist only for a window of time. What changes in the design when items expire?</p>
+</aside>
 <p>A live room lasts minutes to hours. A news story lasts hours to days. A flash sale lasts until its end time, and an ad campaign until its budget runs out. This system's videos do not expire: the 3 billion catalog only grows. A catalog with expiring items changes six parts of the design. The first one, serving, shows the problem most clearly.</p>
 <p>Retrieval searches an index that is rebuilt offline every 6-12 hours (see <a class="ref" href="#sA1-2-6">A1.2.6</a>). A rebuild embeds the whole catalog again and takes about an hour.</p>
 <aside class="co co-example"><div class="co-k">Example</div><p>Four live rooms on one afternoon, as an illustration. The index is rebuilt at 12:00 and at 18:00. Each rebuild holds the rooms live at its start, and it serves from about an hour later.</p>
@@ -1052,11 +1077,14 @@ ks.addEventListener('change',draw);kl.addEventListener('change',draw);draw()})()
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.1-clarifying-questions.md">A1.1</a> (Items with a Limited Lifetime: A Candidate Set That Changes); core <a href="../../core/A8-deployment/A8.5-retraining-schedule.md">A8.5</a> (the rebuild takes about 1 hour); core <a href="../../core/A4-retrieval/A4.8-cold-start-new-users-videos-and.md">A4.8</a> (the ramp after about 100 clicks); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (leakage); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #46.</em></p>
 <h4 id="h-what-to-remember-3">What to remember</h4>
 <ul><li>Collect the product facts before drawing any stage. A design built on an assumed fact fails at the stage that depended on it.</li><li>The answers decide the stages. Retrieval is needed when ranking cannot score the whole catalog, and pre-ranking when retrieval returns thousands. Ranking needs a label per impression, and re-ranking is needed when the slate has rules over the whole list.</li><li>Ask for the latency percentile, not only the number: p95 under 200ms and p99 at most 300ms here.</li><li>Read the consent flag live, before every read of personal data. A daily table serves withdrawn history for up to a day.</li><li>Report metrics per market and per segment, because a global number hides a failing one. New users are about 10% of traffic, and the two-tower model alone finds 15% of their videos against 70% for users with history.</li><li>Ads, hard diversity rules, cold start, compliance, freshness and the trigger each add a rule that a stage must meet.</li><li>When items expire, the index, the features and the offline test must follow liveness. An index rebuilt every 6-12 hours misses rooms that live less than that.</li></ul>
-<h2 id="sA1-5">A1.5 What to build first?</h2>
+<h2 id="sA1-5">A1.5 Baselines</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>The full system takes a long time to build. What is built first?</p>
+</aside>
 <p>A1.2 to A1.4 described the full system: a funnel of three stages, three labels, and the facts that shape them. Building all of it takes months. This module answers which version ships first, and how the system then grows one part at a time.</p>
-<h3 id="sA1-5-1">A1.5.1 A working baseline first</h3>
-<div class="dep">Builds on <a class="ref" href="#sA1-5">A1.5</a> What to build first?</div>
-<p><strong>The question.</strong> Why ship a popularity list and a simple model before the deep ranker?</p>
+<h3 id="sA1-5-1">A1.5.1 The baseline ladder</h3>
+<div class="dep">Builds on <a class="ref" href="#sA1-5">A1.5</a> Baselines</div>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Why ship a popularity list and a simple model before the deep ranker?</p>
+</aside>
 <aside class="co co-example"><div class="co-k">Example</div><p>Two teams build the same video feed, with the same pipeline. Team 1 ships DCNv2 as its first model. Team 2 ships a popularity list first: the most-viewed recent videos, the same list for every user. Both pipelines have one defect. The <strong>feature join</strong>, the step that attaches feature values to each training row, reads values from after the row's time.</p>
 </aside>
 <p>Follow what each team sees:</p>
@@ -1104,13 +1132,15 @@ sigmoid(z) = 1 / (1 + exp(-z))     # turns any number into a probability between
 <p class="src"><em>Source: core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A7-evaluation/A7.7-making-offline-numbers-trustworthy.md">A7.7</a> (Compare Against a Popularity Baseline); core <a href="../../core/A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md">A5.3</a> (the ranker's architecture); core <a href="../../core/A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md">A2.6</a> (leakage); core <a href="../../core/A7-evaluation/A7.11-offline-up-online-flat-the-full.md">A7.11</a> (Why Offline Gains Fail Online); review <a href="../../review/R02-review-2026-09-21.md">R02</a> #44.</em></p>
 <h4 id="h-what-to-remember-4">What to remember</h4>
 <ul><li>Ship the simplest system that runs end to end first: popularity -&gt; heuristic rules -&gt; logistic regression -&gt; DCNv2. Replace one part at a time, and keep a change only if it wins an A/B test.</li><li>The baseline gives a floor. On logged data popularity often comes close to a trained model, because popular videos are the ones with labels. Beat popularity, then the current model.</li><li>The baseline tests the pipeline where the model cannot be the cause. Offline far above expectation points to leakage. Good offline and poor online points to training-serving skew.</li><li>With no logs there are no labels, so the first version also collects the logs the next model trains on.</li><li>Logistic regression is sigmoid(w . x + b), one weight per feature. It needs hand-listed cross features for any interaction; the deep model learns them.</li></ul>
-<h2 id="sA1-6">A1.6 How the pieces connect</h2>
+<h2 id="sA1-6">A1.6 Connections and summary</h2>
+<aside class="co co-goal"><div class="co-k">Question to answer</div><p>Which topics also use a topic on another branch, and why?</p>
+</aside>
 <p>The map at the top of the page is a tree: each topic builds on one topic above it. Many topics also use a topic on another branch. For example, the ad auction (see <a class="ref" href="#sA1-3-7">A1.3.7</a>) fills the slot that re-ranking reserves (see <a class="ref" href="#sA1-2-4">A1.2.4</a>). The graph below adds these uses as dashed lines, so the tree becomes a graph.</p>
 <figure class="viz" id="viz-A1-6-graph">
 <div class="ctl"><button type="button" data-m="0">Tree only</button><button type="button" data-m="1">Tree and links</button></div>
 <svg viewBox="0 0 720 590" role="img" aria-label="The tree of the page, plus dashed links. Each link goes from an earlier topic to a later topic that uses it." style="max-height:none"></svg>
 <div class="info" aria-live="polite"></div>
-<figcaption>The tree from the top of the page, plus dashed links between branches. A link from an earlier topic to a later one means the later topic uses it. Point at a topic, or tap it, to see its links and the reason for each. Tap it again to clear.</figcaption>
+<figcaption>The tree from the top of the page, plus dashed links between branches. A link from an earlier topic to a later one means the later topic uses it. Point at a topic, or tap it, to see its question, its links and the reason for each. Tap it again to clear.</figcaption>
 <details class="lst"><summary>All links, as a table</summary><div class="tbl"></div></details>
 <script>
 (()=>{const lay=(D,top)=>{
@@ -1165,7 +1195,7 @@ const show=id=>{topG.innerHTML='';
 lk.forEach(p=>{p.style.display=mode?'':'none';p.setAttribute('stroke-opacity',id?'0.08':'0.55')});
 tr.forEach(p=>p.setAttribute('stroke-opacity',id?'0.25':'0.55'));
 nd.forEach(g=>{g.setAttribute('opacity','1');g.querySelector('rect').setAttribute('stroke-width','1.3')});
-if(!id){info.innerHTML='Point at a topic, or tap it, to see what it builds on, which topics it uses and which topics use it.';return}
+if(!id){info.innerHTML='Point at a topic, or tap it, to see its question, what it builds on, which topics it uses and which topics use it.';return}
 const n=N[id],rel=new Set([id]),ins=inc[id]||[],outs=out[id]||[];if(n.p)rel.add(n.p);
 ins.concat(outs).forEach(j=>{rel.add(D.links[j].a);rel.add(D.links[j].b)});
 nd.forEach(g=>{const k=g.dataset.id;g.setAttribute('opacity',rel.has(k)?'1':'0.3');if(k===id)g.querySelector('rect').setAttribute('stroke-width','3')});
@@ -1174,7 +1204,7 @@ if(e)t+=`<path d="${e.getAttribute('d')}" fill="none" stroke="var(--c2)" stroke-
 if(mode)ins.concat(outs).forEach(j=>{t+=`<path d="${LP[j]}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#mk-A1-6-on)"/>`});
 topG.innerHTML=t;
 const kids=D.nodes.filter(m=>m.p===id).map(m=>m.id);
-let s=`<div><strong>${id}</strong> ${T.esc(n.t)}</div>`;
+let s=`<div><strong>${id}</strong> ${T.esc(n.t)}</div>`+(n.q?`<div><em>${T.esc(n.q)}</em></div>`:'');
 s+=n.p?`<div>Builds on ${ref(n.p)}</div>`:'<div>The root of the tree.</div>';
 if(kids.length)s+=`<div>Next in the tree: ${kids.map(ref).join('; ')}</div>`;
 if(ins.length)s+='<div>Uses:</div><ul>'+ins.map(j=>`<li>${ref(D.links[j].a)}. ${T.esc(D.links[j].why)}</li>`).join('')+'</ul>';
