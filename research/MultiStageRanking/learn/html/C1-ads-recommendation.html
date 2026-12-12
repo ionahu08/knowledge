@@ -661,7 +661,7 @@ established ad:  1,000 clicks in 100,000            raw 1.0%   smoothed (1,000 +
 <details><summary>Answers</summary>
 <ol><li>Wukong's gain was measured as compute grows on a very large log: 146 billion examples in the paper. On a new product's small log, a large model overfits. DCNv2 is cheaper to serve, and it sets the floor that Wukong must beat.</li><li>They change different parts. Wukong replaces the interaction network, for when DCNv2 stops improving as it grows. InterFormer changes how the action sequence meets the other features, for when recent actions carry the signal. Test one at a time.</li><li>A DCNv2 layer multiplies by the input once, so the order rises by one per layer. A Wukong layer multiplies its outputs with each other, so the order doubles.</li></ol>
 </details>
-<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws; Sparse Scaling vs Dense Scaling; Why Existing Interaction Architectures Stop Scaling; Architecture; Why the Order Doubles: Binary Exponentiation; Scaling Up and Down); core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A3-features/A3.4-sequence-features-watch-history-with-a.md">A3.4</a> (Short-Term and Long-Term Sequence Models in Industry: Fusion; Trade-off: sequence length vs serving latency); general practice, not yet in core (InterFormer as an upgrade of the ranker).</em></p>
+<p class="src"><em>Source: core <a href="../../core/A5-ranking/A5.7-scaling-the-ranker-wukong.md">A5.7</a> (Scaling Laws; Sparse Scaling vs Dense Scaling; Why Existing Interaction Architectures Stop Scaling; Architecture; Why the Order Doubles: Binary Exponentiation; Scaling Up and Down); core <a href="../../core/A1-problem/A1.4-a-working-baseline-first.md">A1.4</a> (A Working Baseline First); core <a href="../../core/A9-system/A9.3-lessons-and-the-improvement-cycle.md">A9.3</a> (Continuous Improvement Cycle); core <a href="../../core/A3-features/A3.4-sequence-features-watch-history-with-a.md">A3.4</a> (Short-Term and Long-Term Sequence Models in Industry: Fusion; Trade-off: sequence length vs serving latency); general practice, not yet in core (InterFormer as an upgrade of the ranker).</em></p>
 <h3 id="sC1-5-5">C1.5.5 Trade-offs across stages</h3>
 <div class="dep">Builds on <a class="ref" href="#sC1-5">C1.5</a> Modeling</div>
 <aside class="co co-goal"><div class="co-k">Question to answer</div><p>Where should model capacity and latency go: retrieval, a pre-ranking stage, or the ranker?</p>
@@ -893,15 +893,15 @@ li.forEach((j,k)=>{yB[j]=n.y+n.h*(k+1)/(li.length+1)})});
 const LP=D.links.map((l,j)=>{const a=N[l.a],b=N[l.b],ax=a.x+a.w,ay=yA[j],y2=yB[j];
 if(!sd[j]){const bx=b.x-3,dx=Math.max(24,(bx-ax)*0.45);return `M${ax} ${ay}C${ax+dx} ${ay} ${bx-dx} ${y2} ${bx} ${y2}`}
 const bx=b.x+b.w+3;return `M${ax} ${ay}C${ax+16} ${ay} ${bx+13} ${y2} ${bx} ${y2}`});
-let h='<defs><marker id="mk-C1-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>'+
-'<marker id="mk-C1-9-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c2)"/></marker></defs>';
-h+='<g class="lk" pointer-events="none">'+LP.map((d,j)=>`<path data-j="${j}" d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.55" marker-end="url(#mk-C1-9)"/>`).join('')+'</g>';
+let h='<defs><marker id="mk-C1-8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>'+
+'<marker id="mk-C1-8-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--c2)"/></marker></defs>';
+h+='<g class="lk" pointer-events="none">'+LP.map((d,j)=>`<path data-j="${j}" d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.55" marker-end="url(#mk-C1-8)"/>`).join('')+'</g>';
 h+='<g class="tr" pointer-events="none" fill="none" stroke="var(--mute)" stroke-width="1.5" opacity="0.55">'+T.E.map(e=>`<path data-c="${e.id}" d="${e.d}"/>`).join('')+'</g>';
 h+='<g class="top" pointer-events="none"></g>';h+='<g class="nds">';D.nodes.forEach(n0=>{const n=N[n0.id];h+=`<g class="nd" data-n="${n.id}" tabindex="0" style="cursor:pointer">${T.box(n)}</g>`});h+='</g>';
 
 const ly=T.H+18;
 h+=`<path d="M8 ${ly}H40" stroke="var(--mute)" stroke-width="1.5"/><text x="46" y="${ly+4}" font-size="12" fill="var(--ink)">builds on: the tree</text>`+
-`<path d="M190 ${ly}H226" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#mk-C1-9)"/><text x="232" y="${ly+4}" font-size="12" fill="var(--ink)">also uses: a link from an earlier topic to a later one</text>`;
+`<path d="M190 ${ly}H226" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#mk-C1-8)"/><text x="232" y="${ly+4}" font-size="12" fill="var(--ink)">also uses: a link from an earlier topic to a later one</text>`;
 svg.setAttribute('viewBox',`0 0 720 ${T.H+30}`);svg.innerHTML=h;
 const lk=[...svg.querySelectorAll('.lk path')],trG=svg.querySelector('.tr'),tr=[...trG.querySelectorAll('path')],nd=[...svg.querySelectorAll('.nd')],topG=svg.querySelector('.top');
 const ref=id=>`<a class="ref" href="#${T.hid(id)}">${id}</a> ${T.esc(N[id].t)}`;
@@ -916,7 +916,7 @@ ins.concat(outs).forEach(j=>{rel.add(D.links[j].a);rel.add(D.links[j].b)});
 nd.forEach(g=>{const k=g.dataset.n;g.setAttribute('opacity',rel.has(k)?'1':'0.3');if(k===id)g.querySelector('rect').setAttribute('stroke-width','3')});
 const e=tr.find(p=>p.dataset.c===id);let t='';
 if(e)t+=`<path d="${e.getAttribute('d')}" fill="none" stroke="var(--c2)" stroke-width="2.5"/>`;
-if(mode)ins.concat(outs).forEach(j=>{t+=`<path d="${LP[j]}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#mk-C1-9-on)"/>`});
+if(mode)ins.concat(outs).forEach(j=>{t+=`<path d="${LP[j]}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#mk-C1-8-on)"/>`});
 topG.innerHTML=t;
 const kids=D.nodes.filter(m=>m.p===id).map(m=>m.id);
 let s=`<div><strong>${id}</strong> ${T.esc(n.t)}</div>`+(n.q?`<div><em>${T.esc(n.q)}</em></div>`:'');

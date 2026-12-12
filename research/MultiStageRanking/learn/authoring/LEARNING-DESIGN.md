@@ -241,12 +241,12 @@ time plan: state the objective and the stages, then walk the topics marked "In e
 minute or two each, and go deep after that. What a Baseline branch held goes to the first topic that
 needs it: the objective and the stages to Problem navigation, the training row and its labels to the
 first data topic, the models to the stages topic and the opening of Modeling, the metric definitions to
-the objective, and the upgrade path to the Modeling topic on scaling the ranker. C1 follows this rule;
-C2 to C4 to follow.
+the objective, and the upgrade path to the Modeling topic on scaling the ranker. All four pages follow this
+rule.
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
-allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, about nine per
-page. Before the Source line, "Interviewer follow-ups" asks two or three questions, with the answers in
+allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to eleven
+per page. Before the Source line, "Interviewer follow-ups" asks two or three questions, with the answers in
 a closed details block.
 
 **Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path

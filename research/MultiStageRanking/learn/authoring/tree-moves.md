@@ -519,7 +519,7 @@ The page is now one full design: the first pass through the other branches does 
 branch did. Old C1.3.2 moved up to become C1.2.2, and old C1.3.4 merged into C1.2.3. The rows marked "-"
 have no new topic; the last column says where their content went. Figure ids: `viz-C1-3-4-funnel` is now
 `viz-C1-2-3-funnel`, `viz-C1-4-4-auction` is `viz-C1-3-4-auction`, and `viz-C1-9-graph` is
-`viz-C1-8-graph`.
+`viz-C1-8-graph`, with its arrow markers `mk-C1-9` and `mk-C1-9-on` now `mk-C1-8` and `mk-C1-8-on`.
 
 | Old | Old title | New | New title |
 |---|---|---|---|
@@ -561,3 +561,163 @@ have no new topic; the last column says where their content went. Figure ids: `v
 | C1.8.1 | Ranking and pricing | C1.7.1 | Ranking and pricing |
 | C1.8.2 | Budget pacing | C1.7.2 | Budget pacing |
 | C1.8.3 | Ad load | C1.7.3 | Ad load |
+| C1.9 | Connections and summary | C1.8 | Connections and summary |
+
+## C2 Interview design: short-video recommendation (Part C)
+
+Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
+The page is now one full design: the first pass through the topics marked "In every answer" does the work
+the Baseline branch did. One topic is new: C2.2.2 Objective and the value blend, built from old C2.3.1 and
+old C2.3.4. Old C2.2.3 Stage selection became C2.2.4 Stages and models, which gained the model of each
+stage, the retrieval sources, Recall@100, the re-ranking rules and the request path. Old C2.3.2 moved to
+C2.5.1, and old C2.3.3 merged into C2.5.2. The rows marked "-" have no new topic; the last column says
+where their content went. Figure ids: `viz-C2-3-5-baseline` is now `viz-C2-2-4-request`, with its arrow
+marker `arr-C2-3-5` now `arr-C2-2-4`, and `viz-C2-9-graph` is `viz-C2-8-graph`, with its arrow markers
+`mk-C2-9` and `mk-C2-9-on` now `mk-C2-8` and `mk-C2-8-on`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C2.1 | The prompt | C2.1 | The prompt |
+| C2.2 | Problem navigation | C2.2 | Problem navigation |
+| C2.2.1 | Clarifying questions | C2.2.1 | Clarifying questions |
+| C2.2.2 | Scale and latency | C2.2.3 | Scale and latency |
+| C2.2.3 | Stage selection | C2.2.4 | Stages and models |
+| C2.3 | Baseline | - | removed: the branch became the first pass through the topics marked "In every answer" (C2.1 time plan) |
+| C2.3.1 | Objective and labels | - | removed: the goal, the three events, the goal metrics and the retention follow-up moved to C2.2.2; the row and its labels moved to C2.3.1 |
+| C2.3.2 | Candidate generation | C2.5.1 | Two-tower retrieval and sources (the sources table and Recall@100 moved to C2.2.4) |
+| C2.3.3 | Ranking model | - | merged into C2.5.2: the DCNv2 description, training, loss weights, latency, BatchNorm at serving and two follow-ups; the ladder and "DeepFM first" were dropped |
+| C2.3.4 | Value blend and re-ranking | - | removed: the blend, P(none), the ads analogy and the largest-probability follow-up moved to C2.2.2; the re-ranking rules, the hard-rule failure and the ad follow-up moved to C2.2.4; loss weights against blend weights moved to C2.5.2 |
+| C2.3.5 | Serving, evaluation and launch | - | removed: the request path and its figure moved to C2.2.4; log loss and AUC to C2.2.2; the timeout fallback to C2.5.2; the A/B engagement rate to C2.6.2; the offline table, the online metrics and the launch steps were already in C2.6.1 to C2.6.3 |
+| C2.3.6 | Follow-up questions after the baseline | - | removed: each short answer was already a topic: C2.4.4 (new videos and users), C2.3.4 (position), C2.3.3 (late labels), C2.5.4 (blend weights), C2.7.1 (MMR), C2.5.5 (scaling), C2.3.1 and C2.6.3 (clickbait drift) |
+| C2.4 | Training data and labels | C2.3 | Training data and labels |
+| C2.4.1 | Signals, proxies and the real goal | C2.3.1 | Rows, labels and the real goal |
+| C2.4.2 | Data collection | C2.3.2 | Data collection |
+| C2.4.3 | Delayed labels and leakage | C2.3.3 | Delayed labels and leakage |
+| C2.4.4 | Position bias and the feedback loop | C2.3.4 | Position bias and the feedback loop |
+| C2.4.5 | Imbalance and calibration | C2.3.5 | Imbalance and calibration |
+| C2.5 | Features | C2.4 | Features |
+| C2.5.1 | User history and context | C2.4.1 | User history and context |
+| C2.5.2 | Video and creator features | C2.4.2 | Video and creator features |
+| C2.5.3 | Content embeddings | C2.4.3 | Content embeddings |
+| C2.5.4 | Cold start | C2.4.4 | Cold start |
+| C2.5.5 | Training-serving consistency | C2.4.5 | Training-serving consistency |
+| C2.6 | Modeling | C2.5 | Modeling |
+| C2.6.1 | The DCNv2 ranker | C2.5.2 | The DCNv2 ranker |
+| C2.6.2 | Multi-task heads | C2.5.3 | Multi-task heads |
+| C2.6.3 | Blend weights | C2.5.4 | Blend weights |
+| C2.6.4 | Scaling to Wukong | C2.5.5 | Upgrading the ranker to Wukong |
+| C2.6.5 | Retrieval beyond two-tower | C2.5.6 | Retrieval beyond two-tower |
+| C2.7 | Evaluation and deployment | C2.6 | Evaluation and deployment |
+| C2.7.1 | Offline metrics and their limits | C2.6.1 | Offline metrics and their limits |
+| C2.7.2 | A/B test design | C2.6.2 | A/B test design |
+| C2.7.3 | Staged rollout and rollback | C2.6.3 | Staged rollout and rollback |
+| C2.8 | Re-ranking and exploration | C2.7 | Re-ranking and exploration |
+| C2.8.1 | Diversity with MMR | C2.7.1 | Diversity with MMR |
+| C2.8.2 | Creator exposure and freshness | C2.7.2 | Creator exposure and freshness |
+| C2.8.3 | Exploration slots | C2.7.3 | Exploration slots |
+| C2.9 | Connections and summary | C2.8 | Connections and summary |
+
+## C3 Interview design: nearby places (Part C)
+
+Renumbered on 2026-12-12, when the Baseline branch (old C3.3) was removed at the collaborator's request.
+The page is now one full design: the first pass through the other branches does the work the Baseline
+branch did. Old C3.3.3 merged into C3.2.3, and the training row of old C3.3.2 moved to C3.4.1. The rows
+marked "-" have no new topic; the last column says where their content went. Figure ids:
+`viz-C3-3-3-funnel` is now `viz-C3-2-3-funnel` (its arrow marker `arr-C3-3-3` is `arr-C3-2-3`),
+`viz-C3-4-1-cells` is `viz-C3-3-1-cells`, and `viz-C3-9-graph` is `viz-C3-8-graph`, with its arrow markers `mk-C3-9` and `mk-C3-9-on`
+now `mk-C3-8` and `mk-C3-8-on`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C3.1 | The prompt: 10 places within reach in about 200ms | C3.1 | The prompt: 10 places within reach in about 200ms |
+| C3.2 | Problem navigation | C3.2 | Problem navigation |
+| C3.2.1 | Clarifying questions | C3.2.1 | Clarifying questions |
+| C3.2.2 | Success actions and the objective | C3.2.2 | Success actions and the objective |
+| C3.2.3 | Scale, latency and stages | C3.2.3 | Scale, latency and stages |
+| C3.3 | Baseline | - | removed: the branch became the first pass through the other branches (C3.1 time plan) |
+| C3.3.1 | Popular-nearby and the baseline ladder | - | removed: the ladder was dropped; the models and the three jobs of popular-nearby moved to C3.2.3, the smoothed rating to C3.5.1, the comparison with popular-nearby to C3.7.1 |
+| C3.3.2 | Baseline labels, objective and features | - | removed: the training row and the labels moved to C3.4.1, the place-ID embedding and "closes within 30 minutes" to C3.5.1, the question why "open" is not a ranking feature to C3.3.4 |
+| C3.3.3 | Baseline stages and serving | - | merged into C3.2.3; the reason to keep popular-nearby moved to C3.6.1 |
+| C3.3.4 | Baseline evaluation and launch | - | removed: the A/B test and guardrail definitions moved to C3.1, log loss and AUC to C3.2.2, Recall@100 to C3.6.1, AUC per request, nDCG@10 and the comparison with popular-nearby to C3.7.1, the primary metric, D7 and the split unit to C3.7.2 |
+| C3.3.5 | Follow-up questions after the baseline | - | removed: closures, privacy and deep-dive requests during the pass moved to the C3.1 time plan, "why not sort by rating" to C3.2.3; its other questions are deep dives that C3.3 to C3.6 hold |
+| C3.4 | Geographic retrieval | C3.3 | Geographic retrieval |
+| C3.4.1 | Geographic cells and radius queries | C3.3.1 | Geographic cells and radius queries |
+| C3.4.2 | Density and the adaptive radius | C3.3.2 | Density and the adaptive radius |
+| C3.4.3 | Distance and travel time | C3.3.3 | Distance and travel time |
+| C3.4.4 | Time of day and opening hours | C3.3.4 | Time of day and opening hours |
+| C3.5 | Training data and labels | C3.4 | Training data and labels |
+| C3.5.1 | Proxy labels and the true goal | C3.4.1 | Training rows and proxy labels |
+| C3.5.2 | Delayed and noisy visit labels | C3.4.2 | Delayed and noisy visit labels |
+| C3.5.3 | Imbalance, sampling and calibration | C3.4.3 | Imbalance, sampling and calibration |
+| C3.5.4 | Position bias and feedback loops | C3.4.4 | Position bias and feedback loops |
+| C3.5.5 | Leakage and time-based splits | C3.4.5 | Leakage and time-based splits |
+| C3.5.6 | Location privacy and consent | C3.4.6 | Location privacy and consent |
+| C3.6 | Features | C3.5 | Features |
+| C3.6.1 | User, place and context features | C3.5.1 | User, place and context features |
+| C3.6.2 | Photos and reviews as embeddings | C3.5.2 | Photos and reviews as embeddings |
+| C3.6.3 | Freshness of place data | C3.5.3 | Freshness of place data |
+| C3.6.4 | Missing data and cold start | C3.5.4 | Missing data and cold start |
+| C3.6.5 | Training-serving consistency | C3.5.5 | Training-serving consistency |
+| C3.7 | Modeling | C3.6 | Modeling |
+| C3.7.1 | Two-tower retrieval with location | C3.6.1 | Two-tower retrieval with location |
+| C3.7.2 | DCNv2 ranker with multi-task heads | C3.6.2 | DCNv2 ranker with multi-task heads |
+| C3.7.3 | Multi-stage trade-offs | C3.6.3 | Multi-stage trade-offs |
+| C3.7.4 | Scaling the ranker to Wukong | C3.6.4 | Upgrading the ranker to Wukong |
+| C3.8 | Evaluation and deployment | C3.7 | Evaluation and deployment |
+| C3.8.1 | Offline evaluation with location-aware splits | C3.7.1 | Offline evaluation with location-aware splits |
+| C3.8.2 | Online metrics and the A/B test | C3.7.2 | Online metrics and the A/B test |
+| C3.8.3 | Staged rollout, guardrails and rollback | C3.7.3 | Staged rollout, guardrails and rollback |
+| C3.9 | Connections and summary | C3.8 | Connections and summary |
+
+## C4 Interview design: ranking for value (Part C)
+
+Renumbered on 2026-12-12, when the Baseline branch (old C4.3) was removed at the collaborator's request.
+The page is now one full design: the first pass through the topics marked "In every answer" does the work
+the Baseline branch did. Every branch after it moved up by one. Two topics were retitled: old C4.4.4
+"Imbalance and calibration checks" is now C4.3.4 "Imbalance and calibration", and old C4.7.3 "Scaling to
+Wukong" is now C4.6.3 "Upgrading the ranker to Wukong". The rows marked "-" have no new topic; the last
+column says where their content went. Figure ids: `viz-C4-9-graph` is now `viz-C4-8-graph`, and its arrow
+markers `mk-C4-9` and `mk-C4-9-on` are now `mk-C4-8` and `mk-C4-8-on`. `viz-C4-map`,
+`viz-C4-2-2-contrast` and `viz-C4-2-3-budget` keep their ids.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C4.1 | The prompt: rank ads by bid x pCTR x pCVR | C4.1 | The prompt: rank ads by bid x pCTR x pCVR |
+| C4.2 | Problem navigation | C4.2 | Problem navigation |
+| C4.2.1 | Clarifying questions | C4.2.1 | Clarifying questions |
+| C4.2.2 | Value and engagement ranking | C4.2.2 | Value and engagement ranking |
+| C4.2.3 | Scale, latency and stages | C4.2.3 | Scale, latency and stages |
+| C4.3 | Baseline | - | removed: the branch became the first pass through the topics marked "In every answer" (C4.1 time plan) |
+| C4.3.1 | Objective, labels and metrics | - | removed: the objective table and log loss moved to C4.2.2, the labels and the attribution window to C4.3.1; the metrics were already in C4.7.1 and C4.7.2 |
+| C4.3.2 | DCNv2 with two heads | - | removed: the input x0, the cross and deep networks, the parameter table and the training settings moved to C4.6.1 |
+| C4.3.3 | Calibration and the auction | - | removed: the calibrator on the serving path moved to C4.2.3, Platt scaling and isotonic regression to C4.3.4; the uniform-error case is C4.5.1 |
+| C4.3.4 | Serving, evaluation and launch | - | removed: the request path and "log and wait" moved to C4.2.3; the offline checks, online metrics, launch steps and rollback were already in C4.3.5, C4.7.1, C4.7.2 and C4.7.4 |
+| C4.3.5 | Follow-up questions after the baseline | - | removed: each part it left out has its own topic; the advice on which deep dives to offer first moved to the C4.1 time plan |
+| C4.4 | Training data and labels | C4.3 | Training data and labels |
+| C4.4.1 | Clicks, purchases and attribution windows | C4.3.1 | Clicks, purchases and attribution windows |
+| C4.4.2 | Sample selection bias and CTCVR | C4.3.2 | Sample selection bias and CTCVR |
+| C4.4.3 | Delayed purchases | C4.3.3 | Delayed purchases |
+| C4.4.4 | Imbalance and calibration checks | C4.3.4 | Imbalance and calibration |
+| C4.4.5 | Feedback loops and leakage | C4.3.5 | Feedback loops and leakage |
+| C4.5 | Features | C4.4 | Features |
+| C4.5.1 | Feature groups | C4.4.1 | Feature groups |
+| C4.5.2 | Embeddings and pretrained encoders | C4.4.2 | Embeddings and pretrained encoders |
+| C4.5.3 | Cold start for new ads | C4.4.3 | Cold start for new ads |
+| C4.5.4 | Training-serving consistency | C4.4.4 | Training-serving consistency |
+| C4.6 | Objective and pricing | C4.5 | Objective and pricing |
+| C4.6.1 | Expected revenue per impression | C4.5.1 | Expected revenue per impression |
+| C4.6.2 | User-experience terms | C4.5.2 | User-experience terms |
+| C4.6.3 | Second price and truthful bids | C4.5.3 | Second price and truthful bids |
+| C4.6.4 | Budget pacing | C4.5.4 | Budget pacing |
+| C4.6.5 | Bid products and order value | C4.5.5 | Bid products and order value |
+| C4.7 | Modeling | C4.6 | Modeling |
+| C4.7.1 | The DCNv2 multi-task ranker | C4.6.1 | The DCNv2 multi-task ranker |
+| C4.7.2 | Loss choices | C4.6.2 | Loss choices |
+| C4.7.3 | Scaling to Wukong | C4.6.3 | Upgrading the ranker to Wukong |
+| C4.7.4 | Retrieval before the ranker | C4.6.4 | Retrieval before the ranker |
+| C4.8 | Evaluation and deployment | C4.7 | Evaluation and deployment |
+| C4.8.1 | Offline metrics | C4.7.1 | Offline metrics |
+| C4.8.2 | Online metrics and guardrails | C4.7.2 | Online metrics and guardrails |
+| C4.8.3 | A/B tests with shared budgets | C4.7.3 | A/B tests with shared budgets |
+| C4.8.4 | Staged rollout and rollback | C4.7.4 | Staged rollout and rollback |
+| C4.9 | Connections and summary | C4.8 | Connections and summary |

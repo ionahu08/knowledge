@@ -12,7 +12,7 @@ PARTS = [("Part A: the recommender system", "The framework, in the order you bui
           ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]),
          ("Part B: ML fundamentals", "The machine learning behind the framework. Read it when a Part A topic needs the mechanism.",
           ["B1", "B2"]),
-         ("Part C: interview designs", "Four design problems, each worked the way a design interview runs: clarify, build a baseline end to end, then go deeper where the interviewer asks.",
+         ("Part C: interview designs", "Four design problems, each worked as one full design in the order of an interview answer: clarify, walk the design once end to end, then go deeper where the interviewer asks.",
           ["C1", "C2", "C3", "C4"])]
 esc = html.escape
 def nid(num): return "n" + num.replace(".", "-")

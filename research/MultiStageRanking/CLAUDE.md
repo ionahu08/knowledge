@@ -59,14 +59,17 @@ A browsable site that teaches all of core in order, built for this user to read 
 | C4 | Interview design: ranking for value | several, named in each Source line |
 
 **Part C (2026-12-11).** C1 to C4 are interview design pages, added at a collaborator's request. Each one
-works one design problem the way an interview runs it: clarifying questions, a baseline that runs end to
-end, the follow-up questions an interviewer is likely to ask, then deeper branches as time allows. They are
-tree pages like the rest, with two differences, both confirmed by that collaborator. First, interview
+works one design problem as one full design, in the order an interview answer runs: clarifying questions,
+the objective and the stages, then the data, the features, the models and the launch, each topic with the
+follow-up questions an interviewer is likely to ask. Since 2026-12-12 there is no separate Baseline branch:
+the answer walks the topics marked "In every answer" once, end to end, and the other topics are the deep
+dives for the time that remains. They are tree pages like the rest, with two differences, both confirmed by that collaborator. First, interview
 framing is wanted there (see the standing obligation "Do not frame anything around interviews"). Second, a
 Part C page may state general practice that core does not hold yet: each such claim is marked "general
 practice, not yet in core" in its Source line and listed in `learn/authoring/partc-not-in-core.md`. The
-model defaults on these pages are a two-tower model for retrieval, DCNv2 for ranking and Wukong for
-scaling; Wide & Deep is left out of Part C on purpose. LEARNING-DESIGN.md section 7 sets their format.
+model defaults on these pages are a two-tower model for retrieval and DCNv2 for ranking, with Wukong as
+the upgrade of the ranker, and no popularity, rule or logistic regression step before them; Wide & Deep is
+left out of Part C on purpose. LEARNING-DESIGN.md section 7 sets their format.
 
 **Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). Its depth and format stay the reference; its topics are now taught in A1, A5 and A7. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. On 2026-12-11 every remaining stub (`> NOTE: Not in the notes yet.`) and every "Taught for now in ..." pointer was replaced by a full topic, so all 302 topics are taught and the notes are self-contained: no prose sends the reader to core, the outline or overview.html, and only each topic's final Source line cites core. The new topics are not yet reviewed by the user. Later the same day every page became a tree page: A1 first, then A2 to B2, whose md sources were deleted. The tree pages of Parts A and B hold 310 topics. The converted pages A2 to B2 are not yet reviewed by the user either. On 2026-12-12 all fifteen pages were audited against core: facts and numbers, Source lines, links, question boxes, sentences and figures, and coverage of the outline and of the core sections added on 2026-12-11. The fixes, the core corrections and the decisions left open are in `learn/authoring/audit-2026-12-12.md`.
 
