@@ -103,6 +103,7 @@ The reasons are taught where their cause lives. The training data and the world 
 | **A. The offline test measures the wrong thing** | Missing labels (selection bias) | only videos the old model showed have labels, so a new model's different picks count as misses | a model that copies the old one scores best offline | See A7.2.2 |
 | | Position ignored | the logged clicks came from the old model's slots, and the test treats every slot the same | slot 1 gets about 5 times the clicks of slot 10 for the same video and user | See A2.4.1 |
 | | Label is not the goal | offline scores the labels; the goals (DAU, retention) are checked only online | Treatment C: engagement +18.8%, DAU -0.5% | See A1.2.2 |
+| | Global AUC instead of per-user AUC | global AUC compares rows of different users, so a model that learns only which users click more raises it; serving sorts one user's candidates at a time | a model that scores every row with its user's click rate: global AUC 0.67, per-user AUC 0.50 | core A7.4 only, not in the notes yet |
 | **B. The world changes after the model ships** | Feedback loop | the model's picks become its next training data | offline AUC rises at every retrain while coverage falls | See A2.4.2 |
 | | Concept drift | the same inputs now predict a different outcome | action fans want educational videos when school starts | See A2.4.2 |
 | | Feature drift (input drift) | the inputs move away from the training window | a new mix of creators with different features | See A2.4.2 |
@@ -115,7 +116,7 @@ The reasons are taught where their cause lives. The training data and the world 
 
 **How to read it.**
 - **The group tells you where to look for the fix.**
-  - **Group A** needs an A/B test, because no offline number can see those effects.
+  - **Group A** needs an A/B test for most of its reasons, because no offline number can see them. One exception: global AUC vs per-user AUC is found offline, by reporting both.
   - **Group B** needs monitoring, then the fix for each kind. Concept and feature drift: retrain on recent data. Base-rate drift: recalibrate. Label delay: wait for complete labels. The feedback loop: exploration and coverage; retraining alone can make it worse, because each retrain learns more from the model's own picks.
   - **Group C** needs a change to the training data, because retraining on the same data repeats the mismatch. Skew and leakage are pipeline bugs, so fix the pipeline. Sample vs population is not a bug: the rows are computed correctly but cover different users, so report and fix by segment (See A7.11.2).
 - **Detect and fix per reason** are in the checklist of A7.11.2, at the end of this section. That table is the diagnostic version of this one.
@@ -130,7 +131,7 @@ The reasons are taught where their cause lives. The training data and the world 
 
 <details><summary>Answers</summary>
 
-1. Group A (missing labels, position ignored, label is not the goal), the feedback loop, concept drift, base-rate drift and label delay. Feature drift is ruled out by the histograms. Training-serving skew is ruled out by the logged features. Leakage needs its own check: a feature can match at serving and still read the future in the training rows.
+1. Group A (missing labels, position ignored, label is not the goal, global AUC instead of per-user AUC), the feedback loop, concept drift, base-rate drift and label delay. Feature drift is ruled out by the histograms. Training-serving skew is ruled out by the logged features. Leakage needs its own check: a feature can match at serving and still read the future in the training rows.
 2. It helps concept drift, feature drift and, partly, base-rate drift (recalibration alone also fixes that). It changes nothing for group C, because the new model learns from the same mismatched or leaked data. It also changes nothing for group A, because the offline test still measures the wrong thing. For the feedback loop it can make things worse, because each retrain learns more from the model's own picks.
 
 </details>

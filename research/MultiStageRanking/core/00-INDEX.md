@@ -12,8 +12,8 @@ What is being built, for whom, at what scale and for which goal, and why must th
 
 | Module | File | From old core | Lines |
 |---|---|---|---|
-| A1.1 Clarifying questions | `A1-problem/A1.1-clarifying-questions.md` | 1.1 | 93 |
-| A1.2 Objectives: signals, labels and business goals | `A1-problem/A1.2-objectives-signals-labels-and-business-goals.md` | 1.1 | 149 |
+| A1.1 Clarifying questions | `A1-problem/A1.1-clarifying-questions.md` | 1.1 | 106 |
+| A1.2 Objectives: signals, labels and business goals | `A1-problem/A1.2-objectives-signals-labels-and-business-goals.md` | 1.1 | 228 |
 | A1.3 Scale and the funnel: three stages | `A1-problem/A1.3-scale-and-the-funnel-three-stages.md` | 1.1, 7.1, 6.3, 6.6 | 211 |
 | A1.4 A working baseline first | `A1-problem/A1.4-a-working-baseline-first.md` | 1.1 | 32 |
 
@@ -27,7 +27,7 @@ What data and labels does the system learn from, and what goes wrong with logged
 | A2.2 Labels | `A2-data-labels/A2.2-labels.md` | 2.4 | 207 |
 | A2.3 Class imbalance | `A2-data-labels/A2.3-class-imbalance.md` | 4.7, 2.1 | 172 |
 | A2.4 Bias in logged data | `A2-data-labels/A2.4-bias-in-logged-data.md` | 2.5, 1.1 | 164 |
-| A2.5 Drift | `A2-data-labels/A2.5-drift.md` | 2.5, 7.2 | 126 |
+| A2.5 Drift | `A2-data-labels/A2.5-drift.md` | 2.5, 7.2 | 129 |
 | A2.6 Offline-online consistency: splits, leakage and skew | `A2-data-labels/A2.6-offlineonline-consistency-splits-leakage-and-skew.md` | 2.6, 6.1, 1.1 | 167 |
 
 ## A3 Feature engineering
@@ -36,9 +36,9 @@ Which features describe the user, the video and the context, and how is each kin
 
 | Module | File | From old core | Lines |
 |---|---|---|---|
-| A3.1 Feature categories | `A3-features/A3.1-feature-categories.md` | 2.2 | 197 |
+| A3.1 Feature categories | `A3-features/A3.1-feature-categories.md` | 2.2 | 249 |
 | A3.2 Categorical features: one-hot, sparse and dense, embeddings | `A3-features/A3.2-categorical-features-onehot-sparse-and-dense.md` | 2.3, 2.2 | 130 |
-| A3.3 Numeric features: scaling and missing values | `A3-features/A3.3-numeric-features-scaling-and-missing-values.md` | 2.3, 7.1 | 121 |
+| A3.3 Numeric features: scaling and missing values | `A3-features/A3.3-numeric-features-scaling-and-missing-values.md` | 2.3, 7.1 | 159 |
 | A3.4 Sequence features: watch history with a transformer | `A3-features/A3.4-sequence-features-watch-history-with-a.md` | 8.1 | 379 |
 | A3.5 Text, image and video: pre-trained encoders | `A3-features/A3.5-text-image-and-video-pretrained-encoders.md` | 8.2, 2.3 | 313 |
 
@@ -66,9 +66,9 @@ How does one model score each candidate on click, watch time and engagement, and
 | Module | File | From old core | Lines |
 |---|---|---|---|
 | A5.1 The ranking problem | `A5-ranking/A5.1-the-ranking-problem.md` | 4.1, 4.5 | 82 |
-| A5.2 Multi-task structure and task conflict | `A5-ranking/A5.2-multitask-structure-and-task-conflict.md` | 1.4, 4.2, 2.4, 4.1, 4.4, 7.1 | 465 |
+| A5.2 Multi-task structure and task conflict | `A5-ranking/A5.2-multitask-structure-and-task-conflict.md` | 1.4, 4.2, 2.4, 4.1, 4.4, 7.1 | 467 |
 | A5.3 Ranking architecture: DCNv2 and alternatives | `A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md` | 4.4, 4.5, 4.6, 1.2, 7.1 | 601 |
-| A5.4 Training the ranker: losses, task weights and settings | `A5-ranking/A5.4-training-the-ranker-losses-task-weights.md` | 4.7, 4.5, 1.4, 4.2, 7.1, 4.6 | 654 |
+| A5.4 Training the ranker: losses, task weights and settings | `A5-ranking/A5.4-training-the-ranker-losses-task-weights.md` | 4.7, 4.5, 1.4, 4.2, 7.1, 4.6 | 658 |
 | A5.5 Serving: from three heads to one order | `A5-ranking/A5.5-serving-from-three-heads-to-one.md` | 4.5, 4.7, 1.4, 7.1, 4.3 | 215 |
 | A5.6 Debugging the ranker | `A5-ranking/A5.6-debugging-the-ranker.md` | 4.6 | 63 |
 | A5.7 Scaling the ranker: Wukong | `A5-ranking/A5.7-scaling-the-ranker-wukong.md` | 8.3 | 252 |
@@ -84,9 +84,9 @@ Why does the final slate need a separate set-level step, how does it work, and h
 | A6.3 The MMR algorithm | `A6-reranking/A6.3-the-mmr-algorithm.md` | 5.2, 7.1 | 209 |
 | A6.4 Measuring diversity | `A6-reranking/A6.4-measuring-diversity.md` | 5.3, 5.2 | 229 |
 | A6.5 Tuning alpha and reading the A/B test | `A6-reranking/A6.5-tuning-alpha-and-reading-the-ab.md` | 5.3 | 115 |
-| A6.6 Business constraints: nudge or guarantee | `A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md` | 5.2, 5.3 | 78 |
+| A6.6 Business constraints: nudge or guarantee | `A6-reranking/A6.6-business-constraints-nudge-or-guarantee.md` | 5.2, 5.3 | 80 |
 | A6.7 Debugging re-ranking | `A6-reranking/A6.7-debugging-reranking.md` | 5.2, 5.3 | 78 |
-| A6.8 Cross-domain transfer | `A6-reranking/A6.8-crossdomain-transfer.md` | 5.1, 5.2, 5.3 | 107 |
+| A6.8 Cross-domain transfer | `A6-reranking/A6.8-crossdomain-transfer.md` | 5.1, 5.2, 5.3 | 159 |
 
 ## A7 Evaluation: offline and online
 
@@ -95,16 +95,16 @@ How do you know a new model is better, offline before launch and online with rea
 | Module | File | From old core | Lines |
 |---|---|---|---|
 | A7.1 Why offline good does not mean online good | `A7-evaluation/A7.1-why-offline-good-does-not-mean.md` | 6.1, 1.1, 6.2, 4.8 | 140 |
-| A7.2 The offline eval set and missing labels | `A7-evaluation/A7.2-the-offline-eval-set-and-missing.md` | 6.1 | 97 |
-| A7.3 Ranking metrics | `A7-evaluation/A7.3-ranking-metrics.md` | 6.1, 6.4 | 218 |
-| A7.4 Classification metrics | `A7-evaluation/A7.4-classification-metrics.md` | 6.1 | 240 |
+| A7.2 The offline eval set and missing labels | `A7-evaluation/A7.2-the-offline-eval-set-and-missing.md` | 6.1 | 130 |
+| A7.3 Ranking metrics | `A7-evaluation/A7.3-ranking-metrics.md` | 6.1, 6.4 | 236 |
+| A7.4 Classification metrics | `A7-evaluation/A7.4-classification-metrics.md` | 6.1 | 292 |
 | A7.5 Calibration and log loss | `A7-evaluation/A7.5-calibration-and-log-loss.md` | 6.1 | 102 |
 | A7.6 The metric menu per stage, with baselines | `A7-evaluation/A7.6-the-metric-menu-per-stage-with.md` | 6.1 | 80 |
 | A7.7 Making offline numbers trustworthy | `A7-evaluation/A7.7-making-offline-numbers-trustworthy.md` | 6.1 | 90 |
-| A7.8 A/B experiment design | `A7-evaluation/A7.8-ab-experiment-design.md` | 6.2, 4.8 | 223 |
+| A7.8 A/B experiment design | `A7-evaluation/A7.8-ab-experiment-design.md` | 6.2, 4.8 | 259 |
 | A7.9 Validity checks | `A7-evaluation/A7.9-validity-checks.md` | 6.2 | 112 |
 | A7.10 Analysis and decision | `A7-evaluation/A7.10-analysis-and-decision.md` | 4.8, 6.2 | 141 |
-| A7.11 Offline up, online flat: the full checklist | `A7-evaluation/A7.11-offline-up-online-flat-the-full.md` | 6.1, 1.1 | 122 |
+| A7.11 Offline up, online flat: the full checklist | `A7-evaluation/A7.11-offline-up-online-flat-the-full.md` | 6.1, 1.1 | 126 |
 
 ## A8 Deployment and operations
 
@@ -112,14 +112,14 @@ How does the system meet its latency budget, ship safely, stay fresh and stay he
 
 | Module | File | From old core | Lines |
 |---|---|---|---|
-| A8.1 The request path and the latency budget | `A8-deployment/A8.1-the-request-path-and-the-latency.md` | 6.4, 6.6, 7.2, 6.3, 4.7 | 164 |
-| A8.2 Making the system faster | `A8-deployment/A8.2-making-the-system-faster.md` | 6.3, 4.6 | 224 |
+| A8.1 The request path and the latency budget | `A8-deployment/A8.1-the-request-path-and-the-latency.md` | 6.4, 6.6, 7.2, 6.3, 4.7 | 166 |
+| A8.2 Making the system faster | `A8-deployment/A8.2-making-the-system-faster.md` | 6.3, 4.6 | 284 |
 | A8.3 Caching and pre-computation | `A8-deployment/A8.3-caching-and-precomputation.md` | 6.5 | 312 |
 | A8.4 Releasing a model | `A8-deployment/A8.4-releasing-a-model.md` | 4.7, 6.6, 4.8, 6.2 | 190 |
-| A8.5 Retraining schedule | `A8-deployment/A8.5-retraining-schedule.md` | 3.2, 6.6, 2.4, 3.3 | 199 |
+| A8.5 Retraining schedule | `A8-deployment/A8.5-retraining-schedule.md` | 3.2, 6.6, 2.4, 3.3 | 257 |
 | A8.6 Training infrastructure | `A8-deployment/A8.6-training-infrastructure.md` | 6.6 | 96 |
 | A8.7 Monitoring and alerting | `A8-deployment/A8.7-monitoring-and-alerting.md` | 7.2, 6.6, 6.3 | 141 |
-| A8.8 Disaster recovery | `A8-deployment/A8.8-disaster-recovery.md` | 6.6 | 48 |
+| A8.8 Disaster recovery | `A8-deployment/A8.8-disaster-recovery.md` | 6.6 | 192 |
 | A8.9 Cost | `A8-deployment/A8.9-cost.md` | 6.6 | 54 |
 
 ## A9 The system as a whole
