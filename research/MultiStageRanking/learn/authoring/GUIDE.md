@@ -9,9 +9,10 @@ This guide keeps the rules for what goes inside a page: the topic format (sectio
 "Architectures"), the sentence rules (section 4), math (section 5), the figure rules (section 6), the
 grounding rules (section 7) and the known confusions (section 8). In section 3, rule R6 replaces the
 page opening and the module opening paragraph, and rule R9 moves "The question." into a box under the
-heading. Section 2 (files and build) and section 10 (process) describe the md workflow that ended on
-2026-12-11. LEARNING-DESIGN.md section 3 and its checklist in section 5 replace them. Section 9 still
-holds for content: every point of the outline is taught, but under the page's own numbers.
+heading. Section 2 lists the files as they are now. Section 10 is the md process that ended on
+2026-12-11: LEARNING-DESIGN.md section 3 and its checklist in section 5 replace it, and its checks
+(steps 4 to 8) still apply. Section 9 still holds for content: every point of the outline is taught,
+but under the page's own numbers.
 
 Read all of this guide before writing. Then read `learn/authoring/example.md`, which is one finished
 topic (2.2.6 Temperature, now A4.5.6) written to this guide in the old md format. Then read a finished
@@ -46,19 +47,15 @@ them in a browser to build a structured mental model of a multi-stage recommende
 
 | Path | What it is |
 |---|---|
-| `learn/md/An-name.md` | the source you write. Files sharing the section prefix (`A4`, `B1`) form one page, in name order (`A4a-...`, `A4b-...`) |
-| `learn/html/` | the built site. Never edit it by hand |
-| `learn/build.py` | `python3 learn/build.py` builds every page |
-| `learn/check.py` | `python3 learn/check.py --page A4 --render --shots DIR` checks your page |
+| `learn/html/An-name.html` | a page, and its own source: edit it directly. There is no md file |
+| `learn/build.py` | `python3 learn/build.py` refreshes each page's navigation bars and writes `index.html` |
+| `learn/check.py` | `python3 learn/check.py --page A4 --render --shots DIR` checks a page |
 | `learn/authoring/new-outline/An.md` | the topic list for every section, with the points each topic must cover |
+| `learn/authoring/tree-moves.md` | the old numbers of the notes mapped to the new ones |
 
-Only the first file of a page starts with the `# N Title` line. A second file (`A4b-...`) starts
-directly with its first `##` module.
-
-The markdown subset is listed at the top of `learn/build.py`. In short: headings, paragraphs, bold,
-italic, `code`, links, bullet and numbered lists (nest by indenting 2 spaces), pipe tables, fenced
-code blocks, `>` callouts, and raw HTML blocks for figures and answers. No inline HTML inside a
-paragraph. No `|` inside a table cell. No other block (code, table, callout) inside a list item.
+A page keeps its `tree-data` block in step with its headings, Builds-on lines and question boxes
+(LEARNING-DESIGN.md section 3). Until 2026-12-11 the pages were built from md files in `learn/md/`,
+in a markdown subset; that folder no longer exists.
 
 ## 3. Structure
 
@@ -280,6 +277,9 @@ detailed text should use it.
 
 ## 10. Process
 
+This is the md process that ended on 2026-12-11, kept because steps 4 to 8 still apply. To edit a
+page now, follow LEARNING-DESIGN.md section 5.
+
 1. Read this guide, `authoring/example.md`, `CLAUDE.md` (repository and parent `research/CLAUDE.md`),
    `trajectory.md`, your outline range, and then every source for your range: core modules in full,
    the qa entries they cite, the review entries whose `Core:` line names them, and the weakness files.
@@ -292,8 +292,8 @@ detailed text should use it.
    error names a figure id or a line that is not yours, ignore it. If an error looks wrong, rebuild
    and check once more before acting on it.
 4. Run `python3 check-constants.py` from the repository root. It must print OK. It checks the
-   callouts in `learn/md` too, except `> FIXED:`, `> PITFALL:` and `> WEAK:`, which may quote an old
-   claim on purpose.
+   pages in `learn/html/` too, except callouts that quote an old claim on purpose (FIXED, PITFALL,
+   WEAK).
 5. Open every screenshot of your figures (they are PNG files; read them), in light mode and again
    with `--dark`. Check that nothing overlaps, that every label is readable, and that the numbers
    match your text. For an interactive figure, also check its end states (the slider at both ends,

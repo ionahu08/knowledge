@@ -86,6 +86,11 @@ nDCG, calibration next to AUC, per-segment next to aggregate.
 
 *Source: core 7.2*
 
+> **SUPERSEDED in part, 2026-12-12.** Not every serious failure hides. A p99 latency spike or an
+> error-rate spike is serious, and it shows on the dashboard and pages on-call. The lesson holds for
+> the silent failures listed above. Also, interference between arms can make an effect look too large
+> as well as too small. Corrected in core A8.7 (old 7.2) and core A7.9 (old 6.2).
+
 ---
 
 *Last updated: 2026-09-03*

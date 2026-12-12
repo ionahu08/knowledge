@@ -21,9 +21,9 @@ Listed 2026-12-11.
 | C1.7.2, C1.8.2 | each arm paces its own share of the budget |
 | C1.4.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
 | C1.4.5 | serving passes the reserved ad slot's real position as the position feature |
-| C1.5.1 | campaign and advertiser feature groups |
-| C1.5.1 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
-| C1.5.2, C1.3.1, C1.5.4 | smoothing a new ad's rate toward the advertiser's or the category's rate |
+| C1.5.1, C1.3.3 | campaign and advertiser feature groups |
+| C1.5.1, C1.3.3, C1.5.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
+| C1.5.2, C1.5.4 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.7.3 | spend-rate monitoring |
 | C1.7.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
 | C1.8.3 | a user-value term in the auction score: eCPM plus an exchange rate times a predicted user value |
@@ -37,7 +37,7 @@ Listed 2026-12-11.
 | C2.3.5 | the A/B engagement rate (3.2%, core A7.8) and the label rate (0.34% of impressions, core A1.2 and A5.4) are different metrics, so 3.2% is compared across arms only |
 | C2.5.3 | a pretrained audio encoder gives one vector per clip for music and sound (core A3.5 covers text, images and video frames) |
 
-## C3 Interview design: nearby places (28)
+## C3 Interview design: nearby places (29)
 
 Core A6.8 (location-based recommendation) holds the base of this page: geohash and S2 cells, the radius,
 distance in the score, place features, visit labels with consent, and coarse location. Core A7.9 holds
@@ -45,7 +45,8 @@ randomizing by geography and switchback tests. The claims below are the ones cor
 
 | Topic | Claim |
 |---|---|
-| C3.2.1 | "Going now, or planning a later visit?" as a clarifying question; planning mode uses a chosen area and time in place of the live location and "open now" |
+| C3.1 | the 45-minute time plan for the session |
+| C3.2.1, C3.4.4 | "Going now, or planning a later visit?" as a clarifying question; planning mode uses a chosen area and time in place of the live location and "open now" |
 | C3.4.1 | a cell size near the radius keeps both costs small: few cell reads, and few places read and then dropped; S2 offers cells of several sizes |
 | C3.4.2 | the radius starts from a value set by the travel mode, doubles until enough eligible places pass the filters, and stops at a cap (1 km and 8 km starts, a target of 50, caps of 4 km and 32 km, assumed) |
 | C3.4.2 | a place's rank within its own area, and distance divided by the start radius, as features that work in dense and sparse areas |
@@ -74,18 +75,20 @@ randomizing by geography and switchback tests. The claims below are the ones cor
 | C3.8.3 | the canary and the ramp go region by region, starting with regions that differ in density, time zone and language |
 | C3.8.3 | catalog data such as opening hours needs its own rollback; a model rollback does not undo it |
 
-## C4 Interview design: ranking for value (12)
+## C4 Interview design: ranking for value (14)
 
 | Topic | Claim |
 |---|---|
+| C4.1 | the 45-minute time plan for the session |
 | C4.2.1 | purchases reported by the advertiser when they happen off the app |
 | C4.3.1 (also C4.3.4, C4.3.5, C4.4, C4.8.4) | the 7-day attribution window and the 60% one-day share, both assumptions of the scene |
 | C4.4.1 | attribution rules such as the last click, and the window length as a business choice |
 | C4.6.2, C4.3.5 | a hide-probability term in the ad score, its exchange rate, and its effect on the price |
 | C4.6.4 | the proportional throttling update and the 8% hourly traffic share (illustrative) |
-| C4.6.5 | target ROAS, the order-value head and its log bias, and the bid products beyond target CPA (target CPA itself is in core A1.2) |
+| C4.6.5, C4.3.5 | target ROAS, the order-value head and its log bias, and the bid products beyond target CPA (target CPA itself is in core A1.2) |
+| C4.5.1 | an advertiser feature group (advertiser ID, account age, past CVR) |
 | C4.7.4 | a value-based second retrieval source, merged by quota |
-| C4.8.2 | advertiser cost per purchase as a launch metric |
+| C4.8.2 (also C4.3.1, C4.3.4) | advertiser cost per purchase as a launch metric |
 | C4.8.2 | advertisers lowering bids or stopping campaigns after paying more per purchase |
 | C4.8.3 | budget-split A/B tests, and the $800 spend under the old ranker (an assumption); the direction of the bias is cited to core A7.9 |
 | C4.8.4 | prices computed in shadow mode |

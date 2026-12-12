@@ -175,7 +175,7 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 > Retention, DAU and revenue are the real goals. Why are they not training labels, and how is each kind of metric evaluated?
 - Retention, DAU and revenue are the real goals, but they cannot be training labels. So the system checks them in a different place: the A/B test that decides whether a model ships.
 - 1. A label must belong to one impression, because the ranker scores one (user, video) pair at a time (example: Monday's 200 rows with click, watch>30s and engagement labels).
-- 2. ML metrics (the labels; AUC and log loss of their predictions) belong to one impression and are known within an hour. Business goals (retention, DAU, revenue, ROI) belong to the user, the platform or a campaign and take days to weeks. The labels are proxies.
+- 2. ML metrics (the labels; AUC and log loss of their predictions) belong to one impression and are known within minutes to an hour or more. Business goals (retention, DAU, revenue, ROI) belong to the user, the platform or a campaign and take days to weeks. The labels are proxies.
 - 3. Offline evaluation scores the ML metrics on a held-out log (AUC, log loss per head; Precision@10, nDCG@10). The A/B test measures the goals on real users, and re-measures the labels live (core A1.2, A7.5).
 - 4. One by one: retention is one answer per user per day, so copying it into 200 rows labels a skipped video like a liked one; DAU is one count per day for the platform (10M); revenue comes from a reserved ad slot (core A6.5) and from subscriptions that belong to the user; ROI is a ratio of totals over a campaign.
 - 5. The A/B test reads three tiers (core A5.5): primary (CTR, watch time, engagement rate), guardrail (DAU, session length, D7 retention, churn), business (revenue, creator satisfaction). DAU is a guardrail because one change rarely moves it in two weeks; Treatment C raised engagement by 18.8% while DAU fell by 0.5%, and went to investigation.
@@ -3082,9 +3082,11 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 - The standard assumption is that one user's treatment does not affect another user's outcome.
 - A recommender breaks it: treatment users watch more of creator X, X's popularity signals rise, and control users are then shown more X.
 - So the control arm is partly treated and the measured difference is smaller than the true effect.
-- The same applies to any shared, finite resource: ad inventory, promoted slots, a creator's attention.
+- A shared, finite resource biases the other way: the treatment arm uses up an advertiser's budget or promoted slots that control would have used, so the measured effect is larger than the truth.
+- Example (illustrative): a $100 daily budget split 50/50 spends $70 in treatment and $30 in control, +133% measured; after launch the budget still caps spend at $100, so revenue does not change.
 - Fix 1: randomize by cluster (geography, language market, social-graph cluster) so most interactions stay inside one arm.
 - Fix 2: switchback tests that alternate the whole system between variants over time.
+- For a shared budget both fixes are incomplete: an advertiser's budget usually spans several clusters, and a switchback carries the spent budget from one period into the next.
 
 ## A7.10 Analysis and decision [core A7.10]
 > The test is valid and has run its weeks, so how are the results read, what traps remain, and what ships?
@@ -3581,12 +3583,12 @@ mark{background:#ffd84a;color:#13242e;border-radius:2px}
 
 ### A8.7.6 Silent failures: damage that improves the dashboard
 > Why do the worst failures in this system not trigger alerts?
-- Every serious failure in this project makes the dashboard look better or leaves it unchanged.
+- The worst failures in this project make the dashboard look better or leave it unchanged.
   - Retrieval quality cut for latency: latency improves (A8.2.2).
   - Final feed cached: latency and cost improve (A8.3.5).
   - Uncalibrated blend: every ranking metric is unchanged.
   - Downsampled negatives: PR-AUC improves.
-  - Interference between A/B arms: the effect looks small, not broken.
+  - Interference between A/B arms: the effect looks too small or too large, not broken.
 - So a monitoring strategy built on "alert when numbers get worse" catches none of them.
 - The defence is to place the metric that would show the damage next to the one that improves.
   - Recall next to latency, coverage next to nDCG, calibration next to AUC, per-segment next to aggregate.

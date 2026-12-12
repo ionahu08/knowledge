@@ -109,6 +109,10 @@ Some architectures work at only one end. At large scale in Table 5, DCNv2's loss
 
 *Source: Wukong Sec. 1, Sec. 6, Sec. 7, Sec. 8, Sec. 9*
 
+> **SUPERSEDED in part, 2026-12-12.** "Models use about 1-100 MFLOP" does not match the paper. Table 3
+> gives Wukong 9.08 MFLOP (MicroVideo) to 173.73 MFLOP (Criteo) on the six public datasets. Corrected
+> in core A5.7.
+
 ### 149. Sparse scaling is not the only way to scale
 
 > **Q:** "To date, the primary trend of DLRS up-scaling is through sparse scaling, i.e., expanding the sizes of embedding tables (more rows and/or higher dimensions) for less collision and better expressiveness. Consequently, DLRS have reached trillions of parameters (Kang et al., 2020; Mudigere et al., 2021; Lian et al., 2021) with embedding tables dominating the parameter count."
