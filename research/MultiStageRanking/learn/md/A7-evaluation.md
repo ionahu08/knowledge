@@ -74,7 +74,7 @@ AUC is the chance that the model scores a random clicked video above a random un
 - In production, the new model chooses what users see. Users now react to choices the log never had.
 - Their reactions become the next log. Production creates data. Offline evaluation only replays it.
 
-**The gaps fall into three groups.** The offline test measures the wrong thing (See A7.2.2). The world changes after the model ships (See A2.4.2). The training data was not like serving (See A2.6.3).
+**The gaps fall into three groups.** The offline test measures the wrong thing (See A7.2.2). The world changes after the model ships (See A2.4.2). The training data was not like serving (See A2.6.3). A7.1.3 lists every reason in one table, with where each one is taught.
 
 **So** an offline score is not an online result. The online effect is measured with an A/B test: users are split at random, the control group keeps the current model, the treatment group gets the new one, and real CTR, watch time and retention are compared, usually over 1-2 weeks (See A7.8).
 
@@ -94,7 +94,48 @@ AUC is the chance that the model scores a random clicked video above a random un
 
 ### A7.1.3 The reasons for the gap
 
-> NOTE: Not in the notes yet. Core A7.1 and the outline cover this topic (overview.html).
+**The question.** Which reasons make a good offline score fail online, and where is each one taught?
+
+The reasons are taught where their cause lives. The training data and the world after shipping belong to data and labels, so groups B and C are taught in A2. The offline test itself belongs to evaluation, so group A is taught next, in A7.2. This table puts all of them on one page.
+
+| Group | Reason | What happens | Example | Taught in |
+|---|---|---|---|---|
+| **A. The offline test measures the wrong thing** | Missing labels (selection bias) | only videos the old model showed have labels, so a new model's different picks count as misses | a model that copies the old one scores best offline | See A7.2.2 |
+| | Position ignored | the logged clicks came from the old model's slots, and the test treats every slot the same | slot 1 gets about 5 times the clicks of slot 10 for the same video and user | See A2.4.1 |
+| | Label is not the goal | offline scores the labels; the goals (DAU, retention) are checked only online | Treatment C: engagement +18.8%, DAU -0.5% | See A1.2.2 |
+| **B. The world changes after the model ships** | Feedback loop | the model's picks become its next training data | offline AUC rises at every retrain while coverage falls | See A2.4.2 |
+| | Concept drift | the same inputs now predict a different outcome | action fans want educational videos when school starts | See A2.4.2 |
+| | Feature drift (input drift) | the inputs move away from the training window | a new mix of creators with different features | See A2.4.2 |
+| | Base-rate drift | the positive rate changes; the order can stay right while the probabilities become wrong | clicks fall from 8.5% to 6% | See A2.4.2 |
+| | Label delay | the label arrives after the model has served | watch time takes 5-30 minutes, engagement an hour or more | See A2.1.4 |
+| **C. The training data was not like serving** | Feature leakage | a feature uses data from after the row's time | AUC 0.92 offline, 0.65 in production | See A2.6.3 |
+| | Survivorship bias | training holds only videos that passed moderation and got views; production also serves new, unvetted ones | new videos score worse than the offline number suggests | core A7.11 only, not in the notes yet |
+| | Sample vs population | the test set is dominated by one user group | mostly urban users aged 20-30, but production also serves rural users aged 50+ | See A2.6.3 |
+| | Training-serving skew | the same feature is computed by two pipelines | a nightly batch job in training, a real-time counter at serving | See A2.6.3 |
+
+**How to read it.**
+- **The group tells you where to look for the fix.**
+  - **Group A** needs an A/B test, because no offline number can see those effects.
+  - **Group B** needs monitoring, then the fix for each kind. Concept and feature drift: retrain on recent data. Base-rate drift: recalibrate. Label delay: wait for complete labels. The feedback loop: exploration and coverage; retraining alone can make it worse, because each retrain learns more from the model's own picks.
+  - **Group C** needs a change to the training data, because retraining on the same data repeats the mismatch. Skew and leakage are pipeline bugs, so fix the pipeline. Sample vs population is not a bug: the rows are computed correctly but cover different users, so report and fix by segment (See A7.11.2).
+- **Detect and fix per reason** are in the checklist of A7.11.2, at the end of this section. That table is the diagnostic version of this one.
+- **Two more groups start outside the model:** the rest of the system can absorb the gain, or the A/B test cannot see it (See A7.11.3).
+
+**The rule.** When a model is better offline and not online, first name the group, then check the reasons in it. Each group points to a different fix, so a wrong group gives a fix that changes nothing.
+
+#### Check yourself
+
+1. A model gains offline and is flat online. Feature histograms match the training window, and logged serving features match the training values. Which groups and reasons are left?
+2. A team retrains every day to fix a gap. For which reasons in the table does that help, and for which does it change nothing?
+
+<details><summary>Answers</summary>
+
+1. Group A (missing labels, position ignored, label is not the goal), the feedback loop, concept drift, base-rate drift and label delay. Feature drift is ruled out by the histograms. Training-serving skew is ruled out by the logged features. Leakage needs its own check: a feature can match at serving and still read the future in the training rows.
+2. It helps concept drift, feature drift and, partly, base-rate drift (recalibration alone also fixes that). It changes nothing for group C, because the new model learns from the same mismatched or leaked data. It also changes nothing for group A, because the offline test still measures the wrong thing. For the feedback loop it can make things worse, because each retrain learns more from the model's own picks.
+
+</details>
+
+*Source: core A7.11 (Why Offline Gains Fail Online: The Full List; Two More Reasons Offline Gains Vanish Online); core A7.1 (Offline Problem != Online Problem); core A2.5 (Drift: Kinds and Detection); review R02 #30, #31, #36.*
 
 ### A7.1.4 What offline can answer, and what is central
 

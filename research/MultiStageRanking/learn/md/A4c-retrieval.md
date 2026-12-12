@@ -2,11 +2,44 @@
 
 A4.4 trained the towers with InfoNCE, using the other videos in the batch as negatives. This module asks which negatives the model should learn from. In-batch negatives are mostly random videos, so they teach broad preference but rarely a fine distinction. Mined hard negatives teach the fine distinction, but alone they lose broad recall. So the module asks when hard negatives are needed, how many to use, and how the kinds are mixed. It comes after A4.4, because a negative is only a term in the InfoNCE denominator. Its effect depends on the loss and the temperature. The written topics show why hard negatives alone fail, and how a small mined share is added to the loss.
 
-**Builds on:** InfoNCE, in-batch negatives, the logQ correction and temperature (See A4.4).
+**Builds on:** retrieval's positives and negatives, and why "not clicked" usually means "not shown" (See A2.2.4); InfoNCE, in-batch negatives, the logQ correction and temperature (See A4.4).
 
 ### A4.5.1 Hard negatives: a small mixture, not all-in
 
-> NOTE: Not in the notes yet. Core A4.5 and the outline cover this topic (overview.html).
+**The question.** Which kinds of negative can the two-tower model learn from? What does each one cost and teach? And how much of the training signal should hard negatives be?
+
+Hard negatives should be a small share. Retrieval mixes a small fraction of mined hard negatives into mostly in-batch negatives, and this mixture is the industry standard. A hard negative is a video close to what the user likes that the user did not click. For a clicked 5-minute pasta video, a 10-minute pasta video is one. Facebook's Embedding-based Retrieval paper (Huang et al. 2020) reports mined hard negatives blended with random negatives as one of its largest recall wins. DPR, ANCE and RocketQA report the same for dense retrieval.
+
+The table puts every kind of negative on one page. Each row links to where it is taught.
+
+| Kind | Where it comes from | Cost | What it teaches | Noise | Taught in |
+|---|---|---|---|---|---|
+| In-batch | the other rows' clicked videos: B - 1 = 255 per row at B = 256 | free: the videos are already embedded as positives of their own rows | broad preference: sports against cooking | small: "not clicked" usually means "not shown", but most random videos are of a different type. Popular videos are pushed away too often, and the logQ correction removes that bias | See A2.2.4, A4.4.3, A4.4.4 |
+| Random | uniform draws from the whole catalog, shared by the batch (illustrative: 500) | one draw per batch, encoded once | the long tail and new videos, which never appear as another row's click | they are still easy negatives, so they do not replace hard ones | core A4.5 only, not in the notes yet (A4.5.5) |
+| Mined hard | the current model's ANN index: the user's top-scoring videos, minus the ones the user interacted with, sampled from a band below the top | a mining index rebuilt every N steps. Shared mining needs 612 tower passes per batch, against 26,112 with per-row mining (B = 256, M = 100). All-in costs about 2x training time | fine distinctions inside a category: 5-minute against 10-minute pasta | large: they are chosen for being close to what the user likes | See A4.5.3, A4.5.4, A4.10.3 |
+| False negatives | any kind: a video the user would have liked, used as a negative because it was not shown | none extra | the wrong lesson: the loss lowers the score of a video the user wants | most likely at the top of the mined list | See A2.2.4, A4.5.4 |
+
+**How to read it.**
+- **Down the rows, the negatives get harder.** Each kind teaches a finer distinction than the one above it. The mined kind also carries the most risk of false negatives.
+- **The mixture keeps the in-batch rows.** They teach broad preference, which is retrieval's job. Hard negatives alone give retrieval the ranking objective. That costs about 2x training time for 5-10 points of recall on familiar categories (65% to 70-75%), and broad recall is lost (See A4.5.3).
+- **A change in the mix changes the InfoNCE denominator.** So tune the temperature again (See A4.4.6). Mined negatives get no logQ correction (See A4.5.4).
+- **A small mined share is also a fix for low recall,** applied after the measurement ladder (See A4.10.3).
+
+**The rule.** Train on mostly in-batch negatives, plus a small mined share taken from a band below the top. Tune T again whenever the mix changes.
+
+#### Check yourself
+
+1. A teammate replaces all in-batch negatives with mined hard negatives, because "harder negatives teach more". Walk through what the model learns, what it costs, and what recall it loses.
+2. A job site trains a two-tower model to retrieve postings for candidates. It mines hard negatives: the postings that score highest for a candidate who did not apply. Why should it not take the very top of that list?
+
+<details><summary>Answers</summary>
+
+1. Every negative becomes a near look-alike of something the user likes. So the model learns fine distinctions inside familiar categories, which is the ranking objective. It costs about 2x training time and gains 5-10 points of recall on familiar categories only. It loses broad recall, so the model starts to miss items such as a 7-minute salad video from a creator the user has never watched. The standard setup keeps mostly in-batch negatives and adds a small mined share.
+2. "Did not apply" usually means "was not shown". The top-scoring postings are the ones the candidate would most likely have applied to. So they are the most likely false negatives, and the loss would lower the scores of postings the candidate wants. Sample from a band below the top, and drop postings the candidate applied to later in the log.
+
+</details>
+
+*Source: core A4.5 (Should you train retrieval on hard negatives alone; The Cost-Benefit of Going All-In; The defensible position, stated precisely; Adding Mined Hard Negatives: the Mechanics; Mixed Negatives: In-Batch, Random and Hard in One Setup); review R01 #19, R02 #14.*
 
 ### A4.5.2 When the model needs hard negatives
 

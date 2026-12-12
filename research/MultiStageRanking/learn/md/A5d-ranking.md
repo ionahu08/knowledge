@@ -1,6 +1,19 @@
 ## A5.4 Training the ranker: losses, task weights and settings
 
-Module A5.3 fixed the network: a cross path, a deep path and three heads (See A5.3.3). This module trains it, and it answers three questions. What does one training step compute? How much does each of the three task losses count? And with which settings does the run go? It comes after A5.3, because every step here acts on the layers and shapes that A5.3 built. It also comes after A5.2, because the loss weights correct the imbalance between the tasks that A5.2 described. The module follows one batch of 256 rows from the features to the logits and the total loss (See A5.4.1). Then it sets the task loss weights for three heads and for about a hundred, and shows why temperature is the wrong knob (See A5.4.4). Last come the optimizers, the learning-rate schedule and regularization (See A5.4.8).
+Module A5.3 fixed the network: a cross path, a deep path and three heads (See A5.3.3). This module trains it, and it answers three questions. What does one training step compute? How much does each of the three task losses count? And with which settings does the run go? It comes after A5.3, because every step here acts on the layers and shapes that A5.3 built. It also comes after A5.2, because the loss weights correct the imbalance between the tasks that A5.2 described. The module follows one batch of 256 rows through one training step: the forward pass, the losses, the backward pass and the update (See A5.4.1). Then it sets the task loss weights for three heads and for about a hundred, and shows why temperature is the wrong knob (See A5.4.4). Last come the optimizers, the learning-rate schedule and regularization (See A5.4.8).
+
+**One training step of the ranker.** The steps run in this order for every batch. Some steps are taught in A2 and B1, so the last column says where.
+
+| Step | What happens to the batch | Taught in |
+|---|---|---|
+| 1. Forward pass | the 256 x 300 batch runs through the cross path and the deep path. The concat gives 428 shared numbers per row, and the heads output logits: 256 x 1, 256 x 1 and 256 x 4 | See A5.4.1 |
+| 2. Loss of each head, from logits | each loss function applies the sigmoid or softmax itself, in a stable way. BCE for the click and watch heads, CE for the engagement head, each averaged over the 256 rows | See B1.1.2 |
+| 3. Rare positives inside a head | pos_weight would count each positive row of one head N times. This system does not use it, because the task weights of step 4 already correct the rare positives (See A2.3.3) | See A2.3.1 |
+| 4. Weighted total | L_total = 2.0 x L_ctr + 3.3 x L_watch + 50.0 x L_eng. The weights are 1 / the positive rates 50%, 30% and 2% | See A5.4.2, A5.4.4 |
+| 5. Backward pass | the three heads' gradients meet at the 428 shared numbers, weighted 2.0 / 3.3 / 50.0. The concat then splits them: 300 to the cross path and 128 to the deep path | See B1.3.1, Step 6 |
+| 6. Update | AdamW updates the dense layers. Row-wise Adagrad updates the embedding rows that were in the batch | See A5.4.8, Part 1 |
+| 7. Learning-rate schedule | the schedule sets the learning rate of this step: a linear warm-up, then a cosine decay to 0.00001 over one pass | See A5.4.8, Part 2 |
+| 8. Regularization | AdamW's weight decay of 0.001 acts inside the update, and dropout acts in the forward pass. The gap between training and validation loss decides whether to regularize more or add capacity | See A5.4.8, Part 3 |
 
 **Builds on:** the three heads and their losses (See A5.2.1), the imbalance between the tasks (See A5.2.4), and the DCNv2 network (See A5.3.3).
 
@@ -140,7 +153,7 @@ The mechanism has four steps.
 
 1. Each head's loss function averages its loss over the 256 rows. The click and watch heads use BCEWithLogitsLoss, and the engagement head uses CrossEntropyLoss (See B1.1.2). All three losses are on the order of 1, written O(1).
 2. The total multiplies each loss by its fixed loss weight and adds the three products.
-3. Backpropagation sends one gradient into the 428 shared numbers. It is the weighted sum of the three heads' gradients, written out below.
+3. Backpropagation sends one gradient into the 428 shared numbers. It is the weighted sum of the three heads' gradients, written out below (See B1.3.1, Step 6).
 4. So each head's effect on the shared layers is its fixed weight times its own gradient. The weights do not change with the size of each loss. A head's share of the update therefore depends on its weight and on the scale of its gradient.
 
 ```

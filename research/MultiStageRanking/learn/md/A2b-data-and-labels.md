@@ -1,6 +1,6 @@
 ## A2.4 Bias in logged data
 
-Even with correct labels, how does the logged data misrepresent what users want? A2.2 and A2.3 made each label correct and handled rare positives. The data can still mislead, because the old system decided what was logged. This module shows two ways it does, each with its mechanism and its fix. Position bias: the slot where a video was shown changes its click rate, whatever the video. Selection bias: the log holds labels only for what the old system chose to show. Repeated at every retrain, selection bias becomes a feedback loop, and offline AUC rises while the platform gets worse. Both are also reasons why offline gains fail online (See A7.2.2). The next module covers a third distortion, drift, where the users themselves change (See A2.5).
+Even with correct labels, how does the logged data misrepresent what users want? A2.2 and A2.3 made each label correct and handled rare positives. The data can still mislead, because the old system decided what was logged. This module shows two ways it does, each with its mechanism and its fix. Position bias: the slot where a video was shown changes its click rate, whatever the video. Selection bias: the log holds labels only for what the old system chose to show. Repeated at every retrain, selection bias becomes a feedback loop, and offline AUC rises while the platform gets worse. Both biases are among the reasons an offline gain can fail online. A7.1.3 lists all of the reasons, and A7.2.2 covers the evaluation side (See A7.1.3, A7.2.2). The next module covers a third distortion, drift, where the users themselves change (See A2.5).
 
 **Builds on:** how a logged impression becomes a labelled row (See A2.1.1), and the click label (See A2.2.1).
 
@@ -266,7 +266,7 @@ In every such system, an earlier decision chose what gets observed. A model trai
 
 **3. Two more changes once the model is live**
 
-Selection bias is one way the data after launch differs from the training log. Two more are taught in their own places: drift (See A2.5) and label delay (See A2.1.4). In short:
+Selection bias is one way the data after launch differs from the training log. Two more follow: drift and label delay. Label delay is taught in full in A2.1.4. Drift has its own module (See A2.5), but its kinds, detection and handling are taught for now only in this block.
 
 **Temporal drift.** User interests, item popularity and the data itself change over time.
 
@@ -329,19 +329,19 @@ Selection bias is one way the data after launch differs from the training log. T
 
 ## A2.5 Drift
 
-Why does a model get worse when nothing has failed, and how do you tell the causes apart? A2.4 showed how the old system's choices distort the log. This module covers a distortion that needs no choice at all: the world changes after the data is logged. User interests, the feature inputs and the overall click rate can all change. A model trained on the old data then gets worse, although no code changed and no job failed. The module names the kinds of drift, how each is detected and how each is handled. Its written topic separates concept drift from overfitting. The two give the same training curve, and they need opposite fixes.
+Why does a model get worse when nothing has failed, and how do you tell the causes apart? A2.4 showed how the old system's choices distort the log. This module covers a distortion that needs no choice at all: the world changes after the data is logged. User interests, the feature inputs and the overall click rate can all change. A model trained on the old data then gets worse, although no code changed and no job failed. The module names the kinds of drift, how each is detected and how each is handled. Its written topic separates concept drift from overfitting. The two give the same training curve, and they need opposite fixes. Drift is also one of the reasons an offline gain can fail online. A7.1.3 lists all of them (See A7.1.3).
 
 ### A2.5.1 Kinds of drift
 
-> NOTE: Not in the notes yet. Core A2.5 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A2.4.2, part 3, "Temporal drift": concept drift, feature drift and base-rate drift (See A2.4.2). Core A2.5 covers this topic, including prediction drift, which the notes do not teach yet.
 
 ### A2.5.2 Detecting drift and telling the kinds apart
 
-> NOTE: Not in the notes yet. Core A2.5 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A2.4.2, part 3, "Temporal drift", the "Detect, by kind" list (See A2.4.2). Core A2.5 covers this topic.
 
 ### A2.5.3 Handling drift
 
-> NOTE: Not in the notes yet. Core A2.5 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A2.4.2, part 3, "Temporal drift", the "Handle it" list (See A2.4.2). Core A2.5 covers this topic.
 
 ### A2.5.4 Concept drift vs overfitting
 
@@ -456,7 +456,7 @@ svg.innerHTML=s})();
 
 ## A2.6 Offline-online consistency: splits, leakage and skew
 
-How is data split so that an offline score predicts production? A2.5 showed that the world changes from one period to the next. Production always predicts the future from the past, so the evaluation must do the same, in two ways. First, A2.6.1 splits the rows by date, with a gap day for labels that arrive late. Second, A2.6.3 shows that a correct split of the rows is not enough. Features and upstream models can still carry information from after the split date. This is called leakage. Its cost has been measured: one leaking setup scored AUC 0.92 offline and 0.65 in production. A2.6.3 also names two related gaps: a test set that does not represent the users served, and a feature computed differently in training and at serving.
+How is data split so that an offline score predicts production? A2.5 showed that the world changes from one period to the next. Production always predicts the future from the past, so the evaluation must do the same, in two ways. First, A2.6.1 splits the rows by date, with a gap day for labels that arrive late. Second, A2.6.3 shows that a correct split of the rows is not enough. Features and upstream models can still carry information from after the split date. This is called leakage. Its cost has been measured: one leaking setup scored AUC 0.92 offline and 0.65 in production. A2.6.3 also names two related gaps: a test set that does not represent the users served, and a feature computed differently in training and at serving. So this module holds some of the reasons an offline gain can fail online. A7.1.3 lists all of them (See A7.1.3).
 
 **Builds on:** the split job of the pipeline (See A2.1.1), label delay (See A2.1.4), and drift (See A2.5).
 
@@ -627,7 +627,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 **Same pattern elsewhere.** A fraud model reads "chargebacks per merchant" on the day the data was exported. So old rows count chargebacks filed after each row's time, possibly the row's own label. The test is the same in every domain: every input to a row must be computable from data that existed before that row's timestamp.
 
-**Two more gaps between training data and serving.** These two are not leakage, and their own topics are A2.6.6 and A2.6.5. They give the same symptom: a model that looks better offline than it is online.
+**Two more gaps between training data and serving.** These two are not leakage. Their own topics, A2.6.6 and A2.6.5, are not written yet, so both are taught here. They give the same symptom: a model that looks better offline than it is online.
 
 **Sample vs population**
 
@@ -641,7 +641,7 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 - **What it is:** the same feature is computed one way in training and another way at serving.
 - **Example:** training reads "views in the last 7 days" from a nightly batch job, which is up to one day old. Serving reads a real-time counter. The model learned one meaning and gets another.
-- **Detect:** log the features at serving, and compare them with the training values for the same rows (See A2.5.1).
+- **Detect:** log the features at serving, and compare them with the training values for the same rows. Feature histograms against the training window are the related check for feature drift (See A2.4.2, part 3).
 - **Fix:** fix the pipeline. A feature store helps, because training and serving read the same stored values.
 - **Watch out:** do not retrain. The new model would learn from the same mismatched values.
 - **Why offline can't see it:** the offline test uses the training pipeline, so offline everything matches and the score looks good. The other pipeline appears only at serving, so the drop shows up online only.
@@ -668,15 +668,15 @@ f.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>draw(+b.d
 
 ### A2.6.4 Point-in-time correctness: the fix
 
-> NOTE: Not in the notes yet. Core A2.6 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A2.6.3, case 2 and the paragraph after it, and the fix of case 3 (See A2.6.3). Core A2.6 covers this topic.
 
 ### A2.6.5 Training-serving skew
 
-> NOTE: Not in the notes yet. Core A2.6 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A2.6.3, "Two more gaps between training data and serving", the "Training-serving skew" block (See A2.6.3). Core A2.6 covers this topic.
 
 ### A2.6.6 Sample vs population
 
-> NOTE: Not in the notes yet. Core A2.6 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A2.6.3, "Two more gaps between training data and serving", the "Sample vs population" block (See A2.6.3). Core A2.6 covers this topic.
 
 #### What to remember
 

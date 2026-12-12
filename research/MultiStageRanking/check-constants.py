@@ -284,6 +284,8 @@ CORE_RULES = [
   r"position 1 rate, 50%|50% against 10%"),
  ("blend A/B: Treatment A does not ship as tested, CTR -3.5% breaches the 3% guardrail (A5.5)",
   r"\bA ships\b|this trade is accepted because"),
+ ("this system uses no pos_weight; inverse-frequency task weights (A5.4)",
+  r"trains with BCE and pos_weight"),
  ("position bias is in the offline labels, not left out of them; two fixes (A2.4, A7.11, R02 entry 36)",
   r"offline leaves position out"),
  ("no LTR loss optimizes nDCG itself; LTR was not rejected for needing one metric (A5.2, found in Phase 5)",

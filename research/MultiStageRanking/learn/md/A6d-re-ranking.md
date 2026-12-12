@@ -225,7 +225,7 @@ r.addEventListener('input',draw);draw()})();
 </script>
 </figure>
 
-**The rule.** Include the control row, and read every other row against it. Then choose alpha at the peak of the metric the platform sells. The diversity columns show what each alpha does to the slate. The watch-time column decides.
+**The rule.** Include the control row, and read every other row against it. Then choose alpha at the peak of the metric the platform sells. The diversity columns show what each alpha does to the slate. The watch-time column decides. Alpha 0.6 is a measurement on the traffic of the sweep. When it stops working, see A6.7.3.
 
 **Is the direction of the diversity columns guaranteed?** No. In this sweep, all three diversity metrics move one way as alpha falls. That direction is expected, because a lower alpha puts more weight on the similarity penalty. Two mechanisms can still reverse it:
 

@@ -488,7 +488,7 @@ The three treatments end differently.
 
 ## A5.6 Debugging the ranker
 
-Modules A5.1 to A5.5 built the ranker, trained it and turned its outputs into one score. This module asks what to do when ranking quality drops after a retrain. Which measurement finds the cause first? Many causes produce the same drop: a fault in serving, an unstable training run, or a path of the network that stopped contributing. So the module orders the measurements, so that each one removes some suspects before the next one runs. It comes after the modules that built the ranker, because each measurement reads a part that they described: the two paths of DCNv2 (See A5.3.3), the training signals (See A5.4.8) and the serving step (See A5.5). Retrieval has the same kind of ladder for low recall (See A4.10.2).
+Modules A5.1 to A5.5 built the ranker, trained it and turned its outputs into one score. This module asks what to do when ranking quality drops after a retrain. Which measurement finds the cause first? Many causes produce the same drop: a fault in serving, an unstable training run, or a path of the network that stopped contributing. So the module orders the measurements, so that each one removes some suspects before the next one runs. It comes after the modules that built the ranker, because each measurement reads a part that they described: the two paths of DCNv2 (See A5.3.3), the training signals (See A5.4.8) and the serving step (See A5.5). Retrieval has the same kind of ladder for low recall (See A4.10.2). When the ranker becomes slow instead, profile it against its latency budget (See A8.1.3, A8.2.3). The release checklist is in A8.4.1.
 
 **Builds on:** the two paths of DCNv2 (See A5.3.3), and the training settings (See A5.4.8).
 

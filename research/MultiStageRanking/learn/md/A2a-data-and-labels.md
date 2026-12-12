@@ -189,10 +189,20 @@ Read the figure at three times.
 
 **The rule.** A label is final only after the user has had time to act. A 1 is final when the action happens, and a 0 only when the action window closes. Training or evaluating before the window closes turns late positives into false 0s.
 
-**What follows from it.** Two design choices of this system come from this rule.
+**What follows from it.** Label delay is the cause of the retraining schedule, the clickbait alarm and the evaluation gap. The rows run in order: each one follows from the rows above it. Each row is taught in full in the topic named in the last column.
 
-1. **Online training uses clicks only.** Click labels are final after about 5 minutes, so a frequent retrain can trust them. The watch and engagement labels are not final yet (See A8.5.2).
-2. **Evaluation leaves a gap between the end of training and the evaluated period.** The engagement label arrives an hour or more after the impression, and the offline retrain waits about 24 hours for it. So the split leaves one day out between training and validation. Without that gap, a period that starts the instant training ends reads labels that are still settling (See A2.6.1).
+| Consequence | What happens | Example | Taught in |
+|---|---|---|---|
+| Retrieval retrains on clicks, on two schedules | click labels are final after about 5 minutes, so the online run every 6-12 hours trains on clicks only. The weekly offline run waits about 24 hours, until all three labels are final | a 6-hour batch closes at 12:00 and trains on its click labels | See A2.2.4 |
+| Two schedules fix two problems | one run cannot have both fresh data and complete labels. The online run fixes staleness, and the weekly run fixes incompleteness. The ranker retrains only weekly | a video that goes viral on Tuesday reaches the online model within hours, and the offline model on Sunday | See A8.5.2 |
+| Click-only runs drift toward clickbait | a click label cannot record that the user left after a few seconds. So each online run ranks clicked-and-left videos a little higher, and more frequent runs drift faster | an hourly online run on the same click labels makes the drift faster | See A8.5.2 |
+| Watch time per click is the alarm | clicks rise while watch time per click falls. A monitoring job raises an alarm after an online retrain if watch time per click drops by more than 2%. The weekly run on complete labels corrects the drift | clicks 8% -> 11%, watch time per click 195 s -> 150 s | See A2.2.6 |
+| Clickbait drift is not concept drift | the users stay the same, and the click-only retrains change the model. So the fix is complete labels. Recent data is the fix for concept drift | concept drift: users want educational videos when school starts on Aug 26 | See A2.5.4 |
+| Every retrieval retrain forces a rebuild | a retrain moves all 3 billion video vectors, so a re-embed of the catalog and an index rebuild ship with it | a new user tower searching the old index returns wrong neighbors, with no error | See A4.6.6 |
+| One retrieval cycle takes about 3 hours | training takes 1 hour, the re-embed and rebuild about 1 hour, then the deploy. The 6-12 hour cadence is a choice above that minimum | data cutoff at 12:00, serving at 15:00 | See A8.5.3 |
+| Evaluation leaves a gap day | the engagement label arrives an hour or more late, and the offline retrain waits about 24 hours for it. So the split leaves one day out between training and validation | train Aug 1-24, leave Aug 25 out, validate Aug 26-28 | See A2.6.1 |
+
+**How to read it.** Read the rows as one chain. Labels become final at different speeds. So the fast run can use clicks only, and the slow run waits. The fast run drifts toward clickbait, so watch time per click is the alarm between runs, and the weekly run is the correction. Every retrieval run also pays for a rebuild. The last row applies the same delay to evaluation: a test period that starts the instant training ends reads labels that are still settling.
 
 **What goes wrong.** A model retrained on recent impressions with all three labels learns from false 0s. It underestimates engagement, because the late likes and shares are missing from its labels. An offline test set exported before its labels are final makes the same error in the measurement.
 
@@ -207,16 +217,18 @@ Read the figure at three times.
 1. A video is shown at 12:00. Walk through when each of its three labels becomes final. Why can a training job at 12:10 trust a click 0 but not an engagement 0?
 2. A loan model labels a loan "defaulted" after 90 days of missed payments. The team retrains every night on loans issued in the past week. What default rate do those rows show, and what would you change?
 3. An offline test set is exported with its last day's rows included, before their engagement labels are final. What happens to the measured engagement rate, and how do you fix the export?
+4. A teammate asks why the system needs a watch-time alarm at all. Start from label delay and walk the chain to the alarm.
 
 <details><summary>Answers</summary>
 
 1. The click label is final at about 12:05. The tap comes within seconds, and the pipeline collects click labels after about 5 minutes. The watch>30s label is final when watching stops, between 12:05 and 12:30. Engagement takes an hour or more. At 12:10 the click window has closed, so a click 0 is final. The engagement window is still open, so an engagement 0 may still become a like or a share.
 2. No loan issued in the past week can have 90 days of missed payments. So every one of those rows is labelled "not defaulted", and the rows show a default rate of zero. All the future defaults among them are false 0s. Train the default label only on loans older than 90 days. For frequent retraining, use a signal that is known sooner.
 3. Late positives in those rows are recorded as 0. So the measured engagement rate is too low, and the model looks worse on those rows than it is. Drop the rows whose label window has not closed, or leave a gap before the export time.
+4. Click labels are final after about 5 minutes, and the watch and engagement labels take minutes to hours. So a run on fresh logs can trust only clicks, and the retrieval model retrains every 6-12 hours on clicks only. A click label cannot record that the user left after a few seconds. So each online run ranks clickbait a little higher, and the click rate rises. The weekly run on complete labels corrects the drift, but only once a week. Between weekly runs, watch time per click shows the drift, because it falls while clicks rise. So the alarm watches watch time per click.
 
 </details>
 
-*Source: core A2.1 (Feedback Delay); core A8.5 (Feedback Delay and Online Training); core A5.1 (Three Engagement Signals: Signal 1); core A2.6 (Temporal Evaluation; Leave a gap where labels are delayed); qa Q38; review R01 #15, R02 #10.*
+*Source: core A2.1 (Feedback Delay); core A8.5 (Feedback Delay and Online Training; Retraining Schedule; FAISS Rebuild Frequency and Model Retraining Coupling); core A2.2 (Which Metric Is the Clickbait Canary); core A2.5 (Concept Drift (Temporal Overfitting)); core A5.1 (Three Engagement Signals: Signal 1); core A2.6 (Temporal Evaluation; Leave a gap where labels are delayed); qa Q38; review R01 #2, #15, R02 #10.*
 
 ### A2.1.5 Stratified sampling and two click rates
 
@@ -380,7 +392,7 @@ The noise is cheaper at retrieval than at ranking, because retrieval's two mista
 | Watch head | the 428 numbers | 1 number: P(watch>30s) |
 | Engagement head | the 428 numbers | 4 numbers that add up to 1: P(none), P(like), P(share), P(rewatch) |
 
-The shared layers are the DCNv2 ranker (See A5.3).
+The shared layers are the DCNv2 ranker (See A5.3). The ranker could instead train one head on a composite label that mixes the three signals. A5.2.2 shows why three heads are the default (See A5.2.2).
 
 **Reading the engagement head.** The serving blend needs one engagement number: the probability of any engagement. That number is `P(any engagement) = 1 - P(none)`.
 
@@ -602,7 +614,7 @@ A head that predicts raw seconds would also need a different loss. Seconds have 
 ### A2.2.6 Watch time is the clickbait alarm
 
 
-**The question.** The online retrains use clicks only, so the model can drift toward clickbait between the weekly runs. Which metric detects that drift, and why not the click rate?
+**The question.** Labels become final at different speeds (See A2.1.4). So the system retrains on two schedules: the retrieval model every 6-12 hours on clicks only, and both models weekly on complete labels (See A8.5.2). The online retrains use clicks only, so the model can drift toward clickbait between the weekly runs. Which metric detects that drift, and why not the click rate?
 
 Watch time detects it. The click rate cannot, because clickbait drift makes the click rate go up.
 
@@ -826,7 +838,38 @@ r.addEventListener('input',draw);draw()})();
 
 ### A2.3.3 Class weighting vs downsampling: which and when
 
-> NOTE: Not in the notes yet. Core A2.3 and the outline cover this topic (overview.html).
+**The question.** Three tools correct rare positives: negative downsampling, pos_weight and an inverse-frequency task weight. What does each one act on, which ones inflate a head's probabilities, and which does this system use?
+
+| Tool | Acts on | Inflates the head's probabilities? | How it is undone | Used in this system? | Taught in |
+|---|---|---|---|---|---|
+| Negative downsampling | the training data: every positive is kept, and each negative with probability w | yes. The click head trains at 50% clicks, so it outputs 0.50 for an average video whose real chance is 0.085 | a calibration step after the head. For the click head, `r x p / (r x p + 1 - p)` with r = w = 0.093 maps 0.50 back to 0.085. The watch and engagement heads need Platt scaling or isotonic regression at the real rate | yes, w = 0.093: one non-click kept per click | See A2.1.5, A7.5.3 |
+| pos_weight (class weighting) | the positive rows inside one head's BCE loss, each counted k times | yes. With k = 10 at the real rate, an output of 0.50 maps back to about 0.09 | the same formula with r = 1 / k. With downsampling as well, r = w / k | no | See A2.3.1 |
+| Inverse-frequency task weight | a whole head's loss, positive and negative rows alike, between heads | no: it scales positive and negative rows by the same factor, so the head's loss is still minimized at the true probability | nothing to undo | yes: 2.0 / 3.3 / 50.0 | See A5.4.4 |
+
+**How to read it.**
+- **One correction for the rarity of a head.** pos_weight and inverse-frequency task weights correct the same rarity. Used together at 2% positives, they count an engagement positive about 50 x 49 = 2,450 times, against about 50 with one of them (See A5.4.4). So this system uses task weights and no pos_weight.
+- **Downsampling runs first.** The task weights are computed from the rates of the downsampled training set: 50%, 30% and 2%. So a retrain that changes w changes both the task weights and the calibration. Record w with the model.
+- **Recalibrate every inflated head before the blend.** The blend adds the head outputs as values, so an inflated head acts as if its blend weight were larger (See A5.5.2). AUC cannot show a skipped calibration, because the calibration map keeps the order.
+- **Which and when.** Both downsampling and class weighting can set a 1:1 class ratio, with the same correction. Here w = 0.093 trains on 17 rows per 100 impressions. Class weighting with k = 91.5 / 8.5 = 10.8 trains on all 100, with the same r = 0.093. So downsampling saves compute, and class weighting keeps every negative.
+  - **Mild imbalance, such as 30% positive:** use class weighting, or nothing. A 1:1 downsample keeps 60% of the rows and discards 57% of the negatives.
+  - **Severe imbalance at scale, about 1% positive:** downsample the negatives and correct. A 1:1 downsample keeps 2 rows per 100, and most of the dropped negatives are easy rows that add almost nothing to the gradient.
+- **Upsampling.** Duplicating each positive k times gives the same loss as pos_weight = k, at more compute. Upsampling negatives moves the ratio further from balance.
+
+**The rule.** Use one correction for the rarity of each head: inverse-frequency task weights or pos_weight, never both. Recalibrate any head whose probabilities are inflated before the blend, with the correction that matches what was done in training.
+
+#### Check yourself
+
+1. Walk through the click head of this system. Which tools act on it? What does it output for an average video, and which step maps that output back before the blend?
+2. An ads team's log has 8.5% clicks. It downsamples negatives at w = 0.093, trains its click head with pos_weight 10, and uses no task weights. Its calibration step uses r = 0.093. What should r be, and what does the wrong r do to an average ad?
+
+<details><summary>Answers</summary>
+
+1. Negative downsampling keeps one non-click per click, so the training set is 50% clicks. The task weight 2.0 multiplies the whole click loss, and there is no pos_weight. So the head outputs about 0.50 for an average video, whose real click chance is 0.085. The calibration step after the head uses r = w = 0.093 and maps 0.50 back to 0.085 before the blend.
+2. r should be w / k = 0.093 / 10 = 0.0093. In training, each click counts 10 times and the classes are 1:1, so the head outputs about 10 / 11 = 0.909 for an average ad. With r = 0.0093 the step maps 0.909 back to 0.085. With r = 0.093 it maps 0.909 to about 0.48, so the corrected odds are 10 times too high. The click term then counts far more in any blend than its weight says.
+
+</details>
+
+*Source: core A2.3 (Ranking Training Data: Impressions, Negatives and Downsampling; Class Weighting vs Downsampling: Which and When; Focal Loss and Upsampling Positives; What pos_weight costs: calibration); core A5.4 (Task Weighting Strategies: Inverse Frequency Weighting; Use inverse-frequency task weights or pos_weight, never both); core A5.5 (Loss weights and blend weights are different numbers); core A7.5 (How to calibrate a head); review R02 #20, #44, #46, #47.*
 
 #### What to remember
 
@@ -836,3 +879,4 @@ r.addEventListener('input',draw);draw()})();
 - pos_weight acts inside one head, and a task weight acts between heads. For a rare head use one of them, never both: together they count a positive about 2,450 times at 2% positives.
 - This system uses inverse-frequency task weights 2.0 / 3.3 / 50.0 and no pos_weight. The 4-class engagement head would use a per-class weight.
 - A head trained with pos_weight over-predicts, so it is recalibrated before the blend. AUC and nDCG cannot show a skipped calibration, because the calibration map keeps the order.
+- Negative downsampling and pos_weight both inflate a head's probabilities. For the click head, one formula undoes both, with r = w / k. Downsampling saves compute, and class weighting keeps every row (See A2.3.3).

@@ -222,7 +222,7 @@
 <h2 id="sA8-5">A8.5 Retraining schedule</h2>
 <p>A8.4 released one model. This module asks how often each stage gets a new one, and what one retrain involves. It comes after A8.4, because every retrain produces a model that must reach serving, and retrieval's retrain also needs an index rebuild. Topic A8.5.1 gives the cadence per stage: retrieval every 6-12 hours and weekly, ranking weekly, and re-ranking by config only. Topic A8.5.2 explains why the system retrains on two schedules, one for fresh data and one for complete labels. Topic A8.5.3 follows one retrieval retrain from data cutoff to serving. Topic A8.5.4 covers partial retraining, and when learning from every event is worth it.</p>
 <h3 id="sA8-5-1">A8.5.1 Retrain cadence per stage</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core A8.5 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in A8.5.2 (retrieval every 6-12 hours on clicks and weekly on complete labels; the ranker weekly only) and A8.5.3 (one retrieval retrain; re-ranking changes only its config). The table in A2.1.4 lists what follows from label delay, including the two schedules. Core A8.5 covers this topic.</p>
 </aside>
 <h3 id="sA8-5-2">A8.5.2 Online vs offline retraining</h3>
 <p><strong>The question.</strong> The system retrains on two schedules. Why two, and what does each one buy?</p>

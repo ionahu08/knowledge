@@ -120,6 +120,14 @@ The table gives the shapes of the two designs that keep the index, next to the t
 
 Many different faults produce the same symptom: Recall@100 falls, or CTR falls right after a retrain. A broken index, a reset parameter, a changed eval set, a dead source and a worse model all look alike on a dashboard. When recall or CTR drops, which single measurements tell the causes apart? The module comes last in this section, because each cause it separates belongs to an earlier module: the index (See A4.6), the sources (See A4.7), cold start (See A4.8) and training (See A4.4, A4.5). The first topic is the most common case, a CTR drop right after an index rebuild. The second gives a general ladder of four measurements, each of which rules out a group of causes. The third lists the fixes for a recall shortfall that is real.
 
+**Builds on:** Recall@100 and the TTNN-alone vs blended numbers (See A4.7.1). The rules for measuring recall are taught later, in A7.3. The ladder needs three of them, listed here.
+
+| What the ladder needs | The numbers | Used by | Taught in |
+|---|---|---|---|
+| Evaluate the model plus the ANN index, not exact search | illustratively, exact search gives Recall@100 = 65% and the shipped index 61%. A team that evaluates with exact search looks for a bug that does not exist | ladder steps 1 and 2 | See A7.3.2 |
+| Report recall per segment, weighted by traffic | warm / regular / new = 75 / 65 / 45% at 20 / 70 / 10% of traffic gives 65% overall. 90 / 66 / 10 also gives about 65%, with a broken cold-start path | ladder step 4 | See A7.3.2 |
+| TTNN alone vs all sources blended | warm users go from 70% to 75% (+5 points), new users from 15% to 45% (+30 points) | ladder step 3, fix 4 | See A4.7.1, A7.3.3 |
+
 ### A4.10.1 CTR drop after an index rebuild
 
 

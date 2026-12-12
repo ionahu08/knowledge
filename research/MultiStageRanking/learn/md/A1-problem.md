@@ -179,7 +179,7 @@ The labels are **proxies**: signals used in place of the goals. The model only s
 | Data | a held-out log | live traffic: the new model for one group, the current model for a control group |
 | Answers | "is this model obviously broken?" | "is this model better?" |
 
-AUC is the chance that a head scores a random positive above a random negative. Log loss measures how close its probabilities are to the labels. A model can win offline and lose online (See A7.2.2), so the A/B test decides.
+AUC is the chance that a head scores a random positive above a random negative. Log loss measures how close its probabilities are to the labels. A model can win offline and lose online (See A7.1.3), so the A/B test decides.
 
 **4. Why each goal can't be a label.** Add a column "came back on Tuesday?" to the example. The answer is yes, but it is one answer for the user's whole day.
 
@@ -409,7 +409,7 @@ r.addEventListener('input',draw);draw()})();
 **One request, step by step**
 
 1. **Fetch user features:** the request carries only a user ID and context such as time and device. So the system first looks up the user's features in a **feature store**: profile, recent watches, click rate per category. This lookup is called **feature hydration**.
-2. **Retrieval:** a two-tower model turns those features into a list of 64 numbers, called an embedding. Every video's embedding is computed in advance and stored in a FAISS index, kept in the retrieval servers' memory and rebuilt after each retrain (See A4.6.5). The index finds the 100 closest videos. It does approximate nearest neighbor (ANN) search: it skips most of the catalog, so it is fast but can miss some matches (See A4.1.1).
+2. **Retrieval:** a two-tower model turns those features into a list of 64 numbers, called an embedding. Every video's embedding is computed in advance and stored in a FAISS index, kept in the retrieval servers' memory and rebuilt after each retrain (See A4.6.5). The index finds the 100 closest videos. It does approximate nearest neighbor (ANN) search: it skips most of the catalog, so it is fast but can miss some matches (See A4.1.1). Two-tower is one of five retrieval sources. The sources' lists are merged into the 100 candidates, and in core's example two-tower supplies 35 of them (See A4.7.1).
 3. **Hydrate the candidates:** retrieval returns only 100 video IDs. So the system looks up each video's features, plus user-video features such as "this user's click rate on this creator".
 4. **Ranking:** DCNv2 scores the 100 from those user and video features. It has three outputs, one per signal (See A1.2.1), so it is a multi-task model. It keeps the top 50.
 5. **Re-ranking:** MMR (maximal marginal relevance; Carbonell and Goldstein, SIGIR 1998) picks 10 videos that score well and are not too similar to each other, and puts them in order.

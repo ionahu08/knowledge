@@ -144,15 +144,15 @@ L1:  Loss = MSE + lambda * sum(|weights|)
 
 ### B1.4.2 Dropout
 
-> NOTE: Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.4.1, "Dropout" and "Why divide by 0.7" (See B1.4.1). Core B1.4 covers this topic.
 
 ### B1.4.3 L2 and L1 penalties
 
-> NOTE: Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.4.1, "L2 vs L1" (See B1.4.1). Core B1.4 covers this topic.
 
 ### B1.4.4 Early stopping, and combining the tools
 
-> NOTE: Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.4.1, the epoch table with "Keep the epoch 3 checkpoint", and "Three tools, each acting in a different place" (See B1.4.1). Core B1.4 covers this topic.
 
 ### B1.4.5 Counting parameters, and model size vs data size
 
@@ -172,7 +172,7 @@ How does each optimizer turn a gradient into a weight change? Backpropagation gi
 
 ### B1.5.1 Gradient descent and momentum
 
-> NOTE: Not in the notes yet. Core B1.5 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.5.2, parts 1 and 2, "Plain gradient descent" and "SGD with momentum" (See B1.5.2). Core B1.5 covers this topic.
 
 ### B1.5.2 Adam
 
@@ -313,7 +313,7 @@ How should the learning rate change over training and with batch size? B1.1 show
 
 ### B1.6.1 Changing the learning rate during training
 
-> NOTE: Not in the notes yet. Core B1.6 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.6.2, from "A fixed rate fails at one end of training" to "Warmup" and its figure (See B1.6.2). Core B1.6 covers this topic.
 
 ### B1.6.2 Batch size and the learning rate
 

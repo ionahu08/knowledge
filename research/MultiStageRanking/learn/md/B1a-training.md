@@ -886,11 +886,11 @@ At 10 or more layers the first layers stop learning. This network avoids that in
 
 ### B1.3.2 Detecting and fixing unstable gradients
 
-> NOTE: Not in the notes yet. Core B1.3 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.3.1, Step 4 (how to see it), Step 5 (how to fix it) and "Healthy gradient norms" (See B1.3.1). Core B1.3 covers this topic, including the update-to-weight ratio, which the notes do not teach yet.
 
 ### B1.3.3 Normalization: BatchNorm and LayerNorm
 
-> NOTE: Not in the notes yet. Core B1.3 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in B1.3.1, from "Normalization keeps the values in range" to "BatchNorm's trap: train/test mismatch" (See B1.3.1). Core B1.3 covers this topic, including RMSNorm, which the notes do not teach yet.
 
 #### What to remember
 

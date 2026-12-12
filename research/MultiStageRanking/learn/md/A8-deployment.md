@@ -404,7 +404,7 @@ A8.4 released one model. This module asks how often each stage gets a new one, a
 
 ### A8.5.1 Retrain cadence per stage
 
-> NOTE: Not in the notes yet. Core A8.5 and the outline cover this topic (overview.html).
+> NOTE: Taught for now in A8.5.2 (retrieval every 6-12 hours on clicks and weekly on complete labels; the ranker weekly only) and A8.5.3 (one retrieval retrain; re-ranking changes only its config). The table in A2.1.4 lists what follows from label delay, including the two schedules. Core A8.5 covers this topic.
 
 ### A8.5.2 Online vs offline retraining
 

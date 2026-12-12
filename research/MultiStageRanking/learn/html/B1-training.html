@@ -525,10 +525,10 @@ bb.addEventListener('click',()=>{mode='bn';draw()});bl.addEventListener('click',
 </details>
 <p><em>Source: core B1.3 (Normalization: Why Gradients Vanish or Explode; What backpropagation computes, per weight; The Normalization Layers; Gradient Flow &amp; Vanishing Gradient Problem; Where gradients vanish or explode); core A5.3 (BatchNorm vs LayerNorm for ranking); core A4.6 (L2 Normalization); core A5.4 (Backward Pass: Loss -&gt; Weight Updates; Solution for DCNv2: why its gradients do not vanish); core A5.6 (Debugging Deep Network Issues); core A8.4 (Production Checklist); core A3.4 (Transformer Encoder Architecture); qa Q12, Q13, Q14, Q77; qa Module 4.6 checkpoint (Q4); review R02 #3, #42, #43; review R01 #14.</em></p>
 <h3 id="sB1-3-2">B1.3.2 Detecting and fixing unstable gradients</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.3 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.3.1, Step 4 (how to see it), Step 5 (how to fix it) and "Healthy gradient norms" (See <a class="ref" href="#sB1-3-1">B1.3.1</a>). Core B1.3 covers this topic, including the update-to-weight ratio, which the notes do not teach yet.</p>
 </aside>
 <h3 id="sB1-3-3">B1.3.3 Normalization: BatchNorm and LayerNorm</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.3 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.3.1, from "Normalization keeps the values in range" to "BatchNorm's trap: train/test mismatch" (See <a class="ref" href="#sB1-3-1">B1.3.1</a>). Core B1.3 covers this topic, including RMSNorm, which the notes do not teach yet.</p>
 </aside>
 <h4 id="h-what-to-remember-3">What to remember</h4>
 <ul><li>Backpropagation multiplies one factor per layer, a weight times an activation slope. Ten factors of 0.25 give about one millionth (vanishing), and factors of 10 to 100 give 3.6e16 (exploding).</li><li>Every fix keeps the factors near 1: ReLU, normalization, few layers, residual connections, small initial weights and a lower learning rate. Gradient clipping helps only an exploding gradient.</li><li>Per-layer gradient norms show the problem: early layers trending toward 0 means vanishing, and a jump of several powers of ten means exploding. Compare each layer with the same model's last good run; 0.01 to 0.1 is this ranker's observed range, not a rule.</li><li>Normalization keeps activations in about 0.1 to 10. BatchNorm normalizes each feature across the batch, and LayerNorm each sample across its features. The ranker uses BatchNorm at batch 256, with the training statistics saved for serving.</li><li>L2 normalization of embeddings is a different operation: it divides a vector by its length, so the dot product becomes cosine similarity.</li><li>In the ranker, the three head gradients meet at the 428 shared numbers, weighted by 2.0, 3.3 and 50.0. Then they split: 300 to the cross path and 128 to the deep path. The 4-layer deep path with BatchNorm and the cross layers' + x_l residuals keep the gradient from vanishing.</li></ul>
@@ -620,13 +620,13 @@ L1:  Loss = MSE + lambda * sum(|weights|)</code></pre>
 </details>
 <p><em>Source: core B1.4 (Regularization: Dropout; L1/L2 Regularization; Detecting Overfitting; Early Stopping; How They Combine); core B1.4 (Production Regularization); core A5.4 (Multi-task loss, and the raw-seconds batch example); core A2.5 (Concept Drift); qa Q15, Q16; review R01 #16.</em></p>
 <h3 id="sB1-4-2">B1.4.2 Dropout</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.4.1, "Dropout" and "Why divide by 0.7" (See <a class="ref" href="#sB1-4-1">B1.4.1</a>). Core B1.4 covers this topic.</p>
 </aside>
 <h3 id="sB1-4-3">B1.4.3 L2 and L1 penalties</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.4.1, "L2 vs L1" (See <a class="ref" href="#sB1-4-1">B1.4.1</a>). Core B1.4 covers this topic.</p>
 </aside>
 <h3 id="sB1-4-4">B1.4.4 Early stopping, and combining the tools</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.4.1, the epoch table with "Keep the epoch 3 checkpoint", and "Three tools, each acting in a different place" (See <a class="ref" href="#sB1-4-1">B1.4.1</a>). Core B1.4 covers this topic.</p>
 </aside>
 <h3 id="sB1-4-5">B1.4.5 Counting parameters, and model size vs data size</h3>
 <aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.4 and the outline cover this topic (overview.html).</p>
@@ -636,7 +636,7 @@ L1:  Loss = MSE + lambda * sum(|weights|)</code></pre>
 <h2 id="sB1-5">B1.5 Optimizers</h2>
 <p>How does each optimizer turn a gradient into a weight change? Backpropagation gives every weight a gradient (See <a class="ref" href="#sB1-1-1">B1.1.1</a>), and B1.3 kept that gradient in a usable range. Step 3 still has to decide how far to move each weight. Plain gradient descent moves every weight by the learning rate times its gradient. Momentum and Adam keep running averages for each weight, so the same gradient can give a different step. This module feeds the same gradients to each optimizer and compares the steps. It comes after B1.4 because AdamW changes where the weight penalty of B1.4 is applied: in the update, instead of in the loss.</p>
 <h3 id="sB1-5-1">B1.5.1 Gradient descent and momentum</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.5 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.5.2, parts 1 and 2, "Plain gradient descent" and "SGD with momentum" (See <a class="ref" href="#sB1-5-2">B1.5.2</a>). Core B1.5 covers this topic.</p>
 </aside>
 <h3 id="sB1-5-2">B1.5.2 Adam</h3>
 <p><strong>The question.</strong> Backpropagation gives every weight a gradient. How does each optimizer turn that gradient into an actual step?</p>
@@ -715,7 +715,7 @@ Object.keys(B).forEach(k=>B[k].addEventListener('click',()=>{cur=k;draw()}));dra
 <h2 id="sB1-6">B1.6 Learning rate schedule and batch size</h2>
 <p>How should the learning rate change over training and with batch size? B1.1 showed that the learning rate sets the step length: too small is slow, and too large overshoots or diverges. B1.5 showed how each optimizer turns a gradient into a step. This module changes the learning rate itself, in two ways. First, a schedule starts the rate high and ends it low, with a warmup ramp at the start. Second, a change of batch size changes the number of steps per epoch, so the rate must change with it. The rule differs for SGD with momentum and for Adam, and InfoNCE breaks both rules.</p>
 <h3 id="sB1-6-1">B1.6.1 Changing the learning rate during training</h3>
-<aside class="co co-note"><div class="co-k">Note</div><p>Not in the notes yet. Core B1.6 and the outline cover this topic (overview.html).</p>
+<aside class="co co-note"><div class="co-k">Note</div><p>Taught for now in B1.6.2, from "A fixed rate fails at one end of training" to "Warmup" and its figure (See <a class="ref" href="#sB1-6-2">B1.6.2</a>). Core B1.6 covers this topic.</p>
 </aside>
 <h3 id="sB1-6-2">B1.6.2 Batch size and the learning rate</h3>
 <p><strong>The question.</strong> Should the learning rate stay the same for the whole run? And when the batch size changes, how should the learning rate change?</p>
