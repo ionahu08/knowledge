@@ -490,6 +490,20 @@ rl.addEventListener('input',draw);rw.addEventListener('input',draw);draw()})();
 
 > WEAK: Easy to confuse: a task weight too high and a learning rate too high. Both look like "the loss oscillates". Count the oscillating tasks. In one recorded case the engagement weight was 20.0, only the engagement loss oscillated after epoch 15, and the first diagnosis wrongly blamed the learning rate.
 
+**Which losses go wrong: the full table.** Count the tasks whose loss goes wrong first, because the count names the cause. A task weight scales one task's step; the learning rate scales every task's step.
+
+| What the curves show | Cause | Change | See |
+|---|---|---|---|
+| one task's training loss oscillates, the others are smooth | that task's weight is too high | lower that weight, for example 100 -> 50 -> 30 | this topic |
+| one task's training loss stalls | that task's weight is too low | raise that weight, for example 30 -> 50 | this topic |
+| every task's training loss oscillates | the learning rate is too high | lower the learning rate; leave the weights | this topic |
+| one task improves while another gets worse | the two tasks conflict (negative transfer) | name the conflicting pair; raise the weaker task's weight and lower the dominant one's, or switch to loss-weighted | See A5.2.5 |
+| several tasks see-saw: each weight change helps one and hurts another | a weight only decides which task wins the shared parameters | change the architecture: MMoE or PLE; or PCGrad | See A5.4.6, A5.2.6 |
+| every task's validation loss rises while training loss falls | overfitting, not weighting | regularize more | See A5.4.8 |
+
+- **Why the count matters:** tuning weights for a learning-rate problem changes the balance between tasks and leaves every loss oscillating.
+- **Why weights stop working with many conflicts:** raising one weight takes shared capacity from another task, so the damage moves instead of going away.
+
 **The order to try strategies.** Loss-weighting can't run at step 0, because there are no loss values yet.
 
 1. **Before training: inverse frequency.** The positive rates are known. Static, easy to script, correct from the first step.
@@ -688,6 +702,20 @@ Two more methods act on the gradients. GradNorm (Chen et al., ICML 2018) balance
 | PCGrad | per-head gradients, plus about 10,000 pairwise comparisons |
 
 Random loss weighting (Lin et al., 2021) draws the weights at random at each step, and it is a strong baseline. So benchmark any method against it before trusting a gain. Note also the direction of uncertainty weighting. The loss-weighting strategy of A5.4.4 sets weight = loss. Uncertainty weighting sets weight = 1 / loss, the opposite direction, with a learned guard (See A5.4.4).
+
+**Choosing a method by the problem.** Name the problem first, because the methods make opposite calls on the same head.
+
+| Method | Problem it fits | What it does | Cost or blind spot |
+|---|---|---|---|
+| Uncertainty weighting | some heads have mostly noisy labels | a head whose loss stays high gets a lower weight (weight = 1 / L at the optimum) | a converged head has a small loss, so it keeps a high weight |
+| DWA | heads progress at different speeds; the cheapest method is needed | a head whose loss is falling slowly gets a higher weight | cannot tell "slow because hard" from "slow because nothing to learn", so it raises junk heads |
+| GradNorm | the rate of training differs across heads | balances per-head gradient norms at the shared layer | computes every head's gradient norm at the shared layer |
+| PCGrad | two heads' gradients point in opposite directions (a conflict, not a scale problem) | removes the conflicting component of one task's gradient | per-head gradients, plus about 10,000 pairwise comparisons at 100 heads |
+
+- **Noisy labels among the heads:** uncertainty weighting, because it lowers the heads it cannot predict.
+- **Uneven progress, and cost matters:** DWA, if no head has junk labels.
+- **A conflict:** PCGrad, or the architecture of Step 4. A weight method only changes scale.
+- **Any method:** trust it only after it beats random weights.
 
 **Step 4: use architecture for conflict.** A weight only decides which task's gradient is the larger part of each update to the shared layers. So a weight can fix a difference in scale, and it cannot fix a conflict. Routing sends conflicting tasks to different parameters, so they no longer update the same ones.
 

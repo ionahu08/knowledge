@@ -68,7 +68,7 @@ How does one model score each candidate on click, watch time and engagement, and
 | A5.1 The ranking problem | `A5-ranking/A5.1-the-ranking-problem.md` | 4.1, 4.5 | 82 |
 | A5.2 Multi-task structure and task conflict | `A5-ranking/A5.2-multitask-structure-and-task-conflict.md` | 1.4, 4.2, 2.4, 4.1, 4.4, 7.1 | 467 |
 | A5.3 Ranking architecture: DCNv2 and alternatives | `A5-ranking/A5.3-ranking-architecture-dcnv2-and-alternatives.md` | 4.4, 4.5, 4.6, 1.2, 7.1 | 601 |
-| A5.4 Training the ranker: losses, task weights and settings | `A5-ranking/A5.4-training-the-ranker-losses-task-weights.md` | 4.7, 4.5, 1.4, 4.2, 7.1, 4.6 | 658 |
+| A5.4 Training the ranker: losses, task weights and settings | `A5-ranking/A5.4-training-the-ranker-losses-task-weights.md` | 4.7, 4.5, 1.4, 4.2, 7.1, 4.6 | 682 |
 | A5.5 Serving: from three heads to one order | `A5-ranking/A5.5-serving-from-three-heads-to-one.md` | 4.5, 4.7, 1.4, 7.1, 4.3 | 215 |
 | A5.6 Debugging the ranker | `A5-ranking/A5.6-debugging-the-ranker.md` | 4.6 | 63 |
 | A5.7 Scaling the ranker: Wukong | `A5-ranking/A5.7-scaling-the-ranker-wukong.md` | 8.3 | 252 |
