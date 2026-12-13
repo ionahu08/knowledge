@@ -234,6 +234,14 @@ Evaluation and deployment, and one branch that only this problem needs (Auction 
 Re-ranking and exploration in C2, Geographic retrieval in C3, Objective and pricing in C4). A branch that
 a later branch uses comes first (R3). The last module is Connections and summary, as on every page.
 
+**The root's table of assumed facts is grouped.** It has three columns, Group, Fact and Assumed value,
+and the groups come in this order (set by the reader on 2026-12-12; C1 done, C2 to C4 to follow): Items
+(active count, new per day), Users (total or monthly active, daily active), Requests (requests per user per
+day, items per request, and the ad load or the page's counterpart), Interactions (the rates of the events
+the page predicts), the goal (what the customer pays for, or what the platform maximizes), and Latency
+budget. A group with no fact on the page is left out, not filled with a guess. The group name is written
+on the first row of its group only. A new assumed value is also stated in the matching clarifying question.
+
 **No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
 separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
 because the page as a whole is already the full solution). The end-to-end pass is the second row of the
