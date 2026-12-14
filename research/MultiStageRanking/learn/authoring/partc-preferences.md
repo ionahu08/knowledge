@@ -220,6 +220,13 @@ Two parts.
 
 Apply both parts to C2 to C4 when asked.
 
+**Change, 2026-12-13: an impression is not a model target (C1).** Set by the collaborator: "We never
+predict impression", so listing it as a candidate target is "a super weird thing to discuss". C1.2.2 lost
+its impression rows in the candidate-target table and in the label table, and its first follow-up now
+gives the conversion bids as the only reason for a second task. What a bid per 1,000 impressions is worth
+stays in the Business objectives table (C1.2.1), because it is a bid type, not a prediction. The same
+holds on every page.
+
 ---
 
 ## P4. Data, labels and features follow the reader's six-part frame, in one branch
