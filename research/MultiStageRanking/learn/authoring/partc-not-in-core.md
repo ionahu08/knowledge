@@ -40,20 +40,20 @@ reorganized the same day. On 2026-12-13 its data branch was split into Training 
 
 ## C2 Interview design: short-video recommendation (4)
 
-C2 was renumbered on 2026-12-12, when its Baseline branch was removed; `tree-moves.md` maps the old
-numbers to the new ones.
+C2 was renumbered on 2026-12-12, when its Baseline branch was removed, and again on 2026-12-13, when it
+took C1's frame; `tree-moves.md` maps the old numbers to the new ones.
 
 | Topic | Claim |
 |---|---|
 | C2.1 | the 45-minute time plan for the session: 0-5 clarify; 5-20 one pass, end to end, through the topics marked "In every answer"; 20-38 deep dives; 38-45 evaluation, rollout and rollback |
-| C2.2.1 | a full-screen autoplay feed has no click, so the first label becomes a skip or a short-watch threshold chosen by the product team |
-| C2.4.3 | a pretrained audio encoder gives one vector per clip for music and sound (core A3.5 covers text, images and video frames) |
+| C2.2.2 | a full-screen autoplay feed has no click, so the first label becomes a skip or a short-watch threshold chosen by the product team |
+| C2.4.5 | a pretrained audio encoder gives one vector per clip for music and sound (core A3.5 covers text, images and video frames) |
 | C2.6.2 | the A/B engagement rate (3.2%, core A7.8) and the label rate (0.34% of impressions, core A1.2 and A5.4) are different metrics, so 3.2% is compared across arms only |
 
 ## C3 Interview design: nearby places (29)
 
-C3 was renumbered on 2026-12-12, when its Baseline branch was removed; `tree-moves.md` maps the old
-numbers to the new ones.
+C3 was renumbered on 2026-12-12, when its Baseline branch was removed, and again on 2026-12-13, when it
+took C1's frame; `tree-moves.md` maps the old numbers to the new ones.
 
 Core A6.8 (location-based recommendation) holds the base of this page: geohash and S2 cells, the radius,
 distance in the score, place features, visit labels with consent, and coarse location. Core A7.9 holds
@@ -71,43 +71,45 @@ randomizing by geography and switchback tests. The claims below are the ones cor
 | C3.3.4 | "open at arrival": in "now" mode a place must be open at now plus the travel time |
 | C3.3.4 | hour and day features use the place's local time zone; a server-time hour shifts every hour feature |
 | C3.3.4 | opening hours are a weekly schedule plus dated exceptions; unknown hours are not treated as open |
-| C3.4.2 | visit detection: the phone stays within some distance of the place for a minimum time; both thresholds are tuned on visits that users confirm |
-| C3.4.2 | a visit is credited to an impression of that place within a window before it (24 hours, assumed) |
-| C3.4.2 | noise in visit labels: location error among tall buildings, places that share a building, people who wait next to a place |
-| C3.4.2 | users who allow background location may differ from the others, so the visit head's calibration is checked per segment |
-| C3.4.5 | place-table leaks: ratings, review counts or "closed" flags read from today's table |
-| C3.4.5, C3.7.1 | before a launch in new markets, test on whole cities left out of training |
-| C3.4.6 | three consent levels (none; precise while the app is open; background) and what each allows |
-| C3.4.6 | home and work areas are sensitive: stored as coarse cells, and only for users who consent |
-| C3.4.6 | one model with a "precise location off" flag, or a separate model on coarse inputs, and when each fits |
+| C3.4.3 | visit detection: the phone stays within some distance of the place for a minimum time; both thresholds are tuned on visits that users confirm |
+| C3.4.3 | a visit is credited to an impression of that place within a window before it (24 hours, assumed) |
+| C3.4.3 | noise in visit labels: location error among tall buildings, places that share a building, people who wait next to a place |
+| C3.4.3 | users who allow background location may differ from the others, so the visit head's calibration is checked per segment |
+| C3.4.4 | place-table leaks: ratings, review counts or "closed" flags read from today's table |
+| C3.4.4, C3.7.1 | before a launch in new markets, test on whole cities left out of training |
+| C3.4.7 | three consent levels (none; precise while the app is open; background) and what each allows |
+| C3.4.7 | home and work areas are sensitive: stored as coarse cells, and only for users who consent |
+| C3.4.7 | one model with a "precise location off" flag, or a separate model on coarse inputs, and when each fits |
 | C3.5.1 | weather as a context feature where available, with a missing flag elsewhere |
-| C3.5.2 | photo vectors and review vectors are averaged per place, separately |
-| C3.5.3 | signals that a place changed: owner updates, user reports, activity that falls to zero against its usual level; confirm before removing a place |
-| C3.5.3 | a place that moves keeps its ID vector and history; its cell, coordinates and area features change |
-| C3.5.5 | place examples of training-serving skew: km in training and miles at serving, server hour against local hour, travel time recomputed on a new road map |
+| C3.5.4 | photo vectors and review vectors are averaged per place, separately |
+| C3.5.5 | signals that a place changed: owner updates, user reports, activity that falls to zero against its usual level; confirm before removing a place |
+| C3.5.5 | a place that moves keeps its ID vector and history; its cell, coordinates and area features change |
+| C3.5.7 | place examples of training-serving skew: km in training and miles at serving, server hour against local hour, travel time recomputed on a new road map |
 | C3.6.1 | negatives from the same area: batches built from one region, or random places from the user's area |
 | C3.6.2 | rows without background consent have no visit label, so they add no visit loss |
 | C3.7.2 | crowding at places as a source of interference between the arms of an A/B test |
 | C3.7.3 | the canary and the ramp go region by region, starting with regions that differ in density, time zone and language |
 | C3.7.3 | catalog data such as opening hours needs its own rollback; a model rollback does not undo it |
 
-## C4 Interview design: ranking for value (14)
+## C4 Interview design: ranking for value (16)
 
-C4 was renumbered on 2026-12-12, when its Baseline branch was removed; `tree-moves.md` maps the old
-numbers to the new ones.
+C4 was renumbered on 2026-12-12, when its Baseline branch was removed, and again on 2026-12-13, when it
+took C1's frame; `tree-moves.md` maps the old numbers to the new ones.
 
 | Topic | Claim |
 |---|---|
 | C4.1 | the 45-minute time plan for the session: 0-5 clarify; 5-20 one pass, end to end, through the topics marked "In every answer"; 20-38 deep dives chosen with the interviewer; 38-45 evaluation and launch |
-| C4.2.1 | purchases reported by the advertiser when they happen off the app |
-| C4.3.1 (also C4.3.3, C4.6.1, C4.7.1, C4.7.4) | the 7-day attribution window and the 60% one-day share, both assumptions of the scene |
-| C4.3.1 | attribution rules such as the last click, and the window length as a business choice |
+| C4.2.1 | keeping the advertiser's goal (purchases, clicks, reach) apart from the billed event |
+| C4.2.1 | the names CPC, target CPA and CPM, given once in a names note; the page itself says bid per click, bid per purchase and bid per 1,000 impressions (core A1.2 names target CPA only) |
+| C4.2.6 | purchases reported by the advertiser when they happen off the app |
+| C4.3.1 (also C4.2.1, C4.3.2, C4.3.4, C4.3.5, C4.4.2, C4.5.1, C4.6.1, C4.7.1, C4.7.4) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
+| C4.3.2 | attribution rules such as the last click, and the window length as a business choice |
 | C4.4.1 | an advertiser feature group (advertiser ID, account age, past CVR) |
-| C4.5.2 | a hide-probability term in the ad score, its exchange rate, and its effect on the price |
-| C4.5.4 | the proportional throttling update and the 8% hourly traffic share (illustrative) |
-| C4.5.5 | target ROAS, the order-value head and its log bias, and the bid products beyond target CPA (target CPA itself is in core A1.2) |
+| C4.2.2, C4.5.1 | a hide-probability term in the ad score, its exchange rate, and its effect on the price |
+| C4.5.2 | the proportional throttling update and the 8% hourly traffic share (illustrative) |
+| C4.5.3 | target ROAS, the order-value head and its log bias, and the bid products beyond target CPA (target CPA itself is in core A1.2) |
 | C4.6.4 | a value-based second retrieval source, merged by quota |
-| C4.7.2 | advertiser cost per purchase as a launch metric |
+| C4.2.1, C4.7.2 | advertiser cost per purchase as a goal metric and as a launch metric |
 | C4.7.2 | advertisers lowering bids or stopping campaigns after paying more per purchase |
 | C4.7.3 | budget-split A/B tests, and the $800 spend under the old ranker (an assumption); the direction of the bias is cited to core A7.9 |
 | C4.7.4 | prices computed in shadow mode |

@@ -227,23 +227,25 @@ B teach every topic of the system once; a Part C page lays out one interview ans
 Rules R1 to R10 apply, with these additions.
 
 **The order of the branches is the order of the answer.** The root (C?.1 The prompt) states the
-question, the numbers to assume and a 45-minute time plan. Then come Problem navigation (the clarifying
-questions, each with the answer to assume if the interviewer leaves it open; then what the system
-maximizes, and the scale with the stages it forces), Training data and labels, Features, Modeling,
-Evaluation and deployment, and one branch that only this problem needs (Auction and pacing in C1,
-Re-ranking and exploration in C2, Geographic retrieval in C3, Objective and pricing in C4). A branch that
-a later branch uses comes first (R3). The last module is Connections and summary, as on every page.
+question, the words used on every branch, the job in one sentence and a 45-minute time plan; the numbers
+are asked for in Problem navigation. Then come Problem navigation (six topics: Business objectives, Model
+objective, the step that turns the predictions into the final score, Scale, Latency budget and stages, and
+Other constraints; each question with the answer to assume if the interviewer leaves it open), Training
+data and labels, Features, Modeling, Evaluation and deployment, and one branch that only this problem
+needs (Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3, Objective
+and pricing in C4). A branch that a later branch uses comes first (R3): Geographic retrieval is C3.3,
+before the data branch, and Objective and pricing is C4.5, before Modeling. The last module is
+Connections and summary, as on every page.
 
-**The root's table of assumed facts is grouped.** It has three columns, Group, Fact and Assumed value,
-and the groups come in this order (set by the reader on 2026-12-12; C1 done, C2 to C4 to follow): Items
-(active count, new per day), Users (total or monthly active, daily active), Requests (requests per user per
-day, items per request, and the ad load or the page's counterpart), Interactions (the rates of the events
-the page predicts), the goal (what the customer pays for, or what the platform maximizes), and Latency
-budget. A group with no fact on the page is left out, not filled with a guess. The group name is written
-on the first row of its group only. A new assumed value is also stated in the matching clarifying question.
-On C1 the root has no facts table since 2026-12-13, at the reader's request (P2 in `partc-preferences.md`):
-the counts sit in the Scale topic, one question per fact in the same groups, the advertiser's goal in
-Business objectives, and the latency budget in the latency topic. C2 to C4 keep the root table for now.
+**The assumed facts are grouped, and they sit in Problem navigation.** The groups come in this order
+(set by the reader on 2026-12-12): Items (active count, new per day), Users (total or monthly active, daily
+active), Requests (requests per user per day, items per request, and the ad load or the page's
+counterpart), Interactions (the rates of the events the page predicts), the goal (what the customer pays
+for, or what the platform maximizes), and Latency budget. A group with no fact on the page is left out,
+not filled with a guess. No page has a facts table in its root (P2 in `partc-preferences.md`; C1 since
+2026-12-13 at the reader's request, C2 to C4 the same day at the collaborator's): the counts sit in the
+Scale topic, one question per fact in the groups above, the goal in Business objectives, and the latency
+budget in the latency topic.
 
 **The reader's own frame.** The reader prepares these answers with a frame of their own, and each
 preference is logged, with its reasons and the pages it is applied to, in `partc-preferences.md`. A
@@ -255,7 +257,9 @@ feature groups, feature engineering, labels, the split, and the problems in the 
 collaborator split it in two again: C1.3 Training data and labels holds what the system collects and learns
 from (collection, labels, the split and the problems in the data), and C1.4 Features holds what the models
 read (groups, encoding, cold start, training-serving consistency). The six parts stay, in their order within
-each branch, so C1 has the same branches as C2 to C4 again.
+each branch, so C1 has the same branches as C2 to C4 again. Later on 2026-12-13 the collaborator asked for
+C1's whole frame on C2 to C4 ("just make the rest similar with C1"), so P2 to P6 now hold on all four
+pages; P5 applies where a page has advertisers (C1 and C4).
 
 **Problem navigation says what, not how.** Set by the collaborator on 2026-12-13 (the change under P3 in
 `partc-preferences.md`). Problem navigation finds out what the problem is and what the model predicts:
@@ -265,12 +269,16 @@ build the system is technical detail for the later branches: the loss, the heads
 stage, the index and the serving. A definition that Problem navigation held moves to the first later
 topic that needs it; nothing is deleted. On C1, the two-tower model and the ANN index are defined in
 C1.4.1, the cross in C1.4.4, the head in C1.3.3, log loss and AUC in C1.3.4, and DCNv2 at the opening of
-C1.5. C2 to C4 follow when asked.
+C1.5. C2 to C4 took the rule the same day. On C2: two-tower and ANN in C2.4.1, the head in C2.3.2, log
+loss and AUC in C2.3.3, DCNv2 at the opening of C2.5. On C3: two-tower and ANN in C3.3.1, the head in
+C3.4.2, log loss and AUC in C3.4.4, DCNv2 at the opening of C3.6. On C4: the head in C4.3.3, log loss and
+AUC in C4.3.5, DCNv2 at the opening of C4.6, two-tower and ANN in C4.6.4.
 
 **Every topic has two layers.** Set by the collaborator on 2026-12-13 (P6 in `partc-preferences.md`), so
 that what to say is kept apart from what explains it: the reader keeps the big picture, and skips what
 they already know. First applied to C1's Problem navigation, then the same day to every topic of C1
-(C1.2 to C1.7). The prompt (C?.1) and the summary module keep their form. After the question box and
+(C1.2 to C1.7), and then to every topic of C2 to C4 (C?.2 to C?.7). The prompt (C?.1) and the summary
+module keep their form. After the question box and
 "When to raise it.", each topic has:
 
 1. One framed box, "What to lay out" (`<aside class="co co-say">`, label `<div class="co-k">What to lay
@@ -290,8 +298,7 @@ they already know. First applied to C1's Problem navigation, then the same day t
 A note after the page's map, "How to read this page" (`<p class="ex-legend">`), says how to read the boxes
 and the blocks. One script follows it. Each branch opening ends with a button (`<p class="ex-ctl"><button
 type="button" class="ex-toggle">`) that opens or closes the blocks of that branch only, up to the next
-h2. The styles are in `assets/style.css`, under the comment "Part C Problem navigation". C2 to C4 keep
-the one-layer form until the collaborator asks.
+h2. The styles are in `assets/style.css`, under the comment "Part C Problem navigation".
 
 **No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
 separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
@@ -301,15 +308,14 @@ minute or two each, and go deep after that. What a Baseline branch held goes to 
 needs it: the objective and the stages to Problem navigation, the training row and its labels to the
 first data topic, the models to the opening of Modeling, the metric definitions to the first topic that
 scores a model, and the upgrade path to the Modeling topic on scaling the ranker. All four pages follow
-this rule. On C2 to C4 the stages topic also names the models and the objective defines the metrics,
-until the rule "Problem navigation says what, not how" reaches them; on C1 the metrics are defined in
-the data split (C1.3.4).
+this rule. The stages topic names the stages without the models, and the metrics are defined in each
+page's data split (C1.3.4, C2.3.3, C3.4.4, C4.3.5).
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
 allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to thirteen
 per page. Before the Source line, "Interviewer follow-ups" asks two or three questions, with the answers in
-a closed details block. On C1 the follow-ups are the Follow-ups block of the two layers (above), with
-each question next to its answer.
+a closed details block. On every page the follow-ups are the Follow-ups block of the two layers
+(above), with each question next to its answer.
 
 **Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
 for scaling the ranker. No popularity, rule or logistic regression step comes before them (set by the

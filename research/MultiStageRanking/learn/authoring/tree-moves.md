@@ -702,6 +702,41 @@ marker `arr-C2-3-5` now `arr-C2-2-4`, and `viz-C2-9-graph` is `viz-C2-8-graph`, 
 | C2.8.3 | Exploration slots | C2.7.3 | Exploration slots |
 | C2.9 | Connections and summary | C2.8 | Connections and summary |
 
+### C2 C1's frame applied (2026-12-13)
+
+At the collaborator's request C2 took C1's frame: the facts of the root moved into Problem navigation,
+which now has C1's six topics and says what, not how; the data and features branches follow the six-part
+order; and every topic has the two layers (`partc-preferences.md`, P2 to P4 and P6). No content was
+dropped. The figure `viz-C2-2-4-request` is now `viz-C2-2-5-request`, and its arrow marker `arr-C2-2-4`
+is `arr-C2-2-5`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C2.1 | The prompt | C2.1 | The prompt (its scene table moved into Problem navigation) |
+| C2.2 | Problem navigation | C2.2 | Problem navigation |
+| C2.2.1 | Clarifying questions | C2.2.1 to C2.2.6 | each question moved to the topic it decides |
+| C2.2.2 | Objective and the value blend | C2.2.1, C2.2.2, C2.2.3 | the goal tiers to Business objectives, the events and retention to Model objective, the blend to Value blend; log loss and AUC to C2.3.3 |
+| C2.2.3 | Scale and latency | C2.2.4, C2.2.5 | the load to Scale, the budget to Latency budget and stages; the index size to C2.5.1 |
+| C2.2.4 | Stages and models | C2.2.5, C2.2.6 | the stages to Latency budget and stages, the rules to Other constraints; two-tower and ANN to C2.4.1, the sources table to C2.4.6, the request path to C2.4.7, DCNv2 and the heads to the C2.5 opening, recall and retrieval time against K to C2.5.1 |
+| - | - | C2.2.1 to C2.2.6 | Business objectives, Model objective, Value blend, Scale, Latency budget and stages, Other constraints |
+| C2.3 | Training data and labels | C2.3 | Training data and labels |
+| C2.3.2 | Data collection | C2.3.1 | Impression logs and the collection window (with the window from old C2.3.3) |
+| C2.3.1 | Rows, labels and the real goal | C2.3.2 | Rows, labels and the real goal |
+| C2.3.3 | Delayed labels and leakage | C2.3.1, C2.3.3 | the window to C2.3.1; the split and leakage to the new C2.3.3 |
+| - | - | C2.3.3 | Data split and leakage (new, with core A2.6) |
+| C2.3.5 | Imbalance and calibration | C2.3.4 | Imbalance and calibration |
+| C2.3.4 | Position bias and the feedback loop | C2.3.5 | Biases in logged data (adds popularity bias, core A2.4) |
+| C2.4 | Features | C2.4 | Features |
+| C2.4.1 | User history and context | C2.4.1 | Feature groups (with old C2.4.2's table, and two-tower and ANN) |
+| C2.4.2 | Video and creator features | C2.4.1 to C2.4.4 | the table to C2.4.1, the counters and rates to C2.4.2, the IDs to C2.4.3, the log-scaling follow-up to C2.4.4 |
+| - | - | C2.4.2 | Counters and freshness (new, with core A3.1) |
+| - | - | C2.4.3 | Categorical features: one-hot and embeddings (new, with core A3.2) |
+| - | - | C2.4.4 | Numeric features: scaling, buckets and missing values (new, with core A3.3; the missing values came from old C2.4.5) |
+| C2.4.3 | Content embeddings | C2.4.5 | Text, image, video and audio: pretrained encoders |
+| C2.4.4 | Cold start | C2.4.6 | Cold start (with the sources table) |
+| C2.4.5 | Training-serving consistency | C2.4.7 | Training-serving consistency (with the request path) |
+| C2.5 to C2.8 | Modeling, Evaluation and deployment, Re-ranking and exploration, Connections and summary | C2.5 to C2.8 | unchanged numbers and titles; DCNv2 and the heads are now defined at the C2.5 opening |
+
 ## C3 Interview design: nearby places (Part C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C3.3) was removed at the collaborator's request.
@@ -753,6 +788,46 @@ now `mk-C3-8` and `mk-C3-8-on`.
 | C3.8.2 | Online metrics and the A/B test | C3.7.2 | Online metrics and the A/B test |
 | C3.8.3 | Staged rollout, guardrails and rollback | C3.7.3 | Staged rollout, guardrails and rollback |
 | C3.9 | Connections and summary | C3.8 | Connections and summary |
+
+### C3 C1's frame applied (2026-12-13)
+
+At the collaborator's request C3 took C1's frame: the facts of the root moved into Problem navigation,
+which now has C1's six topics and says what, not how; the data and features branches follow the six-part
+order; and every topic has the two layers (`partc-preferences.md`, P2 to P4 and P6). Geographic retrieval
+stays C3.3, before the data branch, because later branches build on it (R3). No content was dropped. The
+figure `viz-C3-2-3-funnel` is now `viz-C3-2-5-funnel`, and its arrow marker `arr-C3-2-3` is `arr-C3-2-5`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C3.1 | The prompt | C3.1 | The prompt (its facts table moved into Problem navigation) |
+| C3.2 | Problem navigation | C3.2 | Problem navigation |
+| C3.2.1 | Clarifying questions | C3.2.1 to C3.2.6 | each question moved to the topic it decides: the goal and the success action to C3.2.1 and C3.2.2, the counts to C3.2.4, the budget to C3.2.5, the limits to C3.2.6 |
+| - | - | C3.2.1 | Business objectives (new; the goal tiers also stay in C3.7.2) |
+| C3.2.2 | Success actions and the objective | C3.2.2 | Model objective |
+| C3.2.2 | Success actions and the objective | C3.2.3 | Expected-value score (log loss and AUC moved to C3.4.4) |
+| C3.2.3 | Scale, latency and stages | C3.2.4 | Scale |
+| C3.2.3 | Scale, latency and stages | C3.2.5 | Latency budget and stages (the model names moved to C3.3.1 and the C3.6 opening) |
+| - | - | C3.2.6 | Other constraints (new) |
+| C3.3, C3.3.n | Geographic retrieval | C3.3, C3.3.n | Geographic retrieval (C3.3.1 gained the two-tower model and the ANN index) |
+| C3.4 | Training data and labels | C3.4 | Training data and labels |
+| - | - | C3.4.1 | Impression logs and the collection window (new, from core A2.1) |
+| C3.4.1 | Training rows and proxy labels | C3.4.2 | Training rows and proxy labels |
+| C3.4.2 | Delayed and noisy visit labels | C3.4.3 | Delayed and noisy visit labels |
+| C3.4.5 | Leakage and time-based splits | C3.4.4 | Data split and leakage |
+| C3.4.3 | Imbalance, sampling and calibration | C3.4.5 | Imbalance, sampling and calibration |
+| C3.4.4 | Position bias and feedback loops | C3.4.6 | Biases in logged data and exploration |
+| C3.4.6 | Location privacy and consent | C3.4.7 | Location privacy and consent |
+| C3.5 | Features | C3.5 | Features |
+| C3.5.1 | User, place and context features | C3.5.1 | Feature groups (its one-hot paragraph moved to C3.5.2) |
+| - | - | C3.5.2 | Categorical features: one-hot and embeddings (new: from old C3.5.1 and C3.5.4, and core A3.2) |
+| - | - | C3.5.3 | Numeric features: scaling, buckets and missing values (new: from old C3.5.4, and core A3.3) |
+| C3.5.2 | Photos and reviews as embeddings | C3.5.4 | Photos and reviews: pretrained encoders |
+| C3.5.3 | Freshness of place data | C3.5.5 | Freshness of place data |
+| C3.5.4 | Missing data and cold start | C3.5.6 | Cold start (its category row went to C3.5.2, its numbers and missing values to C3.5.3) |
+| C3.5.5 | Training-serving consistency | C3.5.7 | Training-serving consistency |
+| C3.6, C3.6.n | Modeling | C3.6, C3.6.n | Modeling (DCNv2 is now defined at the opening) |
+| C3.7, C3.7.n | Evaluation and deployment | C3.7, C3.7.n | Evaluation and deployment |
+| C3.8 | Connections and summary | C3.8 | Connections and summary |
 
 ## C4 Interview design: ranking for value (Part C)
 
@@ -806,3 +881,49 @@ markers `mk-C4-9` and `mk-C4-9-on` are now `mk-C4-8` and `mk-C4-8-on`. `viz-C4-m
 | C4.8.3 | A/B tests with shared budgets | C4.7.3 | A/B tests with shared budgets |
 | C4.8.4 | Staged rollout and rollback | C4.7.4 | Staged rollout and rollback |
 | C4.9 | Connections and summary | C4.8 | Connections and summary |
+
+### C4 C1's frame applied (2026-12-13)
+
+At the collaborator's request C4 took C1's frame: the facts of the root moved into Problem navigation,
+which now has C1's six topics and says what, not how; the data and features branches follow the six-part
+order; the bid is named with its unit (P5); and every topic has the two layers (`partc-preferences.md`, P2
+to P6). The value of an impression and the second price moved into Problem navigation as its scoring step,
+as C1.2.3 Ad auction holds them. Objective and pricing stays before Modeling, because Modeling and
+Evaluation use its topics (R3). No content was dropped. The figure `viz-C4-2-2-contrast` is now
+`viz-C4-2-3-contrast`, and `viz-C4-2-3-budget` is `viz-C4-2-5-budget`, with their inner ids renamed the
+same way; the one-line lead-in before each figure moved into its caption.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C4.1 | The prompt | C4.1 | The prompt (its scene table moved: the facts to C4.2.4, the goal to C4.2.1, the latency to C4.2.5) |
+| C4.2 | Problem navigation | C4.2 | Problem navigation |
+| C4.2.1 | Clarifying questions | C4.2.1 | Business objectives (its rows also went to C4.2.2, C4.2.4, C4.2.5, C4.2.6 and C4.6.4) |
+| - | - | C4.2.2 | Model objective (new) |
+| C4.2.2 | Value and engagement ranking | C4.2.3 | Value ranking and the ad auction (with old C4.5.1 and C4.5.3) |
+| - | - | C4.2.4 | Scale (new: the facts of the root, one question each) |
+| C4.2.3 | Scale, latency and stages | C4.2.5 | Latency budget and stages (the model names moved to C4.6.4 and the C4.6 opening) |
+| - | - | C4.2.6 | Other constraints (new) |
+| C4.3 | Training data and labels | C4.3 | Training data and labels |
+| C4.3.1 | Clicks, purchases and attribution windows | C4.3.1 | Impression logs and the collection window |
+| C4.3.1 | Clicks, purchases and attribution windows | C4.3.2 | Labels and the label join |
+| C4.3.2 | Sample selection bias and CTCVR | C4.3.3 | Sample selection bias and CTCVR |
+| C4.3.3 | Delayed purchases | C4.3.4 | Delayed purchases |
+| C4.3.5 | Feedback loops and leakage | C4.3.5 | Data split and leakage |
+| C4.3.4 | Imbalance and calibration | C4.3.6 | Imbalanced labels: negative downsampling |
+| C4.3.4 | Imbalance and calibration | C4.3.7 | Calibration |
+| C4.3.5 | Feedback loops and leakage | C4.3.8 | Biases in logged data and exploration |
+| C4.4 | Features | C4.4 | Features |
+| C4.4.1 | Feature groups | C4.4.1 | Feature groups |
+| C4.4.1 | Feature groups | C4.4.2 | Counters and freshness |
+| C4.4.2 | Embeddings and pretrained encoders | C4.4.3 | Categorical features: one-hot and embeddings |
+| C4.4.1 | Feature groups | C4.4.4 | Numeric features: scaling, buckets and missing values (with core A3.3) |
+| C4.4.2 | Embeddings and pretrained encoders | C4.4.5 | Text, image, video and audio: pretrained encoders |
+| C4.4.3 | Cold start for new ads | C4.4.6 | Cold start |
+| C4.4.4 | Training-serving consistency | C4.4.7 | Training-serving consistency |
+| C4.5 | Objective and pricing | C4.5 | Objective and pricing |
+| C4.5.1 | Expected revenue per impression | C4.2.3 | merged into Value ranking and the ad auction |
+| C4.5.2 | User-experience terms | C4.5.1 | User-experience terms |
+| C4.5.3 | Second price and truthful bids | C4.2.3 | merged into Value ranking and the ad auction |
+| C4.5.4 | Budget pacing | C4.5.2 | Budget pacing |
+| C4.5.5 | Bid products and order value | C4.5.3 | Bid products and order value |
+| C4.6 to C4.8 | Modeling, Evaluation and deployment, Connections and summary | C4.6 to C4.8 | unchanged numbers and titles; DCNv2 is now defined at the C4.6 opening, two-tower and the ANN index in C4.6.4 |

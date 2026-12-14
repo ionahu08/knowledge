@@ -6,7 +6,10 @@ applied to. Read it before editing any Part C page.
 
 How to apply a preference:
 
-- Apply it to C1 first. Apply it to C2, C3 and C4 only when the reader asks.
+- Apply it to C1 first. Apply it to C2, C3 and C4 only when the reader asks. (On 2026-12-13 the
+  collaborator asked for C1's whole frame on C2 to C4: "including how things are rolled out, how to group
+  things to make it easier to understand, how to separate 'what should lay out' vs what's explanation,
+  etc. just make the rest similar with C1". So P2 to P6 were applied to them that day.)
 - Follow the frame, not every word of it. Where the reader's version is wrong or incomplete, the page
   follows what is correct, and the "Corrections" list below says what changed and why. The reader asked
   for this list, so that they know what they had wrong or missed.
@@ -18,11 +21,11 @@ Topic numbers in a dated note are those of its date; `tree-moves.md` maps them t
 | # | Preference | Set | Applied to | Pending |
 |---|---|---|---|---|
 | P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3, C4 | - |
-| P2 | The facts are grouped in the reader's order; on C1 they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
-| P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
-| P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1 | C2, C3, C4 |
-| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | C2, C3, C4 |
-| P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1 | C2, C3, C4 |
+| P2 | The facts are grouped in the reader's order; they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1, C2, C3, C4 | - |
+| P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1, C2, C3, C4 | - |
+| P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3, C4 | - |
+| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1, C4 | - (C2 and C3 have no advertisers) |
+| P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3, C4 | - |
 
 ---
 
@@ -37,8 +40,8 @@ A/B test.
 DCNv2, and the upgrade is to replace DCNv2 with Wukong or InterFormer."
 
 **Where it lives on a page.** There is no Baseline branch (LEARNING-DESIGN.md section 7, "No Baseline
-branch"). The models are named at the opening of Modeling. On C2 to C4 the stages topic of Problem
-navigation names them too; on C1 it names the stages only, since 2026-12-13 (see the change under P3).
+branch"). The models are named at the opening of Modeling. Since 2026-12-13 the stages topic of Problem
+navigation names the stages only, on all four pages (see the change under P3).
 The upgrade path is the Modeling topic "Upgrading the ranker to Wukong". A definition that an
 old ladder topic held, such as the smoothed CTR, moved to the first topic that uses it.
 
@@ -90,7 +93,7 @@ opens with Question, Assumed answer and What changes, so the root table was a se
   already held them.
 - The root keeps the prompt, the five words, the job in one sentence and the time plan.
 
-Apply the same merge to C2 to C4 together with P3, when the reader asks.
+Applied to C2 to C4 together with P3 on 2026-12-13, at the collaborator's request.
 
 ---
 
@@ -186,7 +189,9 @@ use it: the stages topic, and calibration in the data branch.
 replaces "what advertisers pay for" with the page's own revenue model or leaves it out, and its primary
 goal may be engagement (C2) or another value (C3, C4).
 
-**Applied.** C1 on 2026-12-12. Not yet applied to C2, C3 or C4.
+**Applied.** C1 on 2026-12-12; C2, C3 and C4 on 2026-12-13, at the collaborator's request. The third topic
+is C2.2.3 Value blend, C3.2.3 Expected-value score, and C4.2.3 Value ranking and the ad auction (old
+C4.5.1 and C4.5.3 merged into it, as C1.2.3 holds the value of an impression and the second price).
 
 **Change, 2026-12-13: what, not how, in two layers (C1).** Set by the collaborator after reading C1.2.
 Two parts.
@@ -218,7 +223,7 @@ Two parts.
    closes every block. LEARNING-DESIGN.md section 7 describes the format. The same day the collaborator
    asked for this on every topic of C1; that rule is P6.
 
-Apply both parts to C2 to C4 when asked.
+Both parts were applied to C2 to C4 on 2026-12-13, at the collaborator's request.
 
 **Change, 2026-12-13: an impression is not a model target (C1).** Set by the collaborator: "We never
 predict impression", so listing it as a candidate target is "a super weird thing to discuss". C1.2.2 lost
@@ -231,7 +236,7 @@ holds on every page.
 
 ## P4. Data, labels and features follow the reader's six-part frame, in one branch
 
-**Set** 2026-12-13. **Applied to** C1. **Pending** C2, C3, C4.
+**Set** 2026-12-13. **Applied to** C1, C2, C3, C4.
 
 **The reader's words (2026-12-13, translated in part).** Merge the training-data branch and the features
 branch into one, named something like "Data, labels, features and feature engineering". Do not lose any
@@ -285,7 +290,10 @@ C1.6, Connections and summary C1.7. `tree-moves.md` has the full table.
 **For C2 to C4.** The six parts stay; the topics follow each page's data, for example watch-time labels
 in C2.
 
-**Applied.** C1 on 2026-12-13. Not yet applied to C2, C3 or C4.
+**Applied.** C1 on 2026-12-13; C2, C3 and C4 the same day, at the collaborator's request, in two branches as
+on C1. A part that a page lacked got a topic from core: the collection window (C2.3.1 and C4.3.1 rebuilt,
+C3.4.1 new), the data split (C2.3.3), counters (C2.4.2, C4.4.2), and categorical and numeric features
+(C2.4.3 and C2.4.4, C3.5.2 and C3.5.3, C4.4.3 and C4.4.4). `tree-moves.md` has each page's table.
 
 **Change, 2026-12-13: two branches again (C1).** Set by the collaborator, who found the one branch too long
 (14 topics, about 9,500 words, twice any other branch) and saw two kinds of content in it: "features are
@@ -344,7 +352,9 @@ conversion is called a target, the two-step list, the assumed answer, What goes 
 the advertiser rows of the two metric tables (C1.2.1, C1.5.1), C1.2.3 (mixed bid types, Key idea),
 C1.3.11, C1.3.12 ("the target" meaning the share to remove became "the aim"), C1.6.1.
 
-**Applied.** C1 on 2026-12-13. Not yet applied to C2, C3 or C4.
+**Applied.** C1 on 2026-12-13; C4 the same day, at the collaborator's request (the names note is under the
+C4.2.1 table, and the bids carry their unit). C2 and C3 have no advertisers; C2's one comparison with an
+ads score says bid per conversion.
 
 ---
 
@@ -368,4 +378,4 @@ the rest of C1 the same day ("It looks good, please apply this to the rest of th
 
 **Applied.** C1 on 2026-12-13: every topic of C1.2 to C1.7 (numbers after the split under P4). The prompt (C1.1) and the
 summary module (C1.8) keep their form. No content was deleted; each topic's text was regrouped into the box and the
-blocks. Not yet applied to C2, C3 or C4.
+blocks. C2, C3 and C4 the same day, at the collaborator's request: every topic of C?.2 to C?.7.
