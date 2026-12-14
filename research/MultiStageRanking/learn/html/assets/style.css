@@ -83,3 +83,32 @@ figure.viz .info ul{margin:2px 0 6px;padding-left:20px}
 figure.viz .info li{max-width:none}
 figure.viz details.lst{margin-top:10px}
 figure.viz details.lst table{font-size:14px}
+/* Part C Problem navigation (C1, 2026-12-13): the "What to lay out" box, apart from the closed explanation blocks */
+.ex-legend{font:14px/1.55 system-ui,sans-serif;color:var(--mute);max-width:none;padding:8px 12px;border:1px dashed var(--line);border-radius:6px}
+.ex-ctl{margin:10px 0 0}
+.ex-ctl button{font:600 14px system-ui,sans-serif;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer;min-height:34px}
+.ex-ctl button[aria-pressed=true]{border-color:var(--c1);color:var(--c1)}
+.co-say{border:2px solid var(--c1);border-left-width:6px;background:color-mix(in srgb,var(--c1) 6%,var(--panel));padding:12px 18px 6px}
+.co-say .co-k{color:var(--c1);font-size:13px}
+.co-say .tbl{margin:10px 0}
+.co-say table{min-width:100%;background:var(--panel)}
+.co-say pre{background:var(--panel)}
+.co-say li{margin:4px 0}
+.ex-group{margin:12px 0 16px 10px;padding-left:14px;border-left:2px solid var(--line)}
+.ex-cap{font:800 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:2px 0 8px}
+details.ex{margin:6px 0;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:transparent}
+details.ex[open]{background:var(--panel);padding-bottom:8px}
+details.ex>summary{display:grid;grid-template-columns:16px 96px 1fr;align-items:baseline;list-style:none;font:500 14px/1.5 system-ui,sans-serif;color:var(--mute)}
+details.ex>summary::-webkit-details-marker{display:none}
+details.ex>summary::before{content:"";align-self:start;margin-top:6px;width:0;height:0;border-left:7px solid var(--mute);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+details.ex[open]>summary::before{transform:rotate(90deg)}
+details.ex[open]>summary{margin-bottom:6px;color:var(--ink)}
+details.ex .ex-tag{font:800 11px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ex-why .ex-tag{color:var(--c3)}
+.ex-terms .ex-tag{color:var(--c4)}
+.ex-fu .ex-tag{color:var(--c2)}
+ul.terms{padding-left:20px}
+ul.terms li{margin:6px 0}
+ol.fu{padding-left:22px}
+ol.fu .fu-q{font-weight:600;margin:12px 0 2px}
+ol.fu .fu-q+p{margin-top:0}

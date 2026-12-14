@@ -17,9 +17,10 @@ How to apply a preference:
 |---|---|---|---|---|
 | P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3, C4 | - |
 | P2 | The facts are grouped in the reader's order; on C1 they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
-| P3 | Problem navigation follows the reader's frame (six topics) | 2026-12-12 | C1 | C2, C3, C4 |
+| P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
 | P4 | Data, labels and features follow the reader's six-part frame, in one branch | 2026-12-13 | C1 | C2, C3, C4 |
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | C2, C3, C4 |
+| P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1 | C2, C3, C4 |
 
 ---
 
@@ -34,8 +35,9 @@ A/B test.
 DCNv2, and the upgrade is to replace DCNv2 with Wukong or InterFormer."
 
 **Where it lives on a page.** There is no Baseline branch (LEARNING-DESIGN.md section 7, "No Baseline
-branch"). The models are named in the stages topic of Problem navigation and at the opening of
-Modeling. The upgrade path is the Modeling topic "Upgrading the ranker to Wukong". A definition that an
+branch"). The models are named at the opening of Modeling. On C2 to C4 the stages topic of Problem
+navigation names them too; on C1 it names the stages only, since 2026-12-13 (see the change under P3).
+The upgrade path is the Modeling topic "Upgrading the ranker to Wukong". A definition that an
 old ladder topic held, such as the smoothed CTR, moved to the first topic that uses it.
 
 **Corrections.** None to the preference. One consequence is stated on the pages: with DCNv2 as the first
@@ -110,20 +112,23 @@ reader's five parts map to them; the auction is the one topic the reader's frame
 | Topic | Name | Holds |
 |---|---|---|
 | C?.2.1 | Business objectives | the goal tiers (primary, secondary, guardrail) with one metric each, and what the customer pays for |
-| C?.2.2 | Model objective | what the model optimizes for: the candidate targets (CTR, CVR, dwell time, negative feedback), the loss, one task or several |
+| C?.2.2 | Model objective | what the model optimizes for: the candidate targets (CTR, CVR, dwell time, negative feedback), one task or several, and that the predictions must be calibrated. Since 2026-12-13 on C1: no loss and no network (see the change below) |
 | C?.2.3 | Ad auction (C1); on another page, the step that turns predictions into the final score | the ranking score (eCPM), the price rule and why it was chosen |
 | C?.2.4 | Scale | one question per fact, in the groups of P2; traffic and data step by step; label counts |
-| C?.2.5 | Latency budget and stages | the budget and its percentile, the stages that the budget and the candidate counts force, the time split |
+| C?.2.5 | Latency budget and stages | the budget and its percentile, the stages that the budget and the candidate counts force, the time split. Since 2026-12-13 on C1: the stages in plain words, with no model names |
 | C?.2.6 | Other constraints | diversity, freshness and fairness; cold start; data limits; hard rules |
 
 Each topic opens its content with the questions to ask: Question, Assumed answer, What changes if the
 answer differs. The old single table of clarifying questions is split, so each question sits in the topic
 it decides. Later branches cite the topic that holds what they use (for example, the stages are cited as
-the latency topic, and log loss and AUC as the model objective).
+the latency topic). On C1 since 2026-12-13, the questions and answers sit in each topic's "What to lay
+out" box, what changes if an answer differs sits in its Why block, and log loss and AUC are cited as the
+data split (C1.3.9).
 
 **The reader's clarification (2026-12-12).** "Model objective" means only what the model optimizes for, such
 as CTR, CVR or dwell time. The auction strategy, such as choosing the second price, goes in its own place.
-So C1.2.2 holds the targets, the loss and the number of tasks, and C1.2.3 Ad auction holds the eCPM
+So C1.2.2 holds the targets, the loss and the number of tasks (the loss moved out on 2026-12-13; see the
+change below), and C1.2.3 Ad auction holds the eCPM
 ranking, the three-ad example, the second price and the first-price comparison. C1.6.1 (then C1.7.1) keeps
 only the rules for several slots (GSP, VCG). The auction stays in Problem navigation because earlier-placed topics
 use it: the stages topic, and calibration in the data branch.
@@ -158,7 +163,9 @@ use it: the stages topic, and calibration in the data branch.
   enter only through a user-value head, which C1 leaves out. Single task or multi-task is decided by the
   bid mix: click bids need pCTR alone; conversion bids need pCTR and pCVR, as two heads on one network.
   Missing from the frame: the price uses pCTR as a number (second price), so the predictions must be
-  calibrated, which is why log loss and not AUC alone approves a model.
+  calibrated, which is why log loss and not AUC alone approves a model. (Since 2026-12-13 C1.2.2 says only
+  that there are two tasks and that the predictions must be calibrated; the heads are taught in C1.3.8 and
+  C1.4.3, and log loss and AUC in C1.3.9.)
 - **3. "Prior CTR" is the wrong term here.** The prior is the smoothing prior of the feature pipeline.
   The scale fact is the base rate (1% of ad impressions get a click), and it sets the label counts per
   day and the class imbalance. Missing from the frame: the derived numbers (requests per second at the
@@ -178,6 +185,38 @@ replaces "what advertisers pay for" with the page's own revenue model or leaves 
 goal may be engagement (C2) or another value (C3, C4).
 
 **Applied.** C1 on 2026-12-12. Not yet applied to C2, C3 or C4.
+
+**Change, 2026-12-13: what, not how, in two layers (C1).** Set by the collaborator after reading C1.2.
+Two parts.
+
+1. **Problem navigation says what, not how.** The collaborator said: "Problem navigation is about figure
+   out what's the problem, what are we predicting. But in terms how to do it, like what loss to use, what
+   head to use those are technical details." So the branch keeps the goals and their metrics, the
+   predicted events and the number of tasks, the auction, the scale, the latency budget with the stages
+   it forces, and the other constraints. The loss, the heads, the model of each stage, the index and the
+   serving details left C1.2. Nothing was deleted: each definition moved to the first later topic that
+   needs it.
+   - The two-tower model and the ANN index went to C1.3.2, where the feature groups first need them. The
+     consent flag and the two designs for opted-out users went there too.
+   - The per-user count that the frequency cap reads went to C1.3.3.
+   - The cross went to C1.3.5, and the head to C1.3.8.
+   - Log loss and AUC went to C1.3.9, the data split that scores the test days.
+   - DCNv2 is defined at the opening of C1.4, and the case for one model with two heads (shared
+     learning, one serving pass) is in C1.4.3.
+
+   C1.2.2 still says that the predictions must be calibrated. That is a fact about what is predicted: the
+   value multiplies each prediction by a bid. C1.2.5 names the stages in plain words, and its funnel
+   figure says how each stage scores (rules and a cheap score, a learned model) with no model names.
+   C1.2.3 Ad auction keeps its content, because the reader placed the auction in Problem navigation.
+2. **What to lay out is kept apart from the explanations.** The collaborator found the branch hard to
+   read: what to say was mixed with the reasons, the definitions and the follow-ups. So it was easy to
+   lose the big picture, and hard to skip a part they already knew. Each topic now has one framed box,
+   "What to lay out" (the questions, the assumed answers and what they decide). Under it come closed
+   blocks: Why, Terms and Follow-ups. The branch opening says how to read them, and one button opens or
+   closes every block. LEARNING-DESIGN.md section 7 describes the format. The same day the collaborator
+   asked for this on every topic of C1; that rule is P6.
+
+Apply both parts to C2 to C4 when asked.
 
 ---
 
@@ -273,3 +312,27 @@ the advertiser rows of the two metric tables (C1.2.1, C1.5.1), C1.2.3 (mixed bid
 C1.3.11, C1.3.12 ("the target" meaning the share to remove became "the aim"), C1.6.1.
 
 **Applied.** C1 on 2026-12-13. Not yet applied to C2, C3 or C4.
+
+---
+
+## P6. Every topic keeps what to lay out apart from the explanations
+
+**Rule.** After the question box and "When to raise it.", each topic has one framed box, "What to lay
+out": what the answer says about the topic in the first pass, such as the questions, the assumed answers,
+the choices and what they decide. Under it, closed blocks hold the explanations: Why (the example, the
+reasons, what goes wrong), Terms (the definitions) and Follow-ups (each interviewer question next to its
+answer). A figure stays visible, right after the box. The page has one "How to read this page" note after
+its map, and each branch opens with a button that opens or closes the blocks of that branch.
+LEARNING-DESIGN.md section 7 gives the markup.
+
+**Why.** The collaborator found a topic hard to read when what to say was mixed with its explanations:
+"it is easy to get lost when diving into those explanations, forgetting the big picture", and a part
+they already knew was hard to skip. With the boxes alone, the reader keeps the whole answer in view, and
+opens a block only for what they need.
+
+**Set.** 2026-12-13 by the collaborator: first for Problem navigation (see the change under P3), then for
+the rest of C1 the same day ("It looks good, please apply this to the rest of the C1").
+
+**Applied.** C1 on 2026-12-13: every topic of C1.2 to C1.6. The prompt (C1.1) and the summary module
+(C1.7) keep their form. No content was deleted; each topic's text was regrouped into the box and the
+blocks. Not yet applied to C2, C3 or C4.

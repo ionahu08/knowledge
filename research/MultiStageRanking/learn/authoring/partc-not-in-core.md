@@ -23,7 +23,7 @@ reorganized the same day; `tree-moves.md` maps the old numbers to the new ones.
 | C1.2.1 | who loses money on a wrong prediction under each billed event (core A1.2 has the platform bid per impression for target CPA) |
 | C1.2.4, C1.2.6 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
 | C1.2.5 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
-| C1.2.6 | a frequency cap on every ad, applied as an eligibility rule (core A1.2 has a cap only for reach campaigns priced per impression) |
+| C1.2.6, C1.3.3 | a frequency cap on every ad, applied as an eligibility rule that reads a per-user count of the ad's impressions today (core A1.2 has a cap only for reach campaigns priced per impression) |
 | C1.2.6 | ads for housing, jobs and credit may not be targeted by protected attributes such as age or gender, with the rules set by each market |
 | C1.3.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
 | C1.3.12 | serving passes the reserved ad slot's real position as the position feature |

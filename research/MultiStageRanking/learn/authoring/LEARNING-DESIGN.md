@@ -254,20 +254,59 @@ became one branch, Data, labels and features, in the reader's six-part order (P4
 feature groups, feature engineering, labels, the split, and the problems in the data. C2 to C4 keep the
 older form for now.
 
+**Problem navigation says what, not how.** Set by the collaborator on 2026-12-13 (the change under P3 in
+`partc-preferences.md`). Problem navigation finds out what the problem is and what the model predicts:
+the goals and their metrics, the predicted events and the number of tasks, the auction or the page's
+scoring step, the scale, the latency budget with the stages it forces, and the other constraints. How to
+build the system is technical detail for the later branches: the loss, the heads, the model of each
+stage, the index and the serving. A definition that Problem navigation held moves to the first later
+topic that needs it; nothing is deleted. On C1, the two-tower model and the ANN index are defined in
+C1.3.2, the cross in C1.3.5, the head in C1.3.8, log loss and AUC in C1.3.9, and DCNv2 at the opening of
+C1.4. C2 to C4 follow when asked.
+
+**Every topic has two layers.** Set by the collaborator on 2026-12-13 (P6 in `partc-preferences.md`), so
+that what to say is kept apart from what explains it: the reader keeps the big picture, and skips what
+they already know. First applied to C1's Problem navigation, then the same day to every topic of C1
+(C1.2 to C1.6). The prompt (C?.1) and the summary module keep their form. After the question box and
+"When to raise it.", each topic has:
+
+1. One framed box, "What to lay out" (`<aside class="co co-say">`, label `<div class="co-k">What to lay
+   out</div>`): what the answer says about the topic in the first pass, such as the questions to ask, the
+   answers to assume, the choices and what they decide, as short tables or a numbered list, with a
+   closing "So:" line where one helps. It replaces the Key idea box. Read alone, the boxes are the whole
+   design. A figure comes right after the box and stays visible: a figure inside a closed block would
+   draw at zero size.
+2. The explanations, under the caption "Explanations" (`<div class="ex-group">`): closed `<details
+   class="ex ...">` blocks, each with a tag and a one-line summary (`<summary><span
+   class="ex-tag">Why</span><span class="ex-sum">...</span></summary>`). Why (`ex-why`) holds the example,
+   the reasons, what changes if an answer differs, and what goes wrong. Terms (`ex-terms`) defines every
+   term that the box uses, and its summary lists them. Follow-ups (`ex-fu`) holds the interviewer's next
+   questions with their answers, as `<ol class="fu">` items whose question is `<p class="fu-q">`.
+3. The Source line, last.
+
+A note after the page's map, "How to read this page" (`<p class="ex-legend">`), says how to read the boxes
+and the blocks. One script follows it. Each branch opening ends with a button (`<p class="ex-ctl"><button
+type="button" class="ex-toggle">`) that opens or closes the blocks of that branch only, up to the next
+h2. The styles are in `assets/style.css`, under the comment "Part C Problem navigation". C2 to C4 keep
+the one-layer form until the collaborator asks.
+
 **No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
 separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
 because the page as a whole is already the full solution). The end-to-end pass is the second row of the
 time plan: state the objective and the stages, then walk the topics marked "In every answer" once, a
 minute or two each, and go deep after that. What a Baseline branch held goes to the first topic that
 needs it: the objective and the stages to Problem navigation, the training row and its labels to the
-first data topic, the models to the stages topic and the opening of Modeling, the metric definitions to
-the objective, and the upgrade path to the Modeling topic on scaling the ranker. All four pages follow this
-rule.
+first data topic, the models to the opening of Modeling, the metric definitions to the first topic that
+scores a model, and the upgrade path to the Modeling topic on scaling the ranker. All four pages follow
+this rule. On C2 to C4 the stages topic also names the models and the objective defines the metrics,
+until the rule "Problem navigation says what, not how" reaches them; on C1 the metrics are defined in
+the data split (C1.3.9).
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
 allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to thirteen
 per page. Before the Source line, "Interviewer follow-ups" asks two or three questions, with the answers in
-a closed details block.
+a closed details block. On C1 the follow-ups are the Follow-ups block of the two layers (above), with
+each question next to its answer.
 
 **Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
 for scaling the ranker. No popularity, rule or logistic regression step comes before them (set by the
