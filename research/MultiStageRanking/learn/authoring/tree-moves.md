@@ -563,6 +563,58 @@ have no new topic; the last column says where their content went. Figure ids: `v
 | C1.8.3 | Ad load | C1.7.3 | Ad load |
 | C1.9 | Connections and summary | C1.8 | Connections and summary |
 
+### C1 Problem navigation, reorganized (2026-12-12)
+
+Later the same day the Problem navigation branch was reorganized to follow the reader's own frame
+(`partc-preferences.md`, P3): business objectives, then what the model optimizes, then scale, latency and
+the other constraints. The old clarifying-questions table was split across the five new topics, so each
+question now sits in the topic it decides. The figure `viz-C1-2-3-funnel` is now `viz-C1-2-5-funnel`, and
+its arrow marker `arr-c1-2-3` is `arr-c1-2-5`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.2 | Problem navigation | C1.2 | Problem navigation |
+| - | - | C1.2.1 | Business objectives (new: the goal tiers, and what advertisers pay for) |
+| C1.2.1 | Clarifying questions | - | split: what advertisers pay for to C1.2.1; ads, users, requests, ad load and formats to C1.2.4; the latency budget and the stages question to C1.2.5; logs, hard rules and opted-out users to C1.2.6; the bid-type example to C1.2.2 |
+| C1.2.2 | Objective and auction | C1.2.2 | Model objective (what the model optimizes: the candidate targets, log loss, one task or two) |
+| C1.2.2 | Objective and auction | C1.2.3 | Ad auction (eCPM, the three-ad auction, the second price, choosing the price rule) |
+| C1.2.3 | Scale, stages and latency | C1.2.4 | Scale (the questions, traffic and data, the label counts) |
+| C1.2.3 | Scale, stages and latency | C1.2.5 | Latency budget and stages (p99, the stages, the time split, the funnel figure) |
+| - | - | C1.2.6 | Other constraints (new: diversity, freshness and fairness for ads; cold start; data limits; hard rules) |
+
+The first-price against second-price comparison moved from C1.7.1 to C1.2.3; C1.7.1 keeps the rules for
+several slots (GSP, VCG).
+
+### C1 Data, labels and features, merged (2026-12-13)
+
+The training-data branch and the features branch became one branch in the reader's six-part order
+(`partc-preferences.md`, P4): data collection, feature groups, feature engineering, labels, the split, and
+the problems in the data. No content was dropped. The later branches moved up by one. The figure
+`viz-C1-3-4-auction` is now `viz-C1-3-11-auction`, and `viz-C1-8-graph` is now `viz-C1-7-graph`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.3 | Training data and labels | C1.3 | Data, labels and features |
+| C1.3.1 | Impression logs and labels | C1.3.1 | Impression logs and the collection window (the row, the record, log and wait, served is not seen; new: the collection window) |
+| C1.3.1 | Impression logs and labels | C1.3.7 | Labels and the label join (the labels, the join, ground truth and proxies) |
+| C1.4 | Features | - | merged into C1.3 |
+| C1.4.1 | Feature groups | C1.3.2 | Feature groups (regrouped into user, ad side, user x ad, context and time; new: weekend and holiday flags) |
+| C1.4.2 | Counters and freshness | C1.3.3 | Counters and freshness |
+| C1.4.3 | Embeddings | C1.3.4 | Categorical features: one-hot and embeddings |
+| - | - | C1.3.5 | Numeric features: scaling, buckets and missing values (new, from core A3.3; the missing values moved here from C1.4.5) |
+| C1.4.3 | Embeddings | C1.3.6 | Text, image, video and audio: pretrained encoders (new: audio) |
+| C1.3.2 | Conversion labels | C1.3.8 | Conversion labels |
+| C1.3.6 | Leakage and time splits | C1.3.9 | Data split and leakage |
+| C1.3.3 | Negative downsampling | C1.3.10 | Imbalanced labels: negative downsampling |
+| C1.3.4 | Calibration | C1.3.11 | Calibration |
+| C1.3.5 | Position bias and exploration | C1.3.12 | Biases in logged data and exploration (new: popularity bias) |
+| C1.4.4 | Cold start | C1.3.13 | Cold start |
+| C1.4.5 | Training-serving consistency | C1.3.14 | Training-serving consistency |
+| C1.5, C1.5.n | Modeling | C1.4, C1.4.n | Modeling |
+| C1.6, C1.6.n | Evaluation and deployment | C1.5, C1.5.n | Evaluation and deployment |
+| C1.7, C1.7.n | Auction and pacing | C1.6, C1.6.n | Auction and pacing |
+| C1.8 | Connections and summary | C1.7 | Connections and summary |
+
 ## C2 Interview design: short-video recommendation (Part C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

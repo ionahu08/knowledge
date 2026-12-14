@@ -241,6 +241,18 @@ day, items per request, and the ad load or the page's counterpart), Interactions
 the page predicts), the goal (what the customer pays for, or what the platform maximizes), and Latency
 budget. A group with no fact on the page is left out, not filled with a guess. The group name is written
 on the first row of its group only. A new assumed value is also stated in the matching clarifying question.
+On C1 the root has no facts table since 2026-12-13, at the reader's request (P2 in `partc-preferences.md`):
+the counts sit in the Scale topic, one question per fact in the same groups, the advertiser's goal in
+Business objectives, and the latency budget in the latency topic. C2 to C4 keep the root table for now.
+
+**The reader's own frame.** The reader prepares these answers with a frame of their own, and each
+preference is logged, with its reasons and the pages it is applied to, in `partc-preferences.md`. A
+preference is applied to C1 first; C2 to C4 follow only when the reader asks. On 2026-12-12 C1's Problem
+navigation took the reader's frame (P3 there): Business objectives, Model objective, Ad auction, Scale,
+Latency budget and stages, and Other constraints. On 2026-12-13 C1's training-data and features branches
+became one branch, Data, labels and features, in the reader's six-part order (P4 there): data collection,
+feature groups, feature engineering, labels, the split, and the problems in the data. C2 to C4 keep the
+older form for now.
 
 **No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
 separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
@@ -253,7 +265,7 @@ the objective, and the upgrade path to the Modeling topic on scaling the ranker.
 rule.
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
-allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to eleven
+allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to thirteen
 per page. Before the Source line, "Interviewer follow-ups" asks two or three questions, with the answers in
 a closed details block.
 

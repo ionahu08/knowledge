@@ -168,6 +168,16 @@ with two meanings in context. `check.py` flags many of these as lint warnings; r
 Technical terms stay (proper scoring rule, prevalence, propensity, monotonic). Define each one the
 first time it appears on the page.
 
+**One word for one thing.** Stated by the reader on 2026-12-13: two words for the same thing read as
+two different things, and the reader has to work out that they are the same. Pick one word and keep
+it on the whole page. A named variant is defined once as that word plus its qualifier, and is never
+paired with the word as an alternative. The same word is not reused for a different meaning.
+
+| Do not write | Write |
+|---|---|
+| "The bid or the target says what one click is worth." | "The bid says what one click is worth." The industry names (CPC, target CPA, CPM) appear once, in a names note, and the page says "bid per conversion" everywhere else, formulas included. |
+| "the target is the share of exposure that comes only from past exposure" (target already means target CPA on the page) | "the aim is to remove only the share of exposure that comes from past exposure" |
+
 **Answer the question asked.** When a topic answers a question, its first sentence answers it. If
 the honest answer is "nothing computes X; you choose X", say that first.
 

@@ -9,28 +9,33 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (15)
+## C1 Interview design: ads recommendation (20)
 
-C1 was renumbered on 2026-12-12, when its Baseline branch was removed; `tree-moves.md` maps the old
-numbers to the new ones.
+C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
+reorganized the same day; `tree-moves.md` maps the old numbers to the new ones.
 
 | Topic | Claim |
 |---|---|
 | C1.1 | the 45-minute time plan for the session: 0-5 clarify; 5-20 one pass, end to end, through the topics marked "In every answer"; 20-38 deep dives; 38-45 evaluation, rollout and rollback |
-| C1.2.1 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
-| C1.2.1 | the names CPC and CPM (core says "per click" and "per impression") |
-| C1.2.3 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
+| C1.2.1, C1.5.1 | revenue per user per day as the primary metric (core A7.8 names revenue as a business metric, not per user per day) |
+| C1.2.1 | advertisers who pay more per conversion than their bid per conversion (target CPA), or cannot spend their budget, spend less later |
+| C1.2.1 | the names CPC, target CPA and CPM, given once in a names note; the page itself says bid per click, bid per conversion and bid per 1,000 impressions (core says "per click", "target CPA" and "per impression") |
+| C1.2.1 | who loses money on a wrong prediction under each billed event (core A1.2 has the platform bid per impression for target CPA) |
+| C1.2.4, C1.2.6 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
+| C1.2.5 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
+| C1.2.6 | a frequency cap on every ad, applied as an eligibility rule (core A1.2 has a cap only for reach campaigns priced per impression) |
+| C1.2.6 | ads for housing, jobs and credit may not be targeted by protected attributes such as age or gender, with the rules set by each market |
 | C1.3.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
-| C1.3.5 | serving passes the reserved ad slot's real position as the position feature |
-| C1.4.1 | campaign and advertiser feature groups |
-| C1.4.1, C1.4.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
-| C1.4.2, C1.4.4 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
-| C1.5.4 | InterFormer as an upgrade of the ranker (core A3.4 has InterFormer only as a fusion design, marked "check against the paper") |
-| C1.6.2 | split each campaign's budget between the A/B arms by traffic share |
-| C1.6.2, C1.7.2 | each arm paces its own share of the budget |
-| C1.6.3 | spend-rate monitoring |
-| C1.6.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
-| C1.7.3 | a user-value term in the auction score: eCPM plus an exchange rate times a predicted user value |
+| C1.3.12 | serving passes the reserved ad slot's real position as the position feature |
+| C1.3.2 | campaign and advertiser feature groups |
+| C1.3.2, C1.3.3 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
+| C1.3.3, C1.3.13 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
+| C1.4.4 | InterFormer as an upgrade of the ranker (core A3.4 has InterFormer only as a fusion design, marked "check against the paper") |
+| C1.5.2 | split each campaign's budget between the A/B arms by traffic share |
+| C1.5.2, C1.6.2 | each arm paces its own share of the budget |
+| C1.5.3 | spend-rate monitoring |
+| C1.5.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
+| C1.2.2, C1.6.3 | a user-value term in the auction score: eCPM plus an exchange rate times a predicted user value |
 
 ## C2 Interview design: short-video recommendation (4)
 

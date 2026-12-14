@@ -1,0 +1,275 @@
+# Part C preferences: the reader's own frame
+
+The reader prepares the Part C system designs (C1 to C4) with a frame of their own. This file logs each
+preference: the rule, the reason, the corrections made to the reader's version, and the pages it is
+applied to. Read it before editing any Part C page.
+
+How to apply a preference:
+
+- Apply it to C1 first. Apply it to C2, C3 and C4 only when the reader asks.
+- Follow the frame, not every word of it. Where the reader's version is wrong or incomplete, the page
+  follows what is correct, and the "Corrections" list below says what changed and why. The reader asked
+  for this list, so that they know what they had wrong or missed.
+- Every other rule still holds: LEARNING-DESIGN.md (R1 to R10 and section 7), GUIDE.md, the
+  "general practice, not yet in core" marking, and plain ASCII.
+
+| # | Preference | Set | Applied to | Pending |
+|---|---|---|---|---|
+| P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3, C4 | - |
+| P2 | The facts are grouped in the reader's order; on C1 they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
+| P3 | Problem navigation follows the reader's frame (six topics) | 2026-12-12 | C1 | C2, C3, C4 |
+| P4 | Data, labels and features follow the reader's six-part frame, in one branch | 2026-12-13 | C1 | C2, C3, C4 |
+| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | C2, C3, C4 |
+
+---
+
+## P1. The baseline is two-tower + DCNv2, with no simpler ladder
+
+**Rule.** The first models are a two-tower model for retrieval and DCNv2 for ranking. No popularity
+list, rule, smoothed-rate score or logistic regression step comes before them. The upgrade after launch
+replaces DCNv2 with Wukong or InterFormer, one part at a time, and each upgrade ships only if it wins an
+A/B test.
+
+**Why.** The reader said (translated): "I don't need a simpler baseline; my baseline is TTNN and
+DCNv2, and the upgrade is to replace DCNv2 with Wukong or InterFormer."
+
+**Where it lives on a page.** There is no Baseline branch (LEARNING-DESIGN.md section 7, "No Baseline
+branch"). The models are named in the stages topic of Problem navigation and at the opening of
+Modeling. The upgrade path is the Modeling topic "Upgrading the ranker to Wukong". A definition that an
+old ladder topic held, such as the smoothed CTR, moved to the first topic that uses it.
+
+**Corrections.** None to the preference. One consequence is stated on the pages: with DCNv2 as the first
+model, a bad result has two suspects, the model and the pipeline. So the pipeline is checked directly
+(an offline score far above expectation points to leakage; good offline with poor online points to
+training-serving skew).
+
+**Applied.** C1 on 2026-12-12 (commit ee383ca). The collaborator removed the Baseline branch from all
+four pages the same day (90554e9 for C1, b820ae6 for C2 to C4).
+
+---
+
+## P2. The root's facts table is grouped in the reader's order
+
+**Rule.** The table "The scene, with assumed numbers" in C?.1 has three columns: Group, Fact and Assumed
+value. The group name is written on the first row of its group only. The groups come in this order:
+
+1. Items: active count, new per day.
+2. Users: total or monthly active (MAU), daily active (DAU).
+3. Requests: requests per user per day, items per request, and the ad load (or the page's counterpart)
+   as its own row.
+4. Interactions: the rates of the events the page predicts.
+5. The goal: what the customer pays for, or what the platform maximizes.
+6. Latency budget, with its percentile.
+
+A group with no fact on the page is left out, not filled with a guess. A new assumed value also goes into
+the matching clarifying question, so the two places agree.
+
+**Corrections to the reader's template.**
+
+- The template lists likes, shares, comments and gifts as interactions. Keep only the events the page's
+  system predicts. Gifts belong to live streaming. For ads, the events are clicks and conversions.
+- The template lists dwell time as something advertisers pay for. In core, advertisers pay per
+  impression, per click or per conversion. Dwell time is not a billed event.
+- "Conversion rate" is not what an advertiser pays for. The advertiser pays for a conversion; the rate
+  belongs to Interactions.
+
+**Applied.** C1 on 2026-12-12 (commit ec057fe; MAU 100 million was added as a new assumption, in the
+table and in the clarifying question).
+
+**Change, 2026-12-13: the root table merged into Scale (C1).** The reader saw that the root's table
+repeated the Scale topic's questions, and asked to merge them. Each topic of Problem navigation already
+opens with Question, Assumed answer and What changes, so the root table was a second copy. On C1:
+
+- The Scale topic's table has one row per fact, in the groups above (Items, Users, Requests,
+  Interactions), each with its question and what changes if the answer differs.
+- The goal row is in Business objectives, and the latency row in Latency budget and stages. Both topics
+  already held them.
+- The root keeps the prompt, the five words, the job in one sentence and the time plan.
+
+Apply the same merge to C2 to C4 together with P3, when the reader asks.
+
+---
+
+## P3. Problem navigation follows the reader's five-part frame
+
+**The reader's frame, as given.**
+
+1. Business objectives. 1.1 Primary, such as revenue. 1.2 Secondary, such as user engagement: click,
+   dwell time. 1.3 Guardrail, such as operational cost, DAU, churn rate, user negative feedback. Also
+   find a place for what advertisers pay for.
+2. What the model optimizes for: click-through rate, CVR, dwell time; multi-task vs single-task.
+3. Scale: active ads and new ads per day; DAU; requests per user, items per request, ad load; the
+   interactions, such as prior CTR and CVR.
+4. Latency at p99, such as 300ms.
+5. Others: whether diversity, freshness and fairness matter for ads ranking; cold start; data
+   constraints, such as users who opt out of personalization.
+
+**Rule.** Problem navigation has six topics, in this order, with these names (R9: titles are names). The
+reader's five parts map to them; the auction is the one topic the reader's frame did not name:
+
+| Topic | Name | Holds |
+|---|---|---|
+| C?.2.1 | Business objectives | the goal tiers (primary, secondary, guardrail) with one metric each, and what the customer pays for |
+| C?.2.2 | Model objective | what the model optimizes for: the candidate targets (CTR, CVR, dwell time, negative feedback), the loss, one task or several |
+| C?.2.3 | Ad auction (C1); on another page, the step that turns predictions into the final score | the ranking score (eCPM), the price rule and why it was chosen |
+| C?.2.4 | Scale | one question per fact, in the groups of P2; traffic and data step by step; label counts |
+| C?.2.5 | Latency budget and stages | the budget and its percentile, the stages that the budget and the candidate counts force, the time split |
+| C?.2.6 | Other constraints | diversity, freshness and fairness; cold start; data limits; hard rules |
+
+Each topic opens its content with the questions to ask: Question, Assumed answer, What changes if the
+answer differs. The old single table of clarifying questions is split, so each question sits in the topic
+it decides. Later branches cite the topic that holds what they use (for example, the stages are cited as
+the latency topic, and log loss and AUC as the model objective).
+
+**The reader's clarification (2026-12-12).** "Model objective" means only what the model optimizes for, such
+as CTR, CVR or dwell time. The auction strategy, such as choosing the second price, goes in its own place.
+So C1.2.2 holds the targets, the loss and the number of tasks, and C1.2.3 Ad auction holds the eCPM
+ranking, the three-ad example, the second price and the first-price comparison. C1.6.1 (then C1.7.1) keeps
+only the rules for several slots (GSP, VCG). The auction stays in Problem navigation because earlier-placed topics
+use it: the stages topic, and calibration in the data branch.
+
+**Corrections to the reader's frame (C1, ads).**
+
+- **1.1 Primary: revenue is right.** It is measured as revenue per user per day, so two A/B arms of
+  different sizes compare. Revenue alone is not enough as a goal: a higher ad load, or ads that users
+  hide, raise revenue within a test while users leave over months. That is why the guardrails exist.
+- **1.2 Secondary: user engagement is in the wrong tier for an ad system.** An ad click is the billed
+  event, so it counts in revenue; CTR and CVR are secondary only as diagnostics that explain a revenue
+  change. Time in the app is a guardrail, because each ad takes an organic item's slot: the ad system can
+  only lose engagement. The missing secondary goal is advertiser value: cost per conversion against the
+  target, share of budget spent, conversions per dollar. (In an organic feed, such as C2, engagement is
+  the primary goal, and the reader's 1.2 fits there.)
+- **1.3 Guardrails: right, with additions.** Operational cost is the serving cost per request. Churn is
+  read in a two-week test as D7 retention. Added: session length, and p99 latency as the system
+  guardrail. User negative feedback is ad hides and reports per 1,000 ad impressions.
+- **What advertisers pay for** goes at the end of Business objectives, because it defines revenue (price
+  per billed event times billed events), and it decides what the model must predict, which is the next
+  topic.
+- **"What advertisers pay for" mixes two things (found 2026-12-13).** Keep the advertiser's goal (clicks,
+  conversions, reach) apart from the billed event (impression, click, conversion). A target-CPA advertiser
+  wants conversions, but the platform bids for it per impression and charges per impression, so it pays
+  for impressions that do not convert. The billed event decides who loses money on a wrong prediction:
+  the advertiser when billed per impression (an overestimated pCVR makes each conversion cost more than
+  the target), the platform when billed per click. Taking part in an auction costs
+  nothing; only the winner pays, and only for its billed event. A row for conversions billed per
+  conversion was removed on 2026-12-13 at the reader's request, because that billing is less common;
+  the table keeps per click (CPC), target CPA billed per impression, and reach (CPM).
+- **2. Dwell time is not a model target for ads.** It is not billed, so it does not enter eCPM; it can
+  enter only through a user-value head, which C1 leaves out. Single task or multi-task is decided by the
+  bid mix: click bids need pCTR alone; conversion bids need pCTR and pCVR, as two heads on one network.
+  Missing from the frame: the price uses pCTR as a number (second price), so the predictions must be
+  calibrated, which is why log loss and not AUC alone approves a model.
+- **3. "Prior CTR" is the wrong term here.** The prior is the smoothing prior of the feature pipeline.
+  The scale fact is the base rate (1% of ad impressions get a click), and it sets the label counts per
+  day and the class imbalance. Missing from the frame: the derived numbers (requests per second at the
+  average and at the peak, labels per day, log size per day), and MAU next to DAU.
+- **4. The stages belong with the latency budget.** The budget and the candidate counts together force
+  the stages (eligibility rules, retrieval, ranking, auction with pacing), and later branches use them.
+  So the latency topic also holds the stages, their time split and the funnel figure.
+- **5. Diversity, freshness and fairness do matter for ads, in other forms.** One ad per request means no
+  list to diversify inside a request; diversity becomes a frequency cap across requests (and a spacing
+  rule with several slots). Freshness is how soon a new ad is servable. Fairness is legal targeting rules
+  (housing, jobs, credit) checked before any model, and delivery to new and small advertisers. Missing
+  from the frame: whether logs exist (the DCNv2 baseline of P1 needs them), and the hard rules (policy
+  review, targeting, spent budget), which run at eligibility before any model.
+
+**For C2 to C4.** The five topics stay; their content follows each problem. A page without advertisers
+replaces "what advertisers pay for" with the page's own revenue model or leaves it out, and its primary
+goal may be engagement (C2) or another value (C3, C4).
+
+**Applied.** C1 on 2026-12-12. Not yet applied to C2, C3 or C4.
+
+---
+
+## P4. Data, labels and features follow the reader's six-part frame, in one branch
+
+**Set** 2026-12-13. **Applied to** C1. **Pending** C2, C3, C4.
+
+**The reader's words (2026-12-13, translated in part).** Merge the training-data branch and the features
+branch into one, named something like "Data, labels, features and feature engineering". Do not lose any
+content; the change is only to the logical order, to make learning easier. The frame:
+
+1. Data collection, for example the window.
+2. Features by group: user features, ad features, user-interaction features, context and temporal
+   features.
+3. Feature engineering: categorical (one-hot, embedding), numeric (how to process), visual, text, audio.
+4. Labeling strategy.
+5. Data split.
+6. Challenges to watch: imbalanced data, position bias, selection bias, popularity bias, feedback loop.
+
+**Rule.** One branch, C?.3 Data, labels and features, with its topics in the reader's order. A tree page
+has one level of topics under a branch, so the six parts are an order, not headings; the branch intro
+names them. On C1:
+
+| Part | C1 topics |
+|---|---|
+| 1 Data collection | C1.3.1 Impression logs and the collection window |
+| 2 Features by group | C1.3.2 Feature groups; C1.3.3 Counters and freshness |
+| 3 Feature engineering | C1.3.4 Categorical features; C1.3.5 Numeric features; C1.3.6 Text, image, video and audio |
+| 4 Labels | C1.3.7 Labels and the label join; C1.3.8 Conversion labels |
+| 5 Data split | C1.3.9 Data split and leakage |
+| 6 Challenges | C1.3.10 Imbalanced labels; C1.3.11 Calibration; C1.3.12 Biases in logged data and exploration; C1.3.13 Cold start; C1.3.14 Training-serving consistency |
+
+The later branches moved up by one: Modeling is C1.4, Evaluation and deployment C1.5, Auction and pacing
+C1.6, Connections and summary C1.7. `tree-moves.md` has the full table.
+
+**Corrections and additions to the reader's frame (C1, ads).**
+
+- **The window is the collection window**: how long the join of label events to impressions stays open.
+  It sits in part 1 because it decides when a row can be used. For conversions it is the 7-day
+  attribution window. The labels in part 4 use it.
+- **Context and temporal features.** Added weekend and holiday flags per market (core A3.1): day of week
+  cannot express a holiday. The time-based features beyond the clock (real-time counters, ad age, decayed
+  counts) are their own topic under the groups.
+- **Numeric processing was missing from the page.** Added from core A3.3: log then standardize, min-max,
+  quantile buckets. Missing values moved there from training-serving consistency, because the default is
+  part of how a feature is prepared.
+- **Audio has no encoder of its own in this design.** Speech is transcribed and goes into the text
+  encoder, with on-screen text read by OCR (core A3.5).
+- **Labeling for ads is mostly about time.** A 0 is final only when its window closes. The ground truth is
+  the event the advertiser values; for a conversion campaign the click is a proxy.
+- **Selection bias appears twice.** Winners-only logs (part 6) and clicked-only conversion rows (part 4).
+  The feedback loop is selection bias repeated across retrains. Popularity bias was added to the biases
+  topic (core A2.4).
+- **Challenges the frame did not list.** Calibration (the price uses the predictions as numbers, and
+  downsampling distorts them), cold start, and training-serving consistency.
+
+**For C2 to C4.** The six parts stay; the topics follow each page's data, for example watch-time labels
+in C2.
+
+**Applied.** C1 on 2026-12-13. Not yet applied to C2, C3 or C4.
+
+---
+
+## P5. One word for what the advertiser sets: the bid
+
+**The reader's words (2026-12-13).** On "The bid or the target says what one click, conversion or
+impression is worth to the advertiser": "seems like bid and target are same thing so please don't use
+different words for the same thing. Otherwise this will cause confusion and would be hard me to
+understand".
+
+**The rule.** What the advertiser sets is always called the bid, with its unit: a bid per click (CPC),
+a bid per conversion (target CPA), a bid per 1,000 impressions (CPM). What the platform enters in the
+auction for a target-CPA advertiser is a bid per impression. "Target" alone, and "target cost", are not
+used. The general form of the rule is in GUIDE.md section 4, "One word for one thing".
+
+**Second correction, same day.** The first pass kept "target CPA" as the name of the bid per conversion
+and used it in formulas ("target CPA x pCTR x pCVR"). The reader asked: "why you are still using
+'target' here". So the industry names CPC, target CPA and CPM now appear once, in a "Names used in ads
+systems" note under the C1.2.1 table, and the Source line. Everywhere else, formulas included, the page
+says bid per click, bid per conversion and bid per 1,000 impressions. A target-CPA advertiser is a
+"conversion advertiser"; a target-CPA campaign is a "conversion campaign". "Target" now means only a
+model target (C1.2.2); "targeting" is the audience rule, a different word.
+
+**What the reader had right, and what the page adds.** The bid and the target CPA play the same role:
+each says what one event is worth to the advertiser, and each enters the value of an impression. C1.2.1
+explains what a bid per conversion means when billing is per impression: the advertiser never pays its
+bid for one conversion; the bid per conversion is the most it accepts to pay, on average, per
+conversion, and with calibrated pCTR and pCVR the second price keeps the average at or below it.
+
+**Changed on C1.** C1.2.1 (table, a paragraph on the one word, a paragraph on why the bid per
+conversion is called a target, the two-step list, the assumed answer, What goes wrong, follow-ups),
+the advertiser rows of the two metric tables (C1.2.1, C1.5.1), C1.2.3 (mixed bid types, Key idea),
+C1.3.11, C1.3.12 ("the target" meaning the share to remove became "the aim"), C1.6.1.
+
+**Applied.** C1 on 2026-12-13. Not yet applied to C2, C3 or C4.

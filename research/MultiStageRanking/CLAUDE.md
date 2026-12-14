@@ -31,7 +31,7 @@ MultiStageRanking/
     html/              the pages, edited directly: one tree page per section (A1-A9, B1, B2; C1-C4 are the interview designs); open html/index.html; overview.html is an outline of all core
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
-    authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Part C claims core lacks), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
+    authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Part C claims core lacks), partc-preferences.md (the reader's own frame for the Part C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
 ```
 
 ## The Learning Notes (`learn/`)
