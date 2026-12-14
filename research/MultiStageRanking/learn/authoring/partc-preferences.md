@@ -31,6 +31,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3 | - |
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | - (C2 and C3 have no advertisers) |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
+| P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
 
 ---
 
@@ -389,3 +390,38 @@ the rest of C1 the same day ("It looks good, please apply this to the rest of th
 **Applied.** C1 on 2026-12-13: every topic of C1.2 to C1.7 (numbers after the split under P4). The prompt (C1.1) and the
 summary module (C1.8) keep their form. No content was deleted; each topic's text was regrouped into the box and the
 blocks. C2, C3 and C4 the same day, at the collaborator's request: every topic of C?.2 to C?.7.
+
+---
+
+## P7. No long paragraph: bullets with a bold lead
+
+**The reader's words (2026-12-14),** written in Chinese and given here in English. On the C1.2.1
+paragraph "Why user engagement is a guardrail here": do not write one big paragraph; split this one into
+several bullets, such as 1. click, conversion; 2. time in the app; 3. dwell time on an ad. Lose no
+content, only rephrase. The rule applies to every long paragraph in Section C. Change C1 first; the reader
+decides on the others after reviewing it.
+
+**The rule.**
+
+- A paragraph that holds several points becomes a lead sentence and a list. The lead keeps the bold
+  title, if there is one, and the sentence that frames the points, ending in a colon.
+- Each bullet takes one point and starts with a short bold label: the case, the party or the step it
+  covers (for example "Ad clicks.", "Time in the app.", "Dwell time on an ad.").
+- A sequence (an example that unfolds, a chain of steps) becomes a numbered list. Parallel points become
+  bullets.
+- A long list item becomes a lead sentence and a nested list.
+- Nothing is cut and no fact is added. Sentences are only split, reordered or reworded.
+- A paragraph of two or three short sentences stays a paragraph.
+
+**What counted as long on C1.** Five or more sentences, or 60 or more words, or four sentences with 50
+or more words: 114 paragraphs and list items. 107 were converted. Seven short ones with no list in them
+stayed (the C1.1 numbers line, three short "What to lay out" items in C1.4.2, two in C1.2, one lead-in
+in C1.5.5). Question boxes, Source lines, figures and the interviewer's questions were not touched.
+
+**Checked.** A word-bag comparison of each old and new paragraph showed no lost content words beyond
+rewording (for example "moves" -> "changes", "suffer" -> "the error is largest", "the floor" -> "at
+least as good as the current version"). Every link was kept. The same pass gave the remaining prose
+bids their unit (P5): "bid per conversion x pCTR x pCVR" in C1.2.3 (five places), C1.3.6 and C1.5.3,
+and "bid per click x pCTR" in C1.2.3 and C1.3.7. The figure labels keep their short form.
+
+**Applied.** C1 on 2026-12-14. Not yet applied to C2 or C3: the reader decides after reviewing C1.
