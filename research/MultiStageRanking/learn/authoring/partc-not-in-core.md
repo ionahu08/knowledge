@@ -26,6 +26,7 @@ numbers to the new ones.
 | C1.2.1, C1.6.1 | advertisers who pay more per conversion than their bid per conversion (target CPA), or cannot spend their budget, spend less later: they lower their bids per conversion or stop their campaigns |
 | C1.2.1, C1.6.1 | advertiser cost per conversion as a goal metric and as a launch metric |
 | C1.2.1 | keeping the advertiser's goal (conversions, clicks, reach) apart from the billed event |
+| C1.2.1 | why conversion advertisers are billed per impression: a conversion happens off the platform and is known only from the advertiser's report, and it must be attributed to one of the ads the user saw (core A1.2 has the delay of days, and A2.1 the attribution window) |
 | C1.2.1 | the names CPC, target CPA, CPM and target ROAS, given once in a names note; the page itself says bid per click, bid per conversion and bid per 1,000 impressions, and writes a goal for the return on ad spend in words (core says "per click", "target CPA" and "per impression") |
 | C1.2.1 | who loses money on a wrong prediction under each billed event (core A1.2 has the platform bid per impression for target CPA) |
 | C1.2.2, C1.7.4 | a user-value term in the auction score: eCPM plus an exchange rate times a predicted user value |
