@@ -428,7 +428,7 @@ addEventListener("DOMContentLoaded",function(){document.querySelectorAll("button
 <div class="tbl"><table><thead><tr><th>Label</th><th>Arrives</th></tr></thead><tbody><tr><td>Click</td><td>seconds; collected within about 5 minutes</td></tr><tr><td>Watch&gt;30s</td><td>a 1 is known at 30 seconds; a 0 when watching stops short; 5-30 minutes in total</td></tr><tr><td>Engagement</td><td>an hour or more</td></tr></tbody></table></div>
 <p><strong>5. The collection window.</strong> A row's labels are final only after its window closes. So each training job uses its own window. Retrieval retrains every 6-12 hours on clicks only. The ranker waits about 24 hours for all three labels and retrains weekly.</p>
 <p><strong>6. Log quality.</strong> Prefer the app's view events for impressions when they exist. Monitor event volumes per hour per label.</p>
-<p><strong>7. Sampling.</strong> More than 100 million interactions a day is more than training needs. A 10% sample keeps 10 million rows. Stratify it by label, so the label rates stay the same. Stratify it by creator too, so the sample keeps small creators.</p>
+<p><strong>7. Sampling.</strong> The log holds 200 million impressions a day, more than training needs. A 5% sample keeps 10 million rows. Stratify it by label, so the label rates stay the same. Stratify it by creator too, so the sample keeps small creators.</p>
 <p><strong>So:</strong> log at decision time everything that a later fix needs.</p>
 </aside>
 <div class="ex-group"><div class="ex-cap">Explanations</div>

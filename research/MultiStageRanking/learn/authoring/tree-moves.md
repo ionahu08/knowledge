@@ -648,6 +648,31 @@ dropped. The numbers of the later branches went up by one. The figure `viz-C1-3-
 | C1.6, C1.6.n | Auction and pacing | C1.7, C1.7.n | Auction and pacing |
 | C1.7 | Connections and summary | C1.8 | Connections and summary |
 
+### C1 C4 merged in (2026-12-13)
+
+At the collaborator's request C4 (ranking for value) was merged into C1, because the two pages answered
+the same problem: 27 of C4's 32 topics had a twin in C1. C4's own topics, its two figures and every fact
+C1 lacked moved into C1, on C1's numbers; the C4 page was deleted. C1's root states C4's prompt as a
+narrower wording of its own question. Three topics are new, and C1.3.3 was split in two. The table under
+C4 below says where each C4 topic went. Figure ids: `viz-C1-3-6-auction` is now `viz-C1-3-7-auction`;
+C4's `viz-C4-2-3-contrast` is now `viz-C1-2-3-contrast` and `viz-C4-2-5-budget` is now
+`viz-C1-2-5-budget`, with their inner ids renamed the same way (`c4-2-3-k` to `c1-2-3-k`, and so on).
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.3.3 | Conversion labels | C1.3.3 | Sample selection bias and CTCVR (the selection bias, with C4.3.3) |
+| C1.3.3 | Conversion labels | C1.3.4 | Delayed conversions (new: the delay and the attribution window, with C4.3.4) |
+| C1.3.4 | Data split and leakage | C1.3.5 | Data split and leakage |
+| C1.3.5 | Imbalanced labels: negative downsampling | C1.3.6 | Imbalanced labels: negative downsampling |
+| C1.3.6 | Calibration | C1.3.7 | Calibration |
+| C1.3.7 | Biases in logged data and exploration | C1.3.8 | Biases in logged data and exploration |
+| - | - | C1.5.4 | Loss choices (new, from C4.6.2) |
+| C1.5.4 | Upgrading the ranker to Wukong | C1.5.5 | Upgrading the ranker to Wukong |
+| C1.5.5 | Trade-offs across stages | C1.5.6 | Trade-offs across stages |
+| - | - | C1.7.2 | Return on ad spend and order value (new, from C4.5.3) |
+| C1.7.2 | Budget pacing | C1.7.3 | Budget pacing |
+| C1.7.3 | Ad load | C1.7.4 | Ad load (with C4.5.1's term for ads that users hide) |
+
 ## C2 Interview design: short-video recommendation (Part C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
@@ -927,3 +952,48 @@ same way; the one-line lead-in before each figure moved into its caption.
 | C4.5.4 | Budget pacing | C4.5.2 | Budget pacing |
 | C4.5.5 | Bid products and order value | C4.5.3 | Bid products and order value |
 | C4.6 to C4.8 | Modeling, Evaluation and deployment, Connections and summary | C4.6 to C4.8 | unchanged numbers and titles; DCNv2 is now defined at the C4.6 opening, two-tower and the ANN index in C4.6.4 |
+
+### C4 merged into C1 (2026-12-13)
+
+At the collaborator's request C4 was merged into C1 and its page was deleted (see "C1 C4 merged in" above).
+C4's purchases are C1's conversions, its sellers are C1's advertisers, and its numbers were restated on
+C1's assumed values; C4's own example auction (ads D, E and F) kept its numbers. Facts that C1 already
+stated were not repeated. C4's map and its graph (`viz-C4-map`, `viz-C4-8-graph`) are not kept: C1's map
+and graph draw the merged tree, and C4's dashed links that still hold are C1 links now.
+
+| C4 | C4 title | C1 | C1 title |
+|---|---|---|---|
+| C4.1 | The prompt: rank ads by bid x pCTR x pCVR | C1.1 | The prompt (C4's prompt is its narrower wording) |
+| C4.2 | Problem navigation | C1.2 | Problem navigation |
+| C4.2.1 | Business objectives | C1.2.1 | Business objectives |
+| C4.2.2 | Model objective | C1.2.2 | Model objective |
+| C4.2.3 | Value ranking and the ad auction | C1.2.3 | Ad auction (mixed bid types, several slots, GSP and VCG to C1.7.1) |
+| C4.2.4 | Scale | C1.2.4 | Scale |
+| C4.2.5 | Latency budget and stages | C1.2.5 | Latency budget and stages |
+| C4.2.6 | Other constraints | C1.2.6 | Other constraints |
+| C4.3 | Training data and labels | C1.3 | Training data and labels |
+| C4.3.1 | Impression logs and the collection window | C1.3.1 | Impression logs and the collection window |
+| C4.3.2 | Labels and the label join | C1.3.2 | Labels and the label join |
+| C4.3.3 | Sample selection bias and CTCVR | C1.3.3 | Sample selection bias and CTCVR |
+| C4.3.4 | Delayed purchases | C1.3.4 | Delayed conversions |
+| C4.3.5 | Data split and leakage | C1.3.5 | Data split and leakage |
+| C4.3.6 | Imbalanced labels: negative downsampling | C1.3.6 | Imbalanced labels: negative downsampling |
+| C4.3.7 | Calibration | C1.3.7 | Calibration |
+| C4.3.8 | Biases in logged data and exploration | C1.3.8 | Biases in logged data and exploration |
+| C4.4 | Features | C1.4 | Features |
+| C4.4.1 to C4.4.7 | the seven feature topics | C1.4.1 to C1.4.7 | the same seven titles |
+| C4.5 | Objective and pricing | C1.7 | Auction and pacing |
+| C4.5.1 | User-experience terms | C1.7.4 | Ad load |
+| C4.5.2 | Budget pacing | C1.7.3 | Budget pacing |
+| C4.5.3 | Bid products and order value | C1.7.2 | Return on ad spend and order value |
+| C4.6 | Modeling | C1.5 | Modeling |
+| C4.6.1 | The DCNv2 multi-task ranker | C1.5.2, C1.5.3 | The DCNv2 ranker; Multi-task heads (the P(hide) head to C1.7.4, the order-value head to C1.7.2) |
+| C4.6.2 | Loss choices | C1.5.4 | Loss choices (the order-value loss to C1.7.2, the P(hide) loss to C1.7.4) |
+| C4.6.3 | Upgrading the ranker to Wukong | C1.5.5 | Upgrading the ranker to Wukong |
+| C4.6.4 | Retrieval before the ranker | C1.5.1 | Two-tower retrieval |
+| C4.7 | Evaluation and deployment | C1.6 | Evaluation and deployment |
+| C4.7.1 | Offline metrics | C1.6.1 | Offline and online metrics |
+| C4.7.2 | Online metrics and guardrails | C1.6.1 | Offline and online metrics |
+| C4.7.3 | A/B tests with shared budgets | C1.6.2 | A/B tests with shared budgets |
+| C4.7.4 | Staged rollout and rollback | C1.6.3 | Rollout and rollback |
+| C4.8 | Connections and summary | C1.8 | Connections and summary |

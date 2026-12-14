@@ -1,12 +1,12 @@
 # Part C preferences: the reader's own frame
 
-The reader prepares the Part C system designs (C1 to C4) with a frame of their own. This file logs each
+The reader prepares the Part C system designs (C1 to C3) with a frame of their own. This file logs each
 preference: the rule, the reason, the corrections made to the reader's version, and the pages it is
 applied to. Read it before editing any Part C page.
 
 How to apply a preference:
 
-- Apply it to C1 first. Apply it to C2, C3 and C4 only when the reader asks. (On 2026-12-13 the
+- Apply it to C1 first. Apply it to C2 and C3 only when the reader asks. (On 2026-12-13 the
   collaborator asked for C1's whole frame on C2 to C4: "including how things are rolled out, how to group
   things to make it easier to understand, how to separate 'what should lay out' vs what's explanation,
   etc. just make the rest similar with C1". So P2 to P6 were applied to them that day.)
@@ -18,14 +18,19 @@ How to apply a preference:
 
 Topic numbers in a dated note are those of its date; `tree-moves.md` maps them to the current numbers.
 
+**Change, 2026-12-13: C4 merged into C1.** The collaborator found C1 and C4 "very similar" and approved
+merging them: C4's own topics, its two figures and every fact C1 lacked moved into C1, and C1's root
+states C4's prompt as a narrower wording. The notes below that name C4 record what was done before the
+merge; `tree-moves.md` maps each C4 topic to its place in C1.
+
 | # | Preference | Set | Applied to | Pending |
 |---|---|---|---|---|
-| P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3, C4 | - |
-| P2 | The facts are grouped in the reader's order; they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1, C2, C3, C4 | - |
-| P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1, C2, C3, C4 | - |
-| P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3, C4 | - |
-| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1, C4 | - (C2 and C3 have no advertisers) |
-| P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3, C4 | - |
+| P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3 | - |
+| P2 | The facts are grouped in the reader's order; they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
+| P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
+| P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3 | - |
+| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | - (C2 and C3 have no advertisers) |
+| P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
 
 ---
 
@@ -41,7 +46,7 @@ DCNv2, and the upgrade is to replace DCNv2 with Wukong or InterFormer."
 
 **Where it lives on a page.** There is no Baseline branch (LEARNING-DESIGN.md section 7, "No Baseline
 branch"). The models are named at the opening of Modeling. Since 2026-12-13 the stages topic of Problem
-navigation names the stages only, on all four pages (see the change under P3).
+navigation names the stages only, on every page (see the change under P3).
 The upgrade path is the Modeling topic "Upgrading the ranker to Wukong". A definition that an
 old ladder topic held, such as the smoothed CTR, moved to the first topic that uses it.
 
@@ -236,7 +241,7 @@ holds on every page.
 
 ## P4. Data, labels and features follow the reader's six-part frame, in one branch
 
-**Set** 2026-12-13. **Applied to** C1, C2, C3, C4.
+**Set** 2026-12-13. **Applied to** C1, C2, C3.
 
 **The reader's words (2026-12-13, translated in part).** Merge the training-data branch and the features
 branch into one, named something like "Data, labels, features and feature engineering". Do not lose any
@@ -315,6 +320,11 @@ Data comes first, because the features are computed from the logged data. Cold s
 consistency moved with the features, because both build on feature topics. One link was turned around: the
 split no longer cites the counters topic, and the counters topic now cites the split's point-in-time rule.
 Conversion labels gained a one-line definition of the embedding, because the features branch comes after it.
+
+**Change, 2026-12-13: C4 merged into C1.** C1's Conversion labels topic was split in two, as C4 had it:
+part 4 is now C1.3.2 Labels and the label join, C1.3.3 Sample selection bias and CTCVR (which keeps the
+definitions of the head and the embedding) and C1.3.4 Delayed conversions. Part 5 is C1.3.5 Data split and
+leakage, and part 6 of the data is C1.3.6 to C1.3.8. The features branch kept its numbers.
 The numbers of the later branches went up by one: Modeling is C1.5, Evaluation and deployment C1.6, Auction
 and pacing C1.7, Connections and summary C1.8. `tree-moves.md` has the table. On C1 the "one branch" part of
 the rule above no longer holds; the six parts and their order do.

@@ -11,14 +11,14 @@
 Static checks: plain ASCII, figure ids unique and prefixed "viz-", figure scripts parse
 (node --check), and a style lint. Lint lines are warnings: they point at sentences to reread
 (LaTeX, cleft sentences, idioms the user has banned, interview framing), not at certain errors.
-Interview framing is allowed on the Part C pages (C1-C4), which are interview designs by the user's
+Interview framing is allowed on the Part C pages (C1-C3), which are interview designs by the user's
 request (2026-12-11), so that lint rule skips them.
 
 Pages kept as HTML with no md source (A1 since 2026-12-11, the other tree pages as they are converted)
 get the same checks on the HTML. A page that holds a tree (<script type="application/json"
 id="tree-data">) also gets the tree checks: its headings follow the tree, each topic's "Builds on" line
 names its parent, and no text points forward. Forward means a later topic of the same page, or a page
-after this one in the site order (ORDER: A1, A2, ..., A9, B1, B2, C1, ..., C4): the page may not mention a later page
+after this one in the site order (ORDER: A1, A2, ..., A9, B1, B2, C1, C2, C3): the page may not mention a later page
 or link to it, outside its Source lines. So A4 may cite A2.3.1 and must not name A5. See
 learn/authoring/LEARNING-DESIGN.md.
 """
@@ -112,7 +112,7 @@ def static_html_checks(prefix, ids):
     return ok
 
 
-ORDER = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "B1", "B2", "C1", "C2", "C3", "C4"]   # the site's reading order
+ORDER = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "B1", "B2", "C1", "C2", "C3"]   # the site's reading order
 
 
 def later_pages(name):

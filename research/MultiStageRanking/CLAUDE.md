@@ -28,7 +28,7 @@ MultiStageRanking/
   review/              RNN-review-YYYY-MM-DD.md, one file per review discussion
   papers/              reference papers (PDF) and PaperNotes/
   learn/               learning notes derived from core (see the next section)
-    html/              the pages, edited directly: one tree page per section (A1-A9, B1, B2; C1-C4 are the interview designs); open html/index.html; overview.html is an outline of all core
+    html/              the pages, edited directly: one tree page per section (A1-A9, B1, B2; C1-C3 are the interview designs); open html/index.html; overview.html is an outline of all core
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
     authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Part C claims core lacks), partc-preferences.md (the reader's own frame for the Part C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
@@ -56,9 +56,10 @@ A browsable site that teaches all of core in order, built for this user to read 
 | C1 | Interview design: ads recommendation | several, named in each Source line |
 | C2 | Interview design: short-video recommendation | several, named in each Source line |
 | C3 | Interview design: nearby places | several, named in each Source line |
-| C4 | Interview design: ranking for value | several, named in each Source line |
 
-**Part C (2026-12-11).** C1 to C4 are interview design pages, added at a collaborator's request. Each one
+**Part C (2026-12-11).** C1 to C3 are interview design pages, added at a collaborator's request. A fourth
+page, C4 (ranking for value), was merged into C1 on 2026-12-13 at that collaborator's request, because the
+two answered the same problem; C1's root also states C4's narrower prompt. Each one
 works one design problem as one full design, in the order an interview answer runs: clarifying questions,
 the objective and the stages, then the data, the features, the models and the launch, each topic with the
 follow-up questions an interviewer is likely to ask. Since 2026-12-12 there is no separate Baseline branch:
@@ -455,7 +456,7 @@ Result: one comprehensive section, citing all four Q&As
   The test: if a sentence is arranged to land rather than to inform, rewrite it flat. This
   applies to `core/` as well as chat - being professional is not the same as being dramatic.
 
-- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not. **Exception, 2026-12-11:** the Part C pages (`learn/html/C1-*.html` to `C4-*.html`) are interview designs. The collaborator who asked for them confirmed that this rule does not apply to those four pages. It still holds for core/, qa/, review/, weakness/, trajectory.md and the pages of Parts A and B.
+- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not. **Exception, 2026-12-11:** the Part C pages (`learn/html/C1-*.html` to `C3-*.html`) are interview designs. The collaborator who asked for them confirmed that this rule does not apply to those pages. It still holds for core/, qa/, review/, weakness/, trajectory.md and the pages of Parts A and B.
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
 - **Correctness outranks fidelity to a past answer.** If a settled Q&A conclusion turns out to be wrong or too absolute, fix core and say plainly that it revises the earlier conclusion. Never preserve an indefensible claim for consistency.

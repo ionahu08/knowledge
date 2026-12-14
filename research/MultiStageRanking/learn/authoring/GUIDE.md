@@ -183,7 +183,7 @@ the honest answer is "nothing computes X; you choose X", say that first.
 
 **No interview framing.** Never "an interviewer would ask", never rank material by how often it is
 asked. When something matters more, say how much of the system's behaviour it explains. The Part C
-pages (C1 to C4) are the exception: they are interview designs, and LEARNING-DESIGN.md section 7 sets
+pages (C1 to C3) are the exception: they are interview designs, and LEARNING-DESIGN.md section 7 sets
 their format.
 
 **No unsourced authority.** Never claim what a named company runs internally. Cite a method's origin

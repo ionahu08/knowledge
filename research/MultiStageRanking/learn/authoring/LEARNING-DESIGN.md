@@ -8,7 +8,7 @@ Status, 2026-12-11: every page of Parts A and B is a converted tree page. A1 was
 the same day its titles became names with a question box under each heading (R9), and the archives were
 removed (R10). Then A2, A3, A4, A5, A6, A7, A8, A9, B1 and B2 were converted by the same rules, and
 their md sources were deleted. The reader has not reviewed these ten pages yet. The Part C pages (C1 to
-C4) are tree pages too, with the additions in section 7.
+C3) are tree pages too, with the additions in section 7.
 
 ## 1. What the reader asked for
 
@@ -194,7 +194,7 @@ them.
 
 ## 6. Cross-page references
 
-**A page cites only earlier pages.** The reading order is A1 to A9, B1, B2, then C1 to C4. A topic may
+**A page cites only earlier pages.** The reading order is A1 to A9, B1, B2, then C1 to C3. A topic may
 use a topic of an earlier page, as a link written "(see A2.3.4)". It never names a later page outside
 its Source lines, and `check.py` reports such a mention as an error. The failure this prevents is the
 one in R4: the reader stops to guess what a later page will say.
@@ -222,7 +222,10 @@ Source lines.
 ## 7. Part C: interview design pages
 
 C1 to C4 were asked for on 2026-12-11 by a collaborator on this repository: one page per design
-problem (ads recommendation, short-video recommendation, nearby places, ranking for value). Parts A and
+problem (ads recommendation, short-video recommendation, nearby places, ranking for value). On 2026-12-13
+the collaborator had C4 merged into C1, because the two pages answered the same problem: C4's own topics
+and every fact C1 lacked moved into C1, and C1's root states C4's prompt as a narrower wording of its own.
+So Part C has three pages, C1 to C3. Parts A and
 B teach every topic of the system once; a Part C page lays out one interview answer from start to end.
 Rules R1 to R10 apply, with these additions.
 
@@ -232,9 +235,10 @@ are asked for in Problem navigation. Then come Problem navigation (six topics: B
 objective, the step that turns the predictions into the final score, Scale, Latency budget and stages, and
 Other constraints; each question with the answer to assume if the interviewer leaves it open), Training
 data and labels, Features, Modeling, Evaluation and deployment, and one branch that only this problem
-needs (Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3, Objective
-and pricing in C4). A branch that a later branch uses comes first (R3): Geographic retrieval is C3.3,
-before the data branch, and Objective and pricing is C4.5, before Modeling. The last module is
+needs (Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3). A branch
+that a later branch uses comes first (R3): Geographic retrieval is C3.3, before the data branch. C1's
+auction branch comes last, so the two heads that only it needs, P(hide) and the order value, are
+introduced there and not in Modeling. The last module is
 Connections and summary, as on every page.
 
 **The assumed facts are grouped, and they sit in Problem navigation.** The groups come in this order
@@ -249,7 +253,7 @@ budget in the latency topic.
 
 **The reader's own frame.** The reader prepares these answers with a frame of their own, and each
 preference is logged, with its reasons and the pages it is applied to, in `partc-preferences.md`. A
-preference is applied to C1 first; C2 to C4 follow only when the reader asks. On 2026-12-12 C1's Problem
+preference is applied to C1 first; C2 and C3 follow only when the reader asks. On 2026-12-12 C1's Problem
 navigation took the reader's frame (P3 there): Business objectives, Model objective, Ad auction, Scale,
 Latency budget and stages, and Other constraints. On 2026-12-13 C1's training-data and features branches
 became one branch, Data, labels and features, in the reader's six-part order (P4 there): data collection,
@@ -258,8 +262,8 @@ collaborator split it in two again: C1.3 Training data and labels holds what the
 from (collection, labels, the split and the problems in the data), and C1.4 Features holds what the models
 read (groups, encoding, cold start, training-serving consistency). The six parts stay, in their order within
 each branch, so C1 has the same branches as C2 to C4 again. Later on 2026-12-13 the collaborator asked for
-C1's whole frame on C2 to C4 ("just make the rest similar with C1"), so P2 to P6 now hold on all four
-pages; P5 applies where a page has advertisers (C1 and C4).
+C1's whole frame on C2 to C4 ("just make the rest similar with C1"), so P2 to P6 now hold on every
+page; P5 applies to C1, the one page with advertisers since C4 was merged into it.
 
 **Problem navigation says what, not how.** Set by the collaborator on 2026-12-13 (the change under P3 in
 `partc-preferences.md`). Problem navigation finds out what the problem is and what the model predicts:
@@ -268,16 +272,15 @@ scoring step, the scale, the latency budget with the stages it forces, and the o
 build the system is technical detail for the later branches: the loss, the heads, the model of each
 stage, the index and the serving. A definition that Problem navigation held moves to the first later
 topic that needs it; nothing is deleted. On C1, the two-tower model and the ANN index are defined in
-C1.4.1, the cross in C1.4.4, the head in C1.3.3, log loss and AUC in C1.3.4, and DCNv2 at the opening of
-C1.5. C2 to C4 took the rule the same day. On C2: two-tower and ANN in C2.4.1, the head in C2.3.2, log
+C1.4.1, the cross in C1.4.4, the head in C1.3.3, log loss and AUC in C1.3.5, and DCNv2 at the opening of
+C1.5. C2 and C3 took the rule the same day. On C2: two-tower and ANN in C2.4.1, the head in C2.3.2, log
 loss and AUC in C2.3.3, DCNv2 at the opening of C2.5. On C3: two-tower and ANN in C3.3.1, the head in
-C3.4.2, log loss and AUC in C3.4.4, DCNv2 at the opening of C3.6. On C4: the head in C4.3.3, log loss and
-AUC in C4.3.5, DCNv2 at the opening of C4.6, two-tower and ANN in C4.6.4.
+C3.4.2, log loss and AUC in C3.4.4, DCNv2 at the opening of C3.6.
 
 **Every topic has two layers.** Set by the collaborator on 2026-12-13 (P6 in `partc-preferences.md`), so
 that what to say is kept apart from what explains it: the reader keeps the big picture, and skips what
 they already know. First applied to C1's Problem navigation, then the same day to every topic of C1
-(C1.2 to C1.7), and then to every topic of C2 to C4 (C?.2 to C?.7). The prompt (C?.1) and the summary
+(C1.2 to C1.7), and then to every topic of C2 and C3 (C?.2 to C?.7). The prompt (C?.1) and the summary
 module keep their form. After the question box and
 "When to raise it.", each topic has:
 
@@ -307,9 +310,9 @@ time plan: state the objective and the stages, then walk the topics marked "In e
 minute or two each, and go deep after that. What a Baseline branch held goes to the first topic that
 needs it: the objective and the stages to Problem navigation, the training row and its labels to the
 first data topic, the models to the opening of Modeling, the metric definitions to the first topic that
-scores a model, and the upgrade path to the Modeling topic on scaling the ranker. All four pages follow
+scores a model, and the upgrade path to the Modeling topic on scaling the ranker. Every page follows
 this rule. The stages topic names the stages without the models, and the metrics are defined in each
-page's data split (C1.3.4, C2.3.3, C3.4.4, C4.3.5).
+page's data split (C1.3.5, C2.3.3, C3.4.4).
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
 allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to thirteen
