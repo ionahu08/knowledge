@@ -251,8 +251,11 @@ preference is applied to C1 first; C2 to C4 follow only when the reader asks. On
 navigation took the reader's frame (P3 there): Business objectives, Model objective, Ad auction, Scale,
 Latency budget and stages, and Other constraints. On 2026-12-13 C1's training-data and features branches
 became one branch, Data, labels and features, in the reader's six-part order (P4 there): data collection,
-feature groups, feature engineering, labels, the split, and the problems in the data. C2 to C4 keep the
-older form for now.
+feature groups, feature engineering, labels, the split, and the problems in the data. Later the same day the
+collaborator split it in two again: C1.3 Training data and labels holds what the system collects and learns
+from (collection, labels, the split and the problems in the data), and C1.4 Features holds what the models
+read (groups, encoding, cold start, training-serving consistency). The six parts stay, in their order within
+each branch, so C1 has the same branches as C2 to C4 again.
 
 **Problem navigation says what, not how.** Set by the collaborator on 2026-12-13 (the change under P3 in
 `partc-preferences.md`). Problem navigation finds out what the problem is and what the model predicts:
@@ -261,13 +264,13 @@ scoring step, the scale, the latency budget with the stages it forces, and the o
 build the system is technical detail for the later branches: the loss, the heads, the model of each
 stage, the index and the serving. A definition that Problem navigation held moves to the first later
 topic that needs it; nothing is deleted. On C1, the two-tower model and the ANN index are defined in
-C1.3.2, the cross in C1.3.5, the head in C1.3.8, log loss and AUC in C1.3.9, and DCNv2 at the opening of
-C1.4. C2 to C4 follow when asked.
+C1.4.1, the cross in C1.4.4, the head in C1.3.3, log loss and AUC in C1.3.4, and DCNv2 at the opening of
+C1.5. C2 to C4 follow when asked.
 
 **Every topic has two layers.** Set by the collaborator on 2026-12-13 (P6 in `partc-preferences.md`), so
 that what to say is kept apart from what explains it: the reader keeps the big picture, and skips what
 they already know. First applied to C1's Problem navigation, then the same day to every topic of C1
-(C1.2 to C1.6). The prompt (C?.1) and the summary module keep their form. After the question box and
+(C1.2 to C1.7). The prompt (C?.1) and the summary module keep their form. After the question box and
 "When to raise it.", each topic has:
 
 1. One framed box, "What to lay out" (`<aside class="co co-say">`, label `<div class="co-k">What to lay
@@ -300,7 +303,7 @@ first data topic, the models to the opening of Modeling, the metric definitions 
 scores a model, and the upgrade path to the Modeling topic on scaling the ranker. All four pages follow
 this rule. On C2 to C4 the stages topic also names the models and the objective defines the metrics,
 until the rule "Problem navigation says what, not how" reaches them; on C1 the metrics are defined in
-the data split (C1.3.9).
+the data split (C1.3.4).
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
 allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to thirteen

@@ -615,6 +615,39 @@ the problems in the data. No content was dropped. The later branches moved up by
 | C1.7, C1.7.n | Auction and pacing | C1.6, C1.6.n | Auction and pacing |
 | C1.8 | Connections and summary | C1.7 | Connections and summary |
 
+### C1 Data, labels and features, split again (2026-12-13)
+
+Later the same day the collaborator split the branch in two again (`partc-preferences.md`, the change under P4):
+C1.3 Training data and labels holds what the system collects and learns from (collection, labels, the split
+and the problems in the data), and C1.4 Features holds what the models read (groups, encoding, cold start,
+training-serving consistency). The reader's six parts stay, in their order within each branch. No content was
+dropped. The numbers of the later branches went up by one. The figure `viz-C1-3-11-auction` is now
+`viz-C1-3-6-auction`, and `viz-C1-7-graph` is now `viz-C1-8-graph`, with its arrow markers `mk-C1-7` and
+`mk-C1-7-on` now `mk-C1-8` and `mk-C1-8-on`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.3 | Data, labels and features | C1.3 | Training data and labels |
+| - | - | C1.4 | Features (new branch root) |
+| C1.3.1 | Impression logs and the collection window | C1.3.1 | Impression logs and the collection window |
+| C1.3.7 | Labels and the label join | C1.3.2 | Labels and the label join |
+| C1.3.8 | Conversion labels | C1.3.3 | Conversion labels |
+| C1.3.9 | Data split and leakage | C1.3.4 | Data split and leakage |
+| C1.3.10 | Imbalanced labels: negative downsampling | C1.3.5 | Imbalanced labels: negative downsampling |
+| C1.3.11 | Calibration | C1.3.6 | Calibration |
+| C1.3.12 | Biases in logged data and exploration | C1.3.7 | Biases in logged data and exploration |
+| C1.3.2 | Feature groups | C1.4.1 | Feature groups |
+| C1.3.3 | Counters and freshness | C1.4.2 | Counters and freshness |
+| C1.3.4 | Categorical features: one-hot and embeddings | C1.4.3 | Categorical features: one-hot and embeddings |
+| C1.3.5 | Numeric features: scaling, buckets and missing values | C1.4.4 | Numeric features: scaling, buckets and missing values |
+| C1.3.6 | Text, image, video and audio: pretrained encoders | C1.4.5 | Text, image, video and audio: pretrained encoders |
+| C1.3.13 | Cold start | C1.4.6 | Cold start |
+| C1.3.14 | Training-serving consistency | C1.4.7 | Training-serving consistency |
+| C1.4, C1.4.n | Modeling | C1.5, C1.5.n | Modeling |
+| C1.5, C1.5.n | Evaluation and deployment | C1.6, C1.6.n | Evaluation and deployment |
+| C1.6, C1.6.n | Auction and pacing | C1.7, C1.7.n | Auction and pacing |
+| C1.7 | Connections and summary | C1.8 | Connections and summary |
+
 ## C2 Interview design: short-video recommendation (Part C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

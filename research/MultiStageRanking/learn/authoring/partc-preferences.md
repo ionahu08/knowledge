@@ -13,12 +13,14 @@ How to apply a preference:
 - Every other rule still holds: LEARNING-DESIGN.md (R1 to R10 and section 7), GUIDE.md, the
   "general practice, not yet in core" marking, and plain ASCII.
 
+Topic numbers in a dated note are those of its date; `tree-moves.md` maps them to the current numbers.
+
 | # | Preference | Set | Applied to | Pending |
 |---|---|---|---|---|
 | P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3, C4 | - |
 | P2 | The facts are grouped in the reader's order; on C1 they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
 | P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1 | C2, C3, C4 |
-| P4 | Data, labels and features follow the reader's six-part frame, in one branch | 2026-12-13 | C1 | C2, C3, C4 |
+| P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1 | C2, C3, C4 |
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | C2, C3, C4 |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1 | C2, C3, C4 |
 
@@ -278,6 +280,30 @@ in C2.
 
 **Applied.** C1 on 2026-12-13. Not yet applied to C2, C3 or C4.
 
+**Change, 2026-12-13: two branches again (C1).** Set by the collaborator, who found the one branch too long
+(14 topics, about 9,500 words, twice any other branch) and saw two kinds of content in it: "features are
+something we process the data to get", while data is "how to collect, what to collect, there are delays,
+there are inbalance issues". So C1 has two branches again, with the names C2 to C4 use: C1.3 Training data
+and labels, then C1.4 Features. The six parts stay, in their order within each branch:
+
+| Part | C1 topics |
+|---|---|
+| 1 Data collection | C1.3.1 Impression logs and the collection window |
+| 4 Labels | C1.3.2 Labels and the label join; C1.3.3 Conversion labels |
+| 5 Data split | C1.3.4 Data split and leakage |
+| 6 Challenges in the data | C1.3.5 Imbalanced labels; C1.3.6 Calibration; C1.3.7 Biases in logged data and exploration |
+| 2 Features by group | C1.4.1 Feature groups; C1.4.2 Counters and freshness |
+| 3 Feature engineering | C1.4.3 Categorical features; C1.4.4 Numeric features; C1.4.5 Text, image, video and audio |
+| 6 Challenges in the features | C1.4.6 Cold start; C1.4.7 Training-serving consistency |
+
+Data comes first, because the features are computed from the logged data. Cold start and training-serving
+consistency moved with the features, because both build on feature topics. One link was turned around: the
+split no longer cites the counters topic, and the counters topic now cites the split's point-in-time rule.
+Conversion labels gained a one-line definition of the embedding, because the features branch comes after it.
+The numbers of the later branches went up by one: Modeling is C1.5, Evaluation and deployment C1.6, Auction
+and pacing C1.7, Connections and summary C1.8. `tree-moves.md` has the table. On C1 the "one branch" part of
+the rule above no longer holds; the six parts and their order do.
+
 ---
 
 ## P5. One word for what the advertiser sets: the bid
@@ -333,6 +359,6 @@ opens a block only for what they need.
 **Set.** 2026-12-13 by the collaborator: first for Problem navigation (see the change under P3), then for
 the rest of C1 the same day ("It looks good, please apply this to the rest of the C1").
 
-**Applied.** C1 on 2026-12-13: every topic of C1.2 to C1.6. The prompt (C1.1) and the summary module
-(C1.7) keep their form. No content was deleted; each topic's text was regrouped into the box and the
+**Applied.** C1 on 2026-12-13: every topic of C1.2 to C1.7 (numbers after the split under P4). The prompt (C1.1) and the
+summary module (C1.8) keep their form. No content was deleted; each topic's text was regrouped into the box and the
 blocks. Not yet applied to C2, C3 or C4.
