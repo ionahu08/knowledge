@@ -1,6 +1,6 @@
 # Tree pages: old numbers -> new numbers
 
-Every lesson page of Parts A and B is a tree page (see `LEARNING-DESIGN.md`). A tree page numbers its
+Every lesson page of Sections A and B is a tree page (see `LEARNING-DESIGN.md`). A tree page numbers its
 modules and topics in learning order, so the numbers changed when the page was converted. This file
 holds one table per page, from the old number of the notes to the new one. Use it to read an old
 number, for example in git history or in an old link.
@@ -15,7 +15,7 @@ module or topic was split, it maps to the new place of its first part, and the n
 names the other part. A number that no old number maps to is new. Every page has a new root (module 1)
 and a new last module, which holds the graph and the section in five sentences.
 
-Part C pages renumbered later have their own tables at the end of this file.
+Section C pages renumbered later have their own tables at the end of this file.
 
 Figure ids: A1's figure ids moved with their topics. The pages A2 to B2 kept their old figure ids, so
 `viz-A2-1-5-downsample` sits in topic A2.5.1.
@@ -512,7 +512,7 @@ summary B2.6.
 | B2.4.1 | Peeking | B2.5.1 | Peeking |
 | B2.4.2 | Multiple comparisons | B2.5.2 | Multiple comparisons |
 
-## C1 Interview design: ads recommendation (Part C)
+## C1 Interview design: ads recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C1.3) was removed at the collaborator's request.
 The page is now one full design: the first pass through the other branches does the work the Baseline
@@ -673,7 +673,7 @@ C4's `viz-C4-2-3-contrast` is now `viz-C1-2-3-contrast` and `viz-C4-2-5-budget` 
 | C1.7.2 | Budget pacing | C1.7.3 | Budget pacing |
 | C1.7.3 | Ad load | C1.7.4 | Ad load (with C4.5.1's term for ads that users hide) |
 
-## C2 Interview design: short-video recommendation (Part C)
+## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
 The page is now one full design: the first pass through the topics marked "In every answer" does the work
@@ -762,7 +762,7 @@ is `arr-C2-2-5`.
 | C2.4.5 | Training-serving consistency | C2.4.7 | Training-serving consistency (with the request path) |
 | C2.5 to C2.8 | Modeling, Evaluation and deployment, Re-ranking and exploration, Connections and summary | C2.5 to C2.8 | unchanged numbers and titles; DCNv2 and the heads are now defined at the C2.5 opening |
 
-## C3 Interview design: nearby places (Part C)
+## C3 Interview design: nearby places (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C3.3) was removed at the collaborator's request.
 The page is now one full design: the first pass through the other branches does the work the Baseline
@@ -854,7 +854,7 @@ figure `viz-C3-2-3-funnel` is now `viz-C3-2-5-funnel`, and its arrow marker `arr
 | C3.7, C3.7.n | Evaluation and deployment | C3.7, C3.7.n | Evaluation and deployment |
 | C3.8 | Connections and summary | C3.8 | Connections and summary |
 
-## C4 Interview design: ranking for value (Part C)
+## C4 Interview design: ranking for value (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C4.3) was removed at the collaborator's request.
 The page is now one full design: the first pass through the topics marked "In every answer" does the work

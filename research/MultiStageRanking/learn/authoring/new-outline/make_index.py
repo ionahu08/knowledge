@@ -1,24 +1,24 @@
-"""Build learn/html/index.html (Part A, Part B, Part C) from the outline and the pages.
+"""Build learn/html/index.html (Sections A, B and C) from the outline and the pages.
 learn/build.py runs this at the end of every build; it can also be run alone:
   python3 learn/authoring/new-outline/make_index.py
-Each section links to its lesson page (A4-retrieval.html), and each module to its heading there.
-The index does not link to the outline: the lesson pages are self-contained. Part C pages (interview
+Each card links to its lesson page (A4-retrieval.html), and each module to its heading there.
+The index does not link to the outline: the lesson pages are self-contained. Section C pages (interview
 designs) have no outline file: their cards are read from the page itself, and a page not written yet
 is left out."""
 import pathlib, re, html
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "html"
-PARTS = [("Part A: the recommender system", "The framework, in the order you build a system: the problem, the data, the features, the three modeling stages, evaluation and deployment, then the system as a whole.",
+PARTS = [("Section A: the recommender system", "The framework, in the order you build a system: the problem, the data, the features, the three modeling stages, evaluation and deployment, then the system as a whole.",
           ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]),
-         ("Part B: ML fundamentals", "The machine learning behind the framework. Read it when a Part A topic needs the mechanism.",
+         ("Section B: ML fundamentals", "The machine learning behind the framework. Read it when a Section A topic needs the mechanism.",
           ["B1", "B2"]),
-         ("Part C: interview designs", "Three design problems, each worked as one full design in the order of an interview answer: clarify, walk the design once end to end, then go deeper where the interviewer asks.",
+         ("Section C: interview designs", "Three design problems, each worked as one full design in the order of an interview answer: clarify, walk the design once end to end, then go deeper where the interviewer asks.",
           ["C1", "C2", "C3"])]
 esc = html.escape
 def nid(num): return "n" + num.replace(".", "-")
 
 def page_card(code):
-    """A card read from the page alone (Part C): title from the h1, the line from the lede's first sentence."""
+    """A card read from the page alone (Section C): title from the h1, the line from the lede's first sentence."""
     page = next(iter(sorted(OUT.glob(f"{code}-*.html"))), None)
     if not page:
         return ""
@@ -86,7 +86,7 @@ h2.part{{margin-top:1.6em}}
 <div class="layout wide">
 <main class="doc">
 <h1>Multi-stage recommendation: learning notes</h1>
-<p class="lede">The knowledge base in three parts. Part A is the framework of a recommender system, from the problem to deployment. Part B holds the ML fundamentals behind it. Part C works four design problems the way an interview runs them. Each section below is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
+<p class="lede">The knowledge base in three sections. Section A is the framework of a recommender system, from the problem to deployment. Section B holds the ML fundamentals behind it. Section C works three design problems the way an interview runs them. Each card below is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
 {"".join(body)}
 <nav class="pn bottom"><span></span><span></span></nav>
 </main>
@@ -96,4 +96,4 @@ h2.part{{margin-top:1.6em}}
 </html>
 """
 (OUT / "index.html").write_text(page)
-print("index.html written:", cards, "sections")
+print("index.html written:", cards, "pages")

@@ -5,7 +5,7 @@ No dependencies. Run from anywhere:   python3 learn/build.py
 The index page comes from learn/authoring/new-outline/make_index.py, which this build runs at the end.
 Then open learn/html/index.html in a browser. Styles and scripts live in learn/html/assets/.
 
-PAGES. Files sharing a section prefix (A1-A9, B1, B2) form one page, in name order: A4a-retrieval.md and
+PAGES. Files sharing a page prefix (A1-A9, B1, B2) form one page, in name order: A4a-retrieval.md and
 A4b-retrieval.md become A4-retrieval.html. Only the first file of a page has the "# " title.
 
 MARKDOWN SUBSET the sources may use
@@ -331,7 +331,7 @@ def build():
               f"  figures {body.count('<figure'):3d}  words {len(p['text'].split()):6d}")
     mk = ROOT / "authoring/new-outline/make_index.py"
     if mk.exists():
-        # the index of the reorganized notes (Part A, Part B) comes from the outline, not from this build
+        # the index of the reorganized notes (Sections A and B) comes from the outline, not from this build
         import runpy
         runpy.run_path(str(mk), run_name="__main__")
         return
@@ -343,7 +343,7 @@ def build():
         items = "".join(f'<li><a href="{p["name"]}#s{num.replace(".", "-")}"><span class="num">{num}</span> {inline(t)}</a></li>'
                         for num, t in mods)
         cards += f'<section class="card"><h2><a href="{p["name"]}">{html.escape(p["title"])}</a></h2><p>{lede}</p><ol>{items}</ol></section>\n'
-    body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">Part A (A1-A9) is the recommender system, from the problem to production; Part B (B1, B2) is the ML underneath it. One page per section. "
+    body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">Section A (A1-A9) is the recommender system, from the problem to production; Section B (B1, B2) is the ML underneath it. A1 to B2 are one page each. "
             "Each page teaches its topics in order, with worked examples and figures. Read the pages in order the first "
             f"time, because each one builds on the one before.</p>\n<div class=\"cards\">{cards}</div>")
     (OUT / "index.html").write_text(TEMPLATE.format(title=f"{SITE}: learning notes", site=SITE, prev="<span></span>",

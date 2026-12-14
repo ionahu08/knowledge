@@ -1,6 +1,6 @@
-# Part C: claims that core does not hold yet
+# Section C: claims that core does not hold yet
 
-The Part C pages (C1 to C3) are interview designs. Most of what they teach comes from core, and each
+The Section C pages (C1 to C3) are interview designs. Most of what they teach comes from core, and each
 topic's Source line names the core module. Some claims are general practice that core does not hold
 yet. Each one is marked "general practice, not yet in core" in its topic's Source line, and it is listed
 here. A number in these claims is an assumption of the page's scene or an illustration, and the page

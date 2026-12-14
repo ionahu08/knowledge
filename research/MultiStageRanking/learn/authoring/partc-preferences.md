@@ -1,8 +1,8 @@
-# Part C preferences: the reader's own frame
+# Section C preferences: the reader's own frame
 
-The reader prepares the Part C system designs (C1 to C3) with a frame of their own. This file logs each
+The reader prepares the Section C system designs (C1 to C3) with a frame of their own. This file logs each
 preference: the rule, the reason, the corrections made to the reader's version, and the pages it is
-applied to. Read it before editing any Part C page.
+applied to. Read it before editing any Section C page.
 
 How to apply a preference:
 

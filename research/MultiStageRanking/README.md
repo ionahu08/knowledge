@@ -2,7 +2,7 @@
 
 A personal learning repository on multi-stage ranking systems (retrieval -> ranking -> re-ranking). Video recommendation is the running example.
 
-**To read it:** open `learn/html/index.html` in a browser. It teaches all of core in order, one page per section, with worked examples and figures.
+**To read it:** open `learn/html/index.html` in a browser. It teaches all of core in order, one page for each of A1-A9, B1 and B2, with worked examples and figures.
 
 **Agents:** read `CLAUDE.md` first. It holds the workflow and the rules for every folder.
 
@@ -10,13 +10,13 @@ A personal learning repository on multi-stage ranking systems (retrieval -> rank
 
 | Path | Holds |
 |---|---|
-| `core/` | The knowledge, one file per module: Part A (A1-A9, the recommender framework) and Part B (B1-B2, ML fundamentals). It is the authority. Start at `core/00-INDEX.md` |
+| `core/` | The knowledge, one file per module: Section A (A1-A9, the recommender framework) and Section B (B1-B2, ML fundamentals). It is the authority. Start at `core/00-INDEX.md` |
 | `MAPPING.md` | Where each section of the old core layout went |
 | `qa/` | Questions as asked in learning sessions, with their settled answers. Append-only |
 | `review/` | Review discussions, one file each |
 | `weakness/` | Concepts that needed re-teaching |
 | `trajectory.md` | How to teach this learner |
-| `learn/` | Learning notes derived from core, one tree page per section (A1-A9, B1, B2; C1-C3 are interview designs): `html/` (the pages, kept as HTML with no md source and edited directly, plus the index), `build.py`, `check.py`, `authoring/` (tree-page design, old -> new numbers, Part C claims that core lacks, the 2026-12-12 audit, writing guide, outline, index script) |
+| `learn/` | Learning notes derived from core, one tree page for each of A1-A9, B1, B2 and C1-C3 (C1-C3 are interview designs): `html/` (the pages, kept as HTML with no md source and edited directly, plus the index), `build.py`, `check.py`, `authoring/` (tree-page design, old -> new numbers, Section C claims that core lacks, the 2026-12-12 audit, writing guide, outline, index script) |
 | `papers/` | Reference papers (PDF) and paper notes |
 | `check-constants.py` | Guard for numbers that appear in more than one file |
 

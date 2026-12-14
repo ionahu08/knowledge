@@ -25,7 +25,7 @@ yourself questions and figures. Match it.
 core's. Core is `core/<An>-*/<An.m>-*.md`, the outline `learn/authoring/new-outline/<An>.md` lists
 core's topics by core's numbers, and each topic's Source line names its core module.
 `learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. Where this guide
-writes `N`, `N.M` or `N.M.K`, read a section code such as `A4`, `A4.3` or `A4.3.2`. A link to a topic
+writes `N`, `N.M` or `N.M.K`, read a code such as `A4`, `A4.3` or `A4.3.2`. A link to a topic
 is written "(see A4.3.2)", and a new figure id is `viz-A4-3-2-short-name`.
 
 ## 1. What the notes are, and who reads them
@@ -50,7 +50,7 @@ them in a browser to build a structured mental model of a multi-stage recommende
 | `learn/html/An-name.html` | a page, and its own source: edit it directly. There is no md file |
 | `learn/build.py` | `python3 learn/build.py` refreshes each page's navigation bars and writes `index.html` |
 | `learn/check.py` | `python3 learn/check.py --page A4 --render --shots DIR` checks a page |
-| `learn/authoring/new-outline/An.md` | the topic list for every section, with the points each topic must cover |
+| `learn/authoring/new-outline/An.md` | the topic list for every page, with the points each topic must cover |
 | `learn/authoring/tree-moves.md` | the old numbers of the notes mapped to the new ones |
 
 A page keeps its `tree-data` block in step with its headings, Builds-on lines and question boxes
@@ -182,7 +182,7 @@ paired with the word as an alternative. The same word is not reused for a differ
 the honest answer is "nothing computes X; you choose X", say that first.
 
 **No interview framing.** Never "an interviewer would ask", never rank material by how often it is
-asked. When something matters more, say how much of the system's behaviour it explains. The Part C
+asked. When something matters more, say how much of the system's behaviour it explains. The Section C
 pages (C1 to C3) are the exception: they are interview designs, and LEARNING-DESIGN.md section 7 sets
 their format.
 
@@ -268,7 +268,7 @@ The example page has one static diagram (`viz-2-2-6-steps`) and one slider figur
 
 ## 8. Known confusions and corrections
 
-- `weakness/NN-*.md` records what this reader found hard. Read the files for your sections. Each
+- `weakness/NN-*.md` records what this reader found hard. Read the files for your pages. Each
   recorded confusion gets a `> WEAK:` callout in the right topic. State the two things that get
   confused, then the test or the example that separates them. Aim one Check-yourself question at it.
   Write it neutrally: "These two are easy to confuse: ...".
@@ -280,7 +280,7 @@ The example page has one static diagram (`viz-2-2-6-steps`) and one slider figur
 
 ## 9. Coverage
 
-The outline file for your section lists every topic, and under each topic the points it must cover.
+The outline file for your page lists every topic, and under each topic the points it must cover.
 Every `###` number in your range must appear, with the same number. Every bullet under it must be
 explained in the topic. The outline is the floor, not the ceiling: core usually holds more, and the
 detailed text should use it.

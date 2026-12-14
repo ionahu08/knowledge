@@ -11,7 +11,7 @@
 Static checks: plain ASCII, figure ids unique and prefixed "viz-", figure scripts parse
 (node --check), and a style lint. Lint lines are warnings: they point at sentences to reread
 (LaTeX, cleft sentences, idioms the user has banned, interview framing), not at certain errors.
-Interview framing is allowed on the Part C pages (C1-C3), which are interview designs by the user's
+Interview framing is allowed on the Section C pages (C1-C3), which are interview designs by the user's
 request (2026-12-11), so that lint rule skips them.
 
 Pages kept as HTML with no md source (A1 since 2026-12-11, the other tree pages as they are converted)
@@ -80,7 +80,7 @@ def static_html_checks(prefix, ids):
         for line in doc_text(t):
             for pat, why in LINT:
                 if why.startswith("interview framing") and f.name.startswith("C"):
-                    continue   # Part C is interview design, by the user's request
+                    continue   # Section C is interview design, by the user's request
                 if re.search(pat, line):
                     print(f"lint        {f.name}: {why}\n            {line[:110]}")
         for m in re.finditer(r"<figure\b([^>]*)>", t):

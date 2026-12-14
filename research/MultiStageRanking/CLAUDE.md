@@ -11,7 +11,7 @@ A learning repository on multi-stage ranking systems (retrieval -> ranking -> re
 | `weakness/` | Concepts that needed re-teaching | What is thin. **Read before teaching** |
 | `review/` | One file per review discussion; one entry per question the user asked | Re-learning material. **Check existing entries before answering a review question** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
-| `learn/` | Learning notes: all of core taught in order, one HTML tree page per section, with figures | Derived from core, for reading. **Fix core first, then the notes** |
+| `learn/` | Learning notes: all of core taught in order, one HTML tree page for each of A1-A9, B1 and B2, with figures | Derived from core, for reading. **Fix core first, then the notes** |
 
 **They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own. `learn/` holds core rewritten as worked lessons; it adds examples and figures, never facts that core does not hold.
 
@@ -21,24 +21,24 @@ MultiStageRanking/
   CLAUDE.md            these instructions
   check-constants.py   cross-file constant guard (scans core/, qa/, review/, the outline and the learn/html/ pages)
   trajectory.md        how to teach this user
-  core/                00-INDEX.md + <Section>-*/<An.m>-*.md, one file per module (A1-A9, B1-B2)
+  core/                00-INDEX.md + <An>-*/<An.m>-*.md, one file per module (A1-A9, B1-B2)
   MAPPING.md           old core section -> new module, for reading qa/, review/, weakness/ (old numbers)
   qa/                  NN-part.md, append-only
   weakness/            00-INDEX.md + NN-part.md
   review/              RNN-review-YYYY-MM-DD.md, one file per review discussion
   papers/              reference papers (PDF) and PaperNotes/
   learn/               learning notes derived from core (see the next section)
-    html/              the pages, edited directly: one tree page per section (A1-A9, B1, B2; C1-C3 are the interview designs); open html/index.html; overview.html is an outline of all core
+    html/              the pages, edited directly: one tree page for each of A1-A9, B1, B2 and C1-C3 (C1-C3 are the interview designs); open html/index.html; overview.html is an outline of all core
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
-    authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Part C claims core lacks), partc-preferences.md (the reader's own frame for the Part C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
+    authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Section C claims core lacks), partc-preferences.md (the reader's own frame for the Section C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
 ```
 
 ## The Learning Notes (`learn/`)
 
 A browsable site that teaches all of core in order, built for this user to read and re-read. Each page has worked examples, figures (many interactive), "Check yourself" questions with answers, and a "What to remember" list per module. Open `learn/html/index.html` in a browser; no server is needed.
 
-**Pages and their core sources.** Since 2026-12-11 the notes follow the reorganized structure (see `REORG-PLAN.md`): one page per section. Every page is a tree page kept as HTML, with no md source (see `learn/authoring/LEARNING-DESIGN.md`). Its numbers follow the learning order, not core's: topic A4.5.6 of the notes (Tuning the temperature) is taught from `core/A4-retrieval/A4.4-*.md`. Each topic's Source line names its core module, and `learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. The outline in `learn/authoring/new-outline/` lists core's topics by core's numbers.
+**Pages and their core sources.** Since 2026-12-11 the notes follow the reorganized structure (see `REORG-PLAN.md`): one page for each of A1-A9, B1 and B2. Every page is a tree page kept as HTML, with no md source (see `learn/authoring/LEARNING-DESIGN.md`). Its numbers follow the learning order, not core's: topic A4.5.6 of the notes (Tuning the temperature) is taught from `core/A4-retrieval/A4.4-*.md`. Each topic's Source line names its core module, and `learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. The outline in `learn/authoring/new-outline/` lists core's topics by core's numbers.
 
 | Page | Title | Core |
 |---|---|---|
@@ -57,7 +57,7 @@ A browsable site that teaches all of core in order, built for this user to read 
 | C2 | Interview design: short-video recommendation | several, named in each Source line |
 | C3 | Interview design: nearby places | several, named in each Source line |
 
-**Part C (2026-12-11).** C1 to C3 are interview design pages, added at a collaborator's request. A fourth
+**Section C (2026-12-11).** C1 to C3 are interview design pages, added at a collaborator's request. A fourth
 page, C4 (ranking for value), was merged into C1 on 2026-12-13 at that collaborator's request, because the
 two answered the same problem; C1's root also states C4's narrower prompt. Each one
 works one design problem as one full design, in the order an interview answer runs: clarifying questions,
@@ -66,13 +66,13 @@ follow-up questions an interviewer is likely to ask. Since 2026-12-12 there is n
 the answer walks the topics marked "In every answer" once, end to end, and the other topics are the deep
 dives for the time that remains. They are tree pages like the rest, with two differences, both confirmed by that collaborator. First, interview
 framing is wanted there (see the standing obligation "Do not frame anything around interviews"). Second, a
-Part C page may state general practice that core does not hold yet: each such claim is marked "general
+Section C page may state general practice that core does not hold yet: each such claim is marked "general
 practice, not yet in core" in its Source line and listed in `learn/authoring/partc-not-in-core.md`. The
 model defaults on these pages are a two-tower model for retrieval and DCNv2 for ranking, with Wukong as
 the upgrade of the ranker, and no popularity, rule or logistic regression step before them; Wide & Deep is
-left out of Part C on purpose. LEARNING-DESIGN.md section 7 sets their format.
+left out of Section C on purpose. LEARNING-DESIGN.md section 7 sets their format.
 
-**Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). Its depth and format stay the reference; its topics are now taught in A1, A5 and A7. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. On 2026-12-11 every remaining stub (`> NOTE: Not in the notes yet.`) and every "Taught for now in ..." pointer was replaced by a full topic, so all 302 topics are taught and the notes are self-contained: no prose sends the reader to core, the outline or overview.html, and only each topic's final Source line cites core. The new topics are not yet reviewed by the user. Later the same day every page became a tree page: A1 first, then A2 to B2, whose md sources were deleted. The tree pages of Parts A and B hold 310 topics. The converted pages A2 to B2 are not yet reviewed by the user either. On 2026-12-12 all fifteen pages were audited against core: facts and numbers, Source lines, links, question boxes, sentences and figures, and coverage of the outline and of the core sections added on 2026-12-11. The fixes, the core corrections and the decisions left open are in `learn/authoring/audit-2026-12-12.md`.
+**Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). Its depth and format stay the reference; its topics are now taught in A1, A5 and A7. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. On 2026-12-11 every remaining stub (`> NOTE: Not in the notes yet.`) and every "Taught for now in ..." pointer was replaced by a full topic, so all 302 topics are taught and the notes are self-contained: no prose sends the reader to core, the outline or overview.html, and only each topic's final Source line cites core. The new topics are not yet reviewed by the user. Later the same day every page became a tree page: A1 first, then A2 to B2, whose md sources were deleted. The tree pages of Sections A and B hold 310 topics. The converted pages A2 to B2 are not yet reviewed by the user either. On 2026-12-12 all fifteen pages were audited against core: facts and numbers, Source lines, links, question boxes, sentences and figures, and coverage of the outline and of the core sections added on 2026-12-11. The fixes, the core corrections and the decisions left open are in `learn/authoring/audit-2026-12-12.md`.
 
 **Core moved (Phase 3, 2026-12-11).** Core is now one file per module of the new outline: `core/A4-retrieval/A4.6-*.md` holds what outline A4.6 teaches. Cross-references inside core use the new numbers ("A5.4", "B1.6"). qa/, review/, weakness/ and trajectory.md keep the old numbers ("core 4.7", "Part 2.4"); `MAPPING.md` translates them. A Source line on a learn page that cites "qa Module 4.6 checkpoint" uses the old number on purpose, because it names a qa entry.
 
@@ -456,7 +456,7 @@ Result: one comprehensive section, citing all four Q&As
   The test: if a sentence is arranged to land rather than to inform, rewrite it flat. This
   applies to `core/` as well as chat - being professional is not the same as being dramatic.
 
-- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not. **Exception, 2026-12-11:** the Part C pages (`learn/html/C1-*.html` to `C3-*.html`) are interview designs. The collaborator who asked for them confirmed that this rule does not apply to those pages. It still holds for core/, qa/, review/, weakness/, trajectory.md and the pages of Parts A and B.
+- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not. **Exception, 2026-12-11:** the Section C pages (`learn/html/C1-*.html` to `C3-*.html`) are interview designs. The collaborator who asked for them confirmed that this rule does not apply to those pages. It still holds for core/, qa/, review/, weakness/, trajectory.md and the pages of Sections A and B.
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
 - **Correctness outranks fidelity to a past answer.** If a settled Q&A conclusion turns out to be wrong or too absolute, fix core and say plainly that it revises the earlier conclusion. Never preserve an indefensible claim for consistency.

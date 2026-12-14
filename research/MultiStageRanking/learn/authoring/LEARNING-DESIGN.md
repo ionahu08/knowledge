@@ -4,10 +4,10 @@ This document records the general changes the reader asked for on 2026-12-11. Th
 lesson page. Use it with `GUIDE.md`: GUIDE.md still sets the sentence rules, the topic format, the
 figure code rules and the grounding rules. Where the two disagree, this document wins.
 
-Status, 2026-12-11: every page of Parts A and B is a converted tree page. A1 was converted first. Later
+Status, 2026-12-11: every page of Sections A and B is a converted tree page. A1 was converted first. Later
 the same day its titles became names with a question box under each heading (R9), and the archives were
 removed (R10). Then A2, A3, A4, A5, A6, A7, A8, A9, B1 and B2 were converted by the same rules, and
-their md sources were deleted. The reader has not reviewed these ten pages yet. The Part C pages (C1 to
+their md sources were deleted. The reader has not reviewed these ten pages yet. The Section C pages (C1 to
 C3) are tree pages too, with the additions in section 7.
 
 ## 1. What the reader asked for
@@ -174,7 +174,7 @@ them.
 
 ## 5. Checklist for the next page
 
-1. Read the section's core files, `weakness/` for the section, and `trajectory.md`.
+1. Read the page's core files, `weakness/` for the page, and `trajectory.md`.
 2. Choose the root with the four tests in R1. Write it as one scene with its numbers.
 3. List the topics. Give each one parent. Order the branches by need (R2). Check that the order is
    depth-first.
@@ -199,8 +199,8 @@ use a topic of an earlier page, as a link written "(see A2.3.4)". It never names
 its Source lines, and `check.py` reports such a mention as an error. The failure this prevents is the
 one in R4: the reader stops to guess what a later page will say.
 
-**A pages define B terms in place.** Part B comes after Part A, so an A page never cites B1 or B2. A
-term that Part B teaches in full is defined in one sentence where an A page first uses it, and the
+**A pages define B terms in place.** Section B comes after Section A, so an A page never cites B1 or B2. A
+term that Section B teaches in full is defined in one sentence where an A page first uses it, and the
 topic's Source line cites core B1 or B2. Example: A2.7.4 says "Dropout zeroes a random share of the
 network's units at each training step, and early stopping ends training when validation loss stops
 improving."
@@ -219,14 +219,14 @@ in A5, and 2 kept their numbers. No md file was left to renumber.
 (`grep -o 'href="A5-ranking.html#s[^"]*"' learn/html/*.html`) and to every plain mention outside the
 Source lines.
 
-## 7. Part C: interview design pages
+## 7. Section C: interview design pages
 
 C1 to C4 were asked for on 2026-12-11 by a collaborator on this repository: one page per design
 problem (ads recommendation, short-video recommendation, nearby places, ranking for value). On 2026-12-13
 the collaborator had C4 merged into C1, because the two pages answered the same problem: C4's own topics
 and every fact C1 lacked moved into C1, and C1's root states C4's prompt as a narrower wording of its own.
-So Part C has three pages, C1 to C3. Parts A and
-B teach every topic of the system once; a Part C page lays out one interview answer from start to end.
+So Section C has three pages, C1 to C3. Sections A and
+B teach every topic of the system once; a Section C page lays out one interview answer from start to end.
 Rules R1 to R10 apply, with these additions.
 
 **The order of the branches is the order of the answer.** The root (C?.1 The prompt) states the
@@ -301,7 +301,7 @@ module keep their form. After the question box and
 A note after the page's map, "How to read this page" (`<p class="ex-legend">`), says how to read the boxes
 and the blocks. One script follows it. Each branch opening ends with a button (`<p class="ex-ctl"><button
 type="button" class="ex-toggle">`) that opens or closes the blocks of that branch only, up to the next
-h2. The styles are in `assets/style.css`, under the comment "Part C Problem navigation".
+h2. The styles are in `assets/style.css`, under the comment "Section C Problem navigation".
 
 **No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
 separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
@@ -325,9 +325,9 @@ for scaling the ranker. No popularity, rule or logistic regression step comes be
 reader on 2026-12-12). The Modeling branch names the models and the upgrade path, which replaces DCNv2
 with Wukong or InterFormer, one part at a time, each shipped only if it wins an A/B test. Any definition
 that an old ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide &
-Deep is left out of Part C on purpose; the A5 page teaches it.
+Deep is left out of Section C on purpose; the A5 page teaches it.
 
-**Each page stands alone.** A Part C page links to no other page, so a renumbering of Parts A and B never
+**Each page stands alone.** A Section C page links to no other page, so a renumbering of Sections A and B never
 breaks it. Its Source lines cite core.
 
 **General practice is marked.** A claim that core does not hold yet is written as general practice,

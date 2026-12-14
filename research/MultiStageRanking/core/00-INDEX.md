@@ -1,6 +1,6 @@
 # Core Knowledge Index
 
-Core is organized in two parts, in the order a system is built. Part A is the recommender framework, Part B the ML fundamentals it uses. Each module is one file, `<Section>-*/<An.m>-*.md`, and matches module An.m of the outline (`learn/authoring/new-outline/`) and of the overview (`learn/html/overview.html`).
+Core is organized in two sections, in the order a system is built. Section A is the recommender framework, Section B the ML fundamentals it uses. Each module is one file, `<An>-*/<An.m>-*.md`, and matches module An.m of the outline (`learn/authoring/new-outline/`) and of the overview (`learn/html/overview.html`).
 
 Moved 2026-12-11 from the old 8-section layout (REORG-PLAN.md, Phase 3). `MAPPING.md` at the repository root maps every old section to its new place. qa/, review/ and weakness/ keep the old numbers.
 
