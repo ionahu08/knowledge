@@ -303,6 +303,14 @@ and the blocks. One script follows it. Each branch opening ends with a button (`
 type="button" class="ex-toggle">`) that opens or closes the blocks of that branch only, up to the next
 h2. The styles are in `assets/style.css`, under the comment "Section C Problem navigation".
 
+**A long topic may have numbered parts.** Set by the reader on 2026-12-15 (P8 in `partc-preferences.md`),
+first for C1.5.1. A modeling topic runs in the order the model is built and used: Overview,
+Architecture, Training, Inference, Evaluation. The parts are not tree nodes, because a tree page has one
+level of topics under a branch: each part is an `<h4>` inside the topic, numbered like C1.5.1.1, with
+the id `pC1-5-1-1`. The topic keeps its title, question and tree-data entry, and opens with a numbered
+list of its parts, linked to their headings. Each part has the two layers above (its own box, its own
+Why, Terms and Follow-ups blocks) and its own Source line.
+
 **No Baseline branch.** The page is one full design from the prompt to the summary, so it has no
 separate branch for a simple end-to-end system (removed 2026-12-12 at the collaborator's request,
 because the page as a whole is already the full solution). The end-to-end pass is the second row of the

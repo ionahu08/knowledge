@@ -32,6 +32,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | - (C2 and C3 have no advertisers) |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
+| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1) | C2.5.1, C3.6.1 and the other modeling topics of C1, when the reader asks |
 
 ---
 
@@ -425,3 +426,96 @@ bids their unit (P5): "bid per conversion x pCTR x pCVR" in C1.2.3 (five places)
 and "bid per click x pCTR" in C1.2.3 and C1.3.7. The figure labels keep their short form.
 
 **Applied.** C1 on 2026-12-14. Not yet applied to C2 or C3: the reader decides after reviewing C1.
+
+---
+
+## P8. A modeling topic follows the reader's model frame, in numbered parts
+
+**The reader's words (2026-12-15).** On C1.5.1: "I am reading 1.5.1 and what I feels the modeling part
+is too rough and missed lots of important points. I give you an example here, please help me supplement
+current content". The frame they gave:
+
+```
+1.5.1 TTNN
+1.5.1.1 Overview: goal, ad in and out, input features
+1.5.1.2 Architecture
+1.5.1.3 Training details
+ a. negative sampling comparison and some key knowlegdes: e.g. Random negative, hard negative, and In-batch negative
+ b. Info-NCE loss
+ C. recency - weighted loss
+1.5.1.4 inferenc
+ a. multi-source retrieval
+ b. ANN
+ c. pre-compute embeddings
+etc
+```
+
+They closed with: "This is just the frame idea, you help me supplement current frame for 1.5.1".
+
+**The rule.**
+
+- A modeling topic runs in the order the model is built and used: Overview (the goal, what goes in and
+  out, what each part reads), Architecture, Training, Inference, Evaluation.
+- A tree page has one level of topics under a branch (P4), so the parts are not tree nodes. Each part is
+  an h4 heading inside the topic, numbered C1.5.1.1 to C1.5.1.5, with the ids pC1-5-1-1 to pC1-5-1-5.
+  The topic keeps its title, its question and its tree-data entry. It opens with a numbered list of the
+  parts, each linked to its heading.
+- Each part keeps P6's two layers: its own "What to lay out" box, then its own Why, Terms and Follow-ups
+  blocks, then its own Source line. A part with sub-steps marks them with letters inside its box (a to
+  e in training).
+- "When to raise it." says what the first pass gives: the overview, and one line from each other part.
+- P7 holds inside the parts.
+
+**Corrections and additions to the reader's frame (C1.5.1).**
+
+- **Positives come first.** The frame started training with the negatives. A row and its positive are
+  defined before the negatives can be, so training opens with "a. Rows and positives": clicks and why
+  not conversions, weights by strength, a cap per user. The frame's three items follow as b, d and e,
+  with hard negative mining as c (see the addition below).
+- **The negatives are compared in one table**: where each kind comes from, how many per clicked ad, what
+  it teaches, and whether it gets the logQ correction. Added: the ratio (about 100:1 easy to hard in the
+  EBR paper), masking accidental hits, hard negatives last, the symptoms that show the need for them,
+  mining (a rank band below the top, refresh, shared against per-row), and why ads shown and not
+  clicked are not retrieval negatives.
+- **InfoNCE** gained its formula with a logQ correction for each sampler, temperature in numbers, batch
+  size, and a comparison with BPR, triplet and BCE.
+- **The recency weight is a sample weight on each row's loss**, w = 0.5 ^ (age / half-life). It is no
+  separate loss and no feature. The half-life is tuned on a validation period after the training
+  window, never on the test days. Added: effective rows in numbers, and recency bias (the user tower
+  keeps its 30-day features beside the session).
+- **Inference follows the data flow.** The frame listed multi-source retrieval first. The page has
+  precomputed ad vectors first (with new ads, the retrain-and-rebuild rule and why bids stay out), then
+  the ANN search, then the merge of the sources.
+- **"Pre-compute embeddings" covers the ad side only.** The user vector is computed per request. A
+  retrain moves every vector, so the new user tower and the rebuilt index ship as one version.
+- **ANN gained the numbers of this scene**: 5 million x 64 x 4 bytes = 1.28 GB, so no compression;
+  HNSW or IVF_FLAT; nprobe as the runtime setting; and where the targeting rules run, since about 1% of
+  ads are eligible (two rows of general practice, listed in `partc-not-in-core.md`).
+- **Architecture was a gap in the old topic.** Added: the layers of each tower, the shared ID table for
+  the session list, L2 normalization with its worked example, and the table of what can be crossed.
+- **Evaluation is part 5, the frame's "etc"**: Recall@100 by segment and by source, ANN recall against
+  exact search, the steps that find the cause of low recall, and an A/B test before a launch.
+- **Nothing was deleted.** Each sentence of the old topic is in a part: the I/O table and the worked
+  score in the overview; the training steps, why these negatives, logQ and their follow-ups in training;
+  the targeting placements, bids, the second source and the merge in inference; Recall@100 in the
+  overview's terms and in part 5.
+
+**Checked.** `build.py`, `check.py --page C1 --render` in light and dark mode, and `check-constants.py`:
+all OK. Every new number was recomputed: 1.28 GB of vectors and about 0.64 GB of HNSW links; 3.2 million
+multiply-adds; effective rows of about 100 and 220 million; -log(500 / 5,000,000) = +9.2; 755 to 8,
+about 94:1. tree-data gained six links into C1.5.1 (from C1.2.4, C1.3.4, C1.3.5, C1.4.2, C1.4.3 and
+C1.4.5), so the summary's graph shows them.
+
+**Addition, 2026-12-15: negative mining as its own step.** The reader's words: "please also ensure add
+negative mining somewhere". Mining was only in the closed Why block. Now the training box has five
+steps: a. rows and positives, b. negatives, c. hard negative mining, d. InfoNCE, e. recency. Step c lays
+out when to mine, the search of the mining index, the rank band below the top, the refresh every N
+steps, how the mined ads enter the loss, and what to check. The Why block labels its paragraphs with the
+same letters, and its mining group gained a worked example for one user (illustrative numbers), what to
+watch after mining starts, dropping the ads the user clicked later in the log, and the names online and
+offline mining (general practice, listed in `partc-not-in-core.md`). Three follow-ups on mining were
+added, and the Terms block defines the mining index and a warm user. All of it comes from core A4.5.
+Checked the same way as above: all OK.
+
+**Applied.** C1.5.1 on 2026-12-15. Pending, when the reader asks: C2.5.1 and C3.6.1, and the other
+modeling topics of C1 (C1.5.2 to C1.5.5).

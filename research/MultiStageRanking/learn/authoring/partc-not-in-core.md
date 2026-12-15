@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (32)
+## C1 Interview design: ads recommendation (36)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -44,6 +44,10 @@ numbers to the new ones.
 | C1.4.1, C1.4.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
 | C1.4.2, C1.4.6 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.5.1 | a value-based second retrieval source for ads, merged with the two-tower list by quota |
+| C1.5.1 | positive weights for ad clicks by the time on the advertiser's page: 0.5 for a return in under 5 seconds, 1.0 for any other click (illustrative; core A2.2 has the rule, with watch time) |
+| C1.5.1 | exact dot-product scores over the eligible set as a fourth placement of the targeting rules: 50,000 x 64 = 3.2 million multiply-adds, about 3ms at the illustrative 1 billion operations per second of core A4.6 |
+| C1.5.1 | the targeting rules run inside the search, or in one index per large partition, because about 1% of ads are eligible and a filter applied only after the search would need a top 10,000 (core A1.3 has the three placements and their costs) |
+| C1.5.1 | the names online mining (hard negatives found inside the batch) and offline mining (found by searching an index); core A4.5 has both sources without these names |
 | C1.5.5 | InterFormer as an upgrade of the ranker (core A3.4 has InterFormer only as a fusion design, marked "check against the paper") |
 | C1.6.2 | split each campaign's budget between the A/B arms by traffic share, and the $80 spend under the old model (an assumption); the direction of the bias is cited to core A7.9 |
 | C1.6.2, C1.7.3 | each arm paces its own share of the budget |
