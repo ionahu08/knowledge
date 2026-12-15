@@ -32,7 +32,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | - (C2 and C3 have no advertisers) |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
-| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1) | C2.5.1, C3.6.1 and the other modeling topics of C1, when the reader asks |
+| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2) | C2.5.1, C3.6.1 and C1.5.3 (the Wukong upgrade), when the reader asks |
 
 ---
 
@@ -517,5 +517,58 @@ offline mining (general practice, listed in `partc-not-in-core.md`). Three follo
 added, and the Terms block defines the mining index and a warm user. All of it comes from core A4.5.
 Checked the same way as above: all OK.
 
-**Applied.** C1.5.1 on 2026-12-15. Pending, when the reader asks: C2.5.1 and C3.6.1, and the other
-modeling topics of C1 (C1.5.2 to C1.5.5).
+**Addition, 2026-12-15: the ranker in five parts, with its heads and losses folded in.** The reader
+asked: "If I also do similar supplement to the ranking stage 1.5.2 what should I add, give me
+suggestion". The suggestions used the same frame and offered two layouts: keep Multi-task heads (then
+C1.5.3) and Loss choices (then C1.5.4) as topics of their own, or fold them into the parts of C1.5.2.
+The reader chose: "fold them into C1.5.2's parts".
+
+**The rule, as applied.** C1.5.2 has five parts, as C1.5.1 does. The two topics are inside it now, and
+the later topics moved up by two: Upgrading the ranker to Wukong is C1.5.3, and Trade-offs across stages
+is C1.5.4 (`tree-moves.md` has the table). The question box was widened to cover the two heads: "How
+does the DCNv2 ranker turn the 100 retrieved ads into calibrated pCTR and pCVR inside its 100ms, and why
+is it the ranker to start with?"
+
+**Corrections and additions.**
+- **The ranker's negatives are shown ads.** The old system chose them, so they look like the ranker's
+  100 candidates; retrieval leaves them out for the same reason. So the ranker has no hard negative
+  mining, no InfoNCE and no logQ correction: it trains BCE per head with task weights (core A2.3).
+- **Part 4 keeps the frame's word, Inference.** The suggestion called it Serving; the page uses the
+  reader's word, as C1.5.1 does.
+- **New in training:** one training step on a batch of 256; the optimizer split (AdamW on the dense
+  layers, row-wise Adagrad on the tables, no L2 term) with the memory of the ad ID table; one pass
+  counted in steps, and why a second pass overfits the IDs; partial retraining between daily runs; the
+  changes for overfitting and underfitting.
+- **New in inference:** one batched lookup and one forward pass per request; the model in serving mode
+  (dropout off, BatchNorm on its saved statistics, folded); a calibrator per head; the training model
+  against the serving model; GPU batching, about 175 GPUs at the peak (illustrative); what each speed-up
+  saves and costs.
+- **New in evaluation:** each head against the same head of the live ranker; the single-task check; the
+  ablation of each network; the steps that find the cause of a drop, cheapest first (core A5.6).
+- **The session's clicked ads** are mean-pooled, and target attention (DIN) is the upgrade to test (core
+  A3.4).
+- **The DeepFM follow-up compares and does not reorder.** It asks "Why DCNv2 and not DeepFM?", so P1
+  holds: DCNv2 stays the first ranker.
+- **The loss weight is written as two numbers.** The heads topic wrote "w x BCE(...)", but w is also the
+  downsampling rate of C1.3.6, which the same training part uses. So the loss reads "2 x BCE(...) + 40 x
+  BCE(...)", and the ratio, 20, is stated in words.
+- **Bids keep their unit (P5).** "bid x pCTR x pCVR" from the heads topic now reads "bid per conversion
+  x pCTR x pCVR", and "the conversion bid" reads "the conversion ad's bid per impression".
+- **Nothing was deleted.** Each sentence of the three old topics is in a part. The old C1.5.2: the goal
+  list, the crosses example, the alternatives and the tree design in the overview; the input, the cross
+  layer, the low rank, the parameters, cross against deep and parallel or stacked in the architecture;
+  the slow-ranker failure in inference; the pipeline follow-up in evaluation. The heads topic: the
+  shared body, the example and task conflict in the architecture; the ESMM loss, the loss weight and the
+  retraining in training; loss weights against auction weights and the calibrator follow-up in
+  inference; the single-task check in evaluation. The losses topic: all in training.
+
+**Checked.** `build.py`, `check.py --page C1 --render` (6 figures, 0 JavaScript errors, no tree warning)
+and `check-constants.py`: all OK. Every new number was recomputed: 256 / 40 = 6.4; 5 million x 64 = 320
+million weights, 1.28 GB, with 2.56 GB of AdamW state against 20 MB for row-wise Adagrad; 21 x 20
+million = 420 million rows, about 1.6 million steps at batch 256; 35,000 / 200 = 175 GPUs and 35,000 /
+10 = 3,500 CPU cores; e^-0.1 = 0.90 and e^-1 = 0.37. tree-data: the links of the two old topics name
+C1.5.2 now (two pairs merged), and eight links into C1.5.2 were added, from C1.2.3, C1.2.5, C1.3.5,
+C1.3.8, C1.4.1, C1.4.6, C1.4.7 and C1.5.1. No screenshots were taken of this change.
+
+**Applied.** C1.5.1 and C1.5.2 on 2026-12-15. Pending, when the reader asks: C2.5.1 and C3.6.1, and
+C1.5.3 (Upgrading the ranker to Wukong).

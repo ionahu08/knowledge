@@ -673,6 +673,24 @@ C4's `viz-C4-2-3-contrast` is now `viz-C1-2-3-contrast` and `viz-C4-2-5-budget` 
 | C1.7.2 | Budget pacing | C1.7.3 | Budget pacing |
 | C1.7.3 | Ad load | C1.7.4 | Ad load (with C4.5.1's term for ads that users hide) |
 
+### C1 Ranker topics folded into C1.5.2 (2026-12-15)
+
+At the reader's request ("fold them into C1.5.2's parts"), the topics on the ranker's heads and its
+losses moved into C1.5.2. It now has five numbered parts in the reader's model frame
+(`partc-preferences.md`, P8): overview, architecture, training, inference and evaluation. The parts are
+`<h4>` headings, not tree nodes. No content was dropped. C1.5.2's question was widened to cover the two
+heads, and the root's list of deep dives names C1.5.2's training part where it named Loss choices. The
+later topics of the branch moved up by two. No figure id changed. The tree-data links of the two old
+topics now name C1.5.2, and the two pairs that became duplicates were merged into one link each.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.5.2 | The DCNv2 ranker | C1.5.2 | The DCNv2 ranker (five parts; the overview, the input, the cross and deep networks and the alternatives kept; training, inference and evaluation new) |
+| C1.5.3 | Multi-task heads | C1.5.2 | merged: the two heads, the shared cross and task conflict to part 2; the ESMM loss, the loss weight and the retraining to part 3; loss weights against auction weights and the calibrator per head to part 4; the single-task check to part 5 |
+| C1.5.4 | Loss choices | C1.5.2 | merged: the loss of each head, the task weights, pos_weight, focal loss and the losses with no fixed level to part 3 |
+| C1.5.5 | Upgrading the ranker to Wukong | C1.5.3 | Upgrading the ranker to Wukong |
+| C1.5.6 | Trade-offs across stages | C1.5.4 | Trade-offs across stages |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

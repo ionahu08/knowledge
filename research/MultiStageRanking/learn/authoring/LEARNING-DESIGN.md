@@ -304,10 +304,11 @@ type="button" class="ex-toggle">`) that opens or closes the blocks of that branc
 h2. The styles are in `assets/style.css`, under the comment "Section C Problem navigation".
 
 **A long topic may have numbered parts.** Set by the reader on 2026-12-15 (P8 in `partc-preferences.md`),
-first for C1.5.1. A modeling topic runs in the order the model is built and used: Overview,
+first for C1.5.1, then for C1.5.2, which absorbed the topics on the ranker's heads and losses. A modeling topic runs in the order the model is built and used: Overview,
 Architecture, Training, Inference, Evaluation. The parts are not tree nodes, because a tree page has one
 level of topics under a branch: each part is an `<h4>` inside the topic, numbered like C1.5.1.1, with
-the id `pC1-5-1-1`. The topic keeps its title, question and tree-data entry, and opens with a numbered
+the id `pC1-5-1-1`. The topic keeps its title, question and tree-data entry (C1.5.2's question was widened when the two
+topics were folded into it), and opens with a numbered
 list of its parts, linked to their headings. Each part has the two layers above (its own box, its own
 Why, Terms and Follow-ups blocks) and its own Source line.
 
