@@ -296,6 +296,10 @@ module keep their form. After the question box and
    the reasons, what changes if an answer differs, and what goes wrong. Terms (`ex-terms`) defines every
    term that the box uses, and its summary lists them. Follow-ups (`ex-fu`) holds the interviewer's next
    questions with their answers, as `<ol class="fu">` items whose question is `<p class="fu-q">`.
+   When the box is lettered (a, b, c ...), a long Why block follows the same letters: one section
+   heading per letter, `<p class="ex-sec">a. Rows and positives</p>`, named as in the box, and the bold
+   labels under it carry no letter. What goes wrong gets its own `ex-sec` heading, with no letter.
+   Added 2026-12-16, after C1.5.1.3's Why block had 22 labels with repeated letters.
 3. The Source line, last.
 
 A note after the page's map, "How to read this page" (`<p class="ex-legend">`), says how to read the boxes
