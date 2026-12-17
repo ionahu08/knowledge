@@ -38,6 +38,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1 | C2, C3, when the reader asks |
 | P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1) | C2, C3, when the reader asks |
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
+| P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1) | other C1 Why blocks, C2, C3, when the reader asks |
 
 ---
 
@@ -766,3 +767,55 @@ all OK. A tag-balance check of the whole page: 0 errors. A word diff lost only t
 header lines (Builds on, Question to answer, When to raise it) and the old intro's wording.
 
 **Applied.** C1 on 2026-12-17. Pending, when the reader asks: C2 and C3.
+
+---
+
+## P14. A Why block is organized for memory
+
+**The reader's words (2026-12-17, translated).** "Reorganize the bullets under the Why expansion of
+1.4.1. You may reorder them or regroup them, so that the logic flows better and they are easier to
+understand and remember." Asked right after asking for the use of the two kinds of social features to be
+added to the same block.
+
+**The rule.**
+
+- The Why block has one `ex-sec` section per numbered part of the box, named as in the box
+  (LEARNING-DESIGN.md section 7 already asks this for lettered boxes).
+- Inside a section that follows a table, the items follow the table's rows, and each bold label starts
+  with the row's name ("Ad side: advertiser features carry new ads."). So the reader can recall the block
+  by walking down the table.
+- A worked example of how one feature reaches each model goes to the part about which model reads what,
+  not to the part about the groups.
+- What goes wrong stays one section at the end, in the same order as the items above it.
+- No repeats. A point that the same topic already makes, in the box, in a follow-up or in another item,
+  is cut from the Why block. A failure that only restates the rule above it joins that rule as one
+  sentence. A row of the table may have no item.
+
+**C1.4.1, as applied.**
+
+1. The groups: User x ad (a click that does not become a conversion), Social graph (trust and taste;
+   inputs for a new user; how a graph embedding is learned, added later the same day), Other models
+   (three rules).
+2. Which model may read which group: a count per category (three ways), the use of the social counts and
+   graph embeddings (new; the version failure joined the version rule), opted-out users (two designs).
+3. What goes wrong: age or gender, no advertiser features, no frequency features, a stale consent flag.
+
+**Cut at the reader's request (2026-12-17).** Asked which items were too fragmentary, the reader cut all
+nine offered: the User item (account status for new users) and the Ad side item (advertiser features for
+new ads), each said again in the box, a follow-up or What goes wrong; the Context item (the holiday flag);
+the lead sentence of part 2; the two rules after the count per category ("zero is not missing", taught in
+C1.4.3.2, and "the 30 days end at the impression time", from C1.3.1), which also removed the tree link
+C1.3.1 -> C1.4.1; the last sentence of the opted-out paragraph (the consent flag, kept in What goes
+wrong); and three What goes wrong items (a user x ad feature in the ad tower, features of the click only,
+graph versions), each said in the box, a follow-up or the paragraph above.
+
+**Corrections made with it (C1.4.1).**
+
+- **The advertiser's graph embedding is an advertiser feature (row 2b), not a social row (5b).** It
+  depends only on the advertiser, so the ad tower may read it, and an opted-out user may get it, like the
+  rest of the ad side. Row 5b keeps the user's vector.
+- **"Among the strongest ranking features" names only the user x ad features.** Core A3.1 says it of
+  user x item features; it does not rank social counts, which are 0 for most pairs.
+
+**Applied.** C1.4.1 on 2026-12-17. Pending, when the reader asks: the other long Why blocks of C1, and
+C2 and C3.

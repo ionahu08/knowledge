@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (51)
+## C1 Interview design: ads recommendation (54)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -47,9 +47,12 @@ the old numbers to the new ones.
 | C1.3.1 (the share also in C1.5.1.3 and C1.8.3) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
 | C1.3.2 | attribution rules such as the last click, and the window length as a business choice |
 | C1.4.1 | campaign and advertiser feature groups (advertiser ID, account age, past CVR) |
-| C1.4.1 | the ads version of the six feature groups: the landing page's load time and the user's past conversions with this advertiser as features; social counts and graph embeddings of advertiser accounts; ad-quality and comment-sentiment scores of an ad; age or gender as features for housing, jobs and credit ads, which can show those ads unevenly (core A3.1 has the groups for videos) |
+| C1.4.1 | the ads version of the six feature groups: the landing page's load time and the user's past conversions with this advertiser as features; social counts; ad-quality and comment-sentiment scores of an ad; age or gender as features for housing, jobs and credit ads, which can show those ads unevenly (core A3.1 has the groups for videos) |
 | C1.4.1 | a count per category fed as one number per category, or as a weighted mean of category embeddings from the table the ad's category reads (core A3.1 has the lookup of the candidate's category, and A3.4 the mean of a history) |
+| C1.4.1 | social features in use: counts stored only when nonzero, keyed by user and advertiser; the advertiser's graph embedding as an advertiser feature that the ad tower reads; the dot product of the user's and the advertiser's graph embeddings in the ranker; the follow graph as an input for a new user before the first click (core A3.1 has the counts, the graph embeddings and the version rule) |
+| C1.4.1 | how a graph embedding is learned: node2vec trains on random walks over the follow graph as word2vec trains on sentences; a GNN combines each account's vector with the mean of its neighbours' vectors and is trained so that real follow pairs score above random pairs (core A3.1 names node2vec and GNN; A4.3 has the frozen inductive GNN that gives new inputs a vector without a retrain) |
 | C1.4.1, C1.4.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
+| C1.4.2 | a 24-hour count kept as a list of view times per (user, ad), or as hourly buckets for large counts (core A2.1 has the pipeline and windows by event time) |
 | C1.4.2, C1.5.2.1 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.5.1.1 | serving passes the reserved ad slot's real position as the position feature |
 | C1.5.1.2 | the names of the two selection biases: sample selection bias (SSB) for conversions after a click (ESMM, Ma et al. 2018); SSB also for shown items against all candidates (ESAM, Z. Chen et al. 2020); exposure bias, and selection bias for self-chosen ratings, in the survey of J. Chen, Dong et al. (2020); missing not at random (MNAR). Core A2.2 names exposure bias |
