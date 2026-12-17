@@ -22,6 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Source Serif
 .toc a{display:block;color:var(--mute);text-decoration:none;padding:3px 0}
 .toc a.l2{color:var(--ink);font-weight:700;margin-top:10px}
 .toc a.l3{padding-left:12px}
+.toc a.l4{padding-left:24px;font-size:13px}
 .toc a.on,.toc a:hover{color:var(--c2)}
 .doc{max-width:780px}
 h1,h2,h3,h4{font-family:system-ui,sans-serif;line-height:1.2;letter-spacing:-.01em}

@@ -715,6 +715,28 @@ turned around. No figure id changed.
 | C1.7.3 | Budget pacing | C1.6.3 | Budget pacing |
 | C1.7.4 | Ad load | C1.6.4 | Ad load (the measurement moved to C1.7.1 and C1.7.2) |
 
+### C1 Typical challenges and their fixes (2026-12-16)
+
+At the reader's request ("1.3.3 current 1.3.3 -- 1.3.8 typical challenges ... keep the content, just
+reindex to have a better logic"), the six topics after the labels became the six parts of one topic,
+C1.3.3 Typical challenges and their fixes. Each part pairs one problem with its fix, and the topic opens
+with a table of the six. The parts are `<h4>` headings with the ids `pC1-3-3-1` to `pC1-3-3-6`, as in
+C1.5.1 and C1.5.2, and the side menu lists them under the topic. Each part keeps its box, Why, Terms,
+Follow-ups and Source line; its old question opens it as "The question." The topic's "When to raise it"
+keeps the six old markers: calibration in every answer, the rest if time allows. The six Builds-on lines
+were dropped, because the order of the parts keeps them. tree-data: the six nodes became one, the links
+between them were dropped, and the links that became duplicates were merged (74 links to 62). No figure
+id changed: `viz-C1-3-7-auction` sits in C1.3.3.5. C1.4 and later keep their numbers.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.3.3 | Sample selection bias and CTCVR | C1.3.3.1 | Sample selection bias and CTCVR (part of C1.3.3 Typical challenges and their fixes) |
+| C1.3.4 | Delayed conversions | C1.3.3.2 | Delayed conversions |
+| C1.3.5 | Data split and leakage | C1.3.3.3 | Data split and leakage |
+| C1.3.6 | Imbalanced labels: negative downsampling | C1.3.3.4 | Imbalanced labels: negative downsampling |
+| C1.3.7 | Calibration | C1.3.3.5 | Calibration |
+| C1.3.8 | Biases in logged data and exploration | C1.3.3.6 | Biases in logged data and exploration |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

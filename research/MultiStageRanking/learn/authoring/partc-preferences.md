@@ -34,6 +34,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
 | P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2) | C2.5.1, C3.6.1 and C1.5.3 (the Wukong upgrade), when the reader asks |
 | P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1 | C2 (Re-ranking and exploration comes after evaluation), when the reader asks |
+| P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16 | C1 | C2, C3, when the reader asks |
 
 ---
 
@@ -603,3 +604,32 @@ topic, and every tree-data link runs from an earlier topic to a later one.
 
 **Applied.** C1 on 2026-12-16. Pending, when the reader asks: C2, where Re-ranking and exploration (C2.7)
 comes after Evaluation and deployment (C2.6). C3 already ends with evaluation.
+
+## P10. Training data and labels: logs, labels, then the challenges and their fixes
+
+**The reader's words (2026-12-16).** "I would like to re-frame 1.3 this way: 1.3.1 keep it as is, 1.3.2
+keep it as is, 1.3.3 current 1.3.3 -- 1.3.8 typical challenges. Keep the content, just reindex to have a
+better logic. Tell me what you think before changing." After the answer below: "go ahead".
+
+**The rule.**
+
+- The branch has three topics: what is logged (C1.3.1), how the labels are made (C1.3.2), and what makes
+  the data or the predictions wrong, with the fixes (C1.3.3).
+- The third topic has one part per problem, in the format of P8: numbered h4 parts, each with its own
+  box, Why, Terms, Follow-ups and Source line. The topic opens with a table: part, problem, fix.
+- The side menu lists the parts under the topic, so each part stays one click away.
+
+**Corrections to the reader's frame.**
+
+- **The name is "Typical challenges and their fixes".** Two of the six, Data split and Calibration, are
+  fixes rather than challenges. Each part pairs a problem with its fix, so the name covers all six.
+- **The order of the six stays.** Data split defines log loss and AUC before Calibration uses them;
+  Calibration undoes the effect of downsampling; logged-data bias builds on selection bias.
+- **This changes P4,** where the data split was its own part of the frame. It is now one of the
+  challenges: future information leaking into training, fixed by a time split with a gap.
+
+**Checked.** `build.py`, `check.py --page C1 --render` (6 figures, 0 JavaScript errors, no tree
+warning) and `check-constants.py`: all OK. A word diff against the old page lost only the six Builds-on
+lines, the five "Question to answer" and "When to raise it" labels, and the branch intro's old wording.
+
+**Applied.** C1 on 2026-12-16. Pending, when the reader asks: C2 and C3.

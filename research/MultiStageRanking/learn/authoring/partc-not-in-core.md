@@ -17,8 +17,9 @@ reorganized the same day. On 2026-12-13 its data branch was split into Training 
 added and C1.3.3 was split in two, so the topics after them moved up by one. C4's 16 rows moved here
 with C1's topic numbers; a C4 row that C1 already held was kept once. On 2026-12-15 C1.5.3 and C1.5.4
 were folded into C1.5.2, so the two topics after them moved up by two. On 2026-12-16 Auction and pacing
-(now C1.6) moved before Evaluation and deployment (now C1.7). `tree-moves.md` maps the old numbers to
-the new ones.
+(now C1.6) moved before Evaluation and deployment (now C1.7), and the six topics after the labels became
+the six parts of C1.3.3, Typical challenges and their fixes (C1.3.3.1 to C1.3.3.6). `tree-moves.md` maps
+the old numbers to the new ones.
 
 | Topic | Claim |
 |---|---|
@@ -41,9 +42,9 @@ the new ones.
 | C1.2.6 | ads for housing, jobs and credit may not be targeted by protected attributes such as age or gender, with the rules set by each market |
 | C1.2.6 | conversions reported by the advertiser when they happen off the app |
 | C1.3.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
-| C1.3.1 (the share also in C1.3.4 and C1.7.3) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
+| C1.3.1 (the share also in C1.3.3.2 and C1.7.3) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
 | C1.3.2 | attribution rules such as the last click, and the window length as a business choice |
-| C1.3.8 | serving passes the reserved ad slot's real position as the position feature |
+| C1.3.3.6 | serving passes the reserved ad slot's real position as the position feature |
 | C1.4.1 | campaign and advertiser feature groups (advertiser ID, account age, past CVR) |
 | C1.4.1, C1.4.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
 | C1.4.2, C1.4.6 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
