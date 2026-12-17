@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (46)
+## C1 Interview design: ads recommendation (47)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -36,6 +36,7 @@ the new ones.
 | C1.2.2, C1.6.4 | a hide-probability term in the ad score, its exchange rate in dollars set by the platform, and its effect on the price |
 | C1.2.4, C1.2.6 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
 | C1.2.5 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
+| C1.2.5 | the eligibility rules for ads beyond targeting, campaign status and budget (core A1.2): ad schedules, ad categories limited by the user's age or market, hiding an advertiser's ads; the two speeds of the rules; an ad shown beyond its budget when the budget is checked late |
 | C1.2.6, C1.4.2 | a frequency cap on every ad, applied as an eligibility rule that reads a per-user count of the ad's impressions today (core A1.2 has a cap only for reach campaigns priced per impression) |
 | C1.2.6 | ads for housing, jobs and credit may not be targeted by protected attributes such as age or gender, with the rules set by each market |
 | C1.2.6 | conversions reported by the advertiser when they happen off the app |
