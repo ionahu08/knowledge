@@ -737,6 +737,38 @@ id changed: `viz-C1-3-7-auction` sits in C1.3.3.5. C1.4 and later keep their num
 | C1.3.7 | Calibration | C1.3.3.5 | Calibration |
 | C1.3.8 | Biases in logged data and exploration | C1.3.3.6 | Biases in logged data and exploration |
 
+### C1 Data challenges as their own branch (2026-12-17)
+
+At the reader's request ("the 6 points are fragmented ... group or re-order them so they are easy to
+remember"; "move 1.4.6 and 1.4.7 up here as data challenges"; "should drift be added"), the challenges
+became a branch of their own after Features: C1.5 Data challenges and their fixes. Cold start and
+Training-serving consistency could not move into C1.3, because both build on feature topics (CLIP
+embeddings, the OOV row, smoothed counters, scaling constants). So the challenges moved after the
+features instead. The branch has four topics, one per part of a training row, and each topic holds its
+parts as `<h4>` headings (ids `pC1-5-N-M`), in the format of C1.6.1 and C1.6.2. A new part, Drift
+(C1.5.3.2), is taught from core A2.5. Modeling and the branches after it moved down by one. Two links
+were turned around: the counters topic (C1.4.2) now cites C1.3.1 for "log and wait", and the split
+cites the counters; the sentence on the second selection bias and the names note moved from the
+logged-data part to the selection-bias part, which now comes after it. No figure id changed:
+`viz-C1-3-7-auction` sits in C1.5.4.2 and `viz-C1-8-graph` in C1.9.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.3.3 | Typical challenges and their fixes | - | split into C1.5.1 to C1.5.4 (branch C1.5 Data challenges and their fixes) |
+| C1.3.3.6 | Biases in logged data and exploration | C1.5.1.1 | Biases in logged data and exploration (in C1.5.1 Labels: missing and late) |
+| C1.3.3.1 | Sample selection bias and CTCVR | C1.5.1.2 | Sample selection bias and CTCVR |
+| C1.3.3.2 | Delayed conversions | C1.5.1.3 | Delayed conversions |
+| C1.4.6 | Cold start | C1.5.2.1 | Cold start (in C1.5.2 Features: new ads and skew) |
+| C1.4.7 | Training-serving consistency | C1.5.2.2 | Training-serving consistency |
+| C1.3.3.3 | Data split and leakage | C1.5.3.1 | Data split and leakage (in C1.5.3 Time: later days and drift) |
+| - | - | C1.5.3.2 | Drift (new) |
+| C1.3.3.4 | Imbalanced labels: negative downsampling | C1.5.4.1 | Imbalanced labels: negative downsampling (in C1.5.4 Probabilities: downsampling and calibration) |
+| C1.3.3.5 | Calibration | C1.5.4.2 | Calibration |
+| C1.5 to C1.5.4 | Modeling and its topics | C1.6 to C1.6.4 | the same titles |
+| C1.6 to C1.6.4 | Auction and pacing and its topics | C1.7 to C1.7.4 | the same titles |
+| C1.7 to C1.7.3 | Evaluation and deployment and its topics | C1.8 to C1.8.3 | the same titles |
+| C1.8 | Connections and summary | C1.9 | Connections and summary |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

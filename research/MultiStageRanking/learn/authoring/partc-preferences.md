@@ -34,7 +34,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
 | P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2) | C2.5.1, C3.6.1 and C1.5.3 (the Wukong upgrade), when the reader asks |
 | P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1 | C2 (Re-ranking and exploration comes after evaluation), when the reader asks |
-| P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16 | C1 | C2, C3, when the reader asks |
+| P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16; changed by P11 on 2026-12-17 | C1 | C2, C3, when the reader asks |
+| P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1 | C2, C3, when the reader asks |
 
 ---
 
@@ -632,4 +633,51 @@ better logic. Tell me what you think before changing." After the answer below: "
 warning) and `check-constants.py`: all OK. A word diff against the old page lost only the six Builds-on
 lines, the five "Question to answer" and "When to raise it" labels, and the branch intro's old wording.
 
-**Applied.** C1 on 2026-12-16. Pending, when the reader asks: C2 and C3.
+**Applied.** C1 on 2026-12-16. Pending, when the reader asks: C2 and C3. Changed by P11 on 2026-12-17: the
+challenges are now a branch of their own after Features.
+
+## P11. The data challenges: one branch after Features, in four groups
+
+**The reader's words (2026-12-17, translated).** Feedback on C1.3.3: "1. The logic is messy and the six
+points are fragmented. Can you group or re-order them so they are easier to remember? 2. Should the page
+add drift, such as concept drift and feature drift? Is it a data challenge? 3. I want to move 1.4.6 and
+1.4.7 up here as data challenges. Does that make sense logically? 4. Put the challenges in a logical
+order and give me a clear story line, so the points are no longer scattered." After the answer below:
+"go ahead".
+
+**The story line.** The models learn from past logs and score live requests. Each challenge is one way
+the training data differs from serving. The four groups follow the parts of a training row:
+
+| Topic | Question | Parts, in order |
+|---|---|---|
+| C1.5.1 Labels: missing and late | Which rows have a label, and when is it final? | logged-data bias (shown), sample selection bias (clicked), delayed conversions (converted) |
+| C1.5.2 Features: new ads and skew | Does every ad have its features, computed the same way at serving? | cold start, training-serving consistency |
+| C1.5.3 Time: later days and drift | Does the model hold on later days? | data split and leakage (before launch), drift (after launch) |
+| C1.5.4 Probabilities: downsampling and calibration | Are the predictions at the right level? | downsampling, calibration (the last check) |
+
+**The rule.**
+
+- The labels group follows the funnel of a conversion label: shown, clicked, converted. Each step loses
+  labels, so each part is one step.
+- Calibration comes last, because it is also the check that finds most problems above: clicked-only
+  rows, late conversions, base-rate drift and downsampling each leave the predictions at the wrong level
+  in some segment.
+- The branch intro names three look-alikes side by side: drift (the world changes), training-serving
+  skew (one feature computed two ways at once) and the feedback loop (the model changes its own data).
+
+**Corrections to the reader's frame.**
+
+- **Cold start and training-serving consistency cannot move up into C1.3.** Both build on feature
+  topics: cold start uses the CLIP embeddings, the OOV row and the smoothed counters; skew uses the
+  scaling constants and the missing-value defaults. On 2026-12-13 they moved with the features for this
+  reason (P4). So the challenges moved down, after the features, as a branch of their own.
+- **Drift is a data challenge,** in the time group: the training data comes from the past, and serving
+  is the future. It is taught from core A2.5, with ads examples marked as general practice.
+- **The data split is no longer a step of its own** (P4 part 5): it is the first part of the time group,
+  testing on later days before launch.
+
+**Checked.** `build.py`, `check.py --page C1 --render` (6 figures, 0 JavaScript errors, no tree warning)
+and `check-constants.py`: all OK. A word diff against the page before the move lost only the replaced
+intros of C1.3, C1.4 and the old C1.3.3, the old Builds-on lines and the old question of the features.
+
+**Applied.** C1 on 2026-12-17. Pending, when the reader asks: C2 and C3.
