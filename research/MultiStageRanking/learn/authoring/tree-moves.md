@@ -691,6 +691,30 @@ topics now name C1.5.2, and the two pairs that became duplicates were merged int
 | C1.5.5 | Upgrading the ranker to Wukong | C1.5.3 | Upgrading the ranker to Wukong |
 | C1.5.6 | Trade-offs across stages | C1.5.4 | Trade-offs across stages |
 
+### C1 Auction and pacing before Evaluation and deployment (2026-12-16)
+
+The reader asked why Auction and pacing came last. It came last because three of its passages used
+Evaluation and deployment: pacing inside an A/B test, and the long-term holdout and the guardrails for a
+change in ad load. The reader chose the order of the request path, with evaluation and deployment last.
+So those passages moved into the evaluation topics, and the two branches swapped places. Budget pacing
+lost its A/B paragraph, which C1.7.2 already stated; C1.7.2 now links to Budget pacing. Ad load lost its
+measurement steps, its three test failures and two follow-ups: the steps, one failure and one follow-up
+went to C1.7.1, and the holdout's two biases and their follow-up to C1.7.2. Ad load's failures are now
+the two calibration needs its box already stated. The three tree-data links between the branches were
+turned around. No figure id changed.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.6 | Evaluation and deployment | C1.7 | Evaluation and deployment |
+| C1.6.1 | Offline and online metrics | C1.7.1 | Offline and online metrics (gained the ad load steps) |
+| C1.6.2 | A/B tests with shared budgets | C1.7.2 | A/B tests with shared budgets (gained the holdout's two biases) |
+| C1.6.3 | Rollout and rollback | C1.7.3 | Rollout and rollback |
+| C1.7 | Auction and pacing | C1.6 | Auction and pacing |
+| C1.7.1 | Ranking and pricing | C1.6.1 | Ranking and pricing |
+| C1.7.2 | Return on ad spend and order value | C1.6.2 | Return on ad spend and order value |
+| C1.7.3 | Budget pacing | C1.6.3 | Budget pacing |
+| C1.7.4 | Ad load | C1.6.4 | Ad load (the measurement moved to C1.7.1 and C1.7.2) |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

@@ -33,6 +33,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
 | P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2) | C2.5.1, C3.6.1 and C1.5.3 (the Wukong upgrade), when the reader asks |
+| P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1 | C2 (Re-ranking and exploration comes after evaluation), when the reader asks |
 
 ---
 
@@ -572,3 +573,33 @@ C1.3.8, C1.4.1, C1.4.6, C1.4.7 and C1.5.1. No screenshots were taken of this cha
 
 **Applied.** C1.5.1 and C1.5.2 on 2026-12-15. Pending, when the reader asks: C2.5.1 and C3.6.1, and
 C1.5.3 (Upgrading the ranker to Wukong).
+
+## P9. The branches follow the request path; evaluation comes last
+
+**The reader's words (2026-12-16).** On C1.1's list of branches: "why put auction and pacing last, is
+this logic right?" Then, after the answer below: "adjust".
+
+**The rule.**
+
+- The branches run in the order of one request: the limits, the data and labels, the features, the
+  models, then what runs after the ranker (the auction and pacing on C1). Evaluation and deployment is
+  the last branch before Connections and summary, because it tests and ships the whole system.
+- This matches the root's time plan, where the deep dives come before the last minutes on evaluation,
+  rollout and rollback.
+- R4 still holds: no topic links to a later topic. So a passage in an earlier branch that tests or ships
+  something moves into the evaluation topics, which link back to it.
+
+**Why Auction and pacing had been last.** Three of its passages used Evaluation and deployment: pacing
+inside an A/B test (Budget pacing), and the long-term holdout, the user guardrails and the holdout's
+biases (Ad load). R4 forced the branch after evaluation.
+
+**What changed on C1.** The passages moved into C1.7.1 and C1.7.2, and the two branches swapped: Auction
+and pacing is C1.6, Evaluation and deployment C1.7. The evaluation root names the auction branch among
+what the earlier topics set up. Ad load kept its trade-off and its mechanisms; its "What goes wrong" now
+states the two calibration needs its box already gave. `tree-moves.md` has the table.
+
+**Checked.** `build.py`, `check.py --page C1` and `check-constants.py`: all OK. No topic links to a later
+topic, and every tree-data link runs from an earlier topic to a later one.
+
+**Applied.** C1 on 2026-12-16. Pending, when the reader asks: C2, where Re-ranking and exploration (C2.7)
+comes after Evaluation and deployment (C2.6). C3 already ends with evaluation.
