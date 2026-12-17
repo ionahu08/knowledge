@@ -36,6 +36,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1 | C2 (Re-ranking and exploration comes after evaluation), when the reader asks |
 | P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16; changed by P11 on 2026-12-17 | C1 | C2, C3, when the reader asks |
 | P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1 | C2, C3, when the reader asks |
+| P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1) | C2, C3, when the reader asks |
+| P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
 
 ---
 
@@ -416,6 +418,11 @@ decides on the others after reviewing it.
 - A long list item becomes a lead sentence and a nested list.
 - Nothing is cut and no fact is added. Sentences are only split, reordered or reworded.
 - A paragraph of two or three short sentences stays a paragraph.
+- **Table cells too (2026-12-17).** The reader, on a C1.4.1 cell with five features joined by semicolons:
+  "shows the content in this tables in bullet format rather than long paragraph". A cell with several
+  features lists them as bullets, one feature each; features of one object may share a bullet with a
+  label ("the campaign: goal, bid type, targeting breadth"). A cell with one item stays text. Applied to
+  the C1.4.1 and C1.4.3 tables; `style.css` gained `.tbl td ul` and `.tbl td li`.
 
 **What counted as long on C1.** Five or more sentences, or 60 or more words, or four sentences with 50
 or more words: 114 paragraphs and list items. 107 were converted. Seven short ones with no list in them
@@ -679,5 +686,83 @@ the training data differs from serving. The four groups follow the parts of a tr
 **Checked.** `build.py`, `check.py --page C1 --render` (6 figures, 0 JavaScript errors, no tree warning)
 and `check-constants.py`: all OK. A word diff against the page before the move lost only the replaced
 intros of C1.3, C1.4 and the old C1.3.3, the old Builds-on lines and the old question of the features.
+
+**Applied.** C1 on 2026-12-17. Pending, when the reader asks: C2 and C3.
+
+## P12. Feature groups: six groups, with a column for opted-out users
+
+**The reader's words (2026-12-17).** "For 1.4.1 table, I would like to frame the table in a more structure
+way. Here is a grouping template, please refer to it and re-organze the current 1.4.1 table without lossing
+information. If necessary, you can supplement info." The template:
+
+1. Features, for opt-in users and opt-out users.
+2. User: demographics; account status; long-term preference; short-term preference (the session, such as
+   the last 10 clicked items).
+3. Item: metadata; creator features; popularity signals; the landing page; content (image, text, audio).
+4. Interaction features: interaction type, timestamp, result.
+5. Context and temporal features: time of day, day, weekend, holiday; device; real-time location.
+6. Social graph features: simple counts ("how many of Alice's friends saved this restaurant"); a graph
+   embedding (node2vec or a GNN) fed to the ranking model.
+7. Auxiliary signals from other models on the platform: a sentiment model, a popularity model.
+
+**The rule.** One table, grouped as the template, each group's name and a short description in its first
+row only, and the parts lettered a, b, c within the group. Every row keeps "Changes over", and a last
+column says whether a user who opted out of personalization gets the row.
+
+**Corrections to the reader's frame (C1, ads).**
+
+- **Opt-in and opt-out is a column, not a top split.** The groups are the same for both kinds of user;
+  only which rows an opted-out user gets differs: the ad side, the context with the city only, and the
+  other models' scores of the ad.
+- **The item is the ad side.** Metadata holds the ad and its campaign; the creator is the advertiser; the
+  landing page is the product on the advertiser's page, with its load time; popularity is the ad's
+  counters, taught in C1.4.2.
+- **Interaction type, timestamp and result are fields of the event log, not features.** As features they
+  become the user's past actions on this ad, product or advertiser, counted by type, time and result. A
+  second part, the match between the user and the ad (the user's CTR on the category, the price against
+  the usual range), has no place in the template and was kept.
+- **The slot's depth in the session** has no place in the template either. It stays in context.
+- **Social counts are ranker-only, and the user's graph embedding may go into the user tower,** because
+  the count depends on the user and the advertiser, and the embedding on the user alone.
+- **Supplemented:** gender and account status (core A3.1), device operating system, coarse and precise
+  location (core A3.1), the landing page's load time, the user's past conversions with this advertiser,
+  social counts and graph embeddings, and other models' scores with their three rules (core A3.1). The
+  ads versions are listed in `partc-not-in-core.md`. Gender came with a What goes wrong bullet: age or
+  gender as features for housing, jobs and credit ads.
+
+**Checked.** `build.py`, `check.py --page C1` and `check-constants.py`: all OK. A word diff of C1.4.1 lost
+only "four", "pair" and "side" from the old group sentence; every example of the old table is in the new
+one. "All four feature groups" in C1.6.2.1 and its tree link now say six.
+
+**Applied.** C1 on 2026-12-17. Pending, when the reader asks: C2 and C3.
+
+## P13. Features: what there is, then how it is made
+
+**The reader's words (2026-12-17, translated).** "How are 1.4.1 and 1.4.2 related; could they be merged
+into one section?" Offered: A, keep them apart and state the relation; B, merge them into one topic with
+three parts. The reader chose A. Then: "1.4.3 to 1.4.5 should be merged into one section with three
+points: feature engineering, the strategy for each type of feature: categorical, numeric, and
+text/image/video/audio."
+
+**The rule.** The Features branch has three topics, in this order:
+
+1. **Feature groups** (C1.4.1): what there is. Every feature, in the groups of P12, and which model may
+   read each group.
+2. **Counters and freshness** (C1.4.2): how the rows that change within minutes are computed. It opens
+   with a line naming the rows of the group table it computes.
+3. **Feature engineering by type** (C1.4.3): how each type is prepared, one part per type (categorical,
+   numeric, content), with a table of the parts at the top.
+
+**Corrections to the reader's frame (C1).**
+
+- **Counters stay a topic of their own, not a part of feature engineering by type.** They compute values
+  from the event log; the three parts prepare values that exist. And the numeric part scales the counts,
+  so the counters come first.
+- **This changes P4,** where the counters were part of "features by group". They are now the step between
+  the list and the preparation.
+
+**Checked.** `build.py`, `check.py --page C1 --render` (6 figures, 0 JS errors), `check-constants.py`:
+all OK. A tag-balance check of the whole page: 0 errors. A word diff lost only the three topics' repeated
+header lines (Builds on, Question to answer, When to raise it) and the old intro's wording.
 
 **Applied.** C1 on 2026-12-17. Pending, when the reader asks: C2 and C3.

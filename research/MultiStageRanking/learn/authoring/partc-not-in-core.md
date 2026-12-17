@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (49)
+## C1 Interview design: ads recommendation (50)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -47,6 +47,7 @@ the old numbers to the new ones.
 | C1.3.1 (the share also in C1.5.1.3 and C1.8.3) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
 | C1.3.2 | attribution rules such as the last click, and the window length as a business choice |
 | C1.4.1 | campaign and advertiser feature groups (advertiser ID, account age, past CVR) |
+| C1.4.1 | the ads version of the six feature groups: the landing page's load time and the user's past conversions with this advertiser as features; social counts and graph embeddings of advertiser accounts; ad-quality and comment-sentiment scores of an ad; age or gender as features for housing, jobs and credit ads, which can show those ads unevenly (core A3.1 has the groups for videos) |
 | C1.4.1, C1.4.2 | frequency features: times the user saw this ad in 7 days, time since the user last saw it |
 | C1.4.2, C1.5.2.1 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.5.1.1 | serving passes the reserved ad slot's real position as the position feature |

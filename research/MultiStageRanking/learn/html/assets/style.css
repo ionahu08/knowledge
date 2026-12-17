@@ -52,6 +52,7 @@ blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--line);colo
 table{border-collapse:collapse;font:15px/1.4 system-ui,sans-serif;min-width:60%}
 th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
 th{border-bottom:2px solid var(--ink)}
+.tbl td ul{margin:0;padding-left:16px}.tbl td li{margin:0 0 3px;max-width:none}
 figure.viz{margin:24px 0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 figure.viz svg{display:block;width:100%;height:auto;max-height:520px;font-family:system-ui,sans-serif}
 figure.viz figcaption{font:14px/1.45 system-ui,sans-serif;color:var(--mute);margin-top:8px}

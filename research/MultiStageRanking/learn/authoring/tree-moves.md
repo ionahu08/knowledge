@@ -769,6 +769,24 @@ logged-data part to the selection-bias part, which now comes after it. No figure
 | C1.7 to C1.7.3 | Evaluation and deployment and its topics | C1.8 to C1.8.3 | the same titles |
 | C1.8 | Connections and summary | C1.9 | Connections and summary |
 
+### C1 Feature engineering as one topic (2026-12-17)
+
+At the reader's request ("1.4.3 -- 1.4.5 ... merge into 3 points under one section, feature engineering:
+the strategy for each type of feature"), the three encoding topics became the parts of one topic,
+C1.4.3 Feature engineering by type, as `<h4>` headings (ids `pC1-4-3-M`). The topic opens with a table of
+its parts: the feature type, examples from the groups, and the method. C1.4.1 Feature groups and C1.4.2
+Counters and freshness were not merged: the branch now lists the features first (C1.4.1), then says how
+the fast rows are computed (C1.4.2) and how each type is prepared (C1.4.3). The branch intro says so, and
+C1.4.2 gained a line naming the rows of the C1.4.1 table it computes. Links into the old topics now point
+to the parts; the tree links from the three topics were joined, and a link C1.4.2 -> C1.4.3 was added,
+because the numeric part scales the counts. No figure moved.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.4.3 | Categorical features: one-hot and embeddings | C1.4.3.1 | Categorical features: one-hot and embeddings (in C1.4.3 Feature engineering by type) |
+| C1.4.4 | Numeric features: scaling, buckets and missing values | C1.4.3.2 | Numeric features: scaling, buckets and missing values |
+| C1.4.5 | Text, image, video and audio: pretrained encoders | C1.4.3.3 | Text, image, video and audio: pretrained encoders |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
