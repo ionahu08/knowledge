@@ -38,7 +38,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1 | C2, C3, when the reader asks |
 | P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1) | C2, C3, when the reader asks |
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
-| P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1) | other C1 Why blocks, C2, C3, when the reader asks |
+| P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 
 ---
 
@@ -749,7 +749,8 @@ text/image/video/audio."
 
 1. **Feature groups** (C1.4.1): what there is. Every feature, in the groups of P12, and which model may
    read each group.
-2. **Counters and freshness** (C1.4.2): how the rows that change within minutes are computed. It opens
+2. **Keeping serving features real-time** (C1.4.2; titled "Counters and freshness" until
+   2026-12-17): how the rows that change within minutes are computed. It opens
    with a line naming the rows of the group table it computes.
 3. **Feature engineering by type** (C1.4.3): how each type is prepared, one part per type (categorical,
    numeric, content), with a table of the parts at the top.
@@ -819,3 +820,34 @@ graph versions), each said in the box, a follow-up or the paragraph above.
 
 **Applied.** C1.4.1 on 2026-12-17. Pending, when the reader asks: the other long Why blocks of C1, and
 C2 and C3.
+
+**C1.4.2, applied the same day.** The reader: "the bullets of 1.4.2 Counters and freshness also look
+scattered; what is its narrative logic?" The Why block ran 2 -> 3 -> 1 -> 3 -> 4 against the box, part 3
+(freshness) held three kinds of things (a feature, a way to keep a window, a training-serving check), and
+two examples served one formula. The reader approved the proposed order, the life of one counter:
+
+1. What to count: the windowed counts, today's count per user and ad, the trend ratio, and ad age.
+2. How they stay current: the streaming pipeline, event log (Kafka) -> stream processor (Flink or Spark
+   Streaming) -> feature store (online store for serving, offline store with timestamps for training),
+   and the three ways a window moves (event times, hourly buckets, a decayed count). The reader asked for
+   the pipeline by name: "kafka -> flink/spark -> feature store 1) online store 2) offline store".
+3. Few impressions: smooth the rate, with one example (0 clicks in 20 impressions) for the formula.
+4. Training: use the logged value; a feature added later reads the offline store as of each row's time.
+
+The Why block follows the four parts. The real-time Q&A ("How does a feature keep up with real-time
+changes?", the reader's own question of the same day) leads part 2. Cut as repeats: the one-line
+"Decayed counts" and "Why log the value" items, and the What goes wrong items that Follow-ups 1 and 2
+already answer; the alert on a stale counter moved into Follow-up 2. The topic was renamed twice the same day: first
+"Real-time features: the streaming pipeline", then "Keeping serving features real-time". The reader:
+the title should say something like "how to ensure features at serving are real-time features", so
+that one reading of it tells why the topic exists. **Rule for Section C titles:** a topic title says
+the problem the topic solves, not only the name of what it covers.
+
+**C1.4.2, second pass (same day).** The reader asked whether the Why block's logic flowed, and approved
+all five changes offered: part 4 became a table of the three sources a training row can read (recomputed,
+never; the offline store as of the row's time, for a feature added later; the logged value, the default),
+which removed a contradiction with part 2, where the offline store read as the training source; part 2
+became two Q&As (how a value reaches the ranker, in pipeline order; how a 24-hour window moves forward);
+the one-second gap moved to part 4 as the example of lag; two fragments were cut (the log's other
+readers; staleness as an input); part 3 opens with the problem (one click moves 0% to 4.8%) before the
+formula.

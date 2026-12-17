@@ -787,6 +787,9 @@ because the numeric part scales the counts. No figure moved.
 | C1.4.4 | Numeric features: scaling, buckets and missing values | C1.4.3.2 | Numeric features: scaling, buckets and missing values |
 | C1.4.5 | Text, image, video and audio: pretrained encoders | C1.4.3.3 | Text, image, video and audio: pretrained encoders |
 
+**Renamed (2026-12-17):** C1.4.2 "Counters and freshness" -> "Keeping serving features real-time".
+The number is unchanged; the C1.4 question now asks "how are the real-time features computed".
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
