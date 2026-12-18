@@ -866,3 +866,13 @@ each store holds); part 4 opens with how a training row forms from the impressio
 sources, whose first row now names the online store. "What is not seconds" joined the impression-log
 Q&A, and "retraining never reads the online store" joined the table, as repeats. The clock Q&A went to
 part 2, not part 1 as first offered, because it answers "how do they stay current".
+
+**C1.4.2 part 4 (same day).** The reader asked whether training may recompute a counter if it counts only
+events before the impression. The box got one bullet with the claim (no leak, but it can differ from
+what the ranker read); at the reader's request the three reasons (late writes, other code, missing
+events) moved to a Q&A in the Why, part 4, after The leak and The lag. The box keeps claims; the Why
+keeps the reasons.
+Then the reader asked whether "a recompute with a cutoff" and "Exception: a feature added later" were one
+thing. They were: the exception says when, the recompute says how. Merged into one box bullet (read the
+offline store if the feature has a history there, else recompute from the event log strictly before the
+impression); the Why Q&A became "How does training recompute a feature added later?".
