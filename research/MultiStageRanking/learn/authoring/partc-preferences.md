@@ -1041,3 +1041,18 @@ reads "77 ids: n tokens + padding". A sixth follow-up covers a description longe
 needed, since only one row is read. Text step 1 now says the padding does not change the result (the EOS
 row never reads it) and exists because a batch is computed as one block. Step 3 says the EOS row is
 found as the position of the EOS token, not the last row, because after padding the last row is padding.
+
+**C1.4.3.3, the text encoder's steps filled in (2026-12-18).** The reader asked for three things in the
+text encoder's steps. A new step 2 turns each token into a vector (a token table plus a learned position
+table, 77 x 512) before any block reads it. Step 3 says each of the two sublayers is wrapped by a
+LayerNorm before it and a residual connection after it: h = x + Attention(LayerNorm(x)), then
+h + FFN(LayerNorm(h)). The last step says why a 512 x 512 projection is still needed: the shared space
+has its own size per CLIP version (RN50 projects 512 to 1,024), and a full matrix trained only for the
+match with images separates that job from the blocks' rows. Terms gained residual connection.
+
+**C1.4.3.3, the ViT's steps filled in the same way (2026-12-18).** At the reader's request the ViT's steps
+now mirror the text encoder's five: cut the patches; turn them into vectors (a linear layer 3,072 -> 768,
+a learned CLS row, a learned position table, and the LayerNorm CLIP's ViT adds before the first block);
+12 blocks with the same wrapped sublayers and no mask; the last block's 50 x 768, a LayerNorm, and the
+CLS row; and the 768 x 512 projection, where the first reason for a projection is plain because the size
+changes. The figure's ViT box now names that LayerNorm too.
