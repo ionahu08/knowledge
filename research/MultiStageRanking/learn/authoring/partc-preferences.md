@@ -913,3 +913,35 @@ upgrade order, 3 short and long (TransAct, PinnerFormer, SIM), 4 two design choi
 causal or bidirectional). C1.4.3.4 is now the one place that teaches sequence encoders. C1.6.1 keeps the
 session mean step by step and one table of which encoders fit the user tower; its mean-gaps list, the
 long encoder table and "How they combine" were removed. C1.6.2's session bullet points back to C1.4.3.4.
+
+**C1.4.3.4, second pass (2026-12-17).** The reader asked whether the box and the Why could be organized
+better, and approved all eleven changes. Box: part 2 holds only the encoders of one list (the long-history
+row moved to part 3); the upgrade order joined the So line, so it no longer names part 3's encoders early;
+the square-growth claim stays once, in part 3; the reasons left the box (organic actions, both design
+choices); part 1 gained the streaming pipeline that keeps the list fresh; part 3 gained "Together". Why:
+one running example (5 actions, candidates B and C) used in every part; part 1 gained why a fixed length
+and a mask (5 of 50 gives 0.1 of the mean), why organic actions (1% CTR, 20 ads a day assumed, 250 days
+for 50 clicks) and why the streaming pipeline; part 3 opens with the per-request arithmetic and closes with
+how they combine; the empty list is only a follow-up; four follow-ups that repeated the box were replaced;
+What goes wrong follows the box order and gained unmasked padding. Also fixed: the box said "thousands of
+actions" for PinnerFormer, which reads up to 256.
+
+**C1.4.3.4, third pass (2026-12-17).** A reread found nine changes, all approved. Part 1's lead said "Each
+action becomes one token" over five bullets of which one was about tokens; it now says the list is built
+and served in five numbered steps, in the life of the list (which actions, token, fixed length, kept fresh,
+cut at the impression). Part 3's lead gives both reasons for the split: the per-candidate cost with the
+square growth, and a long history that changes little within a day (the second reason explains why a
+long-history encoder that does not read the candidate still runs offline). The So line adds SIM last.
+The transformer's cost cell names the mechanism. Why: the example's ranker scores 100 candidates, two of
+them B and C; the time row has its reason; attention pooling has an item (same weights for B and C); the
+order gap and the transformer item use the example's real order; "Why split" holds the two reasons.
+
+**C1.4.3.3, logic pass (2026-12-17).** The reader asked for the logic of C1.4.3.3 to be checked and
+approved all nine changes. The box was a flat list by content type that mixed which encoder, when it runs
+and how the model reads it; it is now four numbered parts in data-flow order (1 which encoder, 2 when it
+runs, 3 how the model reads it, 4 each content type), and "They never change" became "They stay valid
+until the ad's content or the encoder changes". The Why has one section per part. The four "Use in the
+ads system" steps were removed (three were the box parts, one repeated the Example). Why frozen is said
+once, in part 1. Part 4 gained why a transcript for audio. All four follow-ups repeated the Why and were
+replaced (a changed image, a new encoder version, showing the content features help, many languages).
+C1.4.3.4 part 2 gained a back link: the mean of a video's frames has the same two gaps.
