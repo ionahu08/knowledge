@@ -1028,3 +1028,11 @@ larger output changes the projection, and five ResNets. Two Q&As after the figur
 causal mask and the image none (the contrastive loss does not need it; the paper kept it for a language
 model), and why 8 and 12 heads (64 numbers per head on both sides). The CLS term says its input is a
 learned row, the same for every input.
+
+**C1.4.3.3, where 77 comes from (2026-12-18).** The reader read "a 77 x 512 matrix" and asked why it is
+not n x 512, with n the number of tokens; the page had used n for the rows of the matrix. Now n means
+only the tokens of the text, start and EOS included. Text step 1 pads the n tokens to 77 rows and says
+why 77: CLIP learned 77 position rows, in every OpenAI version, and a longer limit needs new training or
+stretched position rows. Step 3 splits the 77 rows into n tokens and 77 - n padding rows, with EOS at row
+n. The matrix table's column is "Rows", the paragraph writes B x rows x d_model, and the figure's arrow
+reads "77 ids: n tokens + padding". A sixth follow-up covers a description longer than 77 tokens.
