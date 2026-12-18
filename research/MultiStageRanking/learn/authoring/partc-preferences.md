@@ -945,3 +945,10 @@ ads system" steps were removed (three were the box parts, one repeated the Examp
 once, in part 1. Part 4 gained why a transcript for audio. All four follow-ups repeated the Why and were
 replaced (a changed image, a new encoder version, showing the content features help, many languages).
 C1.4.3.4 part 2 gained a back link: the mean of a video's frames has the same two gaps.
+
+**C1.4.3.3, the two encoders (2026-12-17).** The reader noticed that the page never said CLIP's encoders
+are transformers. Training step 2 now names a text transformer and a vision transformer (ViT), each ending
+in a linear projection to 512. A Q&A after the 3-pair table, "What is inside the two encoders?", walks the
+text transformer (BPE tokens, causal mask, the EOS output) and ViT-B/32 (49 patches, a CLS token, no mask)
+in four steps each, and ends with the two ways to take one vector from a transformer. Terms gained vision
+transformer and CLS token.

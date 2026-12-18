@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (70)
+## C1 Interview design: ads recommendation (71)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -62,6 +62,7 @@ the old numbers to the new ones.
 | C1.4.3.3 | a video ad sampled at 30 frames per second down to 1 per second; the temporal model trained on the ranker's labels, learning which frames matter, running for every scored video ad, and kept only if it beats the mean offline and in an A/B test (core A3.5 has sampling, the mean against a temporal transformer, the storage cost and "start with the mean") |
 | C1.4.3.3 | CLIP's contrastive loss run in both directions: each image over the batch's captions, and each caption over the batch's images (core A3.5 has the 400M pairs, the contrastive objective against the batch and the shared 512-number space) |
 | C1.4.3.3 | a transcript for audio because CLIP has no audio encoder; music and tone lost; an audio encoder as the upgrade, kept only if it wins a test |
+| C1.4.3.3 | inside CLIP's two encoders: a text transformer (BPE tokens, start and EOS tokens, at most 77, causal mask, the EOS output) and a vision transformer ViT-B/32 (224 x 224 image, 49 patches of 32 x 32, position rows, a CLS token, no mask, the CLS output), each with a linear projection to 512, then scaled to length 1; the paper also trained ResNet image encoders (from the CLIP paper; core A3.5 has ViT-B/32, 512 per tower and the 63M text tower) |
 | C1.4.3.3 | follow-ups: a changed image encoded again while older rows keep the logged vector; switching to a new encoder version (re-encode all ads, store the encoder version, recompute the training rows' content features, A/B test); content features tested on new ads; the original CLIP trained mostly on English captions, so a multilingual text encoder or translation |
 | C1.4.3.4 | an action token joins the item's row with rows for the action type and the time since the action; organic actions in an ad ranker's list because ad clicks are rare; a learned empty vector and a 0/1 flag for a user with no actions |
 | C1.4.3.4 | causal attention for a pretrained user vector (every position predicts later actions; the last position summarizes) against bidirectional attention for an encoder trained with the ranker; PinnerFormer trained on the user's positive actions over the following days (from the paper) |
