@@ -879,3 +879,14 @@ impression); the Why Q&A became "How does training recompute a feature added lat
 Order check (same day): the Why items now follow the box. Part 2: how long the pipeline takes, what each
 store holds, how a 24-hour window moves, the clock features. Part 4: the three-sources table rows and
 the bullets run default (the lag), never (the leak), exception (the recompute Q&A).
+
+**C1.4.3.1 (2026-12-17).** Box point 1 now says how one-hot is done (a vocabulary gives each value a
+position; the vector has 1 there and 0 elsewhere). Box point 2's five bullets became three decisions:
+row size, which row each value reads (seen often, rare, never seen, no value), and versioning. The Why
+got P14's sections: "1." holds "Why not one-hot for a feature with many values?" (the same computation;
+the width decides the size; more is shared; no 5-million-wide input), replacing "One-hot shares
+nothing", which implied that one-hot cannot learn similarity although one-hot into a first layer is an
+embedding of width 1,024 (core A3.2); "2." holds a vocabulary or hashing; What goes wrong follows the box.
+Then, at the reader's request, the Q&A was cut to four sentences: size (one-hot gives each ad 1,024
+weights of its own; an embedding 64, with a shared layer), 16 times fewer, nearby rows for ads that
+behave alike. The 5-million-wide input and the ad format line were dropped as minor.
