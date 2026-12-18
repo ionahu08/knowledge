@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (58)
+## C1 Interview design: ads recommendation (65)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -57,6 +57,13 @@ the old numbers to the new ones.
 | C1.4.2 | the app sending events to the event log in small groups, one source of delay before the stream processor (core A2.1 has the processors' latency and late events from offline devices) |
 | C1.4.2 | a recompute cut strictly before the impression time has no leak but still counts events written to the online store after the impression, so it differs from the value the ranker read (core A2.6 has point-in-time correctness; A2.1 has recomputing with other code and the retention limit) |
 | C1.4.2 | an archive of raw events, a long-term copy of the event log, with its own retention limit (core A2.1 has the retention limit on raw logs and replaying the log) |
+| C1.3.1 | the experiment arm logged in the impression record |
+| C1.3.1 | the model artifact also holding the negative downsampling rate, the calibration map and a version per feature definition; logging raw feature values before scaling, so a retrain can compute new constants (core A2.6 has the constants and vocabularies as one versioned artifact; A8.4 the model registry) |
+| C1.4.3.3 | a video ad sampled at 30 frames per second down to 1 per second; the temporal model trained on the ranker's labels, learning which frames matter, running for every scored video ad, and kept only if it beats the mean offline and in an A/B test (core A3.5 has sampling, the mean against a temporal transformer, the storage cost and "start with the mean") |
+| C1.4.3.3 | CLIP's contrastive loss run in both directions: each image over the batch's captions, and each caption over the batch's images (core A3.5 has the 400M pairs, the contrastive objective against the batch and the shared 512-number space) |
+| C1.4.3.4 | an action token joins the item's row with rows for the action type and the time since the action; organic actions in an ad ranker's list because ad clicks are rare; a learned empty vector and a 0/1 flag for a user with no actions |
+| C1.4.3.4 | causal attention for a pretrained user vector (every position predicts later actions; the last position summarizes) against bidirectional attention for an encoder trained with the ranker; PinnerFormer trained on the user's positive actions over the following days (from the paper) |
+| C1.4.3.4 | SIM (Alibaba, 2020): search a long history for the actions related to the candidate, then target attention over them (from the paper) |
 | C1.4.2, C1.5.2.1 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.5.1.1 | serving passes the reserved ad slot's real position as the position feature |
 | C1.5.1.2 | the names of the two selection biases: sample selection bias (SSB) for conversions after a click (ESMM, Ma et al. 2018); SSB also for shown items against all candidates (ESAM, Z. Chen et al. 2020); exposure bias, and selection bias for self-chosen ratings, in the survey of J. Chen, Dong et al. (2020); missing not at random (MNAR). Core A2.2 names exposure bias |
@@ -66,7 +73,7 @@ the old numbers to the new ones.
 | C1.6.1 | exact dot-product scores over the eligible set as a fourth placement of the targeting rules: 50,000 x 64 = 3.2 million multiply-adds, about 3ms at the illustrative 1 billion operations per second of core A4.6 |
 | C1.6.1 | the targeting rules run inside the search, or in one index per large partition, because about 1% of ads are eligible and a filter applied only after the search would need a top 10,000 (core A1.3 has the three placements and their costs) |
 | C1.6.1 | the names online mining (hard negatives found inside the batch) and offline mining (found by searching an index); core A4.5 has both sources without these names |
-| C1.6.1 | PinnerFormer encodes up to 256 actions from the last year, daily, and TransAct encodes the 100 most recent actions with the candidate's embedding joined to each, so TransAct cannot run in a user tower (from the papers, read 2026-12-16; core A3.4 names both, marked "check against the paper") |
+| C1.4.3.4, C1.6.1 | PinnerFormer encodes up to 256 actions from the last year, daily, and TransAct encodes the 100 most recent actions with the candidate's embedding joined to each, so TransAct cannot run in a user tower (from the papers, read 2026-12-16; core A3.4 names both, marked "check against the paper") |
 | C1.6.1 | a daily long-history embedding read as a feature by the two-tower user tower (core A3.4 has it as a ranker feature) |
 | C1.6.1 | a click that led to a conversion weighted 2.0 as a retrieval positive once its attribution window closes (illustrative; core A2.2 has the pattern with a like or share, and a purchase as a strong positive) |
 | C1.6.1 | ads shown and not clicked, if used as negatives, kept only when the ad stayed on screen for a while, or given a lower weight (core A4.5 has them as a noisy source) |

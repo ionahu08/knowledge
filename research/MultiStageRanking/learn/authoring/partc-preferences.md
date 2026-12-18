@@ -890,3 +890,26 @@ embedding of width 1,024 (core A3.2); "2." holds a vocabulary or hashing; What g
 Then, at the reader's request, the Q&A was cut to four sentences: size (one-hot gives each ad 1,024
 weights of its own; an embedding 64, with a shared layer), 16 times fewer, nearby rows for ads that
 behave alike. The 5-million-wide input and the ad format line were dropped as minor.
+
+**C1.3.1 (2026-12-17).** The reader listed what training-serving consistency needs logged (model version,
+embedding table version, scaling constants, bucket boundaries, missing-value defaults) and asked what
+else, in C1.3.1. The box now separates two places: the record, per row (the table gained the experiment
+arm, and "raw" feature values), and the model artifact, per model version (ID-to-row maps and hash
+settings; scaling constants, bucket boundaries, missing-value defaults; downsampling rate and calibration
+map; feature definition versions). The Why, part 2, says which goes where and why, what each constant
+breaks if it differs, and why the record keeps raw values.
+
+**C1.4.3.3 (2026-12-17).** At the reader's request the Why gained two Q&As: "How is CLIP trained, and how
+is it used?" (training in five steps with a 3-pair similarity table; use in four steps), first in the
+Why, and "How does a video ad become one vector?" (three steps, then the mean and a small sequence model
+each step by step, a trade-off table and how to choose), after the three ways to use an encoder. The
+box's video bullet names the sequence model as the upgrade.
+
+**C1.4.3.4 (2026-12-17).** Added at the reader's request after C1.4.3.3, from the reader's own frame (a
+transformer over the last n items; freeze or train jointly; decoder or encoder; TransAct or PinnerFormer;
+other industry methods), corrected in chat first. Box: 1 the list as input (token = item row + action type
++ time; organic actions; pad and mask; cut at the impression), 2 encoders from the cheapest with an
+upgrade order, 3 short and long (TransAct, PinnerFormer, SIM), 4 two design choices (freeze or train;
+causal or bidirectional). C1.4.3.4 is now the one place that teaches sequence encoders. C1.6.1 keeps the
+session mean step by step and one table of which encoders fit the user tower; its mean-gaps list, the
+long encoder table and "How they combine" were removed. C1.6.2's session bullet points back to C1.4.3.4.
