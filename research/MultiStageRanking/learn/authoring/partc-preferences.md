@@ -961,3 +961,70 @@ small); What goes wrong no longer repeats the arithmetic of parts 2 and 3; the a
 on-screen text too. C1.4.3.4: the split's first reason names a transformer, not any encoder that reads
 the candidate, because target attention grows linearly; SIM gained "Why search first"; the example names
 the parts that use it; part 4 links back to CLIP's two ways to take one vector (EOS, CLS).
+
+**C1.4.3.3, the box links its parts (2026-12-18).** The reader asked for the reason that links one box
+part to the next to sit in the box itself, as one short explanation. Part 3 now says why the projection
+exists (the stored 512 numbers come from a frozen encoder never trained on clicks) and why the 512 are
+stored (the projection changes at every retrain). Part 4 now says that each content type ends in one of
+CLIP's two encoders, so the rules of parts 2 and 3 apply to every type unchanged. The Why keeps the
+longer versions with the numbers.
+
+**C1.4.3.3, the video Q&A (2026-12-18).** The reader asked for the two ways to turn a video into one
+vector, their trade-offs and how to choose. The Q&A existed, but its title named only the first, so the
+title now names all three. Way 2 gained how one vector comes out: a CLS token in front of the 15 frame
+vectors, no mask, the CLS output, as in the ViT. The cost row gives 225 pairs of frames per layer, 22,500
+for 100 video ads. The comparison with a transformer over 100 actions (about 44 times fewer) sits in
+C1.4.3.4, because C1.4.3.3 may not link forward.
+
+**C1.4.3.3, what a transformer reads (2026-12-18).** The reader sometimes could not picture a transformer's
+input, and wrote four lines to fix it: one matrix per input, one row per token, for text, an image, a
+video and a user's list. Checked and refined: a text row is the token's row plus a position row; an
+image has a CLS row too (50 rows, width 768); a video row is a frame's 512 numbers from the ViT, so a
+video passes through two transformers; a user's list has one row per action with N fixed by padding, and
+TransAct makes one matrix per candidate. The first three are a table in C1.4.3.3 part 1. The fourth went
+into C1.4.3.4 (the fixed-length step and the TransAct steps), because C1.4.3.3 may not name a later topic.
+
+**C1.4.3.3 and C1.4.3.4, logic pass (2026-12-18).** Six changes, all approved. Two were wrong claims:
+the transformer's cost in the C1.4.3.4 table is the highest of the four only when the candidate joins
+each token (2,500 pairs per layer once per request for 50 actions, 250,000 with the candidate); and the
+video's temporal transformer reads only the ad, so it runs once per ad after each retrain, not per
+request. The 44-times comparison with TransAct compared an encoder of the ad with one of the user and the
+candidate, so it was replaced by a rule at the start of C1.4.3.4 part 3: where an encoder can run
+depends on what it reads. Smaller: the frames are combined because the ranker reads one content vector
+per ad (a fixed count of 16 frames removed the old reason); the two ways to pick a row joined the matrix
+paragraph; a shorter text is padded to 77 and the causal mask keeps the padding out of the EOS row; the
+text projection is 512 to 512 because it is a separate layer for the shared space; "unchanged" left the
+box's part 4; the cut at the impression points to C1.3.1 in both places.
+
+**C1.4.3.3, a diagram of CLIP's two encoders (2026-12-18).** The reader could not tell what "the top
+layer" was: a decoder, whether there is an FFN, whether the 12 layers count blocks, and what the last
+output looks like. A static SVG (viz-C1-4-3-3-clip) now sits under the two step lists, inside the Why,
+at the reader's request: it is static, so it draws when the block opens. Each arrow carries the shape of
+the data. The steps now say "12 blocks", name the FFN and the LayerNorm, say the text block is a GPT
+decoder block with no cross-attention, and take "the last block's output". Terms gained FFN and
+LayerNorm, because the page defines LayerNorm only in a later topic.
+
+**C1.4.3.3, music-only sound and the encoder versions (2026-12-18).** The reader asked what happens when
+an ad's sound is music only, and what ResNet and ViT-B/32 are. A fifth follow-up answers the first: the
+empty transcript is a missing value, speech detection keeps lyrics out of the transcript, and three
+upgrades are kept only if a test shows the music matters. The paragraph "What is inside the two
+encoders?" now names what B and 32 mean, says ResNet is a CNN with residual connections, and lists
+CLIP's larger ViTs with the cost of a smaller patch.
+
+**C1.4.3.3, the last steps of each encoder (2026-12-18).** The reader read the arrow label "77 x 512" as a
+projection, and asked whether the EOS row passes through two projections. It passes through one. The
+steps now walk the end in order: the last block outputs 77 x 512, a LayerNorm rescales each row and
+keeps the shape, only the EOS row is kept (512 numbers), and one 512 x 512 weight matrix, with no bias,
+projects it. The ViT's end reads the same way (50 x 768, the CLS row, one 768 x 512 matrix). In the
+figure, every arrow label names rows ("77 rows x 512", "1 row: 512"), the boxes name the weight
+matrices, and the caption says an arrow label is the shape of the data, not a layer.
+
+**C1.4.3.3, versions in their own Q&A, and three answers (2026-12-18).** The reader found the version
+details too crowded in the opening paragraph of "What is inside the two encoders?", and asked for them
+in their own Q&A. That paragraph is now "Both are transformers." A Q&A after the matrix table, "What does
+ViT-B/32 mean, and which other versions did CLIP train?", gives the two parts of the name, a table of
+four ViTs (blocks and width, image, patches, output), and three bullets: a smaller patch costs more, a
+larger output changes the projection, and five ResNets. Two Q&As after the figure answer why text has a
+causal mask and the image none (the contrastive loss does not need it; the paper kept it for a language
+model), and why 8 and 12 heads (64 numbers per head on both sides). The CLS term says its input is a
+learned row, the same for every input.
