@@ -952,3 +952,12 @@ in a linear projection to 512. A Q&A after the 3-pair table, "What is inside the
 text transformer (BPE tokens, causal mask, the EOS output) and ViT-B/32 (49 patches, a CLS token, no mask)
 in four steps each, and ends with the two ways to take one vector from a transformer. Terms gained vision
 transformer and CLS token.
+
+**C1.4.3.3 and C1.4.3.4, joint logic pass (2026-12-17).** Eight changes, all approved. C1.4.3.3: the
+Why's part 1 now explains what is inside the two encoders before how CLIP is trained (the model, then how
+its weights are learned), and the length-1 scaling moved into training step 3; the projection's reason
+moved from part 1 to part 3, which now gives two reasons (it adapts the frozen output; it keeps the input
+small); What goes wrong no longer repeats the arithmetic of parts 2 and 3; the audio item's title names
+on-screen text too. C1.4.3.4: the split's first reason names a transformer, not any encoder that reads
+the candidate, because target attention grows linearly; SIM gained "Why search first"; the example names
+the parts that use it; part 4 links back to CLIP's two ways to take one vector (EOS, CLS).

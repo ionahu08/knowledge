@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (71)
+## C1 Interview design: ads recommendation (72)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -70,6 +70,7 @@ the old numbers to the new ones.
 | C1.4.3.4 | the list kept fresh by the streaming pipeline, appended in the online store within seconds and read in the ranker's batched lookup; the per-request cost of a transformer that reads the candidate (100 runs, pairs per layer growing with the square of the length) |
 | C1.4.3.4 | follow-ups: the list length set by a test below the latency limit; repeats merged into one token with a count; the OOV row and the CLIP vector in a token for a new ad; clicks and hides in one list with the action-type row |
 | C1.4.3.4 | the time row lets the encoder weight a recent action above an old one; the long history is encoded once a day because one day changes a year of actions little, so per-request encoding repeats the same work |
+| C1.4.3.3, C1.4.3.4 | the projection's two reasons (it adapts the frozen 512 numbers to the ranker's labels; it keeps the input at 64 numbers); SIM's search justified by target attention cost (10,000 actions assumed x 100 candidates = 1,000,000 weights per request, 200 times a 50-action list) |
 | C1.4.2, C1.5.2.1 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.5.1.1 | serving passes the reserved ad slot's real position as the position feature |
 | C1.5.1.2 | the names of the two selection biases: sample selection bias (SSB) for conversions after a click (ESMM, Ma et al. 2018); SSB also for shown items against all candidates (ESAM, Z. Chen et al. 2020); exposure bias, and selection bias for self-chosen ratings, in the survey of J. Chen, Dong et al. (2020); missing not at random (MNAR). Core A2.2 names exposure bias |
