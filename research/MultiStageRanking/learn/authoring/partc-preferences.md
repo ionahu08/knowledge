@@ -1056,3 +1056,10 @@ a learned CLS row, a learned position table, and the LayerNorm CLIP's ViT adds b
 12 blocks with the same wrapped sublayers and no mask; the last block's 50 x 768, a LayerNorm, and the
 CLS row; and the 768 x 512 projection, where the first reason for a projection is plain because the size
 changes. The figure's ViT box now names that LayerNorm too.
+
+**C1.4.3.3, why CLIP's projection separates two jobs (2026-12-18).** The reader found the first version
+abstract and liked this order of explanation: the two jobs the row has (inside the blocks; at the end,
+the match with images), what happens without the projection (one row must do both), what happens with
+it (the blocks keep any form, the projection maps the EOS row once), and why the part before it cannot
+do the job (LayerNorm changes each number on its own: [a, b] can become [2a, 0.5b], never [a + b, a - b]).
+Use this order when a page explains why a component exists.
