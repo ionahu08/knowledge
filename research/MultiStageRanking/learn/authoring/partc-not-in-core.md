@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (57)
+## C1 Interview design: ads recommendation (58)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -56,6 +56,7 @@ the old numbers to the new ones.
 | C1.4.2 | a feature computed by a daily batch job and loaded from the offline store into the online store for serving (core A2.6 has one streaming or batch computation written to both stores) |
 | C1.4.2 | the app sending events to the event log in small groups, one source of delay before the stream processor (core A2.1 has the processors' latency and late events from offline devices) |
 | C1.4.2 | a recompute cut strictly before the impression time has no leak but still counts events written to the online store after the impression, so it differs from the value the ranker read (core A2.6 has point-in-time correctness; A2.1 has recomputing with other code and the retention limit) |
+| C1.4.2 | an archive of raw events, a long-term copy of the event log, with its own retention limit (core A2.1 has the retention limit on raw logs and replaying the log) |
 | C1.4.2, C1.5.2.1 | smoothing a new ad's rate toward the advertiser's rate (core A3.1 already allows a per-category prior) |
 | C1.5.1.1 | serving passes the reserved ad slot's real position as the position feature |
 | C1.5.1.2 | the names of the two selection biases: sample selection bias (SSB) for conversions after a click (ESMM, Ma et al. 2018); SSB also for shown items against all candidates (ESAM, Z. Chen et al. 2020); exposure bias, and selection bias for self-chosen ratings, in the survey of J. Chen, Dong et al. (2020); missing not at random (MNAR). Core A2.2 names exposure bias |

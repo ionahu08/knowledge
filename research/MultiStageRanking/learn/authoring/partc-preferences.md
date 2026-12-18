@@ -876,3 +876,6 @@ Then the reader asked whether "a recompute with a cutoff" and "Exception: a feat
 thing. They were: the exception says when, the recompute says how. Merged into one box bullet (read the
 offline store if the feature has a history there, else recompute from the event log strictly before the
 impression); the Why Q&A became "How does training recompute a feature added later?".
+Order check (same day): the Why items now follow the box. Part 2: how long the pipeline takes, what each
+store holds, how a 24-hour window moves, the clock features. Part 4: the three-sources table rows and
+the bullets run default (the lag), never (the leak), exception (the recompute Q&A).
