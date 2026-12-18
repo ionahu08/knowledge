@@ -851,3 +851,18 @@ became two Q&As (how a value reaches the ranker, in pipeline order; how a 24-hou
 the one-second gap moved to part 4 as the example of lag; two fragments were cut (the log's other
 readers; staleness as an input); part 3 opens with the problem (one click moves 0% to 4.8%) before the
 formula.
+
+**Analogies (2026-12-17).** The reader proposed "the online store is a camera with only the latest
+photo; the offline store is a recorder of every moment" and asked for it in C1.4.2. GUIDE.md and
+CLAUDE.md ban a metaphor for a mechanism. At the reader's request an analogy may appear as a labelled
+memory aid ("A way to remember it: ...") next to the literal statement, never in place of it. Its
+limits are stated with it: the recorder saves a frame per change, not every moment, and starts only
+when the feature is created.
+
+**C1.4.2, third pass (same day).** Part 2 had grown to four Q&As, two of them about training. Approved by
+the reader: part 2 keeps the pipeline itself (how long it takes; how a 24-hour window moves; how a
+feature that changes with the clock stays current, added at the reader's question about ad age; what
+each store holds); part 4 opens with how a training row forms from the impression log, then the three
+sources, whose first row now names the online store. "What is not seconds" joined the impression-log
+Q&A, and "retraining never reads the online store" joined the table, as repeats. The clock Q&A went to
+part 2, not part 1 as first offered, because it answers "how do they stay current".
