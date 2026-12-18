@@ -1036,3 +1036,8 @@ why 77: CLIP learned 77 position rows, in every OpenAI version, and a longer lim
 stretched position rows. Step 3 splits the 77 rows into n tokens and 77 - n padding rows, with EOS at row
 n. The matrix table's column is "Rows", the paragraph writes B x rows x d_model, and the figure's arrow
 reads "77 ids: n tokens + padding". A sixth follow-up covers a description longer than 77 tokens.
+
+**C1.4.3.3, why pad if only the EOS row is read (2026-12-18).** The reader doubted that padding was
+needed, since only one row is read. Text step 1 now says the padding does not change the result (the EOS
+row never reads it) and exists because a batch is computed as one block. Step 3 says the EOS row is
+found as the position of the EOS token, not the last row, because after padding the last row is padding.
