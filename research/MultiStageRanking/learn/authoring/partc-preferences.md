@@ -1112,3 +1112,29 @@ it needs all four encoders explained first.
 The So line now says why its upgrade order skips attention pooling: in the ranker, target attention is
 also cheap (5,000 weights per request) and weights each action by the candidate. Attention pooling's use
 is the user tower (C1.6.1.2).
+
+**C1.4.3.4 part 1 title (2026-12-18).** "The list is built and served in five steps" became "The list
+follows five rules": which actions go in and which copy training reads are rules, not steps in order.
+
+**C1.4.3.4, organic actions and one mixed list (2026-12-18).** The reader asked whether the list mixes
+all action types, and whether organic actions help an ad ranker. "Why organic actions" now gives four
+reasons in bullets: the same interests (an organic item and an ad match through the CLIP vector), more
+data, fresher, and the ranker's training on ad labels sets how much each counts. The follow-up "Clicks
+and hides: one list or two?" now gives the reasons for one list (type in the token, order across types,
+a rare type alone is mostly padding, one encoder) and its cost: frequent and organic actions push rare
+ones out, fixed by merged repeats and a short separate list or reserved positions.
+
+**C1.4.3.4 scope and links, all review items applied (2026-12-19).** (1) The question now reads "a
+user's past actions"; part 1 says part 3 adds the long-term group's year of actions, and the box names
+the long history as the long-term preference group (C1.4.1). (2) C1.4.1's short-term cell now matches
+C1.4.3.4: recent actions of every type, such as the last 50, not only this session's clicks. C1.6.1.2
+says why its session list holds only ads (it reads the ad ID table) and that organic actions can join
+through their CLIP vectors. (3) The box's part 3 opens with the rule "what an encoder reads sets where
+it runs", the link from part 2's "Reads the candidate?" column. (4) Part 4 is titled "Where it runs sets
+how it trains". (5)-(8): the repeated "only the ranker can run them" cut; "long-history embedding"
+became "vector" in all four places; SIM's vector named in how they combine; the mask in attention; two
+Terms (attention pooling, bidirectional attention).
+Found while checking: C1.6.2.2's ranker input said "the ads clicked in this session ... the mean of their
+ID rows", against C1.4.3.4's ranker list. It now reads "the user's recent actions, organic ones
+included, ... the mean of their tokens". The user tower's ads-only session list (C1.6.1) stays, with its
+reason stated in C1.6.1.2.
