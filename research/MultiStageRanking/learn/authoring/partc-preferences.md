@@ -1247,3 +1247,33 @@ The new bullet says it measures the loop and popularity bias and does not correc
 after each retrain (the impression share of new ads and new advertisers, and catalog coverage); what a
 fall across retrains means (illustrative 8%, 6%, 4%); why it is cheap (impressions only, no labels);
 and what it triggers (more exploration, or a check of the count features).
+
+**C1.5.1.1, a follow-up on why P(shown) is logged (2026-12-19).** The reader asked for it. It replaces
+the follow-up "What must be logged for the exploration rows?", whose two facts it keeps, so the fact is
+said once; it comes after the follow-up on how exploration rows are used. It names the two steps that
+use P(shown) (the training weight; offline evaluation, A7.2.3), why it is logged at decision time (the
+pool, epsilon and policy change; logged with the policy version and a flag for the exploration rows),
+and what is lost without it.
+
+**C1.5.1.1, a follow-up on why exploration traffic and why IPW (2026-12-19).** The reader asked for it.
+One follow-up (third of five, before the one on how exploration rows are used) compares the two in a
+table, in the order the reader liked (2026-12-18): the job, without it, with it, why the other cannot
+do it, and the cost. Exploration creates rows that IPW cannot (P(shown) = 0 gives no row); IPW lets
+the 99% of ordinary rows train with the 1% of exploration rows. So they work as a pair.
+
+**C1.5.1.2, a follow-up on two heads trained on all impressions (2026-12-19).** The reader trains two
+heads on all impressions and asked whether the bias is then gone. The new follow-up (last of five)
+says it depends on the conversion loss, not the input data, and compares three setups on the S1/S2
+example: a masked CVR loss (still biased: 42,500 of 2,000,000 rows, S2 at 3% against 1%); unclicked
+rows labeled 0 (no bias, but the head is CTCVR, so a product with pCTR counts the click twice); and
+ESMM (no bias). It ends with the check (which rows, which output), that a separate model and a head
+share the bias, and that ESMM removes only the click step (the auction step and delays remain).
+
+**C1.5.1.2, what IPW trains on (2026-12-19).** The reader asked about the unclicked rows under IPW, and
+then why the box said all three fixes "train the conversion task for all impressions". That sentence
+was wrong for IPW, which trains on clicked rows only. The box now says each fix makes the conversion
+task stand for all impressions: the joint label and the two heads train on all impressions, and IPW
+weights each clicked row to stand for the impressions like it. The IPW row of the table says it uses
+clicked rows only, and its cost adds the assumption that unclicked impressions with the same features
+would convert like the clicked ones (general practice, listed in partc-not-in-core.md; C1 now 74).
+The same phrase in the C1.5.1 table was fixed too.
