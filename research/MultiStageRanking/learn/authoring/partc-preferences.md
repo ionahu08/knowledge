@@ -1277,3 +1277,10 @@ weights each clicked row to stand for the impressions like it. The IPW row of th
 clicked rows only, and its cost adds the assumption that unclicked impressions with the same features
 would convert like the clicked ones (general practice, listed in partc-not-in-core.md; C1 now 74).
 The same phrase in the C1.5.1 table was fixed too.
+
+**C1.5.1.2, clipping the IPW weight (2026-12-19).** The reader asked what fixes "a small pCTR gives a
+very large weight". The follow-up "Why not just weight the clicked rows by 1 / pCTR?" now says why the
+variance is large (25 conversion rows, each counted 400 times) and gives the fix from core A7.2: clip
+the weight at M. With M = 100, S2 carries 20% of the weight instead of 50% (2,500 x 100 = 250,000 of
+1,250,000): a little bias for much less variance. M is chosen on held-out data by log loss; ESMM needs
+no weight. The Source line cites the A7.2 section; choosing M by log loss is general practice (C1 now 75).
