@@ -1063,3 +1063,52 @@ the match with images), what happens without the projection (one row must do bot
 it (the blocks keep any form, the projection maps the EOS row once), and why the part before it cannot
 do the job (LayerNorm changes each number on its own: [a, b] can become [2a, 0.5b], never [a + b, a - b]).
 Use this order when a page explains why a component exists.
+
+**C1.4.3.3, what the CLS row is for (2026-12-18).** The reader asked what CLS stands for and why it is
+added. A Q&A after "Why a causal mask" answers in the order the reader liked: the full name and where it
+comes from (BERT, then ViT); the job (one vector from 50 output rows); without a CLS row (one patch's row,
+or the mean with every patch the same weight); with it (attention with learned weights, about as good as
+the mean in the ViT paper); and why the text encoder takes EOS (a CLS row in front sees only itself under
+the causal mask).
+
+**C1.4.3.3, the causal-mask Q&A cut (2026-12-18).** At the reader's request, the sentences on why CLIP
+kept a causal mask (the contrastive loss does not need it; ALIGN's BERT; a pretrained language model or a
+next-token loss) were deleted, with their Source and not-in-core entries.
+The reader then asked for a sentence that changing the order of the tokens changes the meaning. It was
+added with its limit stated: text is read in one direction and the causal mask follows that direction,
+an image has no reading direction, and the order itself is kept by the position rows in both encoders,
+so "dog bites man" and "man bites dog" differ even with no mask.
+
+**C1.4.3.3, the reader's own mnemonic (2026-12-18).** Under "What does a transformer read? One matrix per
+input." sits the reader's own summary, in Chinese, made into a rhyming chant: one matrix per sentence,
+image, video and user list, one row per token, patch, frame and action; every row d_model wide, B of
+them stacked; as many rows out as in, one row (EOS or CLS) taken. The Chinese is written as HTML
+entities, so the file stays plain ASCII and check.py passes. Line 4 names the user's action list from
+C1.4.3.4 without a link, at the reader's request: the four lines are memorized together.
+
+**C1.4.3.3, the video trade-offs as pros and cons (2026-12-18).** The reader asked for the five-row
+table (storage, order, a frame shown briefly, training, when it runs) to be shorter, in their own
+pros-and-cons form. It is now the sequence model against the mean: two pros (keeps the order; learns
+which frames matter) and three cons (more storage; more to train; a batch job after each retrain). The
+third con says the batch job runs the sequence model again over the stored frame vectors, not CLIP.
+
+**C1.4.3.4 review fixes (2026-12-18).** The reader approved four of eight review items. (1) Part 2's
+title "from the cheapest" contradicted its own table (a transformer without the candidate, 2,500 pairs
+once per request, is below target attention's 5,000), so the order is now named by what sets each
+action's weight: the same for all, one learned network, the candidate, every other action. (2) "A
+pretrained user vector uses causal attention" became "usually", and the train-with-the-ranker Why cell
+now says why the ranker's loss trains it. (3) Attention pooling now says how its weights arise and links
+to the ViT's CLS row; target attention is introduced as attention pooling with the candidate setting the
+weights. (4) "What a transformer adds" now ends with the output step: one row per action, pooled or one
+row kept. Not applied: the repeat in part 3, "embedding" against "vector", the mask in attention, two
+missing Terms.
+
+**C1.4.3.4, the four encoders on a video's frames (2026-12-18).** The reader asked whether the video's
+two ways in C1.4.3.3 are rows 1 and 4 of the encoder table, and whether rows 2 and 3 also work. A Q&A at
+the end of part 2 answers it: yes, with the two sides swapped (the ad's frames are the list, the user is
+the other side), so "Reads the candidate?" becomes "Reads the user?". It sits in C1.4.3.4, not C1.4.3.3,
+because C1.4.3.3 comes before the table; and at the end of part 2, not after the video sentence, because
+it needs all four encoders explained first.
+The So line now says why its upgrade order skips attention pooling: in the ranker, target attention is
+also cheap (5,000 weights per request) and weights each action by the candidate. Attention pooling's use
+is the user tower (C1.6.1.2).
