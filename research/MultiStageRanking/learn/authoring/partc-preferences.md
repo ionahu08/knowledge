@@ -1223,3 +1223,27 @@ stayed. The changes, by topic:
   says an error on one ad changes the winner or the price. The D, E, F example in Why says pCTR and pCVR
   are both 2 times too high (every value 4 times), so the 3-times cost no longer reads against the
   2-times bound, which was for pCVR alone.
+
+**C1.5.1.1, the same facts once (2026-12-19).** The reader asked for a shorter topic with the same logic
+and no lost detail. The order stays; each repeated fact is now said once. Box point 1 gives only the
+cause ("the old model wrote the log, so it chose every row and every position"), since the question
+line already says what the log holds. In Why, the Example and the list "Four biases, in two kinds"
+became one list: each bias is its step on ads X and Y plus the details only the old list had. The
+follow-up on the serving position and the one on offline metrics were removed; their extra half
+sentences moved into Why. The IPW bullet "neither one helps an ad never shown" (also in the table and
+in What goes wrong) and the last sentence of the follow-up on exploration rows (also in the follow-up
+on logging) were removed. About 11% fewer words (1,306 -> 1,164 visible words).
+
+**C1.5.1.1, a follow-up on the feedback loop and popularity bias (2026-12-19).** The reader asked how
+the two differ. The new follow-up (first of four) says the loop is the mechanism and popularity bias one
+result of it, then compares them by the variable (any variable against past impressions; a user's
+sports interest as a loop with no popular ad), the paths in (training rows only, against also count
+features: ad X with 10,000 clicks at 1% CTR outscores ad Z with 15 at 1.5% on total clicks, through a
+real-time counter with no retrain), what is wrong (all of the loop's tilt, only part of popularity) and
+the fixes. The count-feature path is listed in partc-not-in-core.md (C1 now 73).
+
+**C1.5.1.1, exposure tracking in "How each fix works" (2026-12-19).** The reader asked for it there.
+The new bullet says it measures the loop and popularity bias and does not correct them; what it counts
+after each retrain (the impression share of new ads and new advertisers, and catalog coverage); what a
+fall across retrains means (illustrative 8%, 6%, 4%); why it is cheap (impressions only, no labels);
+and what it triggers (more exploration, or a check of the count features).
