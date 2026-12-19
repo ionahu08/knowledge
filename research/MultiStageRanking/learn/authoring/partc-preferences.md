@@ -1138,3 +1138,33 @@ Found while checking: C1.6.2.2's ranker input said "the ads clicked in this sess
 ID rows", against C1.4.3.4's ranker list. It now reads "the user's recent actions, organic ones
 included, ... the mean of their tokens". The user tower's ads-only session list (C1.6.1) stays, with its
 reason stated in C1.6.1.2.
+
+**C1.4.3.4, "Why organic actions" shortened (2026-12-19).** The reader found four bullets too long. They
+are now two, matching the lead sentence: the same interests (with the CLIP match and the training on ad
+clicks that sets how much each counts), and far more and fresher (the 1% CTR arithmetic).
+
+**C1.4.3.4, the token's size (2026-12-19).** The reader asked whether the joined token is a vector or 3
+numbers. Each step now gives its row size by the rule of C1.4.3.1 (ad ID 64; 5 action types, 4; 8 time
+buckets assumed, 4), and step 4 says the rows are joined end to end into 72 numbers.
+
+**C1.4.3.4, SIM against DIN (2026-12-19).** The reader asked whether SIM and DIN are the same thing. The
+SIM paragraph now ends: SIM is target attention (DIN) with a search before it, as the funnel puts cheap
+retrieval before the costly ranker.
+
+**C1.4.3.4, how to choose (2026-12-19).** The reader asked whether the chat answer on which encoder
+industry uses, its trade-offs and how to choose was in the Why expansion; it was there only in pieces
+(the box table, the gaps in part 2, the rule in part 3, the So line). A section "How to choose" now sits
+before "What goes wrong": what published systems use (with the caveat that internal choices are mostly
+not public), a trade-off table with a last row of published examples and their companies, and three
+questions in order (which model, which gap, can the system pay). Each example was checked against its
+paper on 2026-12-19; claims about what companies run internally are avoided.
+
+**C1.4.3.4, the encoders by three gaps (2026-12-19).** The reader saw that the four encoders differ on
+three things: different weights for actions, a different vector per candidate, the order. Part 2 is now
+built on them. The box table's columns are the three gaps and the cost (the How and Reads-the-candidate
+columns are gone; a vector per candidate is the same fact as reading the candidate). In Why, the mean has
+three gaps, not two (the old first gap mixed gaps 1 and 2), and each encoder's heading names the gaps it
+closes. The trade-offs table, with the three gaps as its first rows, and "What published systems use"
+moved from the end of the topic to the end of part 2, so the summary comes right after the four
+encoders; "How to choose" keeps only the three questions, named by gap. The video Q&A says the three gaps
+carry over to frames.
