@@ -1179,3 +1179,47 @@ input. The shares are an illustration, said in the caption; the mean's 1/5 is co
 Under the figure, "All four are weights times the list" gives the shapes in one table: weights (1 x 5;
 1 x 5 per candidate; 5 x 5 per layer) times the 5 x 72 list gives 1 x 72 (100 x 72 for 100 candidates;
 5 x 72 pooled for the transformer), and target attention's small network reads 72 + 64 = 136 numbers.
+
+**C1.5 Note on the offline-online gap: groups D and E (2026-12-19).** The reader met "groups D and E"
+in the Note and could not find them: the Note named only groups A to C, and its links (A7.2.2, A7.8.2)
+teach only those. The Note now says the reasons fall into five groups, names D (the rest of the system
+removes the gain) and E (the A/B test cannot see the gain) with a link to A7.8.4, and the "So" bullet
+no longer calls A7.8.2 the full list. A7.2.2 is unchanged, so it still has no forward reference.
+
+**C1.5.1.1, the biases by cause, kind and fix (2026-12-19).** The reader asked whether the four biases
+cause the gap between training and serving, or come from it. The box now starts with the cause (the
+log is written by the old model), puts the four biases in two kinds (winners only and position make the
+data differ from serving now, in the rows and in the labels; the feedback loop and popularity make the
+difference grow with each retrain), and gives one fix per bias in a table with what each fix cannot do;
+"So" names exploration as the main fix, because it is in three rows. The position feature's three
+sub-points moved from the box to a new "How each fix works" in Why. IPW now names its two probabilities
+(core A2.4): P(shown) corrects winners only, P(seen | slot) corrects position; before, one phrase
+("shown in that slot") mixed them. The Example walks ads X and Y through the four biases, one step each.
+
+**C1.5, the rest of the branch checked one topic at a time (2026-12-19).** The reader asked for a
+check of each topic after C1.5.1.1. The frame of the branch (label, features, days, probability)
+stayed. The changes, by topic:
+- C1.5.1 table: the fix column of C1.5.1.1 follows its new box (exploration first, as the main fix).
+- C1.5.1.2: the clicked share is "1% at the assumed CTR" in the box; the example's own share (2.1%) is
+  no longer called 1% in Why. The joint label predicts CTCVR directly (core A1.2), not "pCTR x pCVR".
+  "So" names the design's choice, two heads (ESMM), which the ranker uses: it trains the product and
+  keeps a CVR head with its own calibrator. Why shows the two fixes on the S1/S2 example (25 / 1,000,000
+  = 0.000025; pCVR = 0.000025 / 0.0025 = 0.01) in place of four bullets that repeated the box.
+- C1.5.1.3: the four window rules (a copy of C1.3.1) became one sentence; "new ads are hit hardest" is
+  said twice, not three times; the 2.1% of a recent 0 is tied to the delay model.
+- C1.5.2.1: the box follows the question's two parts: the first score (content, ID row, counters, a new
+  advertiser, the vector in retrieval), the first labels (exploration, retrain), then the check
+  (calibration on new ads). "Ads expire" is headed as why content features carry most of the weight.
+- C1.5.2.2: the missing-value default is in the preprocessing row of the table; detection is step 3;
+  "So" is one sentence; the feature store Term says it keeps the history, read point-in-time for
+  training and latest for serving.
+- C1.5.3.1: the box is the three ways the future enters (rows, labels, features), one rule each, then
+  the candidates (not leakage) and the score; "why AUC alone is not enough" has its own heading in Why.
+- C1.5.3.2: three kinds and one symptom; the reading of the checks and the response are one table
+  (signal, kind, response), with the skew response added from Why.
+- C1.5.4.1: the rules come before "So"; class weight and focal loss are introduced in the box before the
+  rules use them; Why explains class weight once.
+- C1.5.4.2: the box gives the reason first (the prediction sets the price), and for click-priced ads it
+  says an error on one ad changes the winner or the price. The D, E, F example in Why says pCTR and pCVR
+  are both 2 times too high (every value 4 times), so the 3-times cost no longer reads against the
+  2-times bound, which was for pCVR alone.
