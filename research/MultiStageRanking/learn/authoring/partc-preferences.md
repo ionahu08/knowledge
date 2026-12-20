@@ -55,9 +55,10 @@ DCNv2, and the upgrade is to replace DCNv2 with Wukong or InterFormer."
 **Where it lives on a page.** There is no Baseline branch (LEARNING-DESIGN.md section 7, "No Baseline
 branch"). The models are named at the opening of Modeling. Since 2026-12-13 the stages topic of Problem
 navigation names the stages only, on every page (see the change under P3).
-The upgrade path is the Modeling topic "Upgrading the ranker to Wukong"; on C1, since 2026-12-19,
-"Upgrading the ranker: a user tower and a mixed tower" (see the changes below). A definition that an
-old ladder topic held, such as the smoothed CTR, moved to the first topic that uses it.
+The upgrade path is the Modeling topic "Upgrading the ranker to Wukong"; on C1, since 2026-12-19, a
+user tower and a mixed tower, titled "The InterFormer ranker" since 2026-12-20 (see the changes below).
+A definition that an old ladder topic held, such as the smoothed CTR, moved to the first topic that
+uses it.
 
 **Corrections.** None to the preference. One consequence is stated on the pages: with DCNv2 as the first
 model, a bad result has two suspects, the model and the pipeline. So the pipeline is checked directly
@@ -709,9 +710,10 @@ collaborator's words: "it's not only about user model, please make it complete, 
 be connected with item and interaction and go through DCNv2, we call this mixed tower, the other is user
 tower. make it complete".
 
-**As applied.** C1.6.3 is now "Upgrading the ranker: a user tower and a mixed tower". Its question: "How
-does the upgraded ranker turn the user's event lists and other features into one user embedding per
-request in a user tower, and cross it with each ad's item and interaction features in a mixed tower?"
+**As applied.** C1.6.3 became "Upgrading the ranker: a user tower and a mixed tower" (retitled "The
+InterFormer ranker" on 2026-12-20, see the fourth addition). Its question then: "How does the upgraded
+ranker turn the user's event lists and other features into one user embedding per request in a user
+tower, and cross it with each ad's item and interaction features in a mixed tower?"
 Each of the five parts now covers both towers:
 - **Overview.** The goal names the two towers and what each one reads. A new Why section, "The two
   towers", says why the work is split (about 19 million multiply-adds once per request, about 1.36
@@ -768,6 +770,24 @@ from C1.4.3 use the same names. No number changed.
 
 **Checked.** `build.py`, `check.py --render` (all 14 pages, 0 JavaScript errors) and
 `check-constants.py`: all OK. The user tower's figure was checked in light and dark.
+
+**Fourth addition, 2026-12-20: the title (the collaborator).** The collaborator's words: "C1.6.3
+Upgrading the ranker: a user tower and a mixed tower -> Change the title to something like this -
+interformer ranker".
+
+**As applied.** C1.6.3 is now "The InterFormer ranker", in the form of its sibling C1.6.2, "The DCNv2
+ranker". Its question box and tree node begin "How does the InterFormer ranker turn", as C1.6.2's begin
+"How does the DCNv2 ranker turn". The model is named the InterFormer ranker wherever the topic said "the
+upgraded ranker": the Terms entries for the two towers and the follow-up "Is the InterFormer ranker
+still DCNv2?". The table of what changes now compares the DCNv2 ranker with the InterFormer ranker. "The
+upgrade" still names the change from the DCNv2 ranker, as in "the upgrade ships only if it beats the
+live ranker". The Overview says where the name comes from: the ranker follows InterFormer (Meta, 2024),
+and its user tower lets the user's other features steer how the event lists are read. Outside the
+topic, the table of contents, C1.6's upgrade bullet and the summary use the new name. No number changed.
+
+**Checked.** `build.py`, `check.py --render` (all 14 pages, 0 JavaScript errors) and
+`check-constants.py`: all OK. The heading, the question box and the Overview were checked in
+screenshots.
 
 ## P9. The branches follow the request path; evaluation comes last
 
