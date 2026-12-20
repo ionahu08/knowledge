@@ -1646,3 +1646,45 @@ an ASCII timeline. The follow-up "Why must the gap be as long as the attribution
 box and became "Production retrains every few hours. Does the conversion model really serve with a
 7-day gap?" (yes, if it waits for complete labels; with a delay fix, the test reads labels as of the
 cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap where labels are delayed).
+- Later the same day the reader still found it scattered and gave a frame: what leakage is, its three
+  sources with prevention, the checks that detect it. The box now runs: 1. what leakage is, with the
+  principle (test the way the model serves); 2. three sources in one table (rows, labels, features)
+  with the prevention for each, then the two reasons for the 7-day gap; 3. detect leakage, a table of
+  five checks (offline gain against the last model, offline against online, one feature too strong,
+  training values against logged values, timestamps against the cutoff); 4. the rest of the offline
+  test (candidates, score); So. Why follows the numbers, with a part 3 that runs three checks on ad P's
+  recomputed CTR. The follow-up "Offline AUC jumps..." moved into the box; "Why split by time and not
+  at random?" became "Why not k-fold cross-validation, and what replaces it?" (a rolling backtest, core
+  A2.6). Three of the checks are logged in partc-not-in-core.md.
+- The detection table was too long for the box. Part 3 is now two sentences: the sign is an offline
+  gain that is too large (far above the last model's, or missing in the A/B test); to find the source,
+  look for one feature that is far too strong and compare its training values with the logged ones.
+  The timestamp check was dropped.
+- The reader asked whether "one feature far too strong" means feature ablation. Yes, in two steps:
+  permutation importance first (shuffle one column in the validation set, no retrain), then an
+  ablation of the suspects (retrain without them), with correlated features removed as one group (core
+  A3.1, Measuring Feature Importance). The box sentence names both; Why part 3 on ad P shows them.
+- Part 4 of the box ("The rest of the offline test") read as loose ends. It is now titled by the
+  problem it solves: "Two more ways the test can differ from serving, even with no leakage", whose
+  offline numbers then do not predict the A/B result. Its bullets are named by the problem too:
+  "Candidates that serving could not show" and "A score that reads only the order". Why part 4 follows.
+- Part 4 of C1.5.3.1 (candidates and the score) was not about leakage and repeated C1.8.1, so it moved
+  out. C1.5.3.1 is now "Data leakage", asking how the future leaks into training and how to prevent
+  and detect it, in three parts: what it is, three sources with prevention, detection. Removed with
+  part 4: Why's "Why AUC alone is not enough" (C1.8.1 has "Read AUC and log loss together" and the 2x
+  case) and its A1.1 citation. Moved to C1.8.1: the What goes wrong item on the eligibility filter and
+  the follow-up on a campaign that ended on day 25 (C1.8.1 now has seven follow-ups and cites A1.1).
+  The Terms for log loss and AUC stay in C1.5.3.1, because its detection uses AUC and C1.6 cites them
+  there before C1.8 is reached. The TOC entry and the C1.5.3 parts table follow the new title.
+- C1.5.3.2 (Drift) now follows the structure of C1.5.3.1: 1. what drift is (against leakage: leakage
+  makes the offline numbers too good from the start, drift makes a good model worse over time; skew
+  and the feedback loop look like drift and a retrain fixes neither); 2. three kinds, with the response
+  in the kinds table; 3. detect at two speeds, with prediction drift moved from the kinds table to the
+  hourly checks as a symptom, and a Signal | Kind table whose last row is "not drift". Why follows the
+  numbers (drift or overfitting and the look-alikes; the holiday sale; why PSI cannot find concept
+  drift). The PSI follow-up moved into Why and became "How often should you retrain, and how do you
+  decide?" (core A8.5 Cadence by domain; the fixed-model test is general practice).
+- The reader's own frame for drift: "serving data moves apart from training data as time goes, since
+  users' preferences and ad content patterns shift over time". Part 1 of C1.5.3.2 now opens with it,
+  as bullets: Definition (in the reader's words), What changes (the ads, what users want from the same
+  ads, the overall rate; one kind each in part 2), Not leakage, Look-alikes.
