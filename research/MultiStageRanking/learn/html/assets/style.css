@@ -115,3 +115,4 @@ ul.terms li{margin:6px 0}
 ol.fu{padding-left:22px}
 ol.fu .fu-q{font-weight:600;margin:12px 0 2px}
 ol.fu .fu-q+p{margin-top:0}
+.t-red{color:light-dark(#c62828,#ff8a80);font-weight:600}.t-blue{color:var(--c1);font-weight:600}

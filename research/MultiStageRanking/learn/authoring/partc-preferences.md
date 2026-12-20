@@ -1529,3 +1529,66 @@ the weights). The follow-ups went from five to four: the two-heads question come
 questions became "What are IPW's two weaknesses, and their fixes?" (calibration; variance and the
 clip); "Does the joint label remove the bias?" became "Joint label or two heads: which one, and why?".
 The topic grew from 1,580 to 1,678 visible words, mostly the IPW item in Why.
+
+**C1.5.2.1, bullets in the table of the three kinds (2026-12-20).** The reader asked for the table cells
+of box part 1 as bullets, not run-on text (P7). Each cell is now a short lead-in and a list: what is
+empty for a new user, what a new ad lacks, and what each kind has from the first request. A single
+point stays a sentence. The wording is unchanged.
+
+**C1.5.2.1, social-graph and geo-based retrieval in the sources table (2026-12-20).** The reader asked
+for both. Social graph: the ads of the advertisers the user follows, and ads clicked by the accounts
+the user follows (core A4.7's graph 2-hop); it works for a new user who follows accounts before the
+first click (C1.4.1), and only partly for a new ad (its advertiser's followers; a new advertiser has
+none). Geo-based: a spatial index over ad locations, queried with the request's city or consented
+precise location (C1.4.1); it works from the first request for a new user, and from creation for an
+ad with a location. The follow-up "Where do the candidates come from?" names both. Logged in
+partc-not-in-core.md, because core has these channels for videos only.
+
+**C1.5.2.1, the sources table ordered and colored (2026-12-20).** The reader asked for the order
+two-tower, item-based, content-based, popularity, geo-based, sign-up categories, search-based, social
+graph, with the sources that work best for a new user in red and for a new ad in blue. Red (New user
+column): popularity, geo-based and the sign-up categories, which work from the first request for every
+new user. Blue (New ad column): content-based and search-based, which work from the ad's creation.
+Conditional cells stay plain: content-based for a new user is thin, geo-based for a new ad needs a
+location, social graph needs follows. A line under the table says what the colors mean. The box's
+quota sentence and the first step of the new-user ramp now name geo-based retrieval, and say that
+content-based retrieval adds some candidates rather than carrying them. The colors are two classes in
+assets/style.css, .t-red and .t-blue, bold and with a dark-mode value.
+
+**C1.5.2.1, the first step of the new-ad ramp in three bullets (2026-12-20).** The reader asked what
+the step meant. It packed three inputs into one sentence and did not define the ID row or say why
+computing the vector needs no retrain. It is now three bullets: content (known at creation); a
+starting ID row (the ad's row in the embedding table, normally learned from its own clicks, started as
+the mean of the k nearest ads' rows by CLIP embedding); a smoothed CTR (2% at 0 impressions and 1.7% at
+0 clicks in 20, with C1.4.2's advertiser rate of 2% and a = 100). A closing sentence says the ad tower
+computes the vector with its trained weights and changes none of them, so the ad enters the ANN index
+with no retrain.
+
+**C1.5.2.1, a short version of the new-ad path (2026-12-20).** The reader found the step detail
+complex and asked whether "content-based retrieval first, then the two-tower model" is enough. It is
+the main line; two points complete it: exploration gives the first clicks, and the ranker scores the
+ad from content features and a smoothed CTR. At the reader's request, the three-sentence version now
+opens the New ad item of the ramp, before the steps, which are its detail. The starting ID row and
+the embedding-only updates are deep dives for "how do you shorten the wait".
+
+**C1.5.2.1, the New ad item in the order an ad moves through the system (2026-12-20).** The reader
+was confused by the item: it listed inputs under "First request", did not say which models read the
+ID row, and named exploration only in the short version. Now: the short version says why exploration
+is needed (the first score is a guess, so the ad may keep losing the auction and never be shown), "as
+more clicks accumulate", and "a CTR smoothed toward its advertiser's rate"; then six steps: 1. at
+creation, the three inputs (the starting ID row read by the ranker and by the ad tower, each from its
+own table); 2. retrieval by two paths, content-based and two-tower, and whom each reaches; 3. scoring,
+which decides the auction; 4. first clicks from exploration, with 80 clicks in 2,000 impressions
+reading 3.9%; 5. about 100 clicks; 6. about 1,000 clicks; and a So. "Borrowed ID row" was drafted and
+dropped: the page calls it the starting ID row everywhere, one name for one thing.
+
+**What trains an ID row, said one way (2026-12-20).** The reader asked whether the ID row is the ad ID's
+embedding (yes: the vocabulary maps the ID to a row, and the row is looked up) and why it has to do
+with clicks if clicks are a separate feature. The answer: the click is the label that trains the row;
+the smoothed CTR is the separate feature; the row learns who clicks the ad, which one CTR number
+cannot hold. "Learned from the ad's own clicks" was imprecise, because unclicked impressions train the
+row too. Six places now say "its own impressions and their click labels": the starting-ID-row bullet
+of C1.5.2.1 (with why unclicked impressions count), its step at about 100 clicks, the Why paragraph on
+similar ads, the follow-up on the k nearest ads, the New ad row of the three-kinds table ("No
+impressions or clicks yet"), and the C1.6.1 table on what a retrain must bring in. Counts that gate a
+step ("about 100 clicks") stay in clicks, because the positives are the scarce part.

@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (86)
+## C1 Interview design: ads recommendation (87)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -77,6 +77,7 @@ the old numbers to the new ones.
 | C1.5.1.2 | the names of the two selection biases: sample selection bias (SSB) for conversions after a click (ESMM, Ma et al. 2018); SSB also for shown items against all candidates (ESAM, Z. Chen et al. 2020); exposure bias, and selection bias for self-chosen ratings, in the survey of J. Chen, Dong et al. (2020); missing not at random (MNAR). Core A2.2 names exposure bias |
 | C1.5.1.2 | IPW for CVR assumes that unclicked impressions with the same features would convert like the clicked ones, so each clicked row can stand for 1 / pCTR impressions like it (core A1.2 has the weight and its costs) |
 | C1.5.1.2 | the clip M of the IPW weight is chosen on held-out data at the real rates, by log loss (core A7.2 says to clip the weights) |
+| C1.5.2.1 | social-graph retrieval for ads (the advertisers the user follows, and ads clicked by the accounts the user follows) and geo-based retrieval for ads with a location (a store, a restaurant), queried with the request's city or consented precise location; core A4.7 lists graph 2-hop and geo channels for videos and calls geo useless there |
 | C1.5.3.2, C1.5.4.2 | the ads example of each kind of drift, and a holiday sale as base-rate drift in the conversion rate, fixed by a refit of the calibrators (core A2.5 has the kinds, the checks and the responses) |
 | C1.6.1 | a value-based second retrieval source for ads, merged with the two-tower list by quota |
 | C1.6.1 | positive weights for ad clicks by the time on the advertiser's page: 0.5 for a return in under 5 seconds, 1.0 for any other click (illustrative; core A2.2 has the rule, with watch time) |
