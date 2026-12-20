@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (87)
+## C1 Interview design: ads recommendation (88)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -112,6 +112,7 @@ the old numbers to the new ones.
 | C1.8.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
 | C1.8.3 | prices computed in shadow mode |
 | C1.8.3 | the 1-day early pCVR alarm: an expected ratio of 1.67 from the assumed 60% one-day share |
+| C1.8.3 | monitors in three groups (system, model, business); the share of impressions to new ads and new advertisers, and the revenue per impression of exploration slots against ordinary slots at the same position, as monitors (core A8.7 has system, model-health and latency monitors, not these two) |
 
 ## C2 Interview design: short-video recommendation (4)
 

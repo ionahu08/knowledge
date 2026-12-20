@@ -1592,3 +1592,57 @@ of C1.5.2.1 (with why unclicked impressions count), its step at about 100 clicks
 similar ads, the follow-up on the k nearest ads, the New ad row of the three-kinds table ("No
 impressions or clicks yet"), and the C1.6.1 table on what a retrain must bring in. Counts that gate a
 step ("about 100 clicks") stay in clicks, because the positives are the scarce part.
+
+**C1.5.2.1, why a user is personalized within a session and an ad waits for a retrain (2026-12-20).** At
+the reader's request, the Why paragraph was rephrased around one contrast: the user's new information
+goes into an input (the action list, read by the user tower at every request), the ad's into a weight
+(the ID row, changed only by training). Bullets: the user, the ad, a 10:00 / 10:01 example, and the
+ad's counters, which are inputs and update within minutes. The summary line of the Why block follows.
+
+**C1.8.3, monitoring in three groups (2026-12-20).** The reader asked whether the deployment monitoring
+covers system health, model health and the metrics named in C1.5. It did not: latency and errors were
+checked only before the launch, and half of C1.5's checks were missing. Box part 2 is now three groups.
+System health: p99 of the ranker and the ad path against the C1.2.5 budgets, errors and timeouts, model
+and index age against the retrain interval, counter freshness (C1.4.2). Model health: coverage, served
+against training values (C1.5.2.2), PSI on feature histograms and the segment mix (C1.5.3.2), score
+distributions, calibration per head and segment with new users, new ads and new advertisers named
+(C1.5.2.1), the 1-day pCVR ratio, label volume. Business: spend rate, revenue per 1,000 impressions,
+negative feedback, the share of impressions to new ads and new advertisers and the cost of exploration
+slots (C1.5.1.1). The Why table has a Group column and 16 rows. Tree-data gained C1.2.5, C1.4.2 and
+C1.5.3 -> C1.8.3.
+
+**C1.3.1, the exploration fields of the record (2026-12-20).** The reader asked whether the impression
+log logs the exploration flag, the policy and P(shown). It logged only "P(shown), when the ad was
+picked at random", which C1.5.1.1 contradicts on two points: it also logs a flag and the policy
+version, and it weights every row by 1 / P(shown) when exploration and auction rows train together.
+The record table now has a row for the exploration flag and the policy version, and P(shown) is logged
+for every row, for that weighting and for offline evaluation. The Why list of per-row values follows.
+No link to C1.5.1.1, which comes later on the page.
+
+**C1.5.2.2, the four causes of skew worked one by one (2026-12-20).** The reader asked for the chat
+explanation of the causes-and-prevention table in the page. The Why block now has one part per cause,
+each with why it happens, an example and the prevention: 1. two implementations (7 full days in SQL
+against 7 x 24 hours in the service; at 10:00 they cover different hours); 2. different freshness (a
+new ad with 500 clicks by noon reads 0 in a nightly training row), with "the mismatch is the problem,
+not the age"; 3. preprocessing (vocabulary row 87 against 203; ln against log10, 4.6 against 2.0; the
+median against 0); 4. values recomputed later (120 at the impression against 5,000 a month later, and
+the row's own click as a leak), with log and wait. Then why logging is the strongest prevention and its
+limit (a new feature has no logged history), a four-row summary table, the detection paragraph, and
+What goes wrong. The old Example, the log10 paragraph and the missing-value paragraph were merged into
+causes 2 and 3; the retrain point stays in its follow-up only.
+- Follow-up the same day: the C1.8.3 alert table now matches the C1.5.2.2 follow-up on detecting skew.
+  "Served against training values" alerts when a feature's share of rows with a value, its mean or its
+  distribution differs from training; "Feature coverage" alerts on a sudden drop against its recent
+  level, the sign of a broken upstream job.
+
+**C1.5.3.1, one story: test the way the model serves (2026-12-20).** The reader asked for the gap to be
+explained by two points: the model at serving was itself trained with a gap, so the test should match
+serving; and training labels must not hold conversions from the test days. The box now runs: 1. the
+principle (test the way the model serves; the future enters through rows, labels and features); 2.
+rows, split by time; 3. labels, the 7-day gap with two reasons (serving has the same gap; training
+labels stay out of the test days, with a landing page that breaks on day 24) and complete test labels;
+4. features; 5. candidates; 6. the score; and a So that restates the principle. Why gained the gap on
+an ASCII timeline. The follow-up "Why must the gap be as long as the attribution window?" repeated the
+box and became "Production retrains every few hours. Does the conversion model really serve with a
+7-day gap?" (yes, if it waits for complete labels; with a delay fix, the test reads labels as of the
+cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap where labels are delayed).
