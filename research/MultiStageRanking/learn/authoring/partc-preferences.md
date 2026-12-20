@@ -1284,3 +1284,31 @@ variance is large (25 conversion rows, each counted 400 times) and gives the fix
 the weight at M. With M = 100, S2 carries 20% of the weight instead of 50% (2,500 x 100 = 250,000 of
 1,250,000): a little bias for much less variance. M is chosen on held-out data by log loss; ESMM needs
 no weight. The Source line cites the A7.2 section; choosing M by log loss is general practice (C1 now 75).
+
+**C1.5.2.1, cold start for new users, new ads and new advertisers (2026-12-19).** The reader asked for
+three kinds of cold start, each with its handling, and named three ideas to include: several retrieval
+sources (popularity, item-based, content-based, search-based), with each kind leaning on different
+ones; asking a new user for interests at sign-up; and simple sources first, moving to the two-tower
+model as interactions arrive. The topic was rewritten around them.
+- The box: 1. the three kinds, what each lacks and what exists from the first request (table); 2.
+  retrieval, the six sources and what each returns for a new user and a new ad, with quotas that shift
+  by segment (table; a new advertiser's ads follow the new-ad column); 3. the ramp per kind, at about
+  10 and 100 actions for a user and about 100 and 1,000 clicks for an ad (core A4.8; illustrative);
+  4. first labels (exploration) and the check (calibration per segment).
+- Additions to the reader's frame, all from core A4.7 and A4.8: the sign-up categories as a sixth
+  source (the category channel), lookalike users, why a source returns nothing (no lookup key), and why
+  a user recovers within a session (the user tower runs per request) while an ad waits for a retrain.
+  Organic likes reach a new user through content-based retrieval (their CLIP vectors as queries), not
+  through the user tower, whose list holds ad actions (C1.6.1.2). The popularity source adds to popularity
+  bias, so its quota shrinks as actions grow.
+- P1 still holds: popularity and the category channel are cold-start sources for a segment, merged by
+  quota, not a baseline step before the two-tower model.
+- Nothing of the old topic was lost: content, the starting ID row, the smoothed counters, the retrieval
+  vector, exploration, the retrain, the calibration check and the three old Why paragraphs are in the new
+  places. The follow-up "How many impressions until the two-tower model learns a new ad's ID?", which
+  repeated the Example, became "A new user opens the app for the first time. Where do the candidates
+  come from?".
+- C1.5.2 is now "Features: new users and ads, and skew", with its question, parts table, tree-data
+  entry and the Features bullet of C1.5 in step; tree-data gained the link C1.4.1 -> C1.5.2.
+- "Works: it needs nothing from the user" (of popularity) tripped the guard for the old content-based
+  defect, so the cell says "it is the same for every user in the country".
