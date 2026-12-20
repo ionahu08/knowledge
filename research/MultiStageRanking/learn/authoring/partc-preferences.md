@@ -1312,3 +1312,15 @@ model as interactions arrive. The topic was rewritten around them.
   entry and the Features bullet of C1.5 in step; tree-data gained the link C1.4.1 -> C1.5.2.
 - "Works: it needs nothing from the user" (of popularity) tripped the guard for the old content-based
   defect, so the cell says "it is the same for every user in the country".
+
+**C1.5.1.2, the box and follow-ups brought in step with the added follow-ups (2026-12-19).** After several
+follow-ups were added, the reader asked what logic needed updating. Changes: the box says why the bias
+needs a non-random click ("if the click were random, the clicked rows would only be fewer, not
+different"); the sentence above the fixes table no longer repeats the IPW row; "So" adds that two
+heads alone are not enough (the conversion loss must be on the product over all impressions); the
+joint label's 0.05% is "at the assumed rates". Why shows all three fixes on the S1/S2 example, IPW
+included (weights 25 and 400, each kind carrying 1,000,000; the 997,500 unclicked S2 rows stood for by
+the weights). The follow-ups went from five to four: the two-heads question comes first; the two IPW
+questions became "What are IPW's two weaknesses, and their fixes?" (calibration; variance and the
+clip); "Does the joint label remove the bias?" became "Joint label or two heads: which one, and why?".
+The topic grew from 1,580 to 1,678 visible words, mostly the IPW item in Why.
