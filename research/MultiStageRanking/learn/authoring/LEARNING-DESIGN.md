@@ -334,9 +334,13 @@ a closed details block. On every page the follow-ups are the Follow-ups block of
 (above), with each question next to its answer.
 
 **Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
-for scaling the ranker. No popularity, rule or logistic regression step comes before them (set by the
+for scaling the ranker on C2 and C3. No popularity, rule or logistic regression step comes before them (set by the
 reader on 2026-12-12). The Modeling branch names the models and the upgrade path, which replaces DCNv2
-with Wukong or InterFormer, one part at a time, each shipped only if it wins an A/B test. Any definition
+with Wukong or InterFormer, one part at a time, each shipped only if it wins an A/B test. On C1, since
+2026-12-19, the upgrade splits the ranker into two towers. A user tower, after InterFormer, reads four
+event lists steered by the user's other features and gives one user embedding per request. A mixed tower
+joins that embedding with each ad's item and interaction features and crosses them in DCNv2
+(partc-preferences.md, P1 and P8). Any definition
 that an old ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide &
 Deep is left out of Section C on purpose; the A5 page teaches it.
 

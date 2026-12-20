@@ -25,14 +25,14 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 
 | # | Preference | Set | Applied to | Pending |
 |---|---|---|---|---|
-| P1 | The baseline is two-tower + DCNv2, with no simpler ladder | 2026-12-12 | C1, C2, C3 | - |
+| P1 | The baseline is two-tower + DCNv2, with no simpler ladder; since 2026-12-19 C1's upgrade splits the ranker into an InterFormer-style user tower and a DCNv2 mixed tower | 2026-12-12, 2026-12-19 | C1, C2, C3 | the new upgrade on C2 and C3, which keep Wukong, when the reader asks |
 | P2 | The facts are grouped in the reader's order; they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
 | P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
 | P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3 | - |
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | - (C2 and C3 have no advertisers) |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
-| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2) | C2.5.1, C3.6.1 and C1.5.3 (the Wukong upgrade), when the reader asks |
+| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2; C1.6.3 on 2026-12-19) | C2.5.1, C3.6.1, when the reader asks |
 | P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1 | C2 (Re-ranking and exploration comes after evaluation), when the reader asks |
 | P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16; changed by P11 on 2026-12-17 | C1 | C2, C3, when the reader asks |
 | P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1 | C2, C3, when the reader asks |
@@ -55,13 +55,26 @@ DCNv2, and the upgrade is to replace DCNv2 with Wukong or InterFormer."
 **Where it lives on a page.** There is no Baseline branch (LEARNING-DESIGN.md section 7, "No Baseline
 branch"). The models are named at the opening of Modeling. Since 2026-12-13 the stages topic of Problem
 navigation names the stages only, on every page (see the change under P3).
-The upgrade path is the Modeling topic "Upgrading the ranker to Wukong". A definition that an
+The upgrade path is the Modeling topic "Upgrading the ranker to Wukong"; on C1, since 2026-12-19,
+"Upgrading the ranker: a user tower and a mixed tower" (see the changes below). A definition that an
 old ladder topic held, such as the smoothed CTR, moved to the first topic that uses it.
 
 **Corrections.** None to the preference. One consequence is stated on the pages: with DCNv2 as the first
 model, a bad result has two suspects, the model and the pipeline. So the pipeline is checked directly
 (an offline score far above expectation points to leakage; good offline with poor online points to
 training-serving skew).
+
+**Change, 2026-12-19: on C1 the upgrade adds a user model and keeps DCNv2 (the collaborator).** The
+collaborator asked to "replace C1.6.3 Wukong realted stuff" with an InterFormer-style design. So C1's
+upgrade no longer replaces DCNv2: a user model reads four lists of the user's events, steered by the
+user's other features, and gives one user embedding per request, which a DCNv2 with 8 cross layers
+crosses with each ad. The baseline of this rule is unchanged. C2 and C3 keep Wukong until the reader
+asks. The details are under P8 (addition of 2026-12-19).
+
+**Change, later on 2026-12-19: a user tower and a mixed tower (the collaborator).** The collaborator
+named the two parts of C1's upgrade. The user tower is the user model above. The mixed tower is the
+DCNv2 that crosses its embedding with each ad's item and interaction features. Both are now taught in
+full. The details are under P8 (second addition of 2026-12-19).
 
 **Applied.** C1 on 2026-12-12 (commit ee383ca). The collaborator removed the Baseline branch from all
 four pages the same day (90554e9 for C1, b820ae6 for C2 to C4).
@@ -583,6 +596,162 @@ C1.3.8, C1.4.1, C1.4.6, C1.4.7 and C1.5.1. No screenshots were taken of this cha
 
 **Applied.** C1.5.1 and C1.5.2 on 2026-12-15. Pending, when the reader asks: C2.5.1 and C3.6.1, and
 C1.5.3 (Upgrading the ranker to Wukong).
+
+**Addition, 2026-12-19: a sixth part, Additional retrieval sources (the collaborator).** The
+collaborator's words: "for retrieval, please add that, for retrieval, two tower is just one retrieval
+source, should also include, popularity based and item based retrieval", then "you could add an
+additional section under C1.6.1 to make minimal changes to the existing structure" and "something
+like, additional retrieval sources".
+
+**As applied.** C1.6.1 keeps its title, its question and its five parts, so no number moved. A sixth
+part, C1.6.1.6 Additional retrieval sources, follows Evaluation. Its box opens with a table of the four
+sources (the two-tower model, item-based, popularity, and the highest-value source that C1.6.1.4
+already had): what each returns, what it needs before it returns anything, and what it adds. Then a.
+item-based retrieval (co-clicks over 30 days, the cosine, a minimum count, each ad's top 100
+neighbours, rebuilt daily; the user's last 10 clicked ads as seeds), b. popularity (the eligible ads
+ranked by their 24-hour clicks, from the counters of C1.4.2) and c. the mix (illustrative quotas 60 /
+15 / 15 / 10, the item-based slots going to popularity for a user with no click, the fill after
+deduplication, all within the 50ms). Outside the part, four places changed: the parts list and the
+table of contents name C1.6.1.6; the C1.6 branch box says that retrieval merges several sources;
+C1.4.1's term reads "Retrieval's main source is a two-tower model"; and the summary's first sentence
+reads "retrieval from a two-tower model and additional sources". Four tree links into C1.6.1 (from
+C1.2.4, C1.4.2, C1.5.1 and C1.5.2) gained a sentence for the part's references; no link was added.
+
+**Corrections and additions.**
+- **Beside the two-tower model, not before it, so P1 holds.** All the sources run on every request.
+  Popularity is no first step that the two-tower model replaces: it stays because it always returns ads.
+- **Ads make item-based thin.** A user clicks about 0.2 ads a day, and an ad gets about 60 clicks in 30
+  days. So many requests have no seed, and most co-click counts are small. The part adds the 30-day
+  look-back and a minimum count.
+- **The cosine, not raw counts** (core A4.2), with an ads example: raw counts put a campaign with 3
+  million clickers first, though its 45 co-clicks are close to the 30 that chance gives; the cosine puts
+  an ad with 2,000 clickers first, by about 34 times.
+- **Popularity picks among the eligible ads**, because a global list filtered afterwards keeps about 1
+  ad in 100. This, the fill and the smoothed-CTR follow-up are general practice, listed in
+  `partc-not-in-core.md`.
+
+**Checked.** `build.py`, `check.py --page C1 --render` (8 figures, 0 JavaScript errors) and
+`check-constants.py`: all OK. Every new number was recomputed: 10 million / 50 million = 0.2 clicks per
+user a day; 1,000 x 3,000,000 / 100 million = 30 and 1,000 x 2,000 / 100 million = 0.02; 45 / sqrt(3
+billion) = 0.0008 and 40 / sqrt(2 million) = 0.028, about 34 times; 3 / sqrt(3,000) = 0.055; 5 million x
+100 x 8 bytes = 4 GB; 50,000 comparisons at 1 billion a second = 0.05ms; 60 + 15 + 15 + 10 = 100. The
+part was checked in a screenshot, with its explanations open. C2 and C3 already run several retrieval
+sources, so nothing is pending there.
+
+**Addition, 2026-12-19: C1.6.3 rewritten as an InterFormer-style user model, in five parts (the
+collaborator).** The collaborator's words: "For C1.6.3, I feel like we need a complete changes, the
+following is my idea for an upgraded and more sophisticated design that is much closer to SOTA", then
+the design in four points, and "plase replace C1.6.3 Wukong realted stuff with this one and rewrite this
+section". Then: "For this one, please draw figure for architecture visualization", and "after this,
+please draw arhitecture visualization for two tower and DCNv2 as well". The design, in short:
+
+1. DCNv2 reads all the user, item and interaction features, joined.
+2. The user's sequence features and other features become one user embedding ("one embedding vector,
+   but not multiple vectors (? still not confirmed)").
+3. In InterFormer style: 4 event sources x 100 events x 128 numbers. A linear compression embedding of
+   the other features generates the PFFN weights ("I believed from another layer (MLP style?)"). The
+   PFFN processes each 128-number event. Attention pooling with 32 seeds gives 32 x 128 summary tokens.
+   They join the non-sequence features in a DCNv2, and a linear layer or MLP gives the user embedding,
+   which joins the item and interaction features in a DCNv2 of about 8 layers.
+4. Why: the PFFN lets the user's other features steer the summary; DCNv2 can be replaced by DHEN-like
+   layers; everything trains together, and serving computes the user embedding once and reuses it;
+   transformer layers can be added after the PFFN.
+
+**As applied.** C1.6.3 became "Upgrading the ranker: an InterFormer-style user model" (renamed later the
+same day; see the second addition below), in the five parts
+of P8: Overview, Architecture (with a figure), Training, Inference and Evaluation. Its question: "How does
+the upgraded ranker turn the user's four event lists and other features into one user embedding per
+request, and cross it with each of the 100 ads?" Outside the topic, five places changed: the table of
+contents; C1.6's question ("...how does the ranker grow to use more of the user's history?") and the
+upgrade bullet of its box; C1.6.2.1, which no longer names Wukong; and the summary, which reads "a DCNv2
+ranker that later adds a user model over the user's event lists". Three tree links into C1.6.3 were
+added, from C1.2.4, C1.4.1 and C1.4.3. Architecture figures were also added to C1.6.1.2 (the two towers
+and their shared ad ID table) and C1.6.2.2 (DCNv2, with one cross layer drawn inside).
+
+**Corrections and additions.**
+- **One vector, as the design.** The collaborator left it open. One vector keeps x_0 at 300 numbers. The
+  32 summary rows in x_0 would make it 4,268 numbers per ad and the first deep layer 14 times larger. A
+  follow-up names the other option: target attention over the 32 rows, in the ranker.
+- **The user model reads no candidate.** InterFormer's non-sequence side holds the candidate ad's
+  features, so its PFFN runs once per candidate. Here the user model reads only the user and the
+  context, so it runs once per request: about 19 million multiply-adds, against about 1.9 billion once
+  per ad. The candidate meets the user in the ranker's 8 cross layers.
+- **The weight generator, from the paper.** InterFormer's main text writes it as an MLP; its appendix
+  uses one learned layer, W_PFFN = X_sum W. The page shows the one-layer form, M = u_1 v_1^T + ... +
+  u_8 v_8^T, and names the MLP.
+- **"Reuse" means within one request.** The user embedding is computed once per request and copied into
+  the 100 rows. Stored across requests, it misses the last minutes of events, so the default follows
+  core A8.3: cache the inputs and compute the embedding per request.
+- **Pooling here, though C1.4.3.4 skips attention pooling in the ranker.** There it would replace target
+  attention over one list. Here the pooling must not read the candidate, and the PFFN makes its weights
+  depend on the user.
+- **Illustrative numbers:** the four event sources, 32 user rows of 128, 8 compressed rows, rank 256 in
+  the user DCNv2 and 8 cross layers in the ranker.
+- **The old topic's rules moved to Evaluation:** change one part at a time; the current version is the
+  floor; check the size of the predictions, not only their order.
+- **Wukong leaves C1 only.** C2.5.5 and C3.6.4 still teach Wukong as the upgrade, and core A5 and the A5
+  page keep it.
+
+**Checked.** `build.py`, `check.py --render` (all 14 pages; C1 has 11 figures, 0 JavaScript errors and no
+tree warning) and `check-constants.py`: all OK. Every new number was recomputed: the user model's
+9,459,072 weights and 19,431,424 multiply-adds per request; 8 x (2 x 300 x 75 + 300) = 362,400 cross
+weights, 1,360,506 ranker parameters (25% more than 1,088,706) and 1,356,184 multiply-adds per ad; 155
+million against 109 million per request (43% more); the user model as 12.5% of the work per request and
+93.5% per training row, about 19 times the old ranker's work per row; a transformer layer of 119,603,200
+multiply-adds, 6.2 times the rest of the user model; 400 x 10 = 4,000 bytes per row and 20 million x
+4,000 = 80 GB a day; 2ms x 4 = 8ms for 8 cross layers, about 56ms per forward pass. The topic was
+checked in screenshots with its explanations open, and the three figures in light and dark.
+
+**Applied.** C1.6.3 on 2026-12-19. Pending, when the reader asks: the same upgrade on C2 and C3.
+
+**Second addition, 2026-12-19: the user tower and the mixed tower (the collaborator).** The
+collaborator's words: "it's not only about user model, please make it complete, the user embedding will
+be connected with item and interaction and go through DCNv2, we call this mixed tower, the other is user
+tower. make it complete".
+
+**As applied.** C1.6.3 is now "Upgrading the ranker: a user tower and a mixed tower". Its question: "How
+does the upgraded ranker turn the user's event lists and other features into one user embedding per
+request in a user tower, and cross it with each ad's item and interaction features in a mixed tower?"
+Each of the five parts now covers both towers:
+- **Overview.** The goal names the two towers and what each one reads. A new Why section, "The two
+  towers", says why the work is split (about 19 million multiply-adds once per request, about 1.36
+  million once per ad), why the second tower is called mixed, and how this user tower differs from
+  retrieval's.
+- **Architecture.** Table a is the user tower (steps 1-8). A new table b is the mixed tower (steps 9-14):
+  x_0 of 300 numbers, 8 cross layers at rank 75, the deep network of 4 layers, the join of 428 numbers,
+  the two heads and the product. The steps are listed by tower, and a new Why section gives the mixed
+  tower's depth, rank, parameters and work per ad. The one figure became two, one per tower.
+- **Training, Inference and Evaluation.** "User model" became "user tower", and "ranker" became "mixed
+  tower" where it meant the part run once per ad. Inference names the one batched lookup of the 100 ads'
+  features. The ablations are grouped by tower, with a DHEN layer against more cross layers in the mixed
+  tower.
+
+Outside the topic, the table of contents, C1.6's upgrade bullet, the summary, the tree node and the tree
+links from C1.4.1 and C1.4.3 use the new names. A new tree link from C1.6.1 says how the ranker's user
+tower differs from retrieval's.
+
+**Corrections and additions.**
+- **"User tower" has two meanings on C1.** Retrieval's two-tower model (C1.6.1) has a user tower too. The
+  topic separates them in its Terms, in a Why bullet and in the new tree link. Retrieval's user tower
+  trains on its own loss and meets the ad only in a dot product. The ranker's user tower trains with the
+  mixed tower on the ranker's loss and meets each ad in the cross layers.
+- **What each tower reads, by the groups of C1.4.1.** The user tower reads the user's own groups
+  (demographics, account status, long-term preference, the graph embedding), the recent actions as the
+  four event lists in place of the short-term preference, and the context. The mixed tower reads the ad
+  side and the other models' scores as item features, the user x ad group and the social counts with the
+  advertiser as interaction features, and the context again. The user's own features are not repeated in
+  x_0, because the embedding carries them.
+- **The numbers did not change.** The mixed tower is the part the first version called the ranker, so
+  its 1,360,506 parameters and 1,356,184 multiply-adds per ad stay. They now have their own table.
+- **One rounding fixed.** The work per request rises by 43%, not 42%: 155,049,824 / 108,618,400 = 1.427.
+
+**Checked.** `build.py`, `check.py --render` (all 14 pages; C1 has 12 figures, 0 JavaScript errors) and
+`check-constants.py`: all OK. The two figures were checked in light and dark, and the Architecture box
+in screenshots. The mixed tower's table was recomputed: 8 x (2 x 300 x 75 + 300) = 362,400 cross
+weights; 997,248 for the deep network with its biases; 2 x (428 + 1) = 858 for the heads; 1,360,506 in
+all.
+
+**Applied.** C1.6.3, later on 2026-12-19. Pending, when the reader asks: C2 and C3, which keep Wukong.
 
 ## P9. The branches follow the request path; evaluation comes last
 
