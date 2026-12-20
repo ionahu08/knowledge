@@ -753,6 +753,22 @@ all.
 
 **Applied.** C1.6.3, later on 2026-12-19. Pending, when the reader asks: C2 and C3, which keep Wukong.
 
+**Third addition, 2026-12-20: the standard names (the collaborator).** The collaborator's words, on the
+user tower's figure: "Four event lists -> this is sequence feature", "Pooling by 32 seeds -> this is
+attention pooling", "update".
+
+**As applied.** The four event lists are named the user's sequence features, and the pooling by 32
+seeds is named attention pooling with 32 seeds: in the figure, the step tables, the step bullets, the
+Why headings, the parameter table, the comparison with InterFormer, the Terms (a new entry, attention
+pooling), the follow-up and the Source lines. The question box and tree node now read "the user's
+sequence features and other features". The Overview names the lists as the sequence features of
+C1.4.3.4, and the step bullet says that, as in C1.4.3.4's attention pooling, the weights are learned
+and do not depend on the ad. Outside the topic, C1.6's upgrade bullet, the summary and the tree link
+from C1.4.3 use the same names. No number changed.
+
+**Checked.** `build.py`, `check.py --render` (all 14 pages, 0 JavaScript errors) and
+`check-constants.py`: all OK. The user tower's figure was checked in light and dark.
+
 ## P9. The branches follow the request path; evaluation comes last
 
 **The reader's words (2026-12-16).** On C1.1's list of branches: "why put auction and pacing last, is
