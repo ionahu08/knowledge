@@ -1777,3 +1777,61 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   in the training data from 1% to 50%; the model learns that rate, so it predicts about 50%; to match
   the real 1%, correct the predictions back, once. "Correct" is kept, not "calibrate", because the
   page keeps "calibrate" for fitting a calibrator on held-out data.
+- The reader listed the pros of downsampling as less data and an easy formula. C1.5.4.1 part 3 now
+  ends with "Pros and costs of downsampling" as nested bullets: pros (2% compute; enough positives
+  per batch, which a class weight cannot give; the dropped rows are mostly easy; the exact formula,
+  which a class weight also has, so it is no edge) and costs (hard negatives dropped too, so w trades
+  compute for data; the level must be corrected once; the conversion head and evaluation; little gain
+  at mild imbalance). So now names the full batches as well as the compute.
+- C1.5.4.2 part 3 now runs in the order a calibrator lives, because the reader asked whether
+  calibration is used at serving: 1. fit, offline, after every retrain, per head, on held-out data at
+  the real rates, not the training rows (core A7.5), with the method table; 2. ship with the model;
+  3. apply at serving, after each head and before the auction; 4. refit alone for base-rate drift.
+  Why: the conversion-bids case is flat prose, not three nested bullets; What goes wrong now holds
+  only failures the box does not state (a calibrator fit on the training rows; a new model with the
+  old calibrator). Follow-up "Every pCTR is 2 times too high" (Why answers it) became "Why keep the
+  calibrator as a separate step, instead of inside the model?".
+- C1.5.4.2 part 3 again. The reader asked whether the calibrator can be fit on the validation set,
+  with a gap, and found the four steps scattered. The part now opens with the whole story in one
+  sentence (learned offline, shipped with its model, used on every request, updated alone), the steps
+  have spoken titles (learn the mapping on data the model has not seen; ship it with its model; use
+  it on every request; update it alone when the level drifts), and the method table follows the list
+  instead of breaking it. Why part 3 adds "Which days to fit on": validation days after the training
+  days with the test's 7-day gap, only closed label windows, never the test days.
+- C1.3.1 against the new C1.5.4.2: the Why said the calibration map changes only at a retrain, but
+  C1.5.4.2 refits it alone between retrains. The map now has its own version, in the box ("The
+  output") and in the Why (each row logs both versions). The record gains "raw head outputs, before
+  calibration", so the calibrators can be refit on the newest complete days without running the model
+  again; the Per row list names them too.
+- The reader liked the chat summary of the calibrator ("one sentence, then four short steps") and
+  asked for the same style on the page. C1.5.4.2 part 3 is now one sentence on what a calibrator is,
+  then four one-line steps: learn it on data the model has not seen; ship it with its model; use it on
+  every request; refit it alone when the level drifts (a new calibration version of the same model).
+  The reasons moved out of the steps; Why already holds them (which days to fit on; What goes wrong:
+  the training rows, the old calibrator). Style to reuse: one summary sentence, then short numbered
+  steps, each a bold spoken title and one line.
+- C1.5.4.2 Why part 3 gains "How Platt scaling works", asked for in simple, clear language: what it
+  is (a logistic regression with one input, the logit z; a and b fit by log loss), a four-row example
+  of a too-confident conversion head (a = 0.8, b = -0.5, checked on the 50% row), four steps, a table
+  for reading a and b, two rules (the input is z; one pair fixes only a shift and a stretch), and the
+  downsampling correction as a Platt fit with a = 1 and b = ln w.
+- C1.5.4.2 Why part 3 gains "How isotonic regression works", in the same simple form as the Platt
+  block: what it is (a table that never goes down), a six-row example of a conversion head too high in
+  the middle, four steps (each group its rate; merge a group lower than the one before, weighted by
+  rows, 7.7% not 7.5%; repeat; ship the table and look up), the final table, why Platt cannot fit it,
+  two facts (the fit runs on every row; the input can be p or z), and the cost with few rows (a step
+  of 0 makes those ads bid nothing). The AUC sentence now says why isotonic can change AUC.
+- C1.5.4.2 Why part 3 gains "Which one to use": the three calibrators side by side (fits, fixes,
+  data needed, pros, costs, at serving) and a three-step choice (known cause: the formula; few rows or
+  only a shift and a stretch: Platt; many rows and a complex shape: isotonic). The isotonic cost no
+  longer repeats the choice. Follow-up 3 (Platt or isotonic for few clicks, now answered twice above)
+  became "The click head is downsampled, and then the whole level drifts. Which calibrator do you
+  refit?": a Platt scaling after the formula.
+- C1.5.4.2 logic pass. One name for one method: "the correction formula" (was Known distortion, the
+  formula, the downsampling correction); one phrase for Platt's error: "only a shift and a stretch"
+  (was "an S-shaped error"). Box part 4 reads the click ratio every hour and the conversion ratio once
+  its 7-day windows close. Why gains part 4, How to check: the Platt example read as a reliability
+  diagram, an overall 1.0 that hides new ads at 1.3 and old ads at 0.9, and the AUC and log loss
+  paragraph moved from part 3. Follow-up "Why keep the calibrator as a separate step" (every reason
+  already stated) became "The ratio is 1.3 for new ads and 0.9 for old ads, and 1.0 overall. What do
+  you do?".

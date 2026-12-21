@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (93)
+## C1 Interview design: ads recommendation (97)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -59,6 +59,7 @@ the old numbers to the new ones.
 | C1.4.2 | an archive of raw events, a long-term copy of the event log, with its own retention limit (core A2.1 has the retention limit on raw logs and replaying the log) |
 | C1.3.1 | the experiment arm logged in the impression record |
 | C1.3.1 | the model artifact also holding the negative downsampling rate, the calibration map and a version per feature definition; logging raw feature values before scaling, so a retrain can compute new constants (core A2.6 has the constants and vocabularies as one versioned artifact; A8.4 the model registry) |
+| C1.3.1 | the calibration map has its own version, because a refit between retrains changes it and keeps the model; the record logs the raw head outputs before calibration, so the calibrators can be refit without running the model again |
 | C1.4.3.3 | a video ad sampled at 30 frames per second down to 1 per second; the temporal model trained on the ranker's labels, learning which frames matter, with a CLS token in front of the 15 frame vectors, no mask and the CLS output, run once per ad after each retrain because its output depends only on the ad and the weights (nothing per request), and kept only if it beats the mean offline and in an A/B test (core A3.5 has sampling, the mean against a temporal transformer, the storage cost and "start with the mean") |
 | C1.4.3.3 | CLIP's contrastive loss run in both directions: each image over the batch's captions, and each caption over the batch's images (core A3.5 has the 400M pairs, the contrastive objective against the batch and the shared 512-number space) |
 | C1.4.3.3 | a transcript for audio because CLIP has no audio encoder; music and tone lost; an audio encoder as the upgrade, kept only if it wins a test; music-only sound: an empty transcript read as a missing value, speech detection before the transcript so lyrics do not enter it, and three upgrades if a test shows the music matters (the track ID from the platform's library, genre, mood and tempo tags, an audio encoder over the spectrogram such as CLAP) |
@@ -84,6 +85,9 @@ the old numbers to the new ones.
 | C1.5.3.2 | choosing the retrain interval: score one fixed model on each later day; the day its loss rises clearly above the day-to-day noise is the longest safe interval, and a drift alert starts a retrain early |
 | C1.5.3.2 | reading the drift checks in two steps (our own system first, then the world): input drift with stable accuracy needs no retrain; a broken label pipeline (impressions flat, label count down) looks like base-rate drift and must not be used for a refit |
 | C1.5.4.1 | a conversion head trained on impressions: downsampling the non-clicks multiplies its odds by a factor that depends on the ad's CTR (51 times at 1%, 21 times at 4%, with 5% conversions per click), so no single r corrects it and it is calibrated on held-out data |
+| C1.5.4.2 | which days to fit a calibrator on: validation days after the training days with the same gap as the test, only rows whose label window has closed, and never the test days |
+| C1.5.4.2 | two calibrators in a row for the click head: the downsampling formula, then a Platt scaling that alone is refit when the whole level drifts |
+| C1.5.4.2 | one calibrator per segment when the segments' ratios differ (new ads 1.3, old ads 0.9), Platt scaling for the segment with few rows, and AUC read on that segment alone |
 | C1.6.1 | a value-based second retrieval source for ads, merged with the two-tower list by quota |
 | C1.6.1 | positive weights for ad clicks by the time on the advertiser's page: 0.5 for a return in under 5 seconds, 1.0 for any other click (illustrative; core A2.2 has the rule, with watch time) |
 | C1.6.1 | exact dot-product scores over the eligible set as a fourth placement of the targeting rules: 50,000 x 64 = 3.2 million multiply-adds, about 3ms at the illustrative 1 billion operations per second of core A4.6 |
