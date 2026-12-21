@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (91)
+## C1 Interview design: ads recommendation (92)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -80,6 +80,7 @@ the old numbers to the new ones.
 | C1.5.2.1 | social-graph retrieval for ads (the advertisers the user follows, and ads clicked by the accounts the user follows) and geo-based retrieval for ads with a location (a store, a restaurant), queried with the request's city or consented precise location; core A4.7 lists graph 2-hop and geo channels for videos and calls geo useless there |
 | C1.5.3.2, C1.5.4.2 | the ads example of each kind of drift, and a holiday sale as base-rate drift in the conversion rate, fixed by a refit of the calibrators (core A2.5 has the kinds, the checks and the responses) |
 | C1.5.3.1 | checks that find a leak: one feature too strong (retraining without it costs far more than without any other), and training values against the values serving logged |
+| C1.5.3.1 | telling leakage from overfitting: overfitting makes only the training score too good, so the gap shows offline; leakage makes the training and offline test scores agree and both too good, so the gap shows only online; with drift, the three show offline, at launch, and over the weeks after launch |
 | C1.5.3.2 | choosing the retrain interval: score one fixed model on each later day; the day its loss rises clearly above the day-to-day noise is the longest safe interval, and a drift alert starts a retrain early |
 | C1.5.3.2 | reading the drift checks in two steps (our own system first, then the world): input drift with stable accuracy needs no retrain; a broken label pipeline (impressions flat, label count down) looks like base-rate drift and must not be used for a refit |
 | C1.6.1 | a value-based second retrieval source for ads, merged with the two-tower list by quota |

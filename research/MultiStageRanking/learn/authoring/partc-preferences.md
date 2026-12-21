@@ -1716,3 +1716,28 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   Step 2 (drift): the inputs (input drift, or input drift the model already handles), the order
   (concept drift), the level (base-rate drift). Then two problems the tables cannot catch, because
   they were there from the first day: overfitting and skew present from launch.
+- C1.5.4 in the reader's order (what it is, causes, fix, check), with each fact said once.
+  C1.5.4.1: 1. the problem (compute on easy non-clicks; 0.5 conversions per batch), 2. the fix
+  (downsample), 3. its side effect and the correction (r = w), 4. a table comparing downsampling, a
+  class weight and focal loss (rows read, level at a 1% rate, way back to the real rate), then r = w / k
+  and why downsampling at billions of rows, 5. two rules. Why follows the numbers; the follow-up
+  "class weighting or downsampling?" went into part 4. C1.5.4.2: 1. what calibration is (predicted 2%,
+  about 2% clicked) and why ads need it, 2. a new table of what moves the level (downsampling and
+  friends, clicked-only pCVR, late conversions, base-rate drift, a retrain), 3. how to calibrate, with
+  "refit after every retrain" moved here from the check, 4. how to check, with the two traps of the
+  ratio (an overall 1.0 hides segments; a base-rate model also scores 1.0). Removed as repeats: two
+  What goes wrong items, the base-rate drift paragraph in Why, and the follow-ups "Why add a
+  calibrator?" and "The overall ratio is 1.00. Are you done?". The C1.5.4 root no longer lists causes.
+- The reader found C1.5.3.2 too long for an interview (785 words in the box) and asked to trim it.
+  The box is now the two-to-three-minute answer (353 words): 1. what drift is (definition, what
+  changes); 2. one kinds table with Kind, Ads example, Sign and Response, so the separate signal table
+  went away; 3. two kinds of checks as two bullets; So. The depth moved, not deleted: Not leakage, the
+  look-alikes and the problems from the first day to Why part 1; segment mix, prediction drift, 5%
+  against 7% and NE against raw log loss to Why part 3; the three-pipeline table and the memory line
+  to a follow-up "How do you tell drift from a problem in your own system?" (replacing "The score
+  histogram moved overnight"); input drift with stable accuracy to a follow-up. NE is now in Terms,
+  because C1.8.1, which defined it, comes later.
+- The reader asked how to tell leakage from overfitting. It is a C1.5.3.1 follow-up: ask which score
+  is wrong (overfitting: only training; leakage: training and the offline test together), with 0.20
+  against 0.45 log loss and 0.92 against 0.65 AUC, and a three-row table that adds drift: overfitting
+  shows offline, leakage at launch, drift over the weeks after launch. The fixes do not swap.
