@@ -1773,3 +1773,7 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   and asked to see how corrected = r x p / (r x p + 1 - p) follows. Why part 4 now solves that
   equation in three steps (multiply by w; solve odds = o for p_actual; put o back and clear the
   fraction), names p = p_predicted, corrected = p_actual, r = w, and keeps the 5% check.
+- C1.5.4.1 part 4 now opens in spoken words, as the reader asked: downsampling changes the click rate
+  in the training data from 1% to 50%; the model learns that rate, so it predicts about 50%; to match
+  the real 1%, correct the predictions back, once. "Correct" is kept, not "calibrate", because the
+  page keeps "calibrate" for fitting a calibrator on held-out data.

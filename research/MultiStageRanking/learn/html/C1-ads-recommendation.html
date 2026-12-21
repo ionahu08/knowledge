@@ -1442,7 +1442,7 @@ fold 3: train weeks 1-6   gap   test week 7</pre><p>Each fold tests only on the 
 <p>Only downsampling fixes both costs, so it is the choice at billions of rows.</p>
 <p><strong>3. Downsampling, step by step.</strong></p>
 <ol><li>The pipeline keeps every click, because clicks are the rare class.</li><li>It keeps each non-click with probability w. For a 1:1 ratio, w = 0.01 / 0.99 = 0.0101.</li><li>Rows kept per 100 impressions: 1 + 99 x 0.0101 = 2.0. So training reads 2% of the rows, about 20 million a day, and a batch of 1,024 rows holds about 512 clicks.</li></ol>
-<p><strong>4. Every way moves the level; correct it once.</strong> A head trained with log loss predicts the rate of its training rows, and each of the three changes that rate:</p>
+<p><strong>4. Bring the predictions back to the real rate.</strong> Downsampling changes the click rate in the training data from 1% to 50%. The model learns the rate it sees in training, so it now predicts about 50%. To match the real rate of 1%, correct the predictions back, once. A class weight and focal loss change the training rate too:</p>
 <div class="tbl"><table><thead><tr><th>Method</th><th>Level at a 1% rate</th><th>Back to the real rate</th></tr></thead><tbody><tr><td>Downsampling, w = 0.0101</td><td>50%</td><td>the formula, with r = w</td></tr><tr><td>Class weight k = 10</td><td>9.2%</td><td>the formula, with r = 1 / k</td></tr><tr><td>Focal loss, gamma = 2</td><td>15%</td><td>no formula: calibrate on held-out data at the real rate. Avoid it for a price input</td></tr></tbody></table></div>
 <pre><code>corrected = r x p / (r x p + 1 - p)
 w = 0.0101, r = w:   p = 0.50  -&gt;  0.0101 x 0.5 / (0.0101 x 0.5 + 0.5) = 0.0100</code></pre>
