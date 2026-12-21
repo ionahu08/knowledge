@@ -1747,3 +1747,29 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   cannot catch (problems present from the first day are in the baseline). Part 3 follows the box: the
   checks without labels (segment mix, prediction drift, PSI worked out), then with labels (NE, 5%
   against 7%). What goes wrong keeps only the two items the table does not already say.
+- C1.5.4.1 again, box, Why and follow-ups. The box now runs problem -> which method -> how -> the
+  level -> rules: part 2 is a table of the three methods against the two costs of part 1 (rows read,
+  conversions per batch), so the reason for downsampling follows the problem; part 4 keeps only the
+  level and the way back, with r = w / k. Why gives the mechanism the reader lacked: every exact
+  correction is one step on the odds (1 / w, k, k / w), focal loss is not (18 times at 1%, 4 times at
+  8.5%); and the conversion head with two ads (odds 51 and 21 times). Follow-up "Why keep all clicks"
+  (the box answers it) became "Why not upsample the clicks instead?" (core A2.3). Odds is in Terms.
+- C1.5.4.1 Why, reordered to follow the box: 1. the problem; 2. new, which method by how rare the
+  positives are (30% against 1% at billions of rows, core A2.3) and two traps of a class weight (few
+  positives per batch, counting the rarity twice with a task weight); 3. choosing w; 4. why correct
+  (50 times), one step on the odds, where the formula comes from (a row is kept by its label alone, so
+  every row's odds grow by 1 / w; the formula is that step written with p, checked on a 5% ad), a stale
+  w; 5. the conversion head and evaluation. The reader asked where the formula comes from.
+- The reader asked how to say the downsampling correction aloud in an interview. The 30-second
+  spoken version is the first C1.5.4.1 follow-up, "How do you explain the correction in one breath?":
+  why downsample, the side effect, why it must be undone (the price), the exact fix on the odds, and
+  storing w with the model. It says why before how, and the formula in words.
+- C1.5.4.1 Why part 4 no longer says twice that downsampling multiplies the odds by 1 / w: it runs
+  why correct, where the formula comes from (label-only sampling, every row's odds times 1 / w, the
+  formula as that step, the 5% check), the same step for a class weight (k, and k / w for both), focal
+  loss has no such step, a stale w. The Why line on evaluation went, because the follow-up says more.
+  Follow-ups now follow the box: one breath, upsampling (part 2), evaluation (part 5).
+- The reader wrote the correction as p_actual / ((1 - p_actual) x w) = p_predicted / (1 - p_predicted)
+  and asked to see how corrected = r x p / (r x p + 1 - p) follows. Why part 4 now solves that
+  equation in three steps (multiply by w; solve odds = o for p_actual; put o back and clear the
+  fraction), names p = p_predicted, corrected = p_actual, r = w, and keeps the 5% check.

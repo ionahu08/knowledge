@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (92)
+## C1 Interview design: ads recommendation (93)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -83,6 +83,7 @@ the old numbers to the new ones.
 | C1.5.3.1 | telling leakage from overfitting: overfitting makes only the training score too good, so the gap shows offline; leakage makes the training and offline test scores agree and both too good, so the gap shows only online; with drift, the three show offline, at launch, and over the weeks after launch |
 | C1.5.3.2 | choosing the retrain interval: score one fixed model on each later day; the day its loss rises clearly above the day-to-day noise is the longest safe interval, and a drift alert starts a retrain early |
 | C1.5.3.2 | reading the drift checks in two steps (our own system first, then the world): input drift with stable accuracy needs no retrain; a broken label pipeline (impressions flat, label count down) looks like base-rate drift and must not be used for a refit |
+| C1.5.4.1 | a conversion head trained on impressions: downsampling the non-clicks multiplies its odds by a factor that depends on the ad's CTR (51 times at 1%, 21 times at 4%, with 5% conversions per click), so no single r corrects it and it is calibrated on held-out data |
 | C1.6.1 | a value-based second retrieval source for ads, merged with the two-tower list by quota |
 | C1.6.1 | positive weights for ad clicks by the time on the advertiser's page: 0.5 for a return in under 5 seconds, 1.0 for any other click (illustrative; core A2.2 has the rule, with watch time) |
 | C1.6.1 | exact dot-product scores over the eligible set as a fourth placement of the targeting rules: 50,000 x 64 = 3.2 million multiply-adds, about 3ms at the illustrative 1 billion operations per second of core A4.6 |
