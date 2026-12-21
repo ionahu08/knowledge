@@ -1741,3 +1741,9 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   is wrong (overfitting: only training; leakage: training and the offline test together), with 0.20
   against 0.45 log loss and 0.92 against 0.65 AUC, and a three-row table that adds drift: overfitting
   shows offline, leakage at launch, drift over the weeks after launch. The fixes do not swap.
+- C1.5.3.2 Why, reorganized. Part 1 is one table of five problems that make a model worse than
+  expected (leakage, overfitting, skew, feedback loop, drift), with When it shows, How to tell it from
+  drift and Fix, then the overfitting test with its loss table and one line on what the monitors
+  cannot catch (problems present from the first day are in the baseline). Part 3 follows the box: the
+  checks without labels (segment mix, prediction drift, PSI worked out), then with labels (NE, 5%
+  against 7%). What goes wrong keeps only the two items the table does not already say.
