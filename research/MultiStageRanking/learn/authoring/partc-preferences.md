@@ -1688,3 +1688,31 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   users' preferences and ad content patterns shift over time". Part 1 of C1.5.3.2 now opens with it,
   as bullets: Definition (in the reader's words), What changes (the ads, what users want from the same
   ads, the overall rate; one kind each in part 2), Not leakage, Look-alikes.
+- The reader listed six methods for drift (time features, freshness and trending, recency-weighted
+  loss, sequence models, retraining and online learning, recalibration) and asked for a summary. It is
+  a C1.5.3.2 follow-up, "Which methods handle drift, and where does each act?", grouped by what each
+  method changes: the inputs (works at the next request), the weights (waits for a retrain), the output
+  level. All six are in core A2.5, Handling Temporal Drift.
+- The reader checked the drift signals of C1.5.3.2 against the C1.8.3 monitors. Feature histograms,
+  segment mix, score distribution and predicted against observed were there; accuracy was not, so
+  concept drift (stable inputs, accuracy down) had no monitor, and the calibration row's "while AUC is
+  stable" read a number nobody tracked. C1.8.3 now monitors log loss or NE and AUC per head on recent
+  days with complete labels, in the box and as a Model row of the Why table.
+- Part 3 of C1.5.3.2 was rewritten as the chat explanation the reader understood: two kinds of
+  checks that differ in one thing, whether they wait for the labels. Without labels: fast, sees only
+  the data (feature histograms by PSI, segment mix, score histogram as a symptom), and blind to concept
+  drift. With labels: sees whether the model is still right, but late (accuracy; predicted against
+  observed, 5% against 7%; clicks in minutes, conversions after 7 days). Then a table with one column
+  per kind of check names the kind. Why part 3 now works PSI out on "ad category" (20/50/30 to
+  40/40/20, PSI about 0.20), since the box now says why PSI misses concept drift.
+- "Against the level at launch" was vague. The accuracy check in C1.5.3.2 part 3 and the C1.8.3
+  accuracy row now compare NE and AUC on recent days with the same model's numbers in its first days
+  of serving: the offline score differs from live numbers for other reasons, and raw log loss changes
+  with the base rate, which NE removes.
+- The reader could not remember the signal table of C1.5.3.2 and asked for a grouping. It is now two
+  steps, with the memory line "first our own system, then the world; our system has three pipelines,
+  the world three things". Step 1 (not drift): the features (bug or skew), the labels (a broken label
+  pipeline, which looks like base-rate drift), the training loop (feedback loop), each with its fix.
+  Step 2 (drift): the inputs (input drift, or input drift the model already handles), the order
+  (concept drift), the level (base-rate drift). Then two problems the tables cannot catch, because
+  they were there from the first day: overfitting and skew present from launch.
