@@ -39,6 +39,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1) | C2, C3, when the reader asks |
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
+| P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 
 ---
 
@@ -1891,3 +1892,106 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   viz-C1-6-1-3-tuning, four columns (flat early; recall stops first; slow and smooth; jumps up and
   down), each with the training loss on top and the validation recall below, against a dashed healthy
   run, and the action under each column. The caption labels it an illustration, not measured data.
+- C1.6.1.4 Why. The reader asked whether a new ad tower needs the user tower trained with it. A new
+  paragraph "Which tower a retrain updates" now follows "Recompute or retrain": the loss needs both
+  vectors, so every step runs both towers, and a retrain chooses which it updates. A table compares
+  both towers (the default: the ad vectors move, rebuild, ship the pair as one version), the ad tower
+  frozen (no rebuild, ship the user tower alone), and the user tower frozen (rebuild, ship the index
+  alone), with one line on when each is worth it. The partial-retrain row added to the Recompute or
+  retrain table on 2026-12-21 moved into this table, so the fact is stated once.
+- C1.6.1.2 and C1.6.1.4. The reader asked whether ads must be re-embedded when their features update
+  in the online store between retrains. C1.6.1.2 now names the ad tower's counts: the ad's 7-day
+  impressions and clicks, log-scaled (table, figure label and figure description). C1.6.1.4 Why adds
+  "Ad features between rebuilds" after "Status between rebuilds": a table of features by how fast
+  they change (almost never, little within a day, by the minute), whether the ad tower reads them,
+  and how the newest value is used; re-embedding is a recompute, so the space and the user tower stay;
+  training rows read the ad features the served vector was computed from, not their newest values.
+- C1.6.1.4, the indexes. The reader did not follow "each vector links to about 16 neighbours, and a
+  query follows the links", asked for FAISS, asked for the principles of HNSW, IVF_FLAT and IVF_PQ with
+  a figure, and thought the "vectors fit uncompressed" bullet unimportant. Box b: that bullet became
+  "The index" (HNSW or IVF_FLAT, built with a library such as FAISS; 1.28 GB, so no compression), and
+  the runtime setting names efSearch beside nprobe. Why adds "How each index finds the nearest ads"
+  before "The index, by size": a three-panel schematic (viz-C1-6-1-4-indexes), one bullet per index
+  (build, query, what it misses), an HNSW walk in numbers (A to F, 8 dot products), and why the walk
+  is approximate. Terms: HNSW reworded, efSearch and FAISS added.
+- C1.6.1.4 box b: the reader asked why the index bullet did not name IVF_PQ, and asked for a verb in
+  the bold lead. It now reads "Choose the index." and ends "Not IVF_PQ: the 5 million vectors take
+  only 1.28 GB, so its compression would cost ANN recall and save memory the index does not need."
+- C1.6.1.4 box: the reader pointed out that the index is chosen after the embedding, to store the
+  vectors. The index bullet moved from b (ANN search) to a (precomputed ad vectors), right after
+  "Offline", as "Choose the index to store them in." So a says how the vectors are stored and b how
+  they are searched.
+- C1.6.1.4 Why: the reader remembered "nprobe and another n...", nlist. The IVF_FLAT bullet now names
+  nlist. After the HNSW walk, "The settings of each index": a table of build settings (a change means
+  a rebuild) against query settings, per index (IVF_FLAT nlist / nprobe; IVF_PQ nlist, m, nbits /
+  nprobe; HNSW M, efConstruction / efSearch), then nlist near sqrt(N) (2,236 for 5 million; FAISS
+  suggests 4 to 16 times that) and the share scanned, about nprobe / nlist. Terms add nlist, M,
+  efConstruction, and m and nbits under PQ.
+- C1.6.1.4 trimmed for logic (3,265 -> 3,035 words), each fact once: the Why now follows the box
+  as parts a (index types, by size, recompute or retrain, which tower a retrain updates, ad
+  features), b (index settings, targeting placement) and c (deduplication), then What goes wrong.
+  Merged in: the ship-together bullets into the retrain table's bullets; bids, budget and status as
+  a fourth row of the ad-features table; "re-embedding is a recompute" into Recompute or retrain;
+  the top-10,000 filter arithmetic into the targeting table; the HNSW link bytes into the size
+  table; the 0.5% share into the IVF_FLAT bullet. Removed: the "A second source" Why (in box c) and
+  its failed-source bullet (in What goes wrong). Box "Offline" no longer builds the index before it
+  is chosen. Follow-up 3 became "When would you switch to IVF_PQ?" (3 billion items, 768 GB) and
+  follow-up 5 "Traffic peaks: what can you change at once?" (lower nprobe or efSearch).
+- C1.6.1.4 box "Choose the index to store them in.": the reader asked for "when to use IVF_PQ" in
+  place of "not IVF_PQ". Now: switch to IVF_PQ only when the plain vectors no longer fit in memory,
+  such as 3 billion vectors at 768 GB plain and about 36 GB as IVF_PQ (core A4.6); 5 million at
+  1.28 GB stay uncompressed. Follow-up 3 said the same, so it became "which of the two errors of
+  approximate scores can the ranker fix?" (only wrong ads let in; right ads pushed out are lost).
+- C1.6.1.4 box b: "The runtime setting." became "Tune the runtime setting." with three sub-bullets
+  (nprobe, efSearch, and what a larger value does). The reader did not follow "Each trades ANN
+  recall against compute"; it now says a larger value searches more ads, so ANN recall goes up and
+  the compute per query goes up too.
+- C1.6.1.4 box b: the other two bold leads carry verbs too: "Search once per request." and
+  "Filter inside the search."
+
+## P15. The eligibility rules are their own topic, first in Rules and models
+
+**The reader's words (2026-12-22, translated).** On the inference box bullet "Filter inside the search":
+"I think this one can go, because rule filtering belongs mainly to the eligibility rules. So should 1.6
+get a 1.6.1 before the two-tower model, then reindex, a part that says which eligibility rules there are
+(I remember earlier sections discussed budget, frequency per hour, policy and so on)?" After the answer
+below: "go ahead".
+
+**The rule.**
+
+- The rules are a stage of the request path, so they get a topic of their own at the head of the models
+  branch, renamed Rules and models. Its box: list the rules (three groups, one per party), run each rule
+  at its speed (slow rules inside the search, fast rules per request), filter inside retrieval and not
+  after it, filter the merged list again.
+- The rules table lives there and nowhere else. C1.2.5 keeps only the stage and its count.
+- R4 decides what stays behind: the placement table needs the index, so it stays in the inference topic
+  and links back.
+
+**Applied.** C1 on 2026-12-22 (`tree-moves.md` has the table). Checked: `build.py`, `check.py --page C1`
+and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was there before.
+- C1.6.2.4 Why, HNSW: the reader asked whether the walk's points are ads, how the entry ad is chosen,
+  and how one walk returns 100 ads, then asked for the mechanism restated more simply. The bullet is
+  now "walk from ad to ad, toward higher scores" (the graph's points are the ads; the user's vector only
+  scores them) with three sub-bullets: build (links and each ad's random top layer), the upper layers
+  walked one ad at a time from one entry ad, and the bottom layer searched with a list of efSearch ads,
+  of which the best 100 are returned. The walk table is now "one walk on an upper layer"; "Why it is
+  approximate" and the HNSW and efSearch terms say the same.
+- C1.6.2.4 part c (several sources, merged) moved into C1.6.2.6 Additional retrieval sources, at the
+  reader's request, so that every fact on the sources is in one topic: the value gap as a Why bullet
+  on the highest-value source; merge by quota (scores never compared) joined the quotas bullet of box
+  c; "measure the mix after the fill" joined the deduplication bullet; the 20-from-five-sources example
+  joined "Why deduplication changes the mix"; the failures on fused scores and on a failed source, the
+  quota-merge term and the quota follow-up moved with them, with the A4.7 citations and the value-source
+  claim. C1.6.2.4 is now a. store and b. search only, and no longer links forward to C1.6.2.6.
+- C1.6.2.4 Why "Recompute or retrain" rephrased after the reader asked for it to be explained: a tower
+  is a function set by its weights; ask whether only the inputs changed or the link between the inputs
+  and the clicks; the table's examples in plain words (running shoes, a new ad's ID row is a weight, gift
+  ads in December); a bullet on why a recompute keeps the space and a retrain needs a rebuild; and a new
+  bullet on why ad vectors rarely need a recompute (the ad tower reads only slow inputs, and each
+  retrain re-embeds every ad) while the user tower runs on every request.
+- C1.6.2.4 Why: "Ad vectors rarely need a recompute" became the question "Why do ad vectors rarely need
+  a recompute?" with three reasons, at the reader's request: little changes between retrains (slow
+  inputs, each retrain re-embeds every ad; the user tower runs per request); a per-minute recompute of
+  5 million ads is about 83,000 ad-tower runs a second, more than twice the 35,000 peak requests, plus
+  an index write per vector (a search per write in HNSW); the fast signals go to the ranker, which reads
+  them for only 100 ads.
