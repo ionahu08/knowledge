@@ -43,6 +43,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
 | P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
 | P18 | The choice between the design and one alternative reads as Pros, then Cons, each a numbered list with bold leads, then a "So:" that says when to switch; not a two-column table | 2026-12-23 | C1 (C1.6.3.1) | C2, C3, when the reader asks |
+| P19 | A comparison of several models reads as a chain: each model has How, Pros and Cons, and each con names the later model that fixes it; a table sums up the chain (Model, Fixes from the model before, Leaves open); where two models fix two different cons, they are two branches, closed by "Why X over Y here" | 2026-12-23 |
 
 ---
 
@@ -2234,3 +2235,50 @@ removed, because cons a and b now hold it; its box line on MMoE and PLE stays.
      million ad IDs and "trees split on raw values" moved into GBDT's cons (two follow-ups remain).
   4. 90,000 made unambiguous: 90,000 to 45,000 per layer, so the 2 cross layers hold 90,000 weights, the
      number the box gives; DeepFM's So says 90,000 weights, not 90,600 parameters.
+
+- 2026-12-23. At the reader's request ("make sure this content is also covered in A1-A9"), the C1.6.3
+  additions of the day were checked against Sections A and B, point by point. Already taught there: the
+  pros and cons of one body (A5.4.1), MMoE and PLE (A5.4.1, A5.4.6), the weight-tuning table and the
+  weighting methods (A5.5.3, A5.5.6), the model families, bagging, boosting and GBDT + LR (A5.3.8), DCN
+  v1 against v2 and low rank (A5.3.2, A5.3.3), DeepFM against DCNv2 (A5.3.10), the MLP and the dot
+  product (A5.8.3), Wukong and the scaling law (A5.8), late fusion and InterFormer (A3.6.7). Missing,
+  so added to core first (dated notes) and then to the A5 page: collinear features and "expensive to
+  train" (core A5.3, A5.3.8); which trees each ensemble uses, and AdaBoost's reweighting (core A5.3,
+  A5.3.8); DCN-Mix (core A5.3, A5.3.3); when a head moves to its own model (core A5.2, A5.4.1); a
+  history enters pooled, and Wukong and InterFormer as fixes for different gaps (core A5.7, A5.8.4;
+  InterFormer Sec. 4.2 read for its open interaction module). C1's Source line now cites these, and
+  two not-in-core rows were deleted (DCN-Mix; Wukong and InterFormer) and one narrowed to the claim
+  about what production systems run. The interview opening line stays on C1 only.
+
+## P19. Several models read as a chain, each fixing the one before
+
+**The reader's words (2026-12-23),** written in Chinese and given here in English. After asking for "Why
+DeepFM over a DNN" and "Why InterFormer over Wukong" in C1.6.3.1 part c: "do you think it is better to
+compare them one pair at a time, or, like the classic models, to list pros and cons and say what the next
+model fixed in this one?" Asked for the recommended version ("change it").
+
+**The rule.**
+
+- Each model is one item with How, Pros and Cons, the format of the classic models (P18 for one
+  alternative; this rule for a series).
+- Each con ends by naming the model that fixes it ("DeepFM adds explicit pairs."), so one model's con is
+  the next model's fix, said once.
+- A table sums up the chain, with the columns Model, Fixes (from the model before) and Leaves open.
+- The item labels name the step: "DeepFM, over a DNN: explicit pairs.", not "why it beats", because a
+  later model fixes one weakness and is not better in every setting.
+- Where two models each fix a different con of the same model, they are branches, not steps. The part
+  closes with "Why X over Y here": the reasons for this design, then a "So:".
+- The rule for when to fall back to a simpler model stays, as the "So:" of the model it compares with
+  ("So, against DeepFM:").
+
+**Applied.** C1.6.3.1 part c on 2026-12-23: DNN, DeepFM, DCNv1, DCNv2, each with How, Pros and Cons. The
+old "Why DCNv2 over a DNN" split between the DNN's cons (an MLP learns even a dot product poorly) and
+DCNv2's pros (the deep network still learns the higher orders); "Why DCNv2 over DeepFM" became DeepFM's
+cons, DCNv1's pros (explicit crosses are easier to optimize) and DCNv2's "So, against DeepFM"; "Why
+DCNv2 over DCNv1" became DCNv1's cons and DCNv2's pros (a weight per pair, low rank, the rank caps the
+capacity, DCN-Mix). The table's columns changed from Crosses, Fits when and Failure to the chain's. Part
+d: Wukong and InterFormer as two branches with Fixes, How, Pros, Cons and When it pays off, closed by
+"Why InterFormer over Wukong here": the gap here is in the history (an ad click every 5 days against
+many likes and views a day), and the cost per ad (Wukong's compute is paid by every ad, 100 times per
+request; InterFormer's user tower runs once per request). New: DeepFM's pros (the pairs explicit, a rare
+pair scored through shared embeddings, lower latency than DCN).
