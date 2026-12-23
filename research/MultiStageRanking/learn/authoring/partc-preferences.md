@@ -1835,3 +1835,59 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   paragraph moved from part 3. Follow-up "Why keep the calibrator as a separate step" (every reason
   already stated) became "The ratio is 1.3 for new ads and 0.9 for old ads, and 1.0 overall. What do
   you do?".
+- 2026-12-21. C1.5.4.2 box method table: the How column now says each method in spoken words first,
+  then its formula (correction formula: we kept about 1 in 100 non-clicks, so undo it, 50% back to 1%;
+  Platt: learn two numbers, b moves every prediction up or down, a sets how confident; isotonic: sort,
+  read the real rate in each range, merge a range lower than the one before, look it up at serving).
+  The reader then asked to keep the original summary sentence of each How cell first, and add the
+  spoken detail after it: summary, then detail.
+- C1.5.4.2 box part 4 title, in the reader's words: "How to check that the calibration is right: one
+  comparison, two tools, two paces, two traps", then one sentence for the comparison (predictions
+  against observed rates; the ratio splits it by segment, the reliability diagram by prediction
+  level). Why part 4 has the same title, without the count.
+- C1.5.4.2 box, trap 2: the reader did not follow "a model that predicts the base rate for every row".
+  It now names a lazy model that predicts the average rate, 2.5%, for every ad: its predicted total
+  matches the observed total, so the ratio is 1.0, but it cannot tell a 4% ad from a 1% ad, so AUC is
+  0.5.
+- Update cadence. The reader found retrain, re-inference and the index rebuild confusing, because
+  each topic stated its own cadence and no place put them side by side. C1.8.3 Why "Update cadence"
+  is now one table, fastest first: each part, its action (recompute, rebuild, full or partial
+  retrain, refit, config), how often, and the topic that teaches it. Two lines follow it: retrieval
+  retrains more often than the ranker because clicks arrive within minutes and conversions take 7
+  days; this design uses batch retrains, and online learning is an option for the click head only.
+  C1.6.1.4 Why "Recompute or retrain" gains a third row: a partial retrain of the user tower alone,
+  with the ad tower frozen, keeps the index valid with no rebuild. The table sits in C1.8.3 because
+  the last topic may link every earlier one (R4).
+- C1.6.1.3 Why, temperature. The reader did not follow "a row stops adding to the update once the
+  clicked ad leads by a small margin". A new paragraph "What the push is" now comes first: the clicked
+  ad is pulled up by 1 - its share, each negative is pushed down by its own share, so the closer the
+  clicked ad's share is to 1, the smaller the row's push. The temperature table gains the row's push
+  (0.653, 0.462, 0.101), and the T = 0.02 cell reads 2.7 times. "Too low a T" became two numbered
+  problems: a lead of 0.05 already gives 90%, so the push is 0.10 and the gap stops widening; the
+  0.10 left goes mostly to the top negative (0.074), often an ad the user would also like.
+- C1.6.1.3 Why, temperature tuning. The reader did not follow "The loss goes flat early, or recall
+  stops before the loss: raise T", and then asked why beating the most similar ad does not also beat
+  the millions of medium ads (it does not: the row's top negative is the top of a few hundred, not of
+  5 million). Tuning is now four sub-bullets under "read two curves, the training loss and the
+  validation recall": loss flat early, raise T; loss falling while recall stops, raise T, because
+  each row pushes only its top one or two negatives while recall needs the clicked ad above
+  thousands of catalog ads that are not in the row; slow and smooth, lower T first; oscillates, lower
+  the learning rate. The reader chose the bullet alone, without the worked rank example.
+- C1.6.1.3 Why, temperature tuning, second sub-bullet. The reader asked why the loss keeps falling
+  when recall stops. One sentence added, without numbers: the loss counts only the row's negatives,
+  so pushing down an ad that is already below the clicked ad lowers the loss and leaves the clicked
+  ad's rank unchanged.
+- C1.6.1.3 Why, temperature. At the reader's request, a bullet "Why a low T" now comes before "A low
+  T stretches the narrow band": normalized vectors put every score between -1 and 1; the ratio of two
+  shares is exp(score difference / T), so at T = 1 the largest ratio is e^2 = 7.4; even a perfect
+  model (clicked ad at 1, all 755 negatives at -1) gives the clicked ad under 1% of the softmax. The
+  reader's draft said the ratio is set by the "absolute logit"; it is set by the difference.
+- C1.6.1.3 Why, "Why a low T": the reader did not follow "would give the clicked ad under 1% of the
+  softmax" and asked for spoken words with no numbers. It now reads: even a perfect model has this
+  problem; with the highest score for the clicked ad and the lowest for every negative, the many
+  negatives together still take most of the softmax, so the loss stays high even when the order is
+  right.
+- C1.6.1.3 Why, temperature tuning. At the reader's request, a figure follows the Tuning bullet:
+  viz-C1-6-1-3-tuning, four columns (flat early; recall stops first; slow and smooth; jumps up and
+  down), each with the training loss on top and the validation recall below, against a dashed healthy
+  run, and the action under each column. The caption labels it an illustration, not measured data.
