@@ -21,9 +21,9 @@ It is C1's ads design, read for a value advertiser (C1.7.2).
 1. Retrieval returns about 100 candidates from the two-tower model and the other sources (C1.6.2).
 2. One multi-task ranker scores each candidate: the DCNv2 ranker (C1.6.3) or the InterFormer ranker (C1.6.4). Its heads for this problem:
    - pCTR, trained with BCE on every impression;
-   - pCVR, learned through pCTR x pCVR on every impression, as in ESMM (C1.5.1.2), with one head per leg: day 1, and days 2-7 (C1.5.1.3);
-   - the value multiplier given a conversion: the order value as a multiple of the advertiser's average order value. It is a regression head per leg, trained on the converted rows of value advertisers (C1.6.3.2, C1.6.3.3).
-3. Each loss is masked to the rows where its label exists and is final (C1.6.3.3).
+   - pCVR, learned through pCTR x pCVR on every impression of an ad whose conversions the platform can see, as in ESMM (C1.5.1.2), with one head per leg: day 1, and days 2-7 (C1.5.1.3);
+   - the value multiplier given a conversion: the order value as a multiple of the advertiser's average order value. It is a regression head per leg, trained on converted rows with a reported order value (C1.6.3.2, C1.6.3.3).
+3. Each loss is masked to the rows where its label exists and is final, whatever the ad's goal. So a click ad's rows train the CVR heads when the platform can see its conversions (C1.6.3.3).
 4. Each head has its own calibrator. The value multiplier head is corrected to the mean (C1.5.4.2, C1.6.3.4).
 5. The value per impression is bid per conversion x pCTR x pCVR x multiplier. The bid per conversion is the average order value / the ROAS the advertiser asked for. So the value equals pCTR x pCVR x predicted order value / ROAS (C1.7.2).
 6. That value enters the same auction as click and conversion bids, with a paced bid. The auction adds a quality value for the user and ranks by the total value (C1.7.1, C1.7.3, C1.7.4).
@@ -293,7 +293,7 @@ It is C1's ads design, read for a value advertiser (C1.7.2).
 
 - **Default: one shared body with task heads:** pCTR, pCVR through ESMM, the value multiplier, and the two quality heads, a long dwell and a hide (C1.6.3.1, C1.6.3.2, A5.4.1, C1.7.4). C1 names seven heads, because the conversion and value heads are split by leg.
 - **Why share.** The dense click labels train the shared layers that the sparse value head reads. One pass at serving scores every head, from the same features.
-- **Mask each loss.** The value loss counts only on the converted rows of value advertisers, because only they have a value. Each leg's loss counts only on rows old enough for its label to be final (C1.6.3.3).
+- **Mask each loss.** The value loss counts only on converted rows with a reported order value, because only they have a value. The CVR losses count only on ads whose conversions the platform can see, whatever the ad's goal. Each leg's loss counts only on rows old enough for its label to be final (C1.6.3.3).
 - **When the tasks conflict,** MMoE or PLE give each head its own mix of experts (A5.4.6).
 - **Separate models when the data windows differ.** The post-1-day value trains on older rows with complete windows (see 2.4), so it can be its own model on its own schedule. C1 compares one body with separate models, which production systems often run (C1.6.3.1).
 - **Loss weights between the heads** need tuning. C1 sets the probability heads' weights from the label rates (A5.5.2, C1.6.3.3).

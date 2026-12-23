@@ -41,7 +41,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 | P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
-| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
+| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
 
 ---
 
@@ -2058,7 +2058,9 @@ directly"; "could add an additional head for dwell time over a threshold as anot
 more, but during system design, we don't need to mention that much"; "when training with multi task for
 CTR and CVR and value, probably proper masking is needed". A fourth note on 2026-12-23, after the first
 version had added one topic and one part: "integrate the new stuff together, but not simply adding new
-sub sections".
+sub sections". A fifth note the same day, after the push: "so for rows that are only pay per click, CVR
+and value will be masked out?", followed by "what I'm saying might also not be correct, what do you think
+is the correct way to deal with this?"
 
 **The rule.**
 
@@ -2080,6 +2082,11 @@ sub sections".
   The ranker has its seven heads in each of its four parts (overview, architecture, training, inference),
   and the total value tree is the body of Ranking and pricing. A later topic of the branch explains one
   term of the tree.
+- Each head's mask goes by whether its own label exists and is final, never by the ad's goal. A
+  conversion label exists only for an ad whose conversions the platform can see: in the app, or through
+  the advertiser's conversion tracking. So a click advertiser with conversion tracking trains the CVR
+  heads, and the conversion losses mask every row of an ad without it, clicked or not. A value label
+  comes from any advertiser whose reported order value passes the filters.
 
 **Corrections to the reader's version.**
 
@@ -2100,6 +2107,11 @@ sub sections".
   practice in its Source line: an amount the platform adds to an ad's total value for a goal of its own,
   such as a new ad's first impressions. It is not exploration traffic, whose rows carry P(shown). The
   reader should confirm this reading against what they have seen.
+- A pay-per-click row is not masked from the CVR heads because the ad pays per click. It is masked when
+  the platform cannot see the ad's conversions, because a 0 there would be a guess. The value heads mask
+  it unless it converted with a reported order value that passed the filters. Before this note the page
+  counted every row old enough in the conversion losses, and took value labels only from value
+  advertisers.
 
 **Applied.** C1 on 2026-12-22, as one new topic and one new part; integrated on 2026-12-23:
 
@@ -2127,3 +2139,9 @@ sub sections".
   the one tree warning (C1.5.4 uses C1.3.1) was there before. Every number of the examples was
   recomputed by a script, which also checks that the page prints them, and the code of the tree figure
   and of the pacing figure was run in Node against the page's numbers.
+- After the fifth note (2026-12-23): C1.3.2 (which ads have a conversion label, who reports a value, an
+  advertiser that pays per click, the term conversion tracking), C1.4.1 (the campaign goal: reach,
+  clicks, conversions or sales), C1.6.3.3 (the mask by tracking in parts c and d, row 6 of the batch
+  example and of figure `viz-C1-6-3-3-masks`, row 3 as an app install with no order value, a ninth
+  follow-up), the tree link C1.2.6 -> C1.3.2, and mock Q01. Checked the same way: all OK, with the same
+  one tree warning.

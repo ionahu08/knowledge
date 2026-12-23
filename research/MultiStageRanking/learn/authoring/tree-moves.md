@@ -857,7 +857,8 @@ commits in the history hold them.
   `viz-C1-6-3-2-arch` and `viz-C1-6-4-2-mixed-tower` keep their ids and now draw seven heads.
 - Tree links added: C1.2.1 -> C1.3.2, C1.2.2 -> C1.3.2, C1.2.2 -> C1.6.3, C1.2.4 -> C1.6.3, C1.3.2 ->
   C1.6.3, C1.2.1 -> C1.7.1, C1.2.2 -> C1.7.1, C1.3.1 -> C1.7.1, C1.3.2 -> C1.7.2, C1.7.2 -> C1.7.3 and
-  C1.2.2 -> C1.7.4.
+  C1.2.2 -> C1.7.4. Later on 2026-12-23, when the reader asked which heads train on a click advertiser's
+  rows: C1.2.6 -> C1.3.2 (which ads have a conversion label).
 - The reasons of nine older links were reworded for the new terms: C1.5.1 -> C1.6.3, C1.5.4 -> C1.6.3,
   C1.5.1 -> C1.7.1, C1.6.3 -> C1.7.1, C1.2.1 -> C1.7.2, C1.5.1 -> C1.7.2, C1.6.3 -> C1.7.2, C1.6.3 ->
   C1.7.4 and C1.7.2 -> C1.8.1.
