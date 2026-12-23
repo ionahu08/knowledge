@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (114)
+## C1 Interview design: ads recommendation (115)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -22,10 +22,12 @@ topic, Typical challenges and their fixes. On 2026-12-17 those six parts, Cold s
 consistency moved into a new branch after the features, C1.5 Data challenges and their fixes, with a new
 part on drift; Modeling and the branches after it moved down by one (C1.6 to C1.9). On 2026-12-22 Modeling became Rules
 and models, with a new first topic, C1.6.1 Eligibility rules, so C1.6.1 to C1.6.4 moved down by one
-(C1.6.2 to C1.6.5). Later that day value optimization, the paced bid and the total value were added:
-C1.7.2 was retitled Value optimization and the value multiplier, C1.7.5 The total value tree and the part
-C1.6.3.6 Further heads are new, and no topic changed its number. `tree-moves.md` maps the old numbers to
-the new ones.
+(C1.6.2 to C1.6.5). Later that day the evaluation parts of the three models moved into C1.8 Evaluation, as
+C1.8.2 Evaluating each model, and a new branch C1.9 Deployment took the old C1.8.3, in three topics;
+Connections and summary became C1.10.
+The same day value optimization, the paced bid and the total value were added: C1.7.2 was retitled
+Value optimization and the value multiplier, and C1.7.5 The total value tree and the part C1.6.3.5
+Further heads are new. `tree-moves.md` maps the old numbers to the new ones.
 
 | Topic | Claim |
 |---|---|
@@ -40,17 +42,17 @@ the new ones.
 | C1.2.1 | who loses money on a wrong prediction under each billed event (core A1.2 has the platform bid per impression for target CPA) |
 | C1.2.1 | a click advertiser could also be billed per impression, as some platforms offer; billing per click puts the cost of a wrong pCTR on the platform |
 | C1.2.1, C1.7.1, C1.7.2 | value optimization against conversion optimization (the two names): a value advertiser states the return on ad spend it asks for, the platform derives its bid per conversion as its average order value over that return, and the value per impression is that bid x pCTR x pCVR x a value multiplier (core A1.2 has pCTR x pCVR x value per conversion) |
-| C1.2.2, C1.6.3.6, C1.7.2 | the value multiplier, order value / the advertiser's average order value, as the prediction target in place of the order value in dollars, so every advertiser is on one scale with an average of 1 |
+| C1.2.2, C1.6.3.5, C1.7.2 | the value multiplier, order value / the advertiser's average order value, as the prediction target in place of the order value in dollars, so every advertiser is on one scale with an average of 1 |
 | C1.2.2, C1.7.4, C1.7.5 | a quality value in the auction score: the value per impression plus exchange rates in dollars times predicted user events, a credit for a long dwell and a cost for a hide |
 | C1.2.2, C1.7.4 | a hide-probability term in the ad score, its exchange rate in dollars set by the platform, and its effect on the price |
-| C1.2.2, C1.6.3.6, C1.7.4 | a long dwell (more than 10 seconds on the ad, assumed) as a binary target with its own head, and a credit of $0.01 per long dwell in the quality value (illustrative; core A5.4 has a binary watch label at a threshold) |
+| C1.2.2, C1.6.3.5, C1.7.4 | a long dwell (more than 10 seconds on the ad, assumed) as a binary target with its own head, and a credit of $0.01 per long dwell in the quality value (illustrative; core A5.4 has a binary watch label at a threshold) |
 | C1.2.4, C1.2.6 | ad formats (image and short-video ads with a headline) and a spacing rule for several ad slots |
 | C1.2.5 | the ad path runs in parallel with the organic feed, with its own budget of about 160ms (50 / 100 / 10ms, assumed) |
 | C1.2.6, C1.4.2 | a frequency cap on every ad, applied as an eligibility rule that reads a per-user count of the ad's impressions today (core A1.2 has a cap only for reach campaigns priced per impression) |
 | C1.2.6 | ads for housing, jobs and credit may not be targeted by protected attributes such as age or gender, with the rules set by each market |
 | C1.2.6 | conversions reported by the advertiser when they happen off the app |
 | C1.3.1 | logging the auction fields (bid, bid type, eCPM, price) for auction replay |
-| C1.3.1 (the share also in C1.5.1.3 and C1.8.3) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
+| C1.3.1 (the share also in C1.5.1.3 and C1.9.1) | the 7-day attribution window and the 60% one-day share, both assumptions of the page |
 | C1.3.2 | attribution rules such as the last click, and the window length as a business choice, with a 1-day window as a campaign setting |
 | C1.3.2 | the value label: the order value logged with each attributed conversion, divided by the advertiser's 28-day average order value as it stood on the row's day; the rows dropped from this label (an advertiser with fewer than 50 orders, an advertiser that sends a placeholder value, a missing, zero or negative value, an unknown currency); the ratio clipped to 0.05-20 (the 28 days, the 50 orders and the range are assumed) |
 | C1.3.2, C1.5.1.3 | the delay stored with each conversion, and the conversion label split by delay into a day-1 leg and a days 2-7 leg, each with its own head; a campaign with a 1-day attribution window reads the day-1 leg alone (the split point follows the assumed 60% one-day share) |
@@ -86,7 +88,7 @@ the new ones.
 | C1.5.1.2 | the names of the two selection biases: sample selection bias (SSB) for conversions after a click (ESMM, Ma et al. 2018); SSB also for shown items against all candidates (ESAM, Z. Chen et al. 2020); exposure bias, and selection bias for self-chosen ratings, in the survey of J. Chen, Dong et al. (2020); missing not at random (MNAR). Core A2.2 names exposure bias |
 | C1.5.1.2 | IPW for CVR assumes that unclicked impressions with the same features would convert like the clicked ones, so each clicked row can stand for 1 / pCTR impressions like it (core A1.2 has the weight and its costs) |
 | C1.5.1.2 | the clip M of the IPW weight is chosen on held-out data at the real rates, by log loss (core A7.2 says to clip the weights) |
-| C1.5.2.1 | social-graph retrieval for ads (the advertisers the user follows, and ads clicked by the accounts the user follows) and geo-based retrieval for ads with a location (a store, a restaurant), queried with the request's city or consented precise location; core A4.7 lists graph 2-hop and geo channels for videos and calls geo useless there |
+| C1.5.2.1, C1.6.2 | social-graph retrieval for ads (the advertisers the user follows, and ads clicked by the accounts the user follows) and geo-based retrieval for ads with a location (a store, a restaurant), queried with the request's city or consented precise location; core A4.7 lists graph 2-hop and geo channels for videos and calls geo useless there |
 | C1.5.3.2, C1.5.4.2 | the ads example of each kind of drift, and a holiday sale as base-rate drift in the conversion rate, fixed by a refit of the calibrators (core A2.5 has the kinds, the checks and the responses) |
 | C1.5.3.1 | checks that find a leak: one feature too strong (retraining without it costs far more than without any other), and training values against the values serving logged |
 | C1.5.3.1 | telling leakage from overfitting: overfitting makes only the training score too good, so the gap shows offline; leakage makes the training and offline test scores agree and both too good, so the gap shows only online; with drift, the three show offline, at launch, and over the weeks after launch |
@@ -116,6 +118,7 @@ the new ones.
 | C1.6.2 | the popularity source ranked within each request's eligible ads, because at about 1% eligible a global list filtered afterwards keeps about 1 ad in 100 (core A4.7 has popularity by region or category, and the hard filter on the merged pool) |
 | C1.6.2 | the two-tower list filling the slots that deduplication frees: the ANN search returns 100, and the ads after its first 60 fill them (core A4.7 says a larger quota fixes the count, not the mix) |
 | C1.6.2 | the popularity source ranked by a smoothed CTR instead, because an ad's clicks follow its spend (core A4.7 ranks popularity by engagement counts) |
+| C1.6.2 | quotas that follow what the request has: for a user with clicks, two-tower 60, item-based 15, popularity 5, highest value 10, content-based 5, geo-based 5; for a new user's first request, two-tower 10, popularity 25, highest value 10, content-based 15, geo-based 15, the sign-up categories 25 (illustrative; core A4.7 and A4.8 have the rule, to vary the weights by what evidence exists) |
 | C1.6.4 | the upgrade of the ranker split into two towers, after InterFormer (Zeng et al. 2024): a user tower that reads the user's sequence features, four lists of 100 events, steered by the user's other features, once per request into one user embedding of 128 numbers, and a mixed tower that crosses the embedding with each ad's item and interaction features in a DCNv2 (core A3.4 has InterFormer only as a fusion design, marked "check against the paper"); it replaced Wukong as C1's upgrade on 2026-12-19 |
 | C1.6.4 | the request's context read by both towers: by the user tower, to steer how the lists are read, and again in the mixed tower's x_0 |
 | C1.6.4 | linear compression of the 32 user rows into 8, and the personalized FFN, whose 128 x 128 matrix is built from the 8 rows by one learned layer (InterFormer's appendix) or by an MLP (its main text) |
@@ -124,11 +127,11 @@ the new ones.
 | C1.6.4 | the mixed tower's x_0 of 300 numbers: the user embedding in place of the user's own features, beside the ad's item and interaction features and the context (illustrative); its cross network deepened from 2 to 8 layers, so 1,360,506 parameters and 1,356,184 multiply-adds per ad (illustrative); DHEN (Zhang et al. 2022) in place of DCNv2 in either tower |
 | C1.6.4 | the two towers trained end to end with the ranker's loss; each row's lists logged as event IDs, about 10 bytes per event, 4,000 bytes per row; the user tower as about 93% of the work per training row |
 | C1.6.4 | the user tower run once per request, beside retrieval; the work per request (about 19 million multiply-adds for the user tower, about 136 million for the mixed tower's 100 passes); the time of 8 cross layers scaled from core's profile |
-| C1.6.4 | the ablations of each tower (in the user tower: the tower against the mean, the PFFN against a plain FFN, 32 seeds against 1 and 8, 0 transformer layers against 1; in the mixed tower: 8 cross layers against 2, a DHEN layer against more cross layers), and the check that the served user embedding equals the one computed offline from the logged lists |
-| C1.6.3.6 | seven heads on one body in the full design: CTR, two CVR heads and two value multiplier heads (one per leg), a long-dwell head and a hide head; a design answer names these seven, and a production ranker has more |
-| C1.6.3.6 | a loss mask per head, by label and by row age: CVR day 1 on rows at least 1 day old, CVR days 2-7 on rows at least 7 days old, each value multiplier head only on value advertisers' rows with a conversion in its leg and a value label that passed the filters; each loss averaged over its own rows |
-| C1.6.3.6 | the value multiplier head: a clipped log target, a Huber loss, an exp output and a correction to the mean (multipliers 0.2 and 1.8 have a geometric mean of 0.6, so the correction is 1 / 0.6 = 1.67; illustrative); the task weights 67 and 100 of the two CVR heads, from the assumed 60% share of day-1 conversions (core A5.4 has the log target and the Huber loss, for watch time) |
-| C1.6.3.6 | one body with seven heads against separate models per prediction, which production systems often run; a head moves to its own model when its single-task model beats it, or when it needs its own retraining pace (core A5.3 has the shared body and task conflict) |
+| C1.6.4, C1.8.2 | the ablations of each tower (in the user tower: the tower against the mean, the PFFN against a plain FFN, 32 seeds against 1 and 8, 0 transformer layers against 1; in the mixed tower: 8 cross layers against 2, a DHEN layer against more cross layers), and the check that the served user embedding equals the one computed offline from the logged lists |
+| C1.6.3.5 | seven heads on one body in the full design: CTR, two CVR heads and two value multiplier heads (one per leg), a long-dwell head and a hide head; a design answer names these seven, and a production ranker has more |
+| C1.6.3.5 | a loss mask per head, by label and by row age: CVR day 1 on rows at least 1 day old, CVR days 2-7 on rows at least 7 days old, each value multiplier head only on value advertisers' rows with a conversion in its leg and a value label that passed the filters; each loss averaged over its own rows |
+| C1.6.3.5 | the value multiplier head: a clipped log target, a Huber loss, an exp output and a correction to the mean (multipliers 0.2 and 1.8 have a geometric mean of 0.6, so the correction is 1 / 0.6 = 1.67; illustrative); the task weights 67 and 100 of the two CVR heads, from the assumed 60% share of day-1 conversions (core A5.4 has the log target and the Huber loss, for watch time) |
+| C1.6.3.5 | one body with seven heads against separate models per prediction, which production systems often run; a head moves to its own model when its single-task model beats it, or when it needs its own retraining pace (core A5.3 has the shared body and task conflict) |
 | C1.7.2 | a goal for the return on ad spend (target ROAS; target CPA itself is in core A1.2); why the return holds under the second price while the predictions are right; one value multiplier per leg in the value per impression; the log bias of the multiplier lowers every value advertiser's bid |
 | C1.7.2, C1.8.1 | each advertiser's return on ad spend read against the return it asked for, as an advertiser metric and a launch metric, with no single return over all advertisers |
 | C1.7.3 | the names pacing ratio and paced bid for bid scaling (paced bid = bid x pacing ratio); the update of the ratio by plan / spend, limited to 10% per update; the four-auction example of throttling against bid scaling; the figure's day ($1,000 budget, $2,500 of full-bid spend, hourly traffic shares, a start ratio of 0.5, spend taken as proportional to the ratio); the 8% hourly traffic share (all illustrative; core A1.2 has throttling and bid scaling) |
@@ -136,13 +139,13 @@ the new ones.
 | C1.7.5 | the total value of an ad as its value per impression plus a quality value and a subsidy, computed as a tree from the paced bid and the heads; the value per impression as the sum of the two legs; one branch per advertiser goal (clicks, conversions, sales, reach) |
 | C1.7.5 | a subsidy: an amount in dollars that the platform adds to an ad's total value for a goal of its own, such as a new ad's first impressions; it can change the winner, the price subtracts it, and it differs from exploration traffic, whose rows carry P(shown). This is the page's reading of the term: no public source was found for it on 2026-12-22, so confirm it with the collaborator |
 | C1.8.1 | an offline check of the value multiplier: the mean predicted multiplier / the mean observed one, per advertiser segment and per decile of the prediction |
-| C1.8.2 | split each campaign's budget between the A/B arms by traffic share, and the $80 spend under the old model (an assumption); the direction of the bias is cited to core A7.9 |
-| C1.8.2 | each arm paces its own share of the budget |
-| C1.8.3 | spend-rate monitoring |
-| C1.8.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
-| C1.8.3 | prices computed in shadow mode |
-| C1.8.3 | the 1-day early pCVR alarm: an expected ratio of 1.67 from the assumed 60% one-day share |
-| C1.8.3 | monitors in three groups (system, model, business); the share of impressions to new ads and new advertisers, and the revenue per impression of exploration slots against ordinary slots at the same position, as monitors (core A8.7 has system, model-health and latency monitors, not these two) |
+| C1.8.3 | split each campaign's budget between the A/B arms by traffic share, and the $80 spend under the old model (an assumption); the direction of the bias is cited to core A7.9 |
+| C1.8.3 | each arm paces its own share of the budget |
+| C1.9.1 | spend-rate monitoring |
+| C1.9.1 | the 1-day early pCVR alarm: an expected ratio of 1.67 from the assumed 60% one-day share |
+| C1.9.1 | monitors in four groups (model, system, user negative feedback, business), with low ratings among the negative feedback where the app collects them; the share of impressions to new ads and new advertisers, and the revenue per impression of exploration slots against ordinary slots at the same position, as monitors (core A8.7 has system, model-health and latency monitors, not these two) |
+| C1.9.3 | a bid multiplier entered as 10 instead of 1.0 (illustrative) |
+| C1.9.3 | prices computed in shadow mode |
 
 ## C2 Interview design: short-video recommendation (4)
 

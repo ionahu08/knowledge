@@ -813,14 +813,40 @@ C1.6.1 and C1.6.1 -> C1.6.2 were added.
 | C1.6.3 | The InterFormer ranker | C1.6.4 | The InterFormer ranker (parts C1.6.4.1 to C1.6.4.5) |
 | C1.6.4 | Trade-offs across stages | C1.6.5 | Trade-offs across stages |
 
+### C1 Evaluation and Deployment as two branches (2026-12-22)
+
+At the reader's request ("move 1.6.2.5, 1.6.3.5 and 1.6.4.5 to section 1.8; split deployment from
+evaluation, with sub-sections: monitoring, offline retrain and online learning, staged rollout and
+rollback"), the evaluation part of each model moved into C1.8, renamed Evaluation, as the parts of a new
+topic C1.8.2 Evaluating each model. The old C1.8.3 Rollout and rollback became a new branch, C1.9
+Deployment, in three topics: its monitors went to C1.9.1, its update cadence and online learning to
+C1.9.2, and its release sequence and rollback to C1.9.3. C1.9.1 has four groups (model, system, user
+negative feedback, business) and adds ANN recall, p50 and p95, QPS and throughput, and cost; C1.9.3 adds
+the postmortem (core A8.8). Links from C1.6.3 and C1.6.4 to their evaluation parts would now point
+forward, so they were removed or reworded. In C1.6.2, Additional retrieval sources moved up from
+C1.6.2.6 to C1.6.2.5. Connections and summary became C1.10. No figure id changed. Tree links into the
+old C1.8.3 were split among C1.9.1 to C1.9.3, and the links that described evaluation moved to C1.8.2.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.6.2.5 | Evaluation (of two-tower retrieval) | C1.8.2.1 | Two-tower retrieval (in C1.8.2 Evaluating each model) |
+| C1.6.2.6 | Additional retrieval sources | C1.6.2.5 | Additional retrieval sources |
+| C1.6.3.5 | Evaluation (of the DCNv2 ranker) | C1.8.2.2 | The DCNv2 ranker |
+| C1.6.4.5 | Evaluation (of the InterFormer ranker) | C1.8.2.3 | The InterFormer ranker |
+| C1.8 | Evaluation and deployment | C1.8 | Evaluation |
+| - | - | C1.8.2 | Evaluating each model (new; its parts are listed above) |
+| C1.8.2 | A/B tests with shared budgets | C1.8.3 | A/B tests with shared budgets |
+| C1.8.3 | Rollout and rollback | C1.9.1, C1.9.2, C1.9.3 | Monitoring; Offline retraining and online learning; Staged rollout and rollback (C1.9 Deployment, new branch) |
+| C1.9 | Connections and summary | C1.10 | Connections and summary |
+
 ### C1 Value optimization, the paced bid and the total value tree (2026-12-22)
 
-At the reader's request (preference P16: value optimization with a value multiplier, a day-1 leg and a
+At the reader's request (preference P17: value optimization with a value multiplier, a day-1 leg and a
 days 2-7 leg, a paced bid, and a tree that adds a quality value and a subsidy), the auction branch gained
 one topic and the DCNv2 ranker one part. No topic changed its number, so no anchor or figure id moved.
 C1.7.2 was rewritten around the value multiplier: its order-value head, which predicted dollars, became
-the two value multiplier heads of the new part C1.6.3.6, and its regression terms (regression head, MSE,
-Huber loss, geometric mean) moved there with it. New figures: `viz-C1-6-3-6-heads`, `viz-C1-7-3-ratio`
+the two value multiplier heads of the new part C1.6.3.5, and its regression terms (regression head, MSE,
+Huber loss, geometric mean) moved there with it. New figures: `viz-C1-6-3-5-heads`, `viz-C1-7-3-ratio`
 and `viz-C1-7-5-tree`. Tree links added: C1.2.1 -> C1.3.2, C1.2.2 -> C1.3.2, C1.2.2 -> C1.6.3, C1.2.4 ->
 C1.6.3, C1.3.2 -> C1.6.3, C1.3.2 -> C1.7.2, C1.7.2 -> C1.7.3, C1.2.2 -> C1.7.4, and into the new topic
 from C1.5.1, C1.6.3, C1.7.2, C1.7.3 and C1.7.4. The reasons of six older links were reworded for the new
@@ -829,8 +855,8 @@ C1.8.1.
 
 | Old | Old title | New | New title |
 |---|---|---|---|
-| C1.7.2 | Return on ad spend and order value | C1.7.2 | Value optimization and the value multiplier (renamed and rewritten; the head's loss and log bias are now in C1.6.3.6) |
-| - | - | C1.6.3.6 | Further heads (new part of C1.6.3 The DCNv2 ranker: seven heads, the loss masks, the legs, the value multiplier heads, the quality heads, one model or several) |
+| C1.7.2 | Return on ad spend and order value | C1.7.2 | Value optimization and the value multiplier (renamed and rewritten; the head's loss and log bias are now in C1.6.3.5) |
+| - | - | C1.6.3.5 | Further heads (new part of C1.6.3 The DCNv2 ranker: seven heads, the loss masks, the legs, the value multiplier heads, the quality heads, one model or several) |
 | - | - | C1.7.5 | The total value tree (new; parent C1.7.1) |
 
 ## C2 Interview design: short-video recommendation (Section C)

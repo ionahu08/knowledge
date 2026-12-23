@@ -40,7 +40,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
-| P16 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker's full design names seven masked heads on one body | 2026-12-22 | C1 (C1.2.1, C1.2.2, C1.3.2, C1.5.1.3, C1.6.3.6, C1.7.1 to C1.7.5, C1.8.1) | C2, C3, when the reader asks |
+| P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
+| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker's full design names seven masked heads on one body | 2026-12-22 | C1 (C1.2.1, C1.2.2, C1.3.2, C1.5.1.3, C1.6.3.6, C1.7.1 to C1.7.5, C1.8.1) | C2, C3, when the reader asks |
 
 ---
 
@@ -1997,7 +1998,47 @@ and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was t
   an index write per vector (a search per write in HNSW); the fast signals go to the ranker, which reads
   them for only 100 ads.
 
-## P16. Value optimization, the paced bid and the total value tree
+## P16. Evaluation and Deployment are two branches
+
+**The reader's words (2026-12-22, translated).** "Can 1.6.2.5, 1.6.3.5 and 1.6.4.5 move to section 1.8?
+Also I want to separate deployment from evaluation, and split deployment into sub-sections, such as this
+reference frame: (1) Monitoring: model health (ANN recall, feature drift, feature coverage, predicted
+score distribution, label agreement), system health (latency percentiles p50, p95, p99, throughput, QPS,
+operational cost), user negative feedback (dislike, X-out, report, low rating); (2) offline retrain and
+continuous online learning; (3) staged rollout and rollback (offline eval, online A/B, launch, 10% to
+100%; rollback: alerting, fallback, postmortem); (4) training and serving architecture." After the plan:
+"drop 1.9.4, change the rest."
+
+**The rule.**
+
+- C1.8 Evaluation holds every evaluation: the gates and the online metrics (C1.8.1), each model's
+  evaluation as one part of C1.8.2, and the A/B test with shared budgets (C1.8.3). This changes P8: a
+  model topic now has four parts (overview, architecture, training, inference), and its parts list says
+  where its evaluation is.
+- C1.9 Deployment follows the reader's frame, without the architecture topic: Monitoring (C1.9.1),
+  Offline retraining and online learning (C1.9.2), Staged rollout and rollback (C1.9.3).
+- The business group of monitors stays, as a fourth group, because the rollback trigger (revenue per
+  1,000 ad impressions down more than 2%) and spend running ahead of plan live there.
+- The cadence keeps core A8.5's numbers (two-tower every 6-12 hours, ranker daily, embedding tables
+  hourly), not the frame's "weekly".
+
+**Applied.** C1 on 2026-12-22 (`tree-moves.md` has the table). Checked: `build.py`, `check.py --page C1`
+and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was there before.
+
+- 2026-12-22. The reader asked whether C1.5.2.1 (Cold start) and C1.6.2.5 (Additional retrieval
+  sources) repeat each other. They did, with three conflicts: popularity defined two ways (highest
+  CTR in the country and category; most clicks in the last 24 hours), quotas in C1.6.2.5 with no
+  content-based, geo-based or sign-up source though C1.5.2.1 needs them, and two follow-ups on a
+  user with no clicks with different answers. Rule applied: C1.6.2.5 holds the sources and the mix;
+  C1.5.2.1 holds only the newcomers. C1.6.2.5's table now has every source (content-based,
+  geo-based, sign-up categories, and search-based and social graph as optional), and the quotas are
+  a table of two rows, a user with clicks and a new user's first request (illustrative). C1.5.2.1
+  part 2 became a short table by newcomer (carry the first requests, join later), each source with a
+  one-line definition, because R4 bars a link to the later C1.6.2.5. Removed from C1.5.2.1: "Why a
+  source returns nothing" and the same-quotas failure; removed from C1.6.2.5: the follow-up on a user
+  who never clicked an ad. Popularity is the 24-hour count everywhere.
+
+## P17. Value optimization, the paced bid and the total value tree
 
 **The reader's words (2026-12-22).** "the real auction is more complicated. what we have right now is
 roughly advertiser will propose a max bid per conversion, so we compute the ad value. this is called
@@ -2058,9 +2099,9 @@ CTR and CVR and value, probably proper masking is needed".
 - C1.2.1 (a sales advertiser, the two names, the multiplier), C1.2.2 (five targets, the quality value),
   C1.2.3 (one unit for every goal).
 - C1.3.2 (the value label, its filters and clip, the delay of each conversion), C1.5.1.3 (the two legs).
-- C1.6.3.6 Further heads, a new part of the DCNv2 ranker: the seven heads, the masks, the two CVR heads,
+- C1.6.3.5 Further heads, a new part of the DCNv2 ranker: the seven heads, the masks, the two CVR heads,
   the two value multiplier heads, the two quality heads, one model or several; figure
-  `viz-C1-6-3-6-heads`. The regression terms of the old order-value head moved here from C1.7.2.
+  `viz-C1-6-3-5-heads`. The regression terms of the old order-value head moved here from C1.7.2.
 - C1.7.1 (a sales row), C1.7.2 (retitled Value optimization and the value multiplier, rewritten), C1.7.3
   (the pacing ratio and the paced bid; figure `viz-C1-7-3-ratio`), C1.7.4 (the quality value, with a
   dwell credit), C1.7.5 The total value tree (new; figure `viz-C1-7-5-tree`).
