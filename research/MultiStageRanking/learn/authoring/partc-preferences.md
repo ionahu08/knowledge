@@ -42,6 +42,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 | P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
 | P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
+| P18 | The choice between the design and one alternative reads as Pros, then Cons, each a numbered list with bold leads, then a "So:" that says when to switch; not a two-column table | 2026-12-23 | C1 (C1.6.3.1) | C2, C3, when the reader asks |
 
 ---
 
@@ -2145,3 +2146,91 @@ is the correct way to deal with this?"
   example and of figure `viz-C1-6-3-3-masks`, row 3 as an app install with no order value, a ninth
   follow-up), the tree link C1.2.6 -> C1.3.2, and mock Q01. Checked the same way: all OK, with the same
   one tree warning.
+
+## P18. A trade-off reads as pros, then cons
+
+**The reader's words (2026-12-23).** After the table "One model or several" in C1.6.3.1, and after
+pointing to A5.4.1: "for example I remember 1. pros 1) enable knowledge sharing between heads especially
+for sparse tasks 2) dense tasks can act as regularizer for sparse task to avoid overfitting 3) cheaper
+to train, run, maintain and deploy a single model than multiple 4) xx 2. cons a. can have task conflict
+which needs loss weighting or MMoE/PLE b. sometimes loss weighting can not fix c. more knobs to tune d.
+iteration become slower. I like this format better."
+
+**The rule.** When the design picks one option over one alternative, the Why gives the pros of the
+pick as a numbered list, then its cons as a numbered list, each item with a bold lead that states the
+claim, then one "So:" with the rule for when to switch. A table stays for a comparison of three or more
+options, such as the alternatives to DCNv2.
+
+**Corrections.** The reader's list had a fourth pro to fill in. A5.4.1's further advantages (each
+signal visible on its own, a serving blend that changes without a retrain, a metric per head) compare
+one model with a composite label, not with separate models, which have them too. So C1.6.3.1 has three
+pros. Retraining pace, which A5.4.1 does not list, joins con d: the days 2-7 heads read labels at least
+7 days old.
+
+**Applied.** C1.6.3.1 on 2026-12-23: the table and "When to split a head off" became three pros, four
+cons and a "So:" (start with one body; split a head off when it still loses to its single-task model
+with MMoE or PLE, or needs its own pace or release). The follow-up on separate models shrank to a
+spoken answer. C1.6.3.2's Why section "Task conflict" (sharing helps, sharing hurts, the fix) was
+removed, because cons a and b now hold it; its box line on MMoE and PLE stays.
+
+- 2026-12-23. The reader asked whether C1.6 teaches MMoE and PLE, how far to go in a design answer,
+  and whether it has the loss-weighting strategies they remembered ("all losses decrease together; if
+  one task's loss is high, raise its weight; if several oscillate, tune the learning rate", plus three
+  or four formulas). C1 named MMoE and PLE only, and had inverse frequency and the oscillation failure
+  only. Added, from core A5.2 and A5.4 with links to A5.4.6, A5.5.3 and A5.5.6: in C1.6.3.2 Why, "How
+  MMoE and PLE work" (shared bottom, experts, one gate per head, why it eases a conflict, PLE's private
+  experts and the seesaw, the cost) with an ad example of three experts and two gates; terms shared
+  bottom, expert and gate. In C1.6.3.3 Why, under part e: "Tuning the task weights: count the heads that
+  go wrong" (one head oscillates: its weight is too high; one stalls: too low; every head oscillates:
+  the learning rate; one up and another down: a conflict, so MMoE, PLE or PCGrad), and "Methods that
+  set the weights" (inverse frequency, loss-weighted, uncertainty weighting, DWA, GradNorm, PCGrad, each
+  with what it fixes and where it fails), then running-mean normalization, random loss weighting as the
+  baseline, why inverse frequency here, and the opposite directions of the loss-weighted rule and
+  uncertainty weighting. Correction to the reader's version: the learning rate is the cause when every
+  head oscillates, not several; one head that oscillates needs a lower weight. The failure "a task
+  weight set too high" left What goes wrong, because the table holds it.
+
+- 2026-12-23. C1.6.3.1 Why, "The alternatives": rebuilt from the reader's own notes, in their note
+  style (Pros / Cons sub-bullets), keeping every point: a. classic models (logistic regression, decision
+  tree, ensembles, bagging, boosting with GBDT as the example, GBDT + LR from the old section, SVM); b.
+  neural networks; c. which neural net (a table of DNN, DeepFM, DCNv1 and DCNv2, then why DCNv2 over a
+  DNN, over DCNv1 and over DeepFM). The old table's GBDT row went into GBDT's cons; the follow-up "Why
+  DCNv2 and not DeepFM?" went into the DeepFM part, so three follow-ups remain. Corrections to the
+  notes: boosting reduces mainly bias, not "both bias and variance" (core A5.3), and it suits weak
+  (high-bias) learners such as shallow trees, not complex ones; ensembles do not both reduce a tree's
+  variance (bagging does, boosting reduces bias); multicollinearity is not something LR fails to
+  "model": correlated features make its weights unstable; DCNv1 gives each input dimension one weight
+  shared by every output position (rank 1), not one weight for all pairs; low-rank DCNv2 has fewer
+  parameters than a full matrix but more than DCNv1's 2d per layer; NNs do not "solve" collinearity,
+  it hurts them less. Added: SVM outputs a margin, not a probability, so the auction would need Platt
+  scaling; the page's own numbers for low rank (d = 300, r = 75: 90,000 to 45,000 per layer). Dropped:
+  "train more reliably and stably at scale", which has no source here; the rank cap and the ease of
+  optimizing explicit crosses carry the same point. SVM and DCN-Mix are marked general practice.
+
+- 2026-12-23. C1.6.3.1 Why, "The alternatives", c. Which neural net: at the reader's request, Wukong and
+  InterFormer joined the table, with two parts after "Why DCNv2 over DeepFM". "Why Wukong over DCNv2: an
+  interaction scaling law" (the reader's idea): DCNv2 stops improving as it grows, the scaling law and
+  Wukong's measured line, stacked FM blocks with the order doubling, why it scales, when it pays off.
+  "Why InterFormer over the others: sequence and non-sequence features steer each other" (the reader's
+  idea, "let them boost each other"): late fusion goes one way, InterFormer's flow goes both ways at
+  every layer (core A3.4), less is lost than in one mean, Wukong and InterFormer fix different gaps and
+  can be combined, when it pays off. Wukong is not on C1 elsewhere since 2026-12-19, so this part is
+  its only place on the page.
+
+- 2026-12-23. C1.6.3.1 Why, cleaned at the reader's request ("can the logic be improved or made
+  cleaner"). SVM removed entirely, at the reader's decision: outdated, nobody uses it for ranking (its
+  part, its term and its not-in-core row). The rest as proposed:
+  1. The Why block follows the box (P14): The goal (why probabilities), Ranking against retrieval (what
+     the ranker can cross; the items reordered to Retrieval, The ranker, Context), Why it is the first
+     ranker (the cross example, then the alternatives), One model, where production often runs several
+     (pros, cons, So).
+  2. The alternatives: a. classic models as LR, decision tree, then ensembles with bagging, boosting and
+     GBDT + LR nested under them, so GBDT + LR leads into b. neural networks; c. which neural net to
+     start with, DCNv2, its parts in the table's row order (DNN, DeepFM, DCNv1); d. after DCNv2, two
+     upgrades for two gaps (Wukong, InterFormer), with "Against Wukong" turned into d's So.
+  3. Repeats cut: bias and variance said once, in the bagging and boosting leads; DeepFM's "simpler CTR
+     tasks" kept only in its So, and its rank sentence left to the DCNv1 part; DCNv1's "The result" kept
+     only its new points; the follow-up "Why DCNv2 and not gradient-boosted trees?" removed, its 5
+     million ad IDs and "trees split on raw values" moved into GBDT's cons (two follow-ups remain).
+  4. 90,000 made unambiguous: 90,000 to 45,000 per layer, so the 2 cross layers hold 90,000 weights, the
+     number the box gives; DeepFM's So says 90,000 weights, not 90,600 parameters.
