@@ -234,7 +234,8 @@ question, the words used on every branch, the job in one sentence and a 45-minut
 are asked for in Problem navigation. Then come Problem navigation (six topics: Business objectives, Model
 objective, the step that turns the predictions into the final score, Scale, Latency budget and stages, and
 Other constraints; each question with the answer to assume if the interviewer leaves it open), Training
-data and labels, Features, Modeling, Evaluation and deployment, and one branch that only this problem
+data and labels, Features, Modeling, Evaluation and deployment (in C1, since 2026-12-22: Rules and
+models, then Evaluation and Deployment as two branches), and one branch that only this problem
 needs (Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3). A branch
 that a later branch uses comes first (R3): Geographic retrieval is C3.3, before the data branch. C1's
 auction branch comes last, so the two heads that only it needs, P(hide) and the order value, are

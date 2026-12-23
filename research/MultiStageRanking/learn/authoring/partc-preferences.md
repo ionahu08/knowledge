@@ -40,6 +40,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
+| P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
 
 ---
 
@@ -1995,3 +1996,43 @@ and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was t
   5 million ads is about 83,000 ad-tower runs a second, more than twice the 35,000 peak requests, plus
   an index write per vector (a search per write in HNSW); the fast signals go to the ranker, which reads
   them for only 100 ads.
+
+## P16. Evaluation and Deployment are two branches
+
+**The reader's words (2026-12-22, translated).** "Can 1.6.2.5, 1.6.3.5 and 1.6.4.5 move to section 1.8?
+Also I want to separate deployment from evaluation, and split deployment into sub-sections, such as this
+reference frame: (1) Monitoring: model health (ANN recall, feature drift, feature coverage, predicted
+score distribution, label agreement), system health (latency percentiles p50, p95, p99, throughput, QPS,
+operational cost), user negative feedback (dislike, X-out, report, low rating); (2) offline retrain and
+continuous online learning; (3) staged rollout and rollback (offline eval, online A/B, launch, 10% to
+100%; rollback: alerting, fallback, postmortem); (4) training and serving architecture." After the plan:
+"drop 1.9.4, change the rest."
+
+**The rule.**
+
+- C1.8 Evaluation holds every evaluation: the gates and the online metrics (C1.8.1), each model's
+  evaluation as one part of C1.8.2, and the A/B test with shared budgets (C1.8.3). This changes P8: a
+  model topic now has four parts (overview, architecture, training, inference), and its parts list says
+  where its evaluation is.
+- C1.9 Deployment follows the reader's frame, without the architecture topic: Monitoring (C1.9.1),
+  Offline retraining and online learning (C1.9.2), Staged rollout and rollback (C1.9.3).
+- The business group of monitors stays, as a fourth group, because the rollback trigger (revenue per
+  1,000 ad impressions down more than 2%) and spend running ahead of plan live there.
+- The cadence keeps core A8.5's numbers (two-tower every 6-12 hours, ranker daily, embedding tables
+  hourly), not the frame's "weekly".
+
+**Applied.** C1 on 2026-12-22 (`tree-moves.md` has the table). Checked: `build.py`, `check.py --page C1`
+and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was there before.
+
+- 2026-12-22. The reader asked whether C1.5.2.1 (Cold start) and C1.6.2.5 (Additional retrieval
+  sources) repeat each other. They did, with three conflicts: popularity defined two ways (highest
+  CTR in the country and category; most clicks in the last 24 hours), quotas in C1.6.2.5 with no
+  content-based, geo-based or sign-up source though C1.5.2.1 needs them, and two follow-ups on a
+  user with no clicks with different answers. Rule applied: C1.6.2.5 holds the sources and the mix;
+  C1.5.2.1 holds only the newcomers. C1.6.2.5's table now has every source (content-based,
+  geo-based, sign-up categories, and search-based and social graph as optional), and the quotas are
+  a table of two rows, a user with clicks and a new user's first request (illustrative). C1.5.2.1
+  part 2 became a short table by newcomer (carry the first requests, join later), each source with a
+  one-line definition, because R4 bars a link to the later C1.6.2.5. Removed from C1.5.2.1: "Why a
+  source returns nothing" and the same-quotas failure; removed from C1.6.2.5: the follow-up on a user
+  who never clicked an ad. Popularity is the 24-hour count everywhere.
