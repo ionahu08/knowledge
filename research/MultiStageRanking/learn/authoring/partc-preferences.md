@@ -39,6 +39,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1) | C2, C3, when the reader asks |
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
+| P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 
 ---
 
@@ -1945,3 +1946,52 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   (nprobe, efSearch, and what a larger value does). The reader did not follow "Each trades ANN
   recall against compute"; it now says a larger value searches more ads, so ANN recall goes up and
   the compute per query goes up too.
+- C1.6.1.4 box b: the other two bold leads carry verbs too: "Search once per request." and
+  "Filter inside the search."
+
+## P15. The eligibility rules are their own topic, first in Rules and models
+
+**The reader's words (2026-12-22, translated).** On the inference box bullet "Filter inside the search":
+"I think this one can go, because rule filtering belongs mainly to the eligibility rules. So should 1.6
+get a 1.6.1 before the two-tower model, then reindex, a part that says which eligibility rules there are
+(I remember earlier sections discussed budget, frequency per hour, policy and so on)?" After the answer
+below: "go ahead".
+
+**The rule.**
+
+- The rules are a stage of the request path, so they get a topic of their own at the head of the models
+  branch, renamed Rules and models. Its box: list the rules (three groups, one per party), run each rule
+  at its speed (slow rules inside the search, fast rules per request), filter inside retrieval and not
+  after it, filter the merged list again.
+- The rules table lives there and nowhere else. C1.2.5 keeps only the stage and its count.
+- R4 decides what stays behind: the placement table needs the index, so it stays in the inference topic
+  and links back.
+
+**Applied.** C1 on 2026-12-22 (`tree-moves.md` has the table). Checked: `build.py`, `check.py --page C1`
+and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was there before.
+- C1.6.2.4 Why, HNSW: the reader asked whether the walk's points are ads, how the entry ad is chosen,
+  and how one walk returns 100 ads, then asked for the mechanism restated more simply. The bullet is
+  now "walk from ad to ad, toward higher scores" (the graph's points are the ads; the user's vector only
+  scores them) with three sub-bullets: build (links and each ad's random top layer), the upper layers
+  walked one ad at a time from one entry ad, and the bottom layer searched with a list of efSearch ads,
+  of which the best 100 are returned. The walk table is now "one walk on an upper layer"; "Why it is
+  approximate" and the HNSW and efSearch terms say the same.
+- C1.6.2.4 part c (several sources, merged) moved into C1.6.2.6 Additional retrieval sources, at the
+  reader's request, so that every fact on the sources is in one topic: the value gap as a Why bullet
+  on the highest-value source; merge by quota (scores never compared) joined the quotas bullet of box
+  c; "measure the mix after the fill" joined the deduplication bullet; the 20-from-five-sources example
+  joined "Why deduplication changes the mix"; the failures on fused scores and on a failed source, the
+  quota-merge term and the quota follow-up moved with them, with the A4.7 citations and the value-source
+  claim. C1.6.2.4 is now a. store and b. search only, and no longer links forward to C1.6.2.6.
+- C1.6.2.4 Why "Recompute or retrain" rephrased after the reader asked for it to be explained: a tower
+  is a function set by its weights; ask whether only the inputs changed or the link between the inputs
+  and the clicks; the table's examples in plain words (running shoes, a new ad's ID row is a weight, gift
+  ads in December); a bullet on why a recompute keeps the space and a retrain needs a rebuild; and a new
+  bullet on why ad vectors rarely need a recompute (the ad tower reads only slow inputs, and each
+  retrain re-embeds every ad) while the user tower runs on every request.
+- C1.6.2.4 Why: "Ad vectors rarely need a recompute" became the question "Why do ad vectors rarely need
+  a recompute?" with three reasons, at the reader's request: little changes between retrains (slow
+  inputs, each retrain re-embeds every ad; the user tower runs per request); a per-minute recompute of
+  5 million ads is about 83,000 ad-tower runs a second, more than twice the 35,000 peak requests, plus
+  an index write per vector (a search per write in HNSW); the fast signals go to the ranker, which reads
+  them for only 100 ads.

@@ -790,6 +790,29 @@ because the numeric part scales the counts. No figure moved.
 **Renamed (2026-12-17):** C1.4.2 "Counters and freshness" -> "Keeping serving features real-time".
 The number is unchanged; the C1.4 question now asks "how are the real-time features computed".
 
+### C1 Eligibility rules as their own topic (2026-12-22)
+
+At the reader's request ("add a 1.6.1 before the two-tower model, then reindex; this part says which
+eligibility rules there are"), the branch C1.6 Modeling became C1.6 Rules and models, with a new first
+topic, C1.6.1 Eligibility rules, because the rules run first on the request path. The rules table, its
+"a low score is not a rule" bullet and two failures (targeting as a score penalty, a spent budget checked
+late) moved there from C1.2.5, which keeps the stage and its count (5 million to about 50,000). From the
+two-tower inference topic, the box bullets on filtering inside the search and on the merged pool moved
+there too, with their failures. The placement table stays in the inference topic, because it needs the
+index, and it links back to C1.6.1. The topics after it moved down by one. Anchors, figure ids
+(`viz-C1-6-1-*` is now `viz-C1-6-2-*`, and so on) and tree-data moved with them. Tree links: C1.2.1 ->
+C1.2.5 became C1.2.1 -> C1.6.1, C1.2.5 -> C1.7.3 became C1.6.1 -> C1.7.3, and C1.2.5 -> C1.6.1, C1.2.6 ->
+C1.6.1 and C1.6.1 -> C1.6.2 were added.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C1.6 | Modeling | C1.6 | Rules and models |
+| - | - | C1.6.1 | Eligibility rules (new; the rules table from C1.2.5) |
+| C1.6.1 | Two-tower retrieval | C1.6.2 | Two-tower retrieval (its parts C1.6.1.1 to C1.6.1.6 are C1.6.2.1 to C1.6.2.6) |
+| C1.6.2 | The DCNv2 ranker | C1.6.3 | The DCNv2 ranker (parts C1.6.3.1 to C1.6.3.5) |
+| C1.6.3 | The InterFormer ranker | C1.6.4 | The InterFormer ranker (parts C1.6.4.1 to C1.6.4.5) |
+| C1.6.4 | Trade-offs across stages | C1.6.5 | Trade-offs across stages |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
