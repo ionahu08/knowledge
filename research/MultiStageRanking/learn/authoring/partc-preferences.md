@@ -1891,3 +1891,57 @@ cutoff and applies the same fix). Both reasons are in core A2.6 (Leave a gap whe
   viz-C1-6-1-3-tuning, four columns (flat early; recall stops first; slow and smooth; jumps up and
   down), each with the training loss on top and the validation recall below, against a dashed healthy
   run, and the action under each column. The caption labels it an illustration, not measured data.
+- C1.6.1.4 Why. The reader asked whether a new ad tower needs the user tower trained with it. A new
+  paragraph "Which tower a retrain updates" now follows "Recompute or retrain": the loss needs both
+  vectors, so every step runs both towers, and a retrain chooses which it updates. A table compares
+  both towers (the default: the ad vectors move, rebuild, ship the pair as one version), the ad tower
+  frozen (no rebuild, ship the user tower alone), and the user tower frozen (rebuild, ship the index
+  alone), with one line on when each is worth it. The partial-retrain row added to the Recompute or
+  retrain table on 2026-12-21 moved into this table, so the fact is stated once.
+- C1.6.1.2 and C1.6.1.4. The reader asked whether ads must be re-embedded when their features update
+  in the online store between retrains. C1.6.1.2 now names the ad tower's counts: the ad's 7-day
+  impressions and clicks, log-scaled (table, figure label and figure description). C1.6.1.4 Why adds
+  "Ad features between rebuilds" after "Status between rebuilds": a table of features by how fast
+  they change (almost never, little within a day, by the minute), whether the ad tower reads them,
+  and how the newest value is used; re-embedding is a recompute, so the space and the user tower stay;
+  training rows read the ad features the served vector was computed from, not their newest values.
+- C1.6.1.4, the indexes. The reader did not follow "each vector links to about 16 neighbours, and a
+  query follows the links", asked for FAISS, asked for the principles of HNSW, IVF_FLAT and IVF_PQ with
+  a figure, and thought the "vectors fit uncompressed" bullet unimportant. Box b: that bullet became
+  "The index" (HNSW or IVF_FLAT, built with a library such as FAISS; 1.28 GB, so no compression), and
+  the runtime setting names efSearch beside nprobe. Why adds "How each index finds the nearest ads"
+  before "The index, by size": a three-panel schematic (viz-C1-6-1-4-indexes), one bullet per index
+  (build, query, what it misses), an HNSW walk in numbers (A to F, 8 dot products), and why the walk
+  is approximate. Terms: HNSW reworded, efSearch and FAISS added.
+- C1.6.1.4 box b: the reader asked why the index bullet did not name IVF_PQ, and asked for a verb in
+  the bold lead. It now reads "Choose the index." and ends "Not IVF_PQ: the 5 million vectors take
+  only 1.28 GB, so its compression would cost ANN recall and save memory the index does not need."
+- C1.6.1.4 box: the reader pointed out that the index is chosen after the embedding, to store the
+  vectors. The index bullet moved from b (ANN search) to a (precomputed ad vectors), right after
+  "Offline", as "Choose the index to store them in." So a says how the vectors are stored and b how
+  they are searched.
+- C1.6.1.4 Why: the reader remembered "nprobe and another n...", nlist. The IVF_FLAT bullet now names
+  nlist. After the HNSW walk, "The settings of each index": a table of build settings (a change means
+  a rebuild) against query settings, per index (IVF_FLAT nlist / nprobe; IVF_PQ nlist, m, nbits /
+  nprobe; HNSW M, efConstruction / efSearch), then nlist near sqrt(N) (2,236 for 5 million; FAISS
+  suggests 4 to 16 times that) and the share scanned, about nprobe / nlist. Terms add nlist, M,
+  efConstruction, and m and nbits under PQ.
+- C1.6.1.4 trimmed for logic (3,265 -> 3,035 words), each fact once: the Why now follows the box
+  as parts a (index types, by size, recompute or retrain, which tower a retrain updates, ad
+  features), b (index settings, targeting placement) and c (deduplication), then What goes wrong.
+  Merged in: the ship-together bullets into the retrain table's bullets; bids, budget and status as
+  a fourth row of the ad-features table; "re-embedding is a recompute" into Recompute or retrain;
+  the top-10,000 filter arithmetic into the targeting table; the HNSW link bytes into the size
+  table; the 0.5% share into the IVF_FLAT bullet. Removed: the "A second source" Why (in box c) and
+  its failed-source bullet (in What goes wrong). Box "Offline" no longer builds the index before it
+  is chosen. Follow-up 3 became "When would you switch to IVF_PQ?" (3 billion items, 768 GB) and
+  follow-up 5 "Traffic peaks: what can you change at once?" (lower nprobe or efSearch).
+- C1.6.1.4 box "Choose the index to store them in.": the reader asked for "when to use IVF_PQ" in
+  place of "not IVF_PQ". Now: switch to IVF_PQ only when the plain vectors no longer fit in memory,
+  such as 3 billion vectors at 768 GB plain and about 36 GB as IVF_PQ (core A4.6); 5 million at
+  1.28 GB stay uncompressed. Follow-up 3 said the same, so it became "which of the two errors of
+  approximate scores can the ranker fix?" (only wrong ads let in; right ads pushed out are lost).
+- C1.6.1.4 box b: "The runtime setting." became "Tune the runtime setting." with three sub-bullets
+  (nprobe, efSearch, and what a larger value does). The reader did not follow "Each trades ANN
+  recall against compute"; it now says a larger value searches more ads, so ANN recall goes up and
+  the compute per query goes up too.

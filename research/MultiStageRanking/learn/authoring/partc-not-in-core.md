@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (97)
+## C1 Interview design: ads recommendation (100)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -98,6 +98,9 @@ the old numbers to the new ones.
 | C1.6.1 | a click that led to a conversion weighted 2.0 as a retrieval positive once its attribution window closes (illustrative; core A2.2 has the pattern with a like or share, and a purchase as a strong positive) |
 | C1.6.1 | ads shown and not clicked, if used as negatives, kept only when the ad stayed on screen for a while, or given a lower weight (core A4.5 has them as a noisy source) |
 | C1.6.1 | after hard negatives are added, T is often re-tuned slightly higher (core A4.4 and A4.5 say only that T must be re-tuned) |
+| C1.6.1 | a retrain with the user tower frozen and only the ad tower updated: the ad vectors move to fit the fixed user tower, so the ads are re-embedded and the index rebuilt, and it is rarely worth it (core A8.5 has the reverse: the item tower frozen, the rebuild skipped) |
+| C1.6.1 | the ad tower reads only features that change slowly (content, IDs, the ad's 7-day impressions and clicks), refreshed at each re-embedding, with minute-level counts left to the ranker; each training row reads the ad features the served vector was computed from, not their newest values (core A4.6 has recompute against retrain; C1.6.3.4 applies the same age rule to the user embedding) |
+| C1.6.1 | efSearch, the number of candidates an HNSW query keeps, as HNSW's runtime setting beside IVF's nprobe; M, efConstruction, m and nbits as the build settings of HNSW and PQ (core A4.6 has nlist and nprobe, and HNSW's 16 links); FAISS as the library that builds the indexes (IndexIVFFlat, IndexIVFPQ, IndexHNSWFlat), and IVF_FLAT and IVF_PQ as the names vector databases such as Milvus use (core A4.6 names FAISS and the three index types, not these) |
 | C1.6.1 | the score shapes: [B, B] in-batch and [B, R] random scores from one matrix product each, [B, H] hard-negative scores from one dot product per row |
 | C1.6.1 | the easy:hard ratio, tuned offline on Recall@100, then confirmed in an A/B test (core A4.5 has the offline tuning by segment) |
 | C1.6.1 | the popularity source ranked within each request's eligible ads, because at about 1% eligible a global list filtered afterwards keeps about 1 ad in 100 (core A4.7 has popularity by region or category, and the hard filter on the merged pool) |
