@@ -67,4 +67,4 @@ A session is kept in the viewer's browser (localStorage, one per question) and c
 
 `questions/` holds Q01 (value optimization). `interviewers/` holds 01 (Morgan, the depth prober). Both are Claude's drafts. The collaborator's research and tuning come next; record each decision here once the collaborator makes it.
 
-The room was built on 2026-12-22 with Q01 and Morgan, and passes its test against the fake Claude. It has not yet run a session against real Claude. More interviewers come later; the random pick needs no change for them.
+The room was built on 2026-12-22 with Q01 and Morgan, and passes its test against the fake Claude. It has not yet run a session against real Claude. It was last updated on claude.ai on 2026-12-23, with Q01 as revised for C1's value optimization and its loss masks. More interviewers come later; the random pick needs no change for them.
