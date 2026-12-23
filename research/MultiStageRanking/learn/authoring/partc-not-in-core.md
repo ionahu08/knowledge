@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (118)
+## C1 Interview design: ads recommendation (119)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -124,6 +124,7 @@ numbers to the new ones.
 | C1.6.3.1, C1.6.3.2 | seven heads on one body: CTR, two CVR heads and two value multiplier heads (one per leg), a long-dwell head and a hide head, 3,003 of the 1,090,851 dense parameters (illustrative); a design answer names these seven, and a production ranker has more |
 | C1.6.3.1 | production systems often run separate models per prediction, where the design presents one body with seven heads (core A5.2 now has when a head moves to its own model) |
 | C1.6.3.3 | a loss mask per head, by label, by row age and by whether the platform can see the ad's conversions, never by the ad's goal: CVR day 1 on rows at least 1 day old, CVR days 2-7 on rows at least 7 days old, both only on ads whose conversions the platform can see, clicked or not; each value multiplier head only on rows with a conversion in its leg and a value label that passed the filters; each loss averaged over its own rows |
+| C1.6.3.2 | many implementations put BatchNorm before the ReLU, as the BatchNorm paper did (Ioffe and Szegedy 2015); this design keeps it after, as core A5.3 does |
 | C1.6.3.2, C1.6.3.3, C1.6.3.4 | the value multiplier head: a clipped log target, a Huber loss, an exp output and a correction to the mean (multipliers 0.2 and 1.8 have a geometric mean of 0.6, so the correction is 1 / 0.6 = 1.67; illustrative); the task weights 67 and 100 of the two CVR heads, from the assumed 60% share of day-1 conversions, and the weight 1 of the value multiplier losses, which is assumed (core A5.4 has the log target and the Huber loss, for watch time) |
 | C1.6.3.4 | the long-dwell and hide heads calibrated on held-out data at the real rate, because downsampling by click changes their rates on the kept rows; a second option weights each kept non-click by 1 / w = 99 in their losses |
 | C1.6.4 | the upgrade of the ranker split into two towers, after InterFormer (Zeng et al. 2024): a user tower that reads the user's sequence features, four lists of 100 events, steered by the user's other features, once per request into one user embedding of 128 numbers, and a mixed tower that crosses the embedding with each ad's item and interaction features in a DCNv2 (core A3.4 has InterFormer only as a fusion design, marked "check against the paper"); it replaced Wukong as C1's upgrade on 2026-12-19 |

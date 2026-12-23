@@ -2282,3 +2282,31 @@ d: Wukong and InterFormer as two branches with Fixes, How, Pros, Cons and When i
 many likes and views a day), and the cost per ad (Wukong's compute is paid by every ad, 100 times per
 request; InterFormer's user tower runs once per request). New: DeepFM's pros (the pairs explicit, a rare
 pair scored through shared embeddings, lower latency than DCN).
+
+- 2026-12-23. C1.6.3.2 checked against the reader's DCNv2 notes and a figure from the DCN-V2 paper (its
+  Figure 2, one cross layer) with the low-rank steps. Already there: the three parts, x_0 as the shared
+  input, the cross formula, order L + 1 from L layers, parallel and stacked, the deep blocks, the heads.
+  Added: the low-rank layer as a formula and three steps (compress h = V_l^T x_l, project back
+  g = U_l h + b_l, multiply by x_0 and add x_l), in the Why and in the figure's side panel, which split
+  its one box into two; the name Hadamard product; counts log-scaled then standardized, and no
+  projection, because x_0 is one flat list (DLRM projects); where the logit comes from (each head's
+  linear layer, no activation); a stacked design has no join. Corrections to the notes: the bias b_l is
+  added before the multiply, so x_0 multiplies it too (the reader's figure puts b outside the product,
+  and its last step drops it); this design puts BatchNorm after the ReLU (core A5.3), where the notes
+  had Linear -> BN -> ReLU -> Dropout, which many implementations use (marked general practice);
+  the deep network's last layer is not the logit here, because the heads read its 128 numbers.
+
+- 2026-12-23. C1.6.3.2 Why shortened and ordered by the box (P14), at the reader's OK. Sections: The
+  steps (the input x_0, the deep network with where the logit comes from, parallel or stacked, the
+  parameters), The cross layer (term by term, then low rank in three steps), Settings (how to pick
+  them, moved from What goes wrong), One body, seven heads (a shared cross, then MMoE and PLE with
+  their example), What goes wrong (a composite label; every new head). Cut as repeats: the paragraph
+  "each layer multiplies by x_0 once" (said in the box and the figure); the Why's copy of the cross
+  formula (the box keeps it, now named the Hadamard product); "What a head costs" (the box and the
+  parameter table); the example's separate pCVR model and shared embeddings (a follow-up and the box);
+  the cross-against-deep table (the box, the parameter table and a follow-up); two What goes wrong
+  items, a sigmoid on a value multiplier (the box) and an MLP alone (a follow-up). Also on C1.6.3.1:
+  "every pair of dimensions" became "every pair of positions (i, j), position i of x_0 and position j
+  of x_l", and DCNv1's con reads "every pair of positions (i, j) gets the weight w_l[j], the same for
+  every position i: 300 weights for 90,000 pairs".
+
