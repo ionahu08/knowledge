@@ -1,6 +1,6 @@
 # Q01: Design an ads ranking model for value optimization
 
-**Status.** Draft, written 2026-12-22 from the collaborator's notes. Updated the same day, after C1 gained its value optimization topics: the value multiplier, the two legs, the loss masks and the total value tree. The collaborator's own references are still to come (see "References" at the end).
+**Status.** Draft, written 2026-12-22 from the collaborator's notes. Updated on 2026-12-23, after C1 took in value optimization: the value multiplier, the two legs, the seven heads of the ranker with their loss masks, and the total value. The collaborator's own references are still to come (see "References" at the end).
 
 **The prompt.** "Design an ads ranking model for value optimization."
 
@@ -16,18 +16,18 @@
 
 ## The design a strong answer reaches
 
-It is C1's ads design for a value advertiser (C1.7.2), with the further heads of its ranker (C1.6.3.6).
+It is C1's ads design, read for a value advertiser (C1.7.2).
 
 1. Retrieval returns about 100 candidates from the two-tower model and the other sources (C1.6.2).
 2. One multi-task ranker scores each candidate: the DCNv2 ranker (C1.6.3) or the InterFormer ranker (C1.6.4). Its heads for this problem:
    - pCTR, trained with BCE on every impression;
    - pCVR, learned through pCTR x pCVR on every impression, as in ESMM (C1.5.1.2), with one head per leg: day 1, and days 2-7 (C1.5.1.3);
-   - the value multiplier given a conversion: the order value as a multiple of the advertiser's average order value. It is a regression head per leg, trained on the converted rows of value advertisers (C1.6.3.6).
-3. Each loss is masked to the rows where its label exists and is final (C1.6.3.6).
-4. Each head has its own calibrator. The value multiplier head is corrected to the mean (C1.5.4.2, C1.6.3.6).
+   - the value multiplier given a conversion: the order value as a multiple of the advertiser's average order value. It is a regression head per leg, trained on the converted rows of value advertisers (C1.6.3.2, C1.6.3.3).
+3. Each loss is masked to the rows where its label exists and is final (C1.6.3.3).
+4. Each head has its own calibrator. The value multiplier head is corrected to the mean (C1.5.4.2, C1.6.3.4).
 5. The value per impression is bid per conversion x pCTR x pCVR x multiplier. The bid per conversion is the average order value / the ROAS the advertiser asked for. So the value equals pCTR x pCVR x predicted order value / ROAS (C1.7.2).
-6. That value enters the same auction as click and conversion bids, with a paced bid. The auction adds a quality value for the user and ranks by the total (C1.7.1, C1.7.3, C1.7.4, C1.7.5).
-7. Offline, the value head is judged on relative error, order and calibration. Online, an A/B test with a budget split reads each advertiser's ROAS against its goal (C1.8.1, C1.8.2, C1.7.2).
+6. That value enters the same auction as click and conversion bids, with a paced bid. The auction adds a quality value for the user and ranks by the total value (C1.7.1, C1.7.3, C1.7.4).
+7. Offline, the value head is judged on relative error, order and calibration. Online, an A/B test with a budget split reads each advertiser's ROAS against its goal (C1.8.1, C1.8.3, C1.7.2).
 
 ## 1. Problem navigation
 
@@ -54,7 +54,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 | Complexity | three heads and three calibrators; the errors of the factors multiply | one head and one calibrator; one loss must handle the zeros and the heavy tail together |
 | Reuse | pCTR and pCVR already serve conversion advertisers (C1.2.2) | a new head beside them |
 
-- **Says what form the value factor takes.** C1 predicts a multiplier of the advertiser's average order value, and not dollars, so every advertiser is on one scale (C1.2.2, C1.6.3.6).
+- **Says what form the value factor takes.** C1 predicts a multiplier of the advertiser's average order value, and not dollars, so every advertiser is on one scale (C1.2.2, C1.7.2).
 - **Mentions the middle ground:** one head that outputs P(purchase) and the shape of the value distribution, such as a zero-inflated lognormal (see 4.2).
 - **Recommends:** start factorized, because the probability heads exist and each factor can be debugged. Test the direct or the zero-inflated head as an ablation.
 
@@ -67,7 +67,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 **A strong answer:**
 
 - **Sparsity.** Purchases are rare. With C1's assumed rates, a CTR of 1% and a CVR of 5%, one impression in 2,000 converts. Only the converted rows carry a value, and only from advertisers who send a value with the event. Many advertisers send only a count (C1.7.2, C1.5.4.1).
-- **Skew.** Order values span orders of magnitude, and a few large orders hold much of the total. A squared error on raw dollars is dominated by them (C1.6.3.6). Watch time has the same long tail (A5.5.5).
+- **Skew.** Order values span orders of magnitude, and a few large orders hold much of the total. A squared error on raw dollars is dominated by them (C1.6.3.3). Watch time has the same long tail (A5.5.5).
 - **Scale across advertisers.** One model serves a $5 in-app purchase and a $2,000 flight (illustrative). An error of $10 is large for one and small for the other. C1 makes the same point with average orders of $8 and $800 (C1.2.2).
 - **Measurement uncertainty.** The value comes from the advertiser's own report. It can carry the wrong currency, a placeholder, test events, duplicates or later refunds. C1 drops a row from the value label when its value is a placeholder, missing, zero or negative, or in an unknown currency (C1.3.2). Attribution decides which ad gets the credit, and in which window. The value arrives up to 7 days after the click (C1.5.1.3).
 - **The prediction sets the price.** A value 20% too high makes the bid 20% too high. The advertiser then wins impressions worth less than their price, and its ROAS falls below its goal (C1.7.2, C1.5.4.2).
@@ -80,9 +80,9 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 
 **A strong answer:**
 
-- **The advertiser picks the goal.** A volume advertiser bids per conversion. A value advertiser states a ROAS. Every goal becomes a value per impression, so all of them compete in one auction (C1.7.2, C1.7.1, C1.7.5).
+- **The advertiser picks the goal.** A volume advertiser bids per conversion. A value advertiser states a ROAS. Every goal becomes a value per impression, so all of them compete in one auction (C1.7.1, C1.7.2).
 - **Value moves impressions toward large orders.** Conversions can fall while sales rise. In C1.7.2, ad S gets 16 times the conversions of ad T, and T gets 2.5 times the sales. An advertiser who wants both can set a ROAS goal with a minimum volume.
-- **User experience enters the score.** The score adds a quality value: a credit for a predicted long dwell and a cost for a predicted hide, each at an exchange rate in dollars. The ad load decides how many slots show ads (C1.7.4, C1.7.5).
+- **User experience enters the score.** The score adds a quality value: a credit for a predicted long dwell and a cost for a predicted hide, each at an exchange rate in dollars. The ad load decides how many slots show ads (C1.7.1, C1.7.4).
 - **One order of goals.** Platform revenue is primary. Advertiser value is secondary, read per advertiser against its own goal. User and system metrics are guardrails (C1.2.1, C1.7.2).
 - **The long term.** A predicted value that is too high raises revenue this week. The advertiser misses its goal and spends less later (C1.7.2, C1.8.1, A7.7.7).
 - **The budget.** Value bidding chooses which impressions to buy. The pacer decides how fast the budget is spent: it multiplies the bid by a pacing ratio (C1.7.3).
@@ -98,7 +98,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 **A strong answer:**
 
 - **Keep every positive.** Downsample the negatives at a recorded rate, then correct the level and calibrate (C1.5.4.1, C1.5.4.2, A2.5.4).
-- **Learn the rare task through the dense ones.** ESMM trains pCVR through pCTR x pCVR on every impression (C1.5.1.2). The shared body lets the click labels train the layers that the conversion and value heads read (C1.6.3.2, C1.6.3.6, A5.4.1).
+- **Learn the rare task through the dense ones.** ESMM trains pCVR through pCTR x pCVR on every impression (C1.5.1.2). The shared body lets the click labels train the layers that the conversion and value heads read (C1.6.3.1, C1.6.3.2, A5.4.1).
 - **Pool the advertisers.** One model with advertiser and category features lets a small advertiser borrow from similar ones. Smooth a sparse rate toward its group's rate (C1.4.2). An advertiser's average order value can be smoothed the same way.
 - **Use more days for the value head.** Converted rows are few, so take a longer history and weight the rows by recency (A2.7.3).
 - **Proxy signals.** Landing-page views, add-to-carts and started checkouts are more frequent than purchases and lead to them. Use them as auxiliary heads and as features. C3 builds the same kind of ladder from proxy labels to the goal (C3.4.2).
@@ -112,8 +112,8 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 
 **A strong answer:**
 
-- **Log transform of the label.** Train on the log of the value with MSE or Huber, which fits relative errors. C1 takes the log of the multiplier and uses Huber (C1.6.3.6, A5.5.5).
-- **Correct the log's bias.** The log head predicts near the geometric mean, which is below the mean. With orders of $10 and $90 against an average of $50, the multipliers are 0.2 and 1.8. Their geometric mean is 0.6 against a mean of 1.0, so the bid comes out 40% low. Calibrate the head to the mean (C1.6.3.6).
+- **Log transform of the label.** Train on the log of the value with MSE or Huber, which fits relative errors. C1 takes the log of the multiplier and uses Huber (C1.6.3.3, A5.5.5).
+- **Correct the log's bias.** The log head predicts near the geometric mean, which is below the mean. With orders of $10 and $90 against an average of $50, the multipliers are 0.2 and 1.8. Their geometric mean is 0.6 against a mean of 1.0, so the bid comes out 40% low. Calibrate the head to the mean (C1.6.3.3, C1.6.3.4).
 - **Huber.** Each row's gradient is capped at delta, so one huge order cannot dominate a batch (B1.2.3).
 - **Per-advertiser label normalization.** Divide each value by the advertiser's average order value. C1 uses the average of the last 28 days, as it stood on the row's day (assumed). The head predicts this multiplier, which averages 1, and the bid per conversion multiplies it back (C1.3.2, C1.7.2). Labels from a cheap shop and from an airline then share one scale. The spread no longer grows with the advertiser's prices, which is the heteroskedasticity. In log space, the same step subtracts the advertiser's mean log value.
 - **One currency.** Convert every value at the exchange rate of the event's day. C1 drops a row whose currency is unknown (C1.3.2).
@@ -163,13 +163,13 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 | Model the delay (Chapelle 2014) | fresh | corrected by a delay model | a second model to fit and check |
 | Split by time: a 1-day task and a post-1-day task | the 1-day task trains on rows 1 day old | the post-1-day task trains on rows whose window has closed | two heads or models, two calibrators, two data windows |
 
-- **The split, in detail.** The value is v_1d + v_after_1d. C1 calls the two parts legs: a day-1 leg and a days 2-7 leg. Each leg has its own pCVR head and its own value multiplier head, and the value per impression is the sum of the legs (C1.5.1.3, C1.6.3.6, C1.7.5).
+- **The split, in detail.** The value is v_1d + v_after_1d. C1 calls the two parts legs: a day-1 leg and a days 2-7 leg. Each leg has its own pCVR head and its own value multiplier head, and the value per impression is the sum of the legs (C1.5.1.3, C1.6.3.2, C1.7.1).
   - v_1d trains on rows whose first day has closed. It is fresh, so it covers new ads and new trends.
   - v_after_1d trains on older rows with complete windows. The share of value that arrives late changes slowly and depends on the vertical, so its staleness costs less. It can also be predicted as a ratio to v_1d.
   - Serving adds the two.
 - **The trade-off.** Freshness against label bias. The larger the late share, the more the post-1-day task matters. Large purchases may take longer to decide, so the late share of value can exceed the late share of conversions (an assumption to check; C1.7.2 assumes it in one example).
 - **Continuous training.** Send a row again when its late conversion arrives, and correct the loss for the earlier fake negative (Ktena et al. 2019, check against the paper).
-- **Evaluation.** Test rows need complete windows (C1.8.1). The 1-day value gives an early read, as C1.8.3 does for pCVR.
+- **Evaluation.** Test rows need complete windows (C1.8.1). The 1-day value gives an early read, as C1.9.1 does for pCVR.
 
 **Not in the repo yet:** continuous training with a fake-negative correction, the late value as a ratio to the 1-day value, and whether late orders are larger.
 
@@ -250,7 +250,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 
 **A strong answer:**
 
-- **A deep multi-task ranker:** C1's DCNv2 ranker (C1.6.3) or the InterFormer ranker (C1.6.4), with the value multiplier heads (C1.6.3.6). It fits because:
+- **A deep multi-task ranker:** C1's DCNv2 ranker (C1.6.3) or the InterFormer ranker (C1.6.4), with the value multiplier heads (C1.6.3.2). It fits because:
   - embeddings handle sparse IDs: users, ads and advertisers (C1.4.3.1);
   - the cross network learns products such as the user's usual price range x the product's price (C1.6.3.2);
   - the user tower reads the recent events (C1.6.4);
@@ -262,7 +262,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 - **Regularization:** dropout (B1.6.3), L2 penalties (B1.6.4), early stopping (B1.6.2), BatchNorm in the deep network (C1.6.3.2), and one pass over the data per daily retrain (C1.6.3.3).
 - **Robust training:** Huber's capped gradient (B1.2.3), gradient clipping (B1.4.2), capped labels (see 2.2), and an alert on loss spikes.
 
-**Not in the repo yet:** nothing beyond the points of 2.2 and 4.2. C1.6.3.6 now shows the value multiplier heads beside the CTR and CVR heads, with their masks.
+**Not in the repo yet:** nothing beyond the points of 2.2 and 4.2. C1.6.3.2 shows the value multiplier heads beside the CTR and CVR heads, and C1.6.3.3 has their masks.
 
 ### 4.2 A loss for outliers and skew
 
@@ -273,7 +273,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 | Loss | What it fits | For the value | Repo |
 |---|---|---|---|
 | MSE on the raw value | the mean | a few large orders dominate it | B1.2.3 |
-| MSE or Huber on the log of the value | about the mean of the log | relative errors, robust; biased low, so it needs a correction to the mean | C1.6.3.6 (Huber on the log of the multiplier), A5.5.5 |
+| MSE or Huber on the log of the value | about the mean of the log | relative errors, robust; biased low, so it needs a correction to the mean | C1.6.3.3 (Huber on the log of the multiplier), A5.5.5 |
 | Huber on the raw value | the mean in the center, a linear loss in the tail | caps each row's gradient; still in dollars | B1.2.3 |
 | Quantile (pinball) loss | a chosen quantile | the median is robust, but it is below the mean of a right-skewed value, so a bid from it is low; good for bands such as the 10th and 90th percentiles | not yet |
 | Zero-inflated lognormal (ZILN) | P(value > 0), and the lognormal's mu and sigma | the zeros and the tail in one head; gives the mean and the spread | not yet |
@@ -281,7 +281,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 | Weighted loss | any of the above, with row weights | caps the weight of extreme rows or of the largest advertisers | not yet |
 
 - **ZILN in detail.** The head outputs three numbers: p, the chance of a purchase (through a sigmoid); mu; and sigma (through a softplus). The loss is BCE on the purchase plus the lognormal negative log-likelihood on the purchased rows. The expected value is p x exp(mu + sigma^2 / 2). Source: Wang, Liu and Miao 2019, "A Deep Probabilistic Model for Customer Lifetime Value Prediction" (check against the paper).
-- **Every choice moves the mean.** So calibrate the value head after training (C1.5.4.2, C1.6.3.6).
+- **Every choice moves the mean.** So calibrate the value head after training (C1.5.4.2, C1.6.3.4).
 
 **Not in the repo yet:** the quantile, ZILN, Tweedie and weighted losses.
 
@@ -291,14 +291,14 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 
 **A strong answer:**
 
-- **Default: one shared body with task heads:** pCTR, pCVR through ESMM, the value multiplier, and the two quality heads, a long dwell and a hide (C1.6.3.6, A5.4.1, C1.7.4). C1 names seven heads, because the conversion and value heads are split by leg.
+- **Default: one shared body with task heads:** pCTR, pCVR through ESMM, the value multiplier, and the two quality heads, a long dwell and a hide (C1.6.3.1, C1.6.3.2, A5.4.1, C1.7.4). C1 names seven heads, because the conversion and value heads are split by leg.
 - **Why share.** The dense click labels train the shared layers that the sparse value head reads. One pass at serving scores every head, from the same features.
-- **Mask each loss.** The value loss counts only on the converted rows of value advertisers, because only they have a value. Each leg's loss counts only on rows old enough for its label to be final (C1.6.3.6).
+- **Mask each loss.** The value loss counts only on the converted rows of value advertisers, because only they have a value. Each leg's loss counts only on rows old enough for its label to be final (C1.6.3.3).
 - **When the tasks conflict,** MMoE or PLE give each head its own mix of experts (A5.4.6).
-- **Separate models when the data windows differ.** The post-1-day value trains on older rows with complete windows (see 2.4), so it can be its own model on its own schedule. C1 compares one body with separate models, which production systems often run (C1.6.3.6).
+- **Separate models when the data windows differ.** The post-1-day value trains on older rows with complete windows (see 2.4), so it can be its own model on its own schedule. C1 compares one body with separate models, which production systems often run (C1.6.3.1).
 - **Loss weights between the heads** need tuning. C1 sets the probability heads' weights from the label rates (A5.5.2, C1.6.3.3).
 
-**Not in the repo yet:** nothing in this answer. C1.6.3.6 has the comparison of one model with several.
+**Not in the repo yet:** nothing in this answer. C1.6.3.1 has the comparison of one model with several.
 
 ### 4.4 Uncertainty in the value
 
@@ -309,7 +309,7 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 - **Two kinds of uncertainty.** The value itself is noisy: on the same ad, one user spends $0 and another $500. The model is also unsure where data is thin, such as for new advertisers.
 - **Heteroscedastic regression.** The head predicts a mean and a variance for each row: in log space, mu and sigma. It trains with the Gaussian negative log-likelihood. ZILN does the same for the positive part (see 4.2).
 - **Uses of sigma:**
-  1. a mean correction per row, exp(mu + sigma^2 / 2), instead of one global factor (C1.6.3.6 shows the bias it corrects);
+  1. a mean correction per row, exp(mu + sigma^2 / 2), instead of one global factor (C1.6.3.3 shows the bias it corrects);
   2. safer bids: lower the bid where sigma is large, to protect the advertiser's ROAS;
   3. exploration: give uncertain new ads some traffic (C1.5.1.1);
   4. monitoring: watch the segments where sigma grows.
@@ -362,16 +362,16 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 
 **A strong answer:**
 
-- **The unit of the split.** A user split with shared budgets overstates the gain, because the arms take money from each other. Use a budget split, clusters by market, or a switchback (C1.8.2, A7.7.4).
+- **The unit of the split.** A user split with shared budgets overstates the gain, because the arms take money from each other. Use a budget split, clusters by market, or a switchback (C1.8.3, A7.7.4).
 - **The metrics:**
-  - advertisers: the purchase value delivered; each advertiser's ROAS against its goal, and the share at 1.0 or above; conversions; cost per conversion; the share of budget spent (C1.7.2, C1.8.2);
+  - advertisers: the purchase value delivered; each advertiser's ROAS against its goal, and the share at 1.0 or above; conversions; cost per conversion; the share of budget spent (C1.7.2, C1.8.3);
   - the platform: revenue per user per day (C1.2.1);
   - users, as guardrails: hides, session length and retention (C1.2.1).
 - **Read late.** The value arrives up to 7 days after the click, so read the test after the windows close (C1.7.2).
 - **A heavy-tailed metric needs more users.** Use CUPED, a capped version of the value metric, or more traffic (B2.4.1, B2.3.3).
 - **Incremental spend.** The A/B test compares two models. It does not show whether the ads caused the purchases. A lift study does: a holdout group sees none of the advertiser's ads, and the difference in purchases is the lift.
 - **The long term.** A long-running holdout shows advertiser retention and spend growth (A7.7.7).
-- **Instability.** Watch the bid volatility, the pacing, and whether the treatment arm wins by raising prices (C1.8.2, C1.7.3).
+- **Instability.** Watch the bid volatility, the pacing, and whether the treatment arm wins by raising prices (C1.8.3, C1.7.3).
 
 **Not in the repo yet:** lift studies, and capping a value metric to cut its variance.
 
@@ -381,13 +381,13 @@ It is C1's ads design for a value advertiser (C1.7.2), with the further heads of
 
 **A strong answer:**
 
-- **Calibration** of the predicted value per advertiser and per segment, read when the windows close. The 1-day value gives an early read, as C1.8.3 does for pCVR with its 40% late share.
+- **Calibration** of the predicted value per advertiser and per segment, read when the windows close. The 1-day value gives an early read, as C1.9.1 does for pCVR with its 40% late share.
 - **Coverage:** the share of conversions that carry a value, the advertisers with no value events, and missing features (A8.6.2).
 - **Drift:** feature drift (PSI), and drift in the distribution of order values, with seasonality (C1.5.3.2, A2.7.2).
 - **Segment disparities:** new advertisers, small markets and verticals. An under-predicted segment loses auctions that it should win (C1.5.2.1).
 - **Advertiser outcomes:** the distribution of ROAS against goal, over time (C1.7.2).
 - **Variance:** day-to-day swings in an ad's predicted value and bid.
-- **Alerts and rollback** (C1.8.3).
+- **Alerts and rollback** (C1.9.1, C1.9.3).
 
 **Not in the repo yet:** value coverage, drift in order values, and bid variance as monitors.
 
@@ -403,7 +403,7 @@ Every "Not in the repo yet" point above, gathered by area. They are general prac
 | Modeling | the quantile, ZILN, Tweedie and weighted losses; heteroscedastic regression and the uses of sigma |
 | Evaluation | normalized Gini and KL for a value; robust metrics and value strata; lift studies; capped metrics; value coverage and drift as monitors |
 
-Moved into the repo on 2026-12-22, from the collaborator's description of value optimization: per-advertiser label normalization (the value multiplier, C1.3.2), the 1-day and post-1-day split (the two legs, C1.5.1.3), the value head in the architecture and the loss masks (C1.6.3.6), one model against separate models (C1.6.3.6), and a check of the multiplier per decile (C1.8.1). They are still general practice: C1 marks each one in its Source line.
+Moved into the repo on 2026-12-22, from the collaborator's description of value optimization: per-advertiser label normalization (the value multiplier, C1.3.2), the 1-day and post-1-day split (the two legs, C1.5.1.3), the value head in the architecture (C1.6.3.2), the loss masks (C1.6.3.3), one model against separate models (C1.6.3.1), and a check of the multiplier per decile (C1.8.1). They are still general practice: C1 marks each one in its Source line.
 
 Papers named above, to check against the source: Chapelle 2014 (delayed feedback); Ktena et al. 2019 (fake negatives in continuous training); Wang, Liu and Miao 2019 (ZILN).
 
@@ -463,16 +463,17 @@ From the collaborator's research. To be added.
 | C1.5.4.2 | Calibration |
 | C1.6.2 | Two-tower retrieval |
 | C1.6.3 | The DCNv2 ranker |
+| C1.6.3.1 | The DCNv2 ranker: Overview |
 | C1.6.3.2 | The DCNv2 ranker: Architecture |
 | C1.6.3.3 | The DCNv2 ranker: Training |
-| C1.6.3.6 | The DCNv2 ranker: Further heads |
+| C1.6.3.4 | The DCNv2 ranker: Inference |
 | C1.6.4 | The InterFormer ranker |
 | C1.7.1 | Ranking and pricing |
 | C1.7.2 | Value optimization and the value multiplier |
 | C1.7.3 | Budget pacing |
 | C1.7.4 | Ad load |
-| C1.7.5 | The total value tree |
 | C1.8.1 | Offline and online metrics |
-| C1.8.2 | A/B tests with shared budgets |
-| C1.8.3 | Rollout and rollback |
+| C1.8.3 | A/B tests with shared budgets |
+| C1.9.1 | Monitoring |
+| C1.9.3 | Staged rollout and rollback |
 | C3.4.2 | Training rows and proxy labels |

@@ -41,7 +41,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 | P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
-| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker's full design names seven masked heads on one body | 2026-12-22 | C1 (C1.2.1, C1.2.2, C1.3.2, C1.5.1.3, C1.6.3.6, C1.7.1 to C1.7.5, C1.8.1) | C2, C3, when the reader asks |
+| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
 
 ---
 
@@ -2056,7 +2056,9 @@ without mean value, also drop advertiser that send placeholder values, etc also 
 or day 2-7." Three later notes the same day: "the value prediction is a value multiplier, not the value
 directly"; "could add an additional head for dwell time over a threshold as another head, there would be
 more, but during system design, we don't need to mention that much"; "when training with multi task for
-CTR and CVR and value, probably proper masking is needed".
+CTR and CVR and value, probably proper masking is needed". A fourth note on 2026-12-23, after the first
+version had added one topic and one part: "integrate the new stuff together, but not simply adding new
+sub sections".
 
 **The rule.**
 
@@ -2067,12 +2069,17 @@ CTR and CVR and value, probably proper masking is needed".
   does not predict dollars. The label, its filters and its clip are in the labels topic.
 - The conversion label and the value label are split by delay into a day-1 leg and a days 2-7 leg. Each
   leg has its own CVR head and its own value multiplier head, and the legs add up.
-- The full design presents one body with seven heads (CTR, two CVR, two value multiplier, long dwell,
-  hide), each loss masked to the rows where its label exists and is final. The page says that production
+- The design presents one body with seven heads (CTR, two CVR, two value multiplier, long dwell, hide),
+  each loss masked to the rows where its label exists and is final. The page says that production
   systems often run separate models, and that a real ranker has more heads. It names no further head.
 - Pacing sends a paced bid, bid x pacing ratio. The ratio follows the budget through the day.
 - One tree computes each ad's total value: value per impression (the legs, from the paced bid) + quality
   value + subsidy. Every advertiser goal becomes dollars per impression in it.
+- New material is integrated into the topics that exist. It adds no topic and no part, and the page has
+  one design: no "first pass" model with "further" heads, and no auction topic beside the auction topic.
+  The ranker has its seven heads in each of its four parts (overview, architecture, training, inference),
+  and the total value tree is the body of Ranking and pricing. A later topic of the branch explains one
+  term of the tree.
 
 **Corrections to the reader's version.**
 
@@ -2094,18 +2101,29 @@ CTR and CVR and value, probably proper masking is needed".
   such as a new ad's first impressions. It is not exploration traffic, whose rows carry P(shown). The
   reader should confirm this reading against what they have seen.
 
-**Applied.** C1 on 2026-12-22:
+**Applied.** C1 on 2026-12-22, as one new topic and one new part; integrated on 2026-12-23:
 
-- C1.2.1 (a sales advertiser, the two names, the multiplier), C1.2.2 (five targets, the quality value),
-  C1.2.3 (one unit for every goal).
-- C1.3.2 (the value label, its filters and clip, the delay of each conversion), C1.5.1.3 (the two legs).
-- C1.6.3.5 Further heads, a new part of the DCNv2 ranker: the seven heads, the masks, the two CVR heads,
-  the two value multiplier heads, the two quality heads, one model or several; figure
-  `viz-C1-6-3-5-heads`. The regression terms of the old order-value head moved here from C1.7.2.
-- C1.7.1 (a sales row), C1.7.2 (retitled Value optimization and the value multiplier, rewritten), C1.7.3
+- C1.1 (the deep-dive list names existing topics; eight branches), C1.2.1 (a sales advertiser, the two
+  names, the multiplier), C1.2.2 (one model with five tasks, the quality value), C1.2.3 (one unit for
+  every goal), C1.2.5 (the ranking stage gives calibrated predictions).
+- C1.3.1 (the record holds the served prediction of each task and every amount the auction used), C1.3.2
+  (the value label, its filters and clip, the delay of each conversion), C1.5.1.3 (the two legs).
+- C1.6.3 The DCNv2 ranker keeps its four parts, with seven heads in each. C1.6.3.1: the seven
+  predictions, one model against several, and when to split a head off. C1.6.3.2: the heads in the step
+  table, in the figure and in the parameter table (3,003 of 1,090,851). C1.6.3.3: one loss term per head,
+  with its label, loss, mask and weight; the task weights 2, 67 and 100; figure `viz-C1-6-3-3-masks`.
+  C1.6.3.4: a calibrator per head, and the correction to the mean of a value multiplier head. The
+  regression terms of the old order-value head moved to C1.6.3.3 from C1.7.2.
+- C1.6.4 The InterFormer ranker carries the same seven heads: 1,362,651 parameters and 1,358,324
+  multiply-adds per ad. C1.6.5 (the stage table).
+- C1.7.1 Ranking and pricing opens with the total value tree: one branch per advertiser goal, where each
+  number comes from, the two terms that no advertiser pays for, then the price; figure
+  `viz-C1-7-1-tree`. C1.7.2 (retitled Value optimization and the value multiplier, rewritten), C1.7.3
   (the pacing ratio and the paced bid; figure `viz-C1-7-3-ratio`), C1.7.4 (the quality value, with a
-  dwell credit), C1.7.5 The total value tree (new; figure `viz-C1-7-5-tree`).
-- C1.8.1 (an offline row for the value multiplier), C1.9 (the five sentences).
+  dwell credit and a quality value below 0).
+- C1.8.1 (an offline row for the value multiplier), C1.8.2.2 (each head scored on its masked rows, the
+  value multiplier checks, the legs add up), C1.10 (the five sentences).
 - Checked: `build.py`, `check.py --page C1 --render` in light and dark, and `check-constants.py`, all OK;
-  the one tree warning (C1.5.4 uses C1.3.1) was there before. Every number of the new examples was
-  recomputed, and the two simulated figures were run in Node and in Python with the same results.
+  the one tree warning (C1.5.4 uses C1.3.1) was there before. Every number of the examples was
+  recomputed by a script, which also checks that the page prints them, and the code of the tree figure
+  and of the pacing figure was run in Node against the page's numbers.

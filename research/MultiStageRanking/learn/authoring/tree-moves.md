@@ -839,25 +839,32 @@ old C1.8.3 were split among C1.9.1 to C1.9.3, and the links that described evalu
 | C1.8.3 | Rollout and rollback | C1.9.1, C1.9.2, C1.9.3 | Monitoring; Offline retraining and online learning; Staged rollout and rollback (C1.9 Deployment, new branch) |
 | C1.9 | Connections and summary | C1.10 | Connections and summary |
 
-### C1 Value optimization, the paced bid and the total value tree (2026-12-22)
+### C1 Value optimization, the paced bid and the total value (2026-12-22, integrated 2026-12-23)
 
 At the reader's request (preference P17: value optimization with a value multiplier, a day-1 leg and a
-days 2-7 leg, a paced bid, and a tree that adds a quality value and a subsidy), the auction branch gained
-one topic and the DCNv2 ranker one part. No topic changed its number, so no anchor or figure id moved.
-C1.7.2 was rewritten around the value multiplier: its order-value head, which predicted dollars, became
-the two value multiplier heads of the new part C1.6.3.5, and its regression terms (regression head, MSE,
-Huber loss, geometric mean) moved there with it. New figures: `viz-C1-6-3-5-heads`, `viz-C1-7-3-ratio`
-and `viz-C1-7-5-tree`. Tree links added: C1.2.1 -> C1.3.2, C1.2.2 -> C1.3.2, C1.2.2 -> C1.6.3, C1.2.4 ->
-C1.6.3, C1.3.2 -> C1.6.3, C1.3.2 -> C1.7.2, C1.7.2 -> C1.7.3, C1.2.2 -> C1.7.4, and into the new topic
-from C1.5.1, C1.6.3, C1.7.2, C1.7.3 and C1.7.4. The reasons of six older links were reworded for the new
-terms: C1.6.3 -> C1.7.1, C1.2.1 -> C1.7.2, C1.5.1 -> C1.7.2, C1.6.3 -> C1.7.2, C1.6.3 -> C1.7.4 and C1.7.2 ->
-C1.8.1.
+days 2-7 leg, a paced bid, and a tree that adds a quality value and a subsidy), the material went into
+the topics that exist. No topic and no part was added, and none changed its number, so no anchor moved.
+A first version on 2026-12-22 had added a part C1.6.3.5 Further heads and a topic C1.7.5 The total value
+tree. Both were dissolved the next day, at the reader's request, before the work was pushed, so only two
+commits in the history hold them.
+
+- C1.7.2 was renamed and rewritten around the value multiplier. Its order-value head, which predicted
+  dollars, became the two value multiplier heads of the ranker, and its regression terms (regression
+  head, MSE, Huber loss, geometric mean) moved to C1.6.3.3 with the loss.
+- C1.6.3 The DCNv2 ranker has seven heads in each of its four parts. Its question changed.
+- C1.7.1 Ranking and pricing opens with the total value tree. Its question changed.
+- New figures: `viz-C1-6-3-3-masks`, `viz-C1-7-1-tree` and `viz-C1-7-3-ratio`. The figures
+  `viz-C1-6-3-2-arch` and `viz-C1-6-4-2-mixed-tower` keep their ids and now draw seven heads.
+- Tree links added: C1.2.1 -> C1.3.2, C1.2.2 -> C1.3.2, C1.2.2 -> C1.6.3, C1.2.4 -> C1.6.3, C1.3.2 ->
+  C1.6.3, C1.2.1 -> C1.7.1, C1.2.2 -> C1.7.1, C1.3.1 -> C1.7.1, C1.3.2 -> C1.7.2, C1.7.2 -> C1.7.3 and
+  C1.2.2 -> C1.7.4.
+- The reasons of nine older links were reworded for the new terms: C1.5.1 -> C1.6.3, C1.5.4 -> C1.6.3,
+  C1.5.1 -> C1.7.1, C1.6.3 -> C1.7.1, C1.2.1 -> C1.7.2, C1.5.1 -> C1.7.2, C1.6.3 -> C1.7.2, C1.6.3 ->
+  C1.7.4 and C1.7.2 -> C1.8.1.
 
 | Old | Old title | New | New title |
 |---|---|---|---|
-| C1.7.2 | Return on ad spend and order value | C1.7.2 | Value optimization and the value multiplier (renamed and rewritten; the head's loss and log bias are now in C1.6.3.5) |
-| - | - | C1.6.3.5 | Further heads (new part of C1.6.3 The DCNv2 ranker: seven heads, the loss masks, the legs, the value multiplier heads, the quality heads, one model or several) |
-| - | - | C1.7.5 | The total value tree (new; parent C1.7.1) |
+| C1.7.2 | Return on ad spend and order value | C1.7.2 | Value optimization and the value multiplier (renamed and rewritten; the head's loss and its log bias are in C1.6.3.3, and its correction to the mean in C1.6.3.4) |
 
 ## C2 Interview design: short-video recommendation (Section C)
 
