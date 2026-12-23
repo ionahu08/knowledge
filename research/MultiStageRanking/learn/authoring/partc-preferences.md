@@ -40,6 +40,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
+| P16 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker's full design names seven masked heads on one body | 2026-12-22 | C1 (C1.2.1, C1.2.2, C1.3.2, C1.5.1.3, C1.6.3.6, C1.7.1 to C1.7.5, C1.8.1) | C2, C3, when the reader asks |
 
 ---
 
@@ -1995,3 +1996,75 @@ and `check-constants.py` all OK; the one tree warning (C1.5.4 uses C1.3.1) was t
   5 million ads is about 83,000 ad-tower runs a second, more than twice the 35,000 peak requests, plus
   an index write per vector (a search per write in HNSW); the fast signals go to the ranker, which reads
   them for only 100 ads.
+
+## P16. Value optimization, the paced bid and the total value tree
+
+**The reader's words (2026-12-22).** "the real auction is more complicated. what we have right now is
+roughly advertiser will propose a max bid per conversion, so we compute the ad value. this is called
+conversion optimization [...] But there is another way, which is called value optimization [...] the
+model will predict how much the user would spend by a multiplier of what on average the user would spend
+[...] it's something like bid x (CTRxCVR) x m, bid is average spending / ROAS [...] please also include
+paced bid, there is a ratio for it, it's something like a curve during the day to adjust the ratio based
+on budget". On the auction: "the auction need to find a unified way to compare every one together [...]
+it should go through a tree, to compute day 1 leg for value, and day 2-7 leg for value and then sum them
+together, and also add some quality value and subsidies (I'm not sure what's that)". On the models: "In
+real production, they are separate models I've seen this, but for system design, we could put it together
+as multi tasks with a same backbone to simplify right? There are also day 1 fast conversion and day 2-7
+slow conversion head for CVR and value". On the data: "collect data for value model [...] drop rows
+without mean value, also drop advertiser that send placeholder values, etc also need to separate day 1
+or day 2-7." Three later notes the same day: "the value prediction is a value multiplier, not the value
+directly"; "could add an additional head for dwell time over a threshold as another head, there would be
+more, but during system design, we don't need to mention that much"; "when training with multi task for
+CTR and CVR and value, probably proper masking is needed".
+
+**The rule.**
+
+- Two ways to value a conversion, named conversion optimization and value optimization. A value
+  advertiser states the return on ad spend it asks for. Its bid per conversion is its average order
+  value / the return asked for, and its value per impression is bid x pCTR x pCVR x m.
+- The value head predicts the value multiplier m, a ratio to the advertiser's average order value. It
+  does not predict dollars. The label, its filters and its clip are in the labels topic.
+- The conversion label and the value label are split by delay into a day-1 leg and a days 2-7 leg. Each
+  leg has its own CVR head and its own value multiplier head, and the legs add up.
+- The full design presents one body with seven heads (CTR, two CVR, two value multiplier, long dwell,
+  hide), each loss masked to the rows where its label exists and is final. The page says that production
+  systems often run separate models, and that a real ranker has more heads. It names no further head.
+- Pacing sends a paced bid, bid x pacing ratio. The ratio follows the budget through the day.
+- One tree computes each ad's total value: value per impression (the legs, from the paced bid) + quality
+  value + subsidy. Every advertiser goal becomes dollars per impression in it.
+
+**Corrections to the reader's version.**
+
+- The multiplier is a ratio to the advertiser's average order value, as it stood on the row's day. It is
+  not a ratio to what the user spends on average.
+- The value label exists only on converted rows: it is a value per conversion, not per click. A row
+  with no conversion gets no value label, and is never given the label 0.
+- The legs and the attribution window are two things. The window (7 days, or 1 day as a campaign
+  setting) says which conversions count. The legs split the label by delay inside the window, so the
+  day-1 part can train before the window closes. A campaign with a 1-day window reads the day-1 leg
+  alone. The split at day 1 and day 7 is sensible, because 1-day and 7-day click windows are common
+  settings; the 60% and 40% shares are the page's assumption.
+- One multi-task model is a fair simplification for a design answer. The page still says what it costs
+  (task conflict, one retraining pace, joint releases) and when a head moves to its own model.
+- The quality value and the subsidy change the order, and the advertiser pays for neither: the price
+  subtracts both. The reader's version did not say who pays.
+- Subsidy: no public source was found for the term. The page gives one reading, marked as general
+  practice in its Source line: an amount the platform adds to an ad's total value for a goal of its own,
+  such as a new ad's first impressions. It is not exploration traffic, whose rows carry P(shown). The
+  reader should confirm this reading against what they have seen.
+
+**Applied.** C1 on 2026-12-22:
+
+- C1.2.1 (a sales advertiser, the two names, the multiplier), C1.2.2 (five targets, the quality value),
+  C1.2.3 (one unit for every goal).
+- C1.3.2 (the value label, its filters and clip, the delay of each conversion), C1.5.1.3 (the two legs).
+- C1.6.3.6 Further heads, a new part of the DCNv2 ranker: the seven heads, the masks, the two CVR heads,
+  the two value multiplier heads, the two quality heads, one model or several; figure
+  `viz-C1-6-3-6-heads`. The regression terms of the old order-value head moved here from C1.7.2.
+- C1.7.1 (a sales row), C1.7.2 (retitled Value optimization and the value multiplier, rewritten), C1.7.3
+  (the pacing ratio and the paced bid; figure `viz-C1-7-3-ratio`), C1.7.4 (the quality value, with a
+  dwell credit), C1.7.5 The total value tree (new; figure `viz-C1-7-5-tree`).
+- C1.8.1 (an offline row for the value multiplier), C1.9 (the five sentences).
+- Checked: `build.py`, `check.py --page C1 --render` in light and dark, and `check-constants.py`, all OK;
+  the one tree warning (C1.5.4 uses C1.3.1) was there before. Every number of the new examples was
+  recomputed, and the two simulated figures were run in Node and in Python with the same results.
