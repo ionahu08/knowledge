@@ -1,0 +1,74 @@
+"""Test the interview room without claude.ai: run one whole session in headless Chrome against a fake Claude.
+  python3 mock/app/test/run.py               # prints one PASS or FAIL line per check, then any console errors
+  python3 mock/app/test/run.py --shots DIR   # also saves screenshots: wide in both themes, and phone width
+stub.js is the fake window.claude: it records each call and answers with the replies drive.js queues.
+drive.js plays the candidate: it answers, pastes an image, asks for a hint, types commands, jumps the clock
+forward to fire the room's time lines, ends the session and opens the feedback.
+The test page is built in a temporary folder, so nothing here changes. Uses the Chrome that learn/check.py uses."""
+import pathlib, re, shutil, subprocess, sys, tempfile
+
+HERE = pathlib.Path(__file__).parent
+APP = HERE.parent
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def chrome(args, url, budget):
+    prof = tempfile.mkdtemp(prefix="room-")
+    try:
+        return subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                               f"--user-data-dir={prof}", "--hide-scrollbars", f"--virtual-time-budget={budget}", *args, url],
+                              capture_output=True, text=True, timeout=240)
+    finally:
+        shutil.rmtree(prof, ignore_errors=True)
+
+
+def main():
+    work = pathlib.Path(tempfile.mkdtemp(prefix="room-test-"))
+    try:
+        page = (APP / "index.html").read_text()
+        page = re.sub(r'<link[^>]+fonts\.(googleapis|gstatic)[^>]*>\n?', '', page)   # no network in the test
+        page = page.replace('<script src="data.js"></script>', '<script src="stub.js"></script>\n<script src="data.js"></script>')
+        page = page.replace('</body>', '<script src="drive.js"></script>\n</body>')
+        (work / "index.html").write_text(page)
+        for f in ("stub.js", "drive.js"):
+            shutil.copy(HERE / f, work / f)
+        shutil.copy(APP / "data.js", work / "data.js")
+        url = (work / "index.html").as_uri()
+
+        r = chrome(["--enable-logging=stderr", "--v=0", "--dump-dom"], url + "#q01", 60000)
+        m = re.search(r'<pre id="__out">(.*?)</pre>', r.stdout, re.S)
+        out = html_text(m.group(1)) if m else "NO OUTPUT: the driver did not finish"
+        print(out)
+        console = [l.split("] ", 1)[-1][:300] for l in r.stderr.splitlines() if "CONSOLE" in l]
+        for c in console:
+            print("CONSOLE", c)
+        ok = m is not None and "FAIL" not in out and "EXCEPTION" not in out and "ERRORS: []" in out and not console
+
+        if "--shots" in sys.argv:
+            shots = pathlib.Path(sys.argv[sys.argv.index("--shots") + 1]).resolve()
+            shots.mkdir(parents=True, exist_ok=True)
+            # stop=N ends the driver after step N; theme sets data-theme the way the viewer does
+            for name, query in [("start", "?stop=1&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
+                                ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light")]:
+                chrome(["--window-size=1280,800", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
+                       url + query + "#q01", 40000)
+            # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe
+            for name, query in [("phone-room", "?stop=6&theme=light"), ("phone-feedback", "?stop=13&theme=dark")]:
+                wrap = work / f"wrap-{name}.html"
+                wrap.write_text(f'<!DOCTYPE html><html><body style="margin:0;background:#888"><iframe src="index.html{query}#q01" '
+                                f'style="width:390px;height:844px;border:0;display:block"></iframe></body></html>')
+                chrome(["--window-size=500,844", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
+                       wrap.as_uri(), 40000)
+            print("screenshots in", shots)
+        print("room test:", "OK" if ok else "FAILED")
+        return 0 if ok else 1
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def html_text(s):
+    return s.replace("&gt;", ">").replace("&lt;", "<").replace("&quot;", '"').replace("&#39;", "'").replace("&amp;", "&")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

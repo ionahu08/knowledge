@@ -12,6 +12,7 @@ A learning repository on multi-stage ranking systems (retrieval -> ranking -> re
 | `review/` | One file per review discussion; one entry per question the user asked | Re-learning material. **Check existing entries before answering a review question** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
 | `learn/` | Learning notes: all of core taught in order, one HTML tree page for each of A1-A9, B1 and B2, with figures | Derived from core, for reading. **Fix core first, then the notes** |
+| `mock/` | Mock system design interviews: questions, interviewer personas, and the interview room on claude.ai (`mock/app/`) | Practice for the collaborator; Section D of the index links to it. **Read `mock/CLAUDE.md` before changing it** |
 
 **They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own. `learn/` holds core rewritten as worked lessons; it adds examples and figures, never facts that core does not hold.
 
@@ -32,6 +33,7 @@ MultiStageRanking/
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
     authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Section C claims core lacks), partc-preferences.md (the reader's own frame for the Section C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
+  mock/                mock interviews (see mock/CLAUDE.md): questions/, interviewers/, app/ (the interview room on claude.ai; Section D of the index links to it)
 ```
 
 ## The Learning Notes (`learn/`)
@@ -458,7 +460,7 @@ Result: one comprehensive section, citing all four Q&As
   The test: if a sentence is arranged to land rather than to inform, rewrite it flat. This
   applies to `core/` as well as chat - being professional is not the same as being dramatic.
 
-- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not. **Exception, 2026-12-11:** the Section C pages (`learn/html/C1-*.html` to `C3-*.html`) are interview designs. The collaborator who asked for them confirmed that this rule does not apply to those pages. It still holds for core/, qa/, review/, weakness/, trajectory.md and the pages of Sections A and B.
+- **Do not frame anything around interviews.** No "the interview version", no ranking material by how often it gets asked, no "an interviewer would probe here". Stated directly by the user on 2026-09-02: learning the material properly is the goal, and interview readiness follows from it rather than being steered toward. When something genuinely is more or less important, rank it by **how much of the system's behaviour it explains**, and say that. The distinction is real - one ranking survives if nobody ever asks a question about it, the other does not. **Exception, 2026-12-11:** the Section C pages (`learn/html/C1-*.html` to `C3-*.html`) are interview designs. The collaborator who asked for them confirmed that this rule does not apply to those pages. It still holds for core/, qa/, review/, weakness/, trajectory.md and the pages of Sections A and B. The same exception covers `mock/` and Section D of the index, set up on 2026-12-22 at the same collaborator's request.
 - **Verify; do not trust status labels.** Status markers in this repo have been wrong before - modules marked "placeholder" held 1,600 lines of finished content. Read the file.
 - **Never fabricate a number.** Every worked example must compute. Check the arithmetic before writing it - fabricated softmax outputs and backwards parameter counts have both shipped here.
 - **Correctness outranks fidelity to a past answer.** If a settled Q&A conclusion turns out to be wrong or too absolute, fix core and say plainly that it revises the earlier conclusion. Never preserve an indefensible claim for consistency.

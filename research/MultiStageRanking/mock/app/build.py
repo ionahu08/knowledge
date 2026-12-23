@@ -1,0 +1,107 @@
+"""Build mock/app/data.js, the interview room's data, from the md files:
+  mock/questions/NN-*.md      one question each: title, prompt, context, areas and their Ask lines, the full text
+  mock/interviewers/NN-*.md   one persona each: name, style, time plan, settings, lines, the full text
+Each also gets a "brief": the text sent with every reply during the session, without the sections
+only the feedback needs. The feedback call sends the full text.
+Run after changing either folder:
+  python3 mock/app/build.py
+Then republish the room (see mock/CLAUDE.md)."""
+import json, pathlib, re, sys
+
+HERE = pathlib.Path(__file__).parent
+MOCK = HERE.parent
+# sections left out of the brief
+Q_FEEDBACK_ONLY = ("Points to check", "References", "Topics cited")
+IV_FEEDBACK_ONLY = ("Settings for the app", "Lines for time and steering", "Feedback after the session")
+
+
+def drop(md, headings):
+    """md without the '## heading' sections named, each up to the next heading of level 1 or 2."""
+    for h in headings:
+        m = re.search(rf"^## {re.escape(h)}\s*$", md, re.M)
+        if m:
+            end = re.compile(r"^#{1,2} ", re.M).search(md, m.end())
+            md = md[:m.start()] + (md[end.start():] if end else "")
+    return md.strip() + "\n"
+
+
+def block(md, heading, level=2):
+    """The text under a heading of this level, up to the next heading of the same or a higher level."""
+    hashes = "#" * level
+    m = re.search(rf"^{hashes} {re.escape(heading)}\s*$", md, re.M)
+    if not m:
+        return ""
+    end = re.compile(rf"^#{{1,{level}}} ", re.M).search(md, m.end())
+    return md[m.end():end.start() if end else len(md)].strip()
+
+
+def table(text):
+    """The rows of the first markdown table in text, without its header row."""
+    rows = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            if rows:
+                break
+            continue
+        if re.fullmatch(r"\|[\s:|-]+\|", line):
+            continue
+        rows.append([c.strip() for c in line.strip("|").split("|")])
+    return rows[1:]
+
+
+def need(m, what, path):
+    if not m:
+        sys.exit(f"{path.name}: cannot find {what}")
+    return m
+
+
+def question(path):
+    md = path.read_text()
+    num = re.match(r"(\d+)-", path.name).group(1)
+    title = need(re.search(r"^# Q\d+: (.+)$", md, re.M), "the '# QNN: title' line", path).group(1).strip()
+    prompt = need(re.search(r"^\*\*The prompt\.\*\* (.+)$", md, re.M), "the prompt line", path).group(1).strip().strip('"')
+    context = need(re.search(r"^\*\*Context the interviewer gives\.\*\* (.+)$", md, re.M), "the context line", path).group(1).strip()
+    areas = []
+    for m in re.finditer(r"^## \d+\. (.+)$", md, re.M):
+        end = re.compile(r"^## ", re.M).search(md, m.end())
+        body = md[m.end():end.start() if end else len(md)]
+        areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
+    return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "context": context,
+            "areas": areas, "md": md, "brief": drop(md, Q_FEEDBACK_ONLY)}
+
+
+def interviewer(path):
+    md = path.read_text()
+    num, name, style = need(re.search(r"^# Interviewer (\d+): (\w+), (.+)$", md, re.M),
+                            "the '# Interviewer NN: Name, style' line", path).groups()
+    plan = [{"phase": r[0], "minutes": float(r[1])} for r in table(block(md, "Time", 3))]
+    settings = {r[0]: r[1] for r in table(block(md, "Settings for the app"))}
+    lines = {r[0]: r[1] for r in table(block(md, "Lines for time and steering"))}
+    who = re.findall(r"^- (.+)$", block(md, f"Who {name} is"), re.M)
+    for key in ("length_minutes", "drive", "interrupt", "hints_per_area", "long_answer_words", "idle_minutes"):
+        need(key in settings, f"setting {key}", path)
+    for key in ("open", "area_over", "five_left", "time_up", "idle", "interrupt"):
+        need(key in lines, f"line {key}", path)
+    need(plan, "the time plan table under '### Time'", path)
+    return {"id": path.stem.split("-", 1)[1], "num": num, "name": name, "style": style,
+            "role": who[0] if who else "", "oneLine": block(md, "The style in one line"),
+            "plan": plan, "settings": settings, "lines": lines, "md": md, "brief": drop(md, IV_FEEDBACK_ONLY)}
+
+
+qs = [question(p) for p in sorted((MOCK / "questions").glob("[0-9][0-9]-*.md"))]
+ivs = [interviewer(p) for p in sorted((MOCK / "interviewers").glob("[0-9][0-9]-*.md"))]
+for iv in ivs:
+    phases = {p["phase"] for p in iv["plan"]}
+    for q in qs:
+        missing = [a["name"] for a in q["areas"] if a["name"] not in phases]
+        if missing:
+            print(f"WARNING {iv['name']}'s time plan has no phase for {q['id']} areas: {', '.join(missing)}")
+for x in qs + ivs:
+    if not x["md"].isascii():
+        print(f"WARNING {x['id']}: the md file has non-ASCII characters")
+data = {"questions": qs, "interviewers": ivs}
+out = HERE / "data.js"
+out.write_text("// Generated by mock/app/build.py from mock/questions and mock/interviewers. Do not edit.\n"
+               "window.MOCK = " + json.dumps(data, indent=1).replace("<", "\\u003c") + ";\n")
+print(f"data.js written: {len(qs)} questions, {len(ivs)} interviewers, {out.stat().st_size // 1024} KB")

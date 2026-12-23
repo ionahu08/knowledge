@@ -1,19 +1,23 @@
-"""Build learn/html/index.html (Sections A, B and C) from the outline and the pages.
+"""Build learn/html/index.html (Sections A to D) from the outline and the pages.
 learn/build.py runs this at the end of every build; it can also be run alone:
   python3 learn/authoring/new-outline/make_index.py
 Each card links to its lesson page (A4-retrieval.html), and each module to its heading there.
 The index does not link to the outline: the lesson pages are self-contained. Section C pages (interview
 designs) have no outline file: their cards are read from the page itself, and a page not written yet
-is left out."""
-import pathlib, re, html
+is left out. Section D has one card per question in mock/questions/; each card links to the interview
+room on claude.ai (mock/app/artifact.json), and is left out while the room has no url."""
+import json, pathlib, re, html
 HERE = pathlib.Path(__file__).parent
 OUT = HERE.parent.parent / "html"
+MOCK = HERE.parents[2] / "mock"
 PARTS = [("Section A: the recommender system", "The framework, in the order you build a system: the problem, the data, the features, the three modeling stages, evaluation and deployment, then the system as a whole.",
           ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]),
          ("Section B: ML fundamentals", "The machine learning behind the framework. Read it when a Section A topic needs the mechanism.",
           ["B1", "B2"]),
          ("Section C: interview designs", "Three design problems, each worked as one full design in the order of an interview answer: clarify, walk the design once end to end, then go deeper where the interviewer asks.",
-          ["C1", "C2", "C3"])]
+          ["C1", "C2", "C3"]),
+         ("Section D: live mock interviews", "One card per design question. A card opens the interview room on claude.ai. Claude plays an interviewer picked at random: it asks follow-up questions, keeps time, moves you on when an area runs long, and gives feedback at the end. Each reply uses the viewer's own Claude plan.",
+          ["D"])]
 esc = html.escape
 def nid(num): return "n" + num.replace(".", "-")
 
@@ -33,7 +37,23 @@ def page_card(code):
     return (f'<section class="card"><h2><a href="{page.name}">{esc(title)}</a></h2>'
             f'<p>{esc(line)}</p><p class="meta">{len(mods)} modules, {ntop} topics.</p><ul>{items}</ul></section>')
 
+def mock_cards():
+    """Section D: one card per mock/questions/NN-*.md, linking to the interview room at url#qNN."""
+    room = MOCK / "app" / "artifact.json"
+    url = json.loads(room.read_text()).get("url", "") if room.exists() else ""
+    if not url.startswith("https://"):
+        return ""
+    cards = []
+    for q in sorted((MOCK / "questions").glob("[0-9][0-9]-*.md")):
+        title = re.search(r"^# Q\d+: (.+)$", q.read_text(), re.M)
+        if title:
+            num = q.name[:2]
+            cards.append(f'<section class="card"><h2><a href="{esc(url)}#q{num}">Q{num} {esc(title.group(1).strip())}</a></h2></section>')
+    return "".join(cards)
+
 def section(code):
+    if code == "D":
+        return mock_cards()
     if not (HERE / f"{code}.md").exists():
         return page_card(code)
     text = (HERE / f"{code}.md").read_text()
@@ -86,7 +106,7 @@ h2.part{{margin-top:1.6em}}
 <div class="layout wide">
 <main class="doc">
 <h1>Multi-stage recommendation: learning notes</h1>
-<p class="lede">The knowledge base in three sections. Section A is the framework of a recommender system, from the problem to deployment. Section B holds the ML fundamentals behind it. Section C works three design problems the way an interview runs them. Each card below is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
+<p class="lede">The knowledge base in four sections. Section A is the framework of a recommender system, from the problem to deployment. Section B holds the ML fundamentals behind it. Section C works three design problems the way an interview runs them. Section D runs live mock interviews on design questions, with Claude as the interviewer. Each card in Sections A to C is one lesson page with worked examples, figures and questions; read them in order the first time.</p>
 {"".join(body)}
 <nav class="pn bottom"><span></span><span></span></nav>
 </main>

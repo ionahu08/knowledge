@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock design interview</title>
+<meta name="claude:search" content="A live mock interview room for ML system design questions. You answer by typing and by pasting diagrams, and Claude plays the interviewer: it asks follow-up questions, keeps time and moves you on when an area runs long. A green band with a large clock tops the chat, a pink panel lists the interview phases, and written feedback comes at the end. Also called an interview simulator or a practice round.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0c100e,#e6f2ec);--soft:light-dark(#56615c,#94ad9f);
+--line:light-dark(#dfe5e2,#173427);--card:light-dark(#f2f6f4,#0a2117);
+--em:#00a86b;--em-deep:light-dark(#007a4e,#3fd69b);--on-em:#ffffff;
+--pink:light-dark(#ffd6e0,#3a1c27);--pink-ink:light-dark(#4a1022,#ffd6e0);--hot:#d6336c;
+--you:light-dark(#0c100e,#d7f5e7);--on-you:light-dark(#ffffff,#04140d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700}
+button.go{background:var(--em);border-color:var(--em);color:var(--on-em)}
+button:disabled{opacity:.45;cursor:default}
+a{color:var(--em-deep);font-weight:700}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--em-deep);outline-offset:2px}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+header{background:var(--em);color:var(--on-em);display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,3vw)}
+header .q{flex:1 1 300px}
+header .brand{font-size:13px;font-weight:700;opacity:.9}
+header h1{margin:2px 0;font-size:clamp(20px,2.4vw,28px);line-height:1.1;font-weight:800}
+header .who{font-size:14px;opacity:.92}
+#clock{font-size:clamp(30px,4vw,44px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:right;padding:4px 10px;border-radius:12px}
+#clock small{display:block;font-size:13px;font-weight:500;line-height:1.35}
+#clock.late{background:var(--pink);color:var(--pink-ink)}
+#sideBtn{display:none;border-color:var(--on-em);color:var(--on-em)}
+#room{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+#chat{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;border-right:1px solid var(--line)}
+#log{overflow-y:auto;padding:20px max(16px,3vw) 8px}
+.msg{max-width:68ch;margin:0 0 14px;padding:10px 14px;border-radius:14px;background:var(--card)}
+.msg p{margin:0 0 .5em;white-space:pre-wrap;overflow-wrap:anywhere}.msg p:last-child{margin:0}
+.msg .by{font-size:13px;font-weight:700;color:var(--soft);margin-bottom:2px}
+.msg.you{margin-left:auto;background:var(--you);color:var(--on-you)}
+.msg.you .by{color:inherit;opacity:.75}
+.msg.clock{background:var(--pink);color:var(--pink-ink)}
+.msg.clock .by{color:inherit;opacity:.8}
+.msg.note{background:transparent;padding:0 2px;font-size:14px;color:var(--soft);text-align:center;max-width:none}
+.msg.note button{margin:6px 4px 0}
+.msg img{display:block;max-width:100%;max-height:320px;border-radius:8px;margin-top:8px;background:#fff}
+.err{margin-top:8px;font-size:14px;font-weight:700}
+.err button{margin-left:8px;min-height:36px}
+.thinking{color:var(--soft);font-style:italic}
+#composer{border-top:1px solid var(--line);padding:10px max(16px,3vw) 12px;display:grid;gap:8px}
+#composer.drop{background:var(--card)}
+#answer{width:100%;min-height:88px;max-height:40vh;resize:vertical;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+#answer:focus{border-color:var(--em)}
+#chips{display:flex;flex-wrap:wrap;gap:8px}
+#chips:empty{display:none}
+.chip{margin:0;border:2px solid var(--line);border-radius:10px;padding:4px;display:flex;align-items:center;gap:6px}
+.chip img{height:56px;width:auto;max-width:120px;border-radius:6px;display:block;background:#fff}
+.chip button{min-height:32px;padding:0 10px;font-size:13px;border-width:1px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.grow{flex:1 1 160px}
+#send{margin-left:auto}
+.hint{font-size:13px;color:var(--soft)}
+#side{overflow-y:auto;padding:16px;background:var(--pink);color:var(--pink-ink);display:grid;align-content:start;gap:18px}
+#side h2{margin:0 0 6px;font-size:15px;font-weight:800}
+#side p{margin:0;font-size:14px}
+#phases{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#phases li{font-size:14px}
+#phases .row{display:flex;justify-content:space-between;gap:8px}
+#phases .now{font-weight:800}
+#phases .done{opacity:.62}
+.track{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 16%,transparent);overflow:hidden;margin-top:3px}
+.track i{display:block;height:100%;background:var(--em)}
+.track.over i{background:var(--hot)}
+#side .ctl{display:grid;gap:8px}
+#side button{border-color:var(--pink-ink);color:var(--pink-ink)}
+.start{max-width:660px;margin:6vh auto 24px;padding:24px;border:2px solid var(--ink);border-radius:16px;background:var(--bg)}
+.start h2{margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:800}
+.start h3{margin:0 0 4px;font-size:18px}
+.start ul{padding-left:1.1em}
+.pick{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px;justify-items:start}
+.pick p{margin:0;color:var(--soft)}
+#fb{overflow-y:auto;padding:20px max(16px,3vw) 32px}
+#fb h2{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 10px;font-weight:800}
+#fb h3{margin:22px 0 8px;font-size:19px}
+#fb li{margin-bottom:10px}
+.levels{display:grid;gap:8px;margin:14px 0}
+.lv{display:grid;grid-template-columns:minmax(0,170px) 112px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--card)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:800;text-align:center}
+.pill.Strong{background:var(--em);color:var(--on-em)}
+.pill.Mixed{background:#ffe9a8;color:#3d2e00}
+.pill.Weak{background:var(--pink);color:var(--pink-ink)}
+.pill.none{background:var(--line);color:var(--ink)}
+.copybox{width:100%;min-height:160px;margin-top:10px;font-size:14px;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+@media (max-width:820px){
+ #room{grid-template-columns:minmax(0,1fr)}
+ #chat{border-right:0}
+ header .brand{display:none}
+ #clock{text-align:left}
+ #sideBtn{display:inline-flex;align-items:center;margin-left:auto}
+ #keys:not(.flash){display:none}
+ #side{display:none;position:fixed;left:0;right:0;bottom:0;max-height:78%;z-index:5;box-shadow:0 -8px 24px rgba(0,0,0,.28);border-radius:16px 16px 0 0}
+ #side.open{display:grid}
+ .lv{grid-template-columns:minmax(0,1fr) auto}.lv .why{grid-column:1 / -1}
+}
+@media (prefers-reduced-motion:no-preference){.msg{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="q"><div class="brand">Mock design interview</div><h1 id="qTitle">Choose a question</h1><div class="who" id="who"></div></div>
+ <div id="clock">00:00<small id="clockOf">not started</small><small id="clockPhase"></small></div>
+ <button id="sideBtn" type="button" aria-controls="side" aria-expanded="false">Phases</button>
+</header>
+<div id="room">
+ <main id="chat">
+  <div id="log" aria-live="polite"></div>
+  <form id="composer" hidden>
+   <div id="chips"></div>
+   <textarea id="answer" aria-label="Your answer" placeholder="Type your answer. Paste a diagram with Ctrl+V or Cmd+V, or drop an image here."></textarea>
+   <div class="bar">
+    <button type="button" id="attach">Add image</button>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    <span class="hint grow" id="keys">Ctrl+Enter or Cmd+Enter sends</span>
+    <button type="button" id="stop" hidden>Stop</button>
+    <button type="submit" class="go" id="send">Send</button>
+   </div>
+  </form>
+  <section id="fb" hidden></section>
+ </main>
+ <aside id="side">
+  <section><h2>Phases</h2><ol id="phases"></ol></section>
+  <section class="ctl">
+   <button type="button" id="pause" disabled>Pause the clock</button>
+   <button type="button" id="hint" disabled>Ask for a hint</button>
+   <button type="button" id="end" disabled>End and get feedback</button>
+   <button type="button" id="copy" disabled>Copy transcript</button>
+   <button type="button" id="fresh" disabled>New session</button>
+  </section>
+  <section><h2>Claude</h2><p id="status">Connecting to Claude...</p></section>
+ </aside>
+</div>
+</div>
+<script src="data.js"></script>
+<script>
+{
+const M = window.MOCK || {questions: [], interviewers: []};
+const $ = id => document.getElementById(id);
+const GRACE = 60000;      // how far past a phase's budget the room lets an answer run before it moves on
+const MARK = '@@STATE';
+const KEYS = 'Ctrl+Enter or Cmd+Enter sends';
+const DEF_IMAGES = {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']};
+let sample = null, limits = null, ready = null, ctl = null, busy = false, tick = null, saveT = null;
+let S = null, Q = null, IV = null, armEnd = 0, armFresh = 0;
+let pending = [];               // images waiting in the composer: {id, blob, url}
+const blobs = new Map();        // image id -> Blob, kept for this page view only
+const urls = new Map();         // image id -> object URL for display
+const enc = new TextEncoder();
+
+/* ---------- small helpers ---------- */
+const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const fill = (t, v) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+const words = t => (String(t).trim().match(/\S+/g) || []).length;
+const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+const list = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+const first = s => ((String(s).match(/^.*?\.(\s|$)/) || [String(s)])[0]).trim();
+const bytes = s => enc.encode(s).length;
+const cap = () => Math.floor(((limits && limits.maxPromptBytes) || 262144) * 0.85);
+const el = () => (S && S.t0 ? (S.pauseAt || Date.now()) - S.t0 - S.paused : 0);
+const total = () => Number(IV.settings.length_minutes) * 60000;
+const used = i => (S.spent[i] || 0) + (i === S.phase && S.phaseAt[i] != null ? el() - S.phaseAt[i] : 0);
+const scroll = () => { const l = $('log'); l.scrollTop = l.scrollHeight; };
+const near = () => { const l = $('log'); if (l.scrollHeight - l.scrollTop - l.clientHeight < 160) l.scrollTop = l.scrollHeight; };
+function node(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function btn(text, cls, fn) { const b = node('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+function paras(box, text) {
+  box.textContent = '';
+  String(text).split(/\n\s*\n/).forEach(p => { if (p.trim()) box.append(node('p', '', p.trim())); });
+}
+function note(text) { $('log').append(node('div', 'msg note', text)); scroll(); }
+function flash(t) {
+  const k = $('keys'); k.textContent = t; k.classList.add('flash');
+  clearTimeout(flash.t); flash.t = setTimeout(() => { k.textContent = KEYS; k.classList.remove('flash'); }, 4000);
+}
+function imageLimits() { return limits ? (limits.images || null) : (sample ? null : DEF_IMAGES); }
+function lastYou() { for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].k === 'you') return S.log[i]; return null; }
+
+/* ---------- saving: one session per question, in this browser ---------- */
+const KEY = q => 'mock-room-v1-' + q;
+function save() {
+  if (!S) return;
+  S.savedAt = Date.now(); S.draft = $('answer').value;
+  try { localStorage.setItem(KEY(S.qid), JSON.stringify(S)); } catch (e) { /* storage may be missing */ }
+}
+function saveSoon() { clearTimeout(saveT); saveT = setTimeout(save, 800); }
+function loadSaved(qid) { try { const s = JSON.parse(localStorage.getItem(KEY(qid)) || 'null'); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+function dropSaved(qid) { try { localStorage.removeItem(KEY(qid)); } catch (e) { /* ignore */ } }
+
+/* ---------- views ---------- */
+function route(restored) {
+  const id = (location.hash || '').slice(1);
+  if (S && Q && Q.id === id) return;
+  if (ctl) ctl.abort();
+  if (S) save();
+  stopTick();
+  S = null; IV = null; Q = M.questions.find(q => q.id === id) || null;
+  if (!Q) return pickView();
+  $('qTitle').textContent = 'Q' + Q.num + ' ' + Q.title;
+  let s = restored && restored.qid === id ? restored : null;
+  const fromStore = !s;
+  if (!s) s = loadSaved(id);
+  if (s && s.started && M.interviewers.some(i => i.id === s.iid)) {
+    S = s; IV = M.interviewers.find(i => i.id === s.iid);
+    if (fromStore && S.t0 && !S.pauseAt && !S.ended) S.pauseAt = S.savedAt || Date.now();   // frozen since it was last saved
+    renderRoom();
+  } else startCard();
+}
+
+function pickView() {
+  $('qTitle').textContent = 'Choose a question';
+  $('who').textContent = 'Each start picks an interviewer at random.';
+  $('fb').hidden = true; $('log').hidden = false;
+  const log = $('log'); log.textContent = '';
+  const c = node('div', 'start');
+  c.append(node('h2', '', 'Live mock interviews'), node('p', '', 'Pick a question. Claude plays the interviewer: it asks follow-up questions, keeps time and gives feedback at the end.'));
+  M.questions.forEach(q => {
+    const row = node('div', 'pick');
+    row.append(node('h3', '', 'Q' + q.num + ' ' + q.title), node('p', '', q.context), btn('Open this question', 'go', () => { location.hash = q.id; }));
+    c.append(row);
+  });
+  log.append(c);
+  renderPhases(); syncButtons(); clockUI();
+}
+
+function startCard() {
+  $('who').textContent = 'Your interviewer is picked at random when you start.';
+  $('fb').hidden = true; $('log').hidden = false;
+  const log = $('log'); log.textContent = '';
+  const c = node('div', 'start');
+  c.append(node('h2', '', 'Q' + Q.num + ' ' + Q.title), node('p', '', Q.context));
+  const ul = node('ul');
+  ['Press Start and an interviewer is picked at random. The clock starts at once.',
+   'Answer by typing. Paste or drop your diagrams as images.',
+   'The interviewer asks follow-up questions, keeps time, and moves you on when an area runs long.',
+   'Type "time?" for the clock, "hint" for a hint, "pause" to stop the clock and "end" to finish.',
+   'When the round ends, you get written feedback with the repo topics to read.'].forEach(t => ul.append(node('li', '', t)));
+  c.append(ul, node('p', 'hint', 'Each reply uses your own Claude plan, as a chat message does. The first reply asks for your permission.'));
+  const bar = node('div', 'bar');
+  const all = node('a', '', 'All questions'); all.href = '#questions';
+  bar.append(btn('Start the interview', 'go', startSession), all);
+  c.append(bar);
+  log.append(c);
+  renderPhases(); syncButtons(); clockUI();
+}
+
+function startSession() {
+  if (!M.interviewers.length) return;
+  IV = M.interviewers[Math.floor(Math.random() * M.interviewers.length)];
+  S = {v: 1, qid: Q.id, iid: IV.id, started: true, ended: false, t0: Date.now(), paused: 0, pauseAt: null,
+       phase: 0, phaseAt: [0], spent: {}, log: [], notes: [], hints: {}, fired: {}, last: 0, draft: '', fb: null};
+  renderRoom();
+  say('open', {prompt: Q.prompt, context: Q.context});
+  save();
+  $('answer').focus();
+}
+
+function renderRoom() {
+  $('log').hidden = false; $('fb').hidden = true;
+  $('who').textContent = 'Interviewer: ' + IV.name + '. ' + first(IV.role);
+  const log = $('log'); log.textContent = '';
+  S.log.forEach(m => log.append(bubble(m)));
+  const last = S.log[S.log.length - 1];
+  if (!S.ended && last && last.k === 'you') {
+    const w = node('div', 'msg note');
+    w.append(node('span', '', 'Your last message has no reply yet. '), btn('Get the reply', '', () => { w.remove(); ask(); }));
+    log.append(w);
+  }
+  if (S.pauseAt && !S.ended) log.append(node('div', 'msg note', 'The clock is paused. Press "Resume the clock" or send an answer to go on.'));
+  if (S.ended) endBanner();
+  $('answer').value = S.draft || '';
+  renderPhases(); syncButtons(); clockUI(); startTick(); scroll();
+}
+
+function bubble(m) {
+  if (m.hint) return node('div', 'msg note', 'You asked for a hint at ' + fmt(m.at) + '.');
+  const onClock = m.local && m.local !== 'open';
+  const b = node('div', 'msg ' + (m.k === 'you' ? 'you' : onClock ? 'clock' : 'them'));
+  b.append(node('div', 'by', (m.k === 'you' ? 'You' : IV.name + (onClock ? ', on the clock' : '')) + ' at ' + fmt(m.at)));
+  const body = node('div'); paras(body, m.text || ''); b.append(body);
+  (m.imgs || []).forEach(im => {
+    const u = urls.get(im.id);
+    if (u) { const i = node('img'); i.src = u; i.alt = 'A diagram you pasted'; b.append(i); }
+    else b.append(node('p', 'hint', 'An image was sent here. Images are not kept after the page reloads.'));
+  });
+  return b;
+}
+
+function endBanner() {
+  note('The interview is over at ' + fmt(el()) + '.');
+  const w = node('div', 'msg note');
+  w.append(btn(S.fb ? 'Show the feedback' : 'Get feedback', 'go', () => (S.fb ? renderFb() : feedback(false))));
+  $('log').append(w);
+}
+
+/* ---------- the clock and the phases ---------- */
+function startTick() { if (!tick) tick = setInterval(onTick, 1000); }
+function stopTick() { clearInterval(tick); tick = null; }
+
+function timeLine() {
+  const p = IV.plan[S.phase], left = p.minutes * 60000 - used(S.phase);
+  return 'Time used: ' + fmt(el()) + ' of ' + fmt(total()) + '. ' + p.phase + ': ' + (left >= 0 ? fmt(left) + ' left' : 'over by ' + fmt(-left)) + '.';
+}
+
+function clockUI() {
+  const c = $('clock');
+  c.firstChild.nodeValue = S && S.started ? fmt(el()) : '00:00';
+  if (!S || !S.started) { $('clockOf').textContent = 'not started'; $('clockPhase').textContent = ''; c.classList.remove('late'); return; }
+  $('clockOf').textContent = (S.ended ? 'finished, ' : S.pauseAt ? 'paused, ' : '') + 'of ' + fmt(total());
+  const p = IV.plan[S.phase], left = p.minutes * 60000 - used(S.phase);
+  $('clockPhase').textContent = S.ended ? '' : p.phase + ': ' + (left >= 0 ? fmt(left) + ' left' : 'over by ' + fmt(-left));
+  c.classList.toggle('late', !S.ended && total() - el() <= 5 * 60000);
+}
+
+function renderPhases() {
+  const ol = $('phases'); ol.textContent = '';
+  if (!IV || !S) { ol.append(node('li', 'hint', Q ? 'The phases appear when the interview starts.' : 'Pick a question to begin.')); return; }
+  IV.plan.forEach((p, i) => {
+    const u = used(i), b = p.minutes * 60000;
+    const li = node('li', i === S.phase ? 'now' : (S.spent[i] != null ? 'done' : ''));
+    const row = node('div', 'row');
+    row.append(node('span', '', p.phase), node('span', '', (u > 0 ? fmt(u) + ' of ' : '') + p.minutes + ' min'));
+    const tr = node('div', 'track' + (u > b ? ' over' : '')); const bar = node('i'); bar.style.width = Math.min(100, u / b * 100) + '%';
+    tr.append(bar); li.append(row, tr); ol.append(li);
+  });
+}
+
+function setPhase(k) {
+  if (!S || k === S.phase || k < 0 || k >= IV.plan.length) return;
+  const t = el();
+  S.spent[S.phase] = (S.spent[S.phase] || 0) + (t - (S.phaseAt[S.phase] || 0));
+  S.phase = k; S.phaseAt[k] = t;
+  renderPhases(); syncButtons();
+}
+
+function say(key, vars) {
+  const m = {k: 'them', local: key, text: fill(IV.lines[key], vars), at: el(), phase: S.phase};
+  S.log.push(m); S.last = el();
+  $('log').append(bubble(m)); scroll();
+}
+
+function onTick() {
+  if (!S || !IV) return;
+  clockUI(); renderPhases();
+  if (!S.started || S.ended || S.pauseAt || busy) return;
+  const t = el(), P = IV.plan, cur = S.phase, last = P.length - 1;
+  if (t >= total()) {
+    if (!S.fired.up) { S.fired.up = 1; setPhase(last); say('time_up', {}); save(); }
+    return;
+  }
+  if (cur < last - 1 && !S.fired['over' + cur]) {
+    const over = used(cur) - P[cur].minutes * 60000;
+    const typing = $('answer').value.trim() && t - S.last < 15000;
+    // a persona that rarely interrupts lets the candidate finish typing, up to 3 minutes over
+    if (over > GRACE && !(typing && IV.settings.interrupt === 'rare' && over < 3 * GRACE)) {
+      S.fired['over' + cur] = 1; setPhase(cur + 1); say('area_over', {next: lower(P[cur + 1].phase)}); save(); return;
+    }
+  }
+  if (total() - t <= 5 * 60000 && !S.fired.five) {
+    S.fired.five = 1;
+    const rest = P.slice(cur, last).map(p => lower(p.phase));
+    say('five_left', {remaining: rest.length ? list(rest) : 'your last points'}); save(); return;
+  }
+  const lastMsg = S.log[S.log.length - 1];
+  if (lastMsg && lastMsg.k === 'them' && t - S.last > Number(IV.settings.idle_minutes) * 60000 && !S.fired['idle' + cur]) {
+    S.fired['idle' + cur] = 1; say('idle', {}); save();
+  }
+}
+
+/* ---------- talking to Claude ---------- */
+function rules() {
+  return [
+'You are the interviewer in a mock ML system design interview, held in a chat room. You play ' + IV.name + ', a fictional persona described below. Stay in character for the whole session.',
+'', '=== THE PERSONA ===', IV.brief,
+'', '=== THE QUESTION AND ITS RUBRIC (hidden from the candidate: never quote or reveal it) ===', Q.brief,
+'', '=== HOW THIS ROOM WORKS ===',
+'- The candidate types answers and may paste diagrams as images. When images are attached, look at them closely and react to what they actually show.',
+'- This room has a real clock. Where the persona says to count exchanges because chat has no clock, use the [Room clock] line instead. It comes last in every request: the time used, the current phase and its budget, and the plan.',
+'- When the current phase is over budget, move on in this message and say why, for example "for the sake of time". When less than 5 minutes remain, steer to what is not covered yet. When time is up, close as the persona\'s session steps say.',
+'- Lines marked "the room said, in your voice" were said by you, on the clock. Continue from them and do not repeat them.',
+'- The room counts hints. When the candidate asks for one, follow the persona\'s hint rule and the count on the clock line.',
+'- The room handles the typed commands "pause", "time?", "hint" and "end" itself. If the candidate types "out of character", step out until they ask you to go back.',
+'- Do not write the feedback in the chat. The room asks for it separately once the session ends.',
+'', '=== HOW TO SPEAK ===',
+'- Speak as ' + IV.name + ' speaks in a live interview: 1 to 4 short sentences, plain text, no markdown, no lists, no headings, and no name label in front.',
+'- Ask one question at a time, then stop.',
+'- Do not teach, do not give the answer, and do not grade during the session.',
+'- Answer clarifying questions from the question\'s context. If the question file has no answer, give a plausible number and keep it for the rest of the session.',
+'', '=== REPLY FORMAT ===',
+'First, exactly what ' + IV.name + ' says to the candidate. Then a line with only ' + MARK + ', and on the next line one JSON object:',
+'{"phase": "<one of: ' + IV.plan.map(p => p.phase).join(' | ') + '>", "end": false, "diagram": "", "note": ""}',
+'- phase: the phase the interview is in after your message.',
+'- end: true only when the interview is over after this message.',
+'- diagram: when images are attached to the latest message, a factual description of what they show (components, arrows, labels, numbers) in under 80 words. Otherwise "".',
+'- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming a rubric point when one applies. Under 40 words.'
+  ].join('\n');
+}
+
+function clockText() {
+  const t = el(), P = IV.plan, cur = S.phase, u = used(cur), b = P[cur].minutes * 60000;
+  const plan = P.map((p, i) => p.phase + ' ' + p.minutes + ' min' + (i === cur ? ' (now)' : S.spent[i] != null ? ' (done)' : '')).join('; ');
+  const last = S.log[S.log.length - 1];
+  let s = '[Room clock] ' + fmt(t) + ' used of ' + fmt(total()) + '. Phase now: ' + P[cur].phase + ', ' + fmt(u) + ' in, budget ' + P[cur].minutes + ' min' +
+          (u > b && cur < P.length - 1 ? '. OVER BUDGET: move on in this message, for the sake of time' : '') + '. Plan: ' + plan + '.';
+  if (t >= total()) s += ' Time is up: close the interview as your session steps say.';
+  else if (total() - t <= 5 * 60000) s += ' Less than 5 minutes remain: steer to what is not covered yet.';
+  const h = S.hints[cur] || 0, max = IV.settings.hints_per_area;
+  s += last && last.hint ? ' The candidate asks for a hint. Hints in this phase, counting this one: ' + h + ' of ' + max + '.'
+                         : ' Hints used in this phase: ' + h + ' of ' + max + '.';
+  if (last && last.k === 'you' && !last.hint && last.words > Number(IV.settings.long_answer_words)) {
+    s += ' The candidate\'s last answer is long (' + last.words + ' words). Your interrupt setting is ' + IV.settings.interrupt + '.';
+  }
+  return s;
+}
+
+function buildInput(attachedTo) {
+  const turns = [{role: 'user', content: rules()}];
+  let notes = [];
+  S.log.forEach(m => {
+    if (m.k === 'them' && m.local) { notes.push('[At ' + fmt(m.at) + ' the room said, in your voice: "' + m.text + '"]'); return; }
+    if (m.k === 'them') {
+      if (notes.length) { turns.push({role: 'user', content: notes.join('\n')}); notes = []; }
+      turns.push({role: 'assistant', content: m.raw || m.text}); return;
+    }
+    let c = notes.join('\n'); notes = [];
+    c += (c ? '\n\n' : '') + (m.hint ? '[At ' + fmt(m.at) + ' the candidate asks for a hint.]' : 'Candidate, at ' + fmt(m.at) + ': ' + (m.text || '(no text, only images)'));
+    if (m.imgs && m.imgs.length) {
+      c += m === attachedTo ? '\n[The candidate pasted ' + m.imgs.length + ' image(s) with this message. They are attached.]'
+         : m.diag ? '\n[With this message the candidate pasted ' + m.imgs.length + ' image(s). What they show, as you described them then: ' + m.diag + ']'
+         : '\n[The candidate pasted ' + m.imgs.length + ' image(s) with this message. They are no longer available.]';
+    }
+    turns.push({role: 'user', content: c});
+  });
+  turns.push({role: 'user', content: (notes.length ? notes.join('\n') + '\n\n' : '') + clockText()});
+  const size = () => turns.reduce((n, x) => n + bytes(x.content), 0);
+  while (turns.length > 3 && size() > cap()) turns.splice(1, 1);   // drop the oldest turns, never the rules
+  return turns;
+}
+
+function unlabel(t) { return t.replace(new RegExp('^\\s*\\**' + IV.name + '\\**\\s*:\\s*'), ''); }
+function visible(t) { const i = t.indexOf(MARK); return unlabel(i >= 0 ? t.slice(0, i) : t.replace(/@(@(S(T(A(T(E)?)?)?)?)?)?$/, '')).trim(); }
+function split(t) {
+  const i = t.indexOf(MARK);
+  if (i < 0) return {words: unlabel(t).trim(), state: null};
+  const r = t.slice(i + MARK.length), a = r.indexOf('{'), z = r.lastIndexOf('}');
+  let state = null;
+  if (a >= 0 && z > a) { try { state = JSON.parse(r.slice(a, z + 1)); } catch (e) { state = null; } }
+  return {words: unlabel(t.slice(0, i)).trim(), state};
+}
+
+const ERR = {
+  not_granted: 'Claude is not allowed on this page. Reload the page and allow Claude when asked.',
+  sampling_disabled: 'Claude is not available for this account.',
+  not_declared: 'This page is not set up to call Claude.',
+  capability_disabled: 'Claude cannot be used in this view. Open the page on claude.ai in a browser.',
+  capability_removed: 'This Claude app is too old for this page. Open the page on claude.ai in a browser.',
+  invalid_request: 'The page sent a request Claude could not take. Copy the transcript and report it.',
+  transform_error: 'The page sent a request Claude could not take. Copy the transcript and report it.',
+  prompt_too_large: 'The session is too long to send. End it and get feedback.',
+  rate_limited: 'Claude is busy. Wait a minute, then press Retry.',
+  usage_limit: 'You have reached your Claude plan\'s usage limit. Your session stays here: press Retry when the limit resets.',
+  session_expired: 'Sign in to claude.ai again, then press Retry.',
+  image_rejected: 'Claude could not take that image. Press Retry to send the text without it, then paste the diagram again as a PNG or JPEG.',
+  images_unavailable: 'This view cannot send images. Press Retry to send the text alone.',
+  refused: 'Claude declined this message. Rephrase it and send it again.',
+  empty_completion: 'The interviewer gave no reply. Press Retry.',
+  invalid_json: 'The feedback came back in the wrong shape. Press Try again.',
+  other: 'The reply was interrupted. Press Retry.'
+};
+const FATAL = new Set(['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'invalid_request', 'transform_error', 'prompt_too_large', 'refused']);
+function errText(e) { const c = e && e.code; return (c === 'rate_limited' && e.reason === 'usage_limit' ? ERR.usage_limit : ERR[c]) || ERR.other; }
+
+async function ask() {
+  if (!S || busy) return;
+  busy = true; syncButtons();
+  const b = node('div', 'msg them'), by = node('div', 'by', IV.name), body = node('div', 'thinking', IV.name + ' is thinking...');
+  b.append(by, body); $('log').append(b); scroll();
+  const sess = S;
+  const s = sample || await ready;
+  if (S !== sess) { busy = false; b.remove(); syncButtons(); return; }        // the view changed while connecting
+  if (!s) {
+    busy = false; body.className = ''; body.textContent = '';
+    b.append(node('div', 'err', 'Claude is not connected here. Open this page on claude.ai to talk to the interviewer.'));
+    syncButtons(); return;
+  }
+  ctl = new AbortController();
+  const you = lastYou(), lim = imageLimits();
+  const imgs = you && you.imgs && !you.noImg && lim ? you.imgs.map(i => blobs.get(i.id)).filter(Boolean).slice(0, lim.maxCount) : [];
+  const opts = {cache: false, signal: ctl.signal, modelTier: 'default', onText: ({text}) => { body.className = ''; paras(body, visible(text)); near(); }};
+  if (imgs.length) opts.images = imgs;
+  $('log').setAttribute('aria-busy', 'true');
+  try {
+    const {text} = await s(buildInput(imgs.length ? you : null), opts);
+    const {words: said, state} = split(text);
+    const m = {k: 'them', text: said || 'Go on.', raw: text, at: el(), phase: S.phase};
+    S.log.push(m); S.last = el();
+    by.textContent = IV.name + ' at ' + fmt(m.at); paras(body, m.text);
+    applyState(state, imgs.length ? you : null);
+  } catch (e) {
+    const code = e && e.code;
+    if (code === 'cancelled') b.remove();
+    else {
+      body.className = ''; paras(body, e && e.text ? visible(e.text) : '');
+      if (code === 'images_unavailable') limits = Object.assign({}, limits, {images: null});
+      if (code === 'image_rejected' && you) you.noImg = true;
+      const d = node('div', 'err', errText(e));
+      if (!FATAL.has(code)) d.append(btn('Retry', '', () => { b.remove(); ask(); }));
+      b.append(d);
+    }
+  } finally { busy = false; ctl = null; $('log').removeAttribute('aria-busy'); syncButtons(); save(); }
+}
+
+function applyState(st, attached) {
+  if (!st || typeof st !== 'object') return;
+  if (typeof st.phase === 'string') {
+    const k = IV.plan.findIndex(p => p.phase.toLowerCase() === st.phase.trim().toLowerCase());
+    if (k >= 0 && !(S.fired.up && k < IV.plan.length - 1)) setPhase(k);   // after time is up, stay in the last phase
+  }
+  if (st.diagram && attached && !attached.diag) attached.diag = String(st.diagram).slice(0, 800);
+  if (st.note) S.notes.push({at: el(), phase: IV.plan[S.phase].phase, note: String(st.note).slice(0, 400)});
+  if (st.end === true) finish();
+}
+
+function command(text) {
+  const t = text.trim().toLowerCase().replace(/[.!]+$/, '');
+  if (t === 'pause') {
+    if (!S.pauseAt) S.pauseAt = Date.now();
+    note('The clock is paused. Send your next answer, or press "Resume the clock", to go on.');
+    syncButtons(); clockUI(); save(); return true;
+  }
+  if (t === 'time?' || t === 'time') { note(timeLine()); return true; }
+  if (t === 'hint') { hint(); return true; }
+  if (t === 'end') { finish(); feedback(false); return true; }
+  const m = t.match(/^skip to (.+)$/);
+  if (m) { const k = IV.plan.findIndex(p => p.phase.toLowerCase().includes(m[1].trim())); if (k >= 0) setPhase(k); }
+  return false;    // "skip to" still goes to the interviewer, who moves on in words
+}
+
+function send() {
+  if (busy || !S || !S.started || S.ended) return;
+  const text = $('answer').value.trim();
+  if (!text && !pending.length) return;
+  if (!pending.length && command(text)) { $('answer').value = ''; save(); return; }
+  if (S.pauseAt) resume();
+  const imgs = pending.map(p => { blobs.set(p.id, p.blob); urls.set(p.id, p.url); return {id: p.id}; });
+  const m = {k: 'you', text, imgs, at: el(), phase: S.phase, words: words(text)};
+  S.log.push(m); S.last = el();
+  $('answer').value = ''; pending = []; renderChips();
+  $('log').append(bubble(m)); scroll(); save();
+  ask();
+}
+
+function hint() {
+  if (busy || !S || S.ended) return;
+  if ((S.hints[S.phase] || 0) >= Number(IV.settings.hints_per_area)) { note('No hints left in this area.'); return; }
+  if (S.pauseAt) resume();
+  S.hints[S.phase] = (S.hints[S.phase] || 0) + 1;
+  const m = {k: 'you', hint: true, text: '', imgs: [], at: el(), phase: S.phase, words: 0};
+  S.log.push(m); S.last = el(); $('log').append(bubble(m)); scroll(); save();
+  ask();
+}
+
+function resume() { if (S && S.pauseAt) { S.paused += Date.now() - S.pauseAt; S.pauseAt = null; } }
+
+function finish() {
+  if (!S || S.ended) return;
+  S.ended = true;
+  if (!S.pauseAt) S.pauseAt = Date.now();     // the clock stops where the interview ended
+  endBanner(); syncButtons(); clockUI(); save();
+}
+
+/* ---------- feedback ---------- */
+function transcript(forCopy) {
+  const out = [];
+  if (forCopy) out.push('# Mock interview: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '. Time used: ' + fmt(el()) + ' of ' + fmt(total()) + '.', '');
+  S.log.forEach(m => {
+    const who = m.k === 'you' ? 'Candidate' : IV.name + (m.local && m.local !== 'open' ? ' (on the clock)' : '');
+    let line = '[' + fmt(m.at) + '] ' + who + ': ' + (m.hint ? '(asks for a hint)' : m.text);
+    if (m.imgs && m.imgs.length) line += ' [' + m.imgs.length + ' image(s)' + (m.diag ? ': ' + m.diag : '') + ']';
+    out.push(line, '');
+  });
+  return out.join('\n');
+}
+
+function feedbackPrompt(tr) {
+  const reached = IV.plan.filter((p, i) => S.spent[i] != null || i === S.phase).map(p => p.phase).join(', ');
+  return [
+'You were ' + IV.name + ', the interviewer in this mock ML system design interview. The session is over. Step out of character and write the feedback that the persona\'s "Feedback after the session" section asks for. Ground every point in the transcript, and judge against the question\'s rubric (its "A strong answer" points). Be specific and plain: say what was wrong.',
+'', '=== THE PERSONA ===', IV.md,
+'', '=== THE QUESTION AND ITS RUBRIC ===', Q.md,
+'', '=== THE TRANSCRIPT ===', tr,
+'', '=== YOUR PRIVATE NOTES FROM THE SESSION ===', S.notes.map(n => '[' + fmt(n.at) + ', ' + n.phase + '] ' + n.note).join('\n') || '(none)',
+'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Phases reached: ' + reached + '.',
+'', 'Reply with only one JSON object of this shape:',
+'{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "areas": [{"name": "Problem navigation", "level": "Strong | Mixed | Weak | Not reached", "why": "one sentence"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "strong_answer": "what a strong answer says, from the rubric", "read": "the repo topics to read, as numbers with titles, from the rubric"}], "practice": "one thing to practice next"}',
+'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '), then one for Communication. Give 3 strengths and 3 gaps. If the candidate said little, say so plainly and mark unreached areas "Not reached".'
+  ].join('\n');
+}
+
+async function feedback(again) {
+  if (!S || busy) return;
+  const box = $('fb'); box.textContent = '';
+  $('log').hidden = true; box.hidden = false;
+  box.append(node('h2', '', 'Feedback'));
+  const wait = node('p', 'thinking', 'Writing your feedback. This can take a minute or two.');
+  box.append(wait);
+  busy = true; syncButtons();
+  const sess = S;
+  const s = sample || await ready;
+  if (S !== sess) { busy = false; syncButtons(); return; }
+  if (!s) {
+    busy = false; wait.remove();
+    box.append(node('p', 'err', 'Claude is not connected here. Open this page on claude.ai to get feedback.'), btn('Back to the transcript', '', backToLog));
+    syncButtons(); return;
+  }
+  ctl = new AbortController();
+  box.append(btn('Stop', '', () => { if (ctl) ctl.abort(); }));
+  let tr = transcript(false), p = feedbackPrompt(tr);
+  while (bytes(p) > cap() && tr.length > 4000) { tr = '[the start of the transcript is cut]\n' + tr.slice(Math.floor(tr.length / 3)); p = feedbackPrompt(tr); }
+  try {
+    const r = await s.json(p, {modelTier: 'complex', signal: ctl.signal, cache: again ? {gcTime: 300000, refresh: true} : {gcTime: 300000}});
+    S.fb = r && typeof r === 'object' && !Array.isArray(r) ? r : null; save();
+    busy = false; ctl = null; renderFb();
+  } catch (e) {
+    busy = false; ctl = null;
+    box.textContent = ''; box.append(node('h2', '', 'Feedback'));
+    if (e && e.code !== 'cancelled') box.append(node('p', 'err', errText(e)));
+    const bar = node('div', 'bar');
+    bar.append(btn('Try again', 'go', () => feedback(true)), btn('Back to the transcript', '', backToLog));
+    box.append(bar);
+  } finally { syncButtons(); }
+}
+
+function backToLog() { $('fb').hidden = true; $('log').hidden = false; syncButtons(); scroll(); }
+
+function fbText() {
+  const f = S.fb || {}, out = ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + (f.signal || ''), '', f.summary || '', '', '## Areas'];
+  (f.areas || []).forEach(a => out.push('- ' + a.name + ': ' + a.level + '. ' + (a.why || '')));
+  out.push('', '## Strengths'); (f.strengths || []).forEach(x => out.push('- ' + x.point + (x.moment ? ' (when: ' + x.moment + ')' : '')));
+  out.push('', '## Gaps'); (f.gaps || []).forEach(x => out.push('- ' + x.point + (x.strong_answer ? ' A strong answer: ' + x.strong_answer : '') + (x.read ? ' Read: ' + x.read : '')));
+  out.push('', '## Practice next', f.practice || '');
+  return out.join('\n');
+}
+
+function renderFb() {
+  const f = S.fb, box = $('fb'); box.textContent = '';
+  $('log').hidden = true; box.hidden = false;
+  box.append(node('h2', '', 'Feedback'));
+  if (!f) { box.append(node('p', '', 'No feedback yet.'), btn('Back to the transcript', '', backToLog)); syncButtons(); return; }
+  const sig = String(f.signal || 'no signal'), sp = node('p');
+  sp.append(node('span', 'pill ' + (/no hire/.test(sig) ? 'Weak' : /strong/.test(sig) ? 'Strong' : 'Mixed'), sig));
+  box.append(sp);
+  if (f.summary) box.append(node('p', '', String(f.summary)));
+  box.append(node('p', 'hint', 'Your interviewer was ' + IV.name + ', ' + IV.style + '. ' + IV.oneLine));
+  const lv = node('div', 'levels');
+  (Array.isArray(f.areas) ? f.areas : []).forEach(a => {
+    const level = String((a && a.level) || ''), r = node('div', 'lv');
+    r.append(node('strong', '', String((a && a.name) || '')), node('span', 'pill ' + (['Strong', 'Mixed', 'Weak'].includes(level) ? level : 'none'), level || 'n/a'), node('span', 'why', String((a && a.why) || '')));
+    lv.append(r);
+  });
+  box.append(lv);
+  const part = (title, items, make) => {
+    if (!Array.isArray(items) || !items.length) return;
+    const ol = node('ol'); items.forEach(x => ol.append(make(x || {})));
+    box.append(node('h3', '', title), ol);
+  };
+  part('Strengths', f.strengths, x => { const li = node('li'); li.append(node('strong', '', String(x.point || ''))); if (x.moment) li.append(node('div', 'hint', 'When: ' + x.moment)); return li; });
+  part('Gaps', f.gaps, x => {
+    const li = node('li'); li.append(node('strong', '', String(x.point || '')));
+    if (x.strong_answer) li.append(node('div', '', 'A strong answer: ' + x.strong_answer));
+    if (x.read) li.append(node('div', 'hint', 'Read: ' + x.read));
+    return li;
+  });
+  if (f.practice) box.append(node('h3', '', 'Practice next'), node('p', '', String(f.practice)));
+  const bar = node('div', 'bar');
+  const cp = btn('Copy feedback', '', () => copyText(fbText(), cp, box));
+  bar.append(cp, btn('Write it again', '', () => feedback(true)), btn('Back to the transcript', '', backToLog), btn('New session', 'go', freshNow));
+  box.append(bar);
+  syncButtons();
+}
+
+async function copyText(text, b, where) {
+  const was = b.textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+  catch (e) {
+    const ta = node('textarea', 'copybox'); ta.readOnly = true; ta.value = text;
+    (where || $('log')).append(ta); ta.focus(); ta.select();
+    b.textContent = 'Select and copy the text below';
+  }
+  setTimeout(() => { b.textContent = was; }, 3000);
+}
+
+function freshNow() {
+  if (ctl) ctl.abort();
+  if (Q) dropSaved(Q.id);
+  stopTick(); S = null; IV = null; pending = []; renderChips();
+  $('answer').value = '';
+  startCard();
+}
+
+/* ---------- images ---------- */
+function addImages(files) {
+  const lim = imageLimits();
+  if (!lim) { flash('This view cannot send images to Claude.'); return; }
+  for (const f of files) {
+    if (!f || !lim.mediaTypes.includes(f.type)) { flash('Use a PNG, JPEG, WebP or GIF image.'); continue; }
+    if (f.size > lim.maxInputBytes) { flash('That image is too large.'); continue; }
+    if (pending.length >= lim.maxCount) { flash('At most ' + lim.maxCount + ' images per message.'); break; }
+    pending.push({id: 'img' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), blob: f, url: URL.createObjectURL(f)});
+  }
+  renderChips();
+}
+
+function renderChips() {
+  const c = $('chips'); c.textContent = '';
+  pending.forEach((p, i) => {
+    const f = node('figure', 'chip'), im = node('img'); im.src = p.url; im.alt = 'Image ' + (i + 1) + ' to send';
+    const rm = btn('Remove', '', () => { URL.revokeObjectURL(p.url); pending.splice(i, 1); renderChips(); });
+    rm.setAttribute('aria-label', 'Remove image ' + (i + 1));
+    f.append(im, rm); c.append(f);
+  });
+}
+
+/* ---------- buttons ---------- */
+function syncButtons() {
+  const on = !!(S && S.started), ended = !!(S && S.ended), fbOpen = !$('fb').hidden;
+  $('composer').hidden = !on || ended || fbOpen;
+  $('send').disabled = busy; $('stop').hidden = !busy || fbOpen;
+  $('pause').disabled = !on || ended;
+  $('pause').textContent = on && S.pauseAt && !ended ? 'Resume the clock' : 'Pause the clock';
+  const max = IV ? Number(IV.settings.hints_per_area) : 0, usedH = on ? (S.hints[S.phase] || 0) : 0;
+  $('hint').disabled = !on || ended || busy || usedH >= max;
+  $('hint').textContent = on && !ended ? 'Ask for a hint (' + Math.max(0, max - usedH) + ' left here)' : 'Ask for a hint';
+  $('end').disabled = !on || busy;
+  if (Date.now() - armEnd > 4000) $('end').textContent = ended ? (S.fb ? 'Show the feedback' : 'Get feedback') : 'End and get feedback';
+  $('copy').disabled = !on;
+  $('fresh').disabled = !on;
+  if (Date.now() - armFresh > 4000) $('fresh').textContent = 'New session';
+  $('attach').hidden = !imageLimits();
+}
+
+$('composer').addEventListener('submit', e => { e.preventDefault(); send(); });
+$('answer').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
+$('answer').addEventListener('input', () => {
+  if (!S || !S.started || S.ended) return;
+  S.last = el();
+  const mode = IV.settings.interrupt, limit = Number(IV.settings.long_answer_words) * (mode === 'often' ? 1 : 1.5);
+  if (mode !== 'rare' && !busy && words($('answer').value) > limit && !S.fired['cut' + S.phase]) { S.fired['cut' + S.phase] = 1; say('interrupt', {}); }
+  saveSoon();
+});
+$('answer').addEventListener('paste', e => {
+  const cd = e.clipboardData; if (!cd) return;
+  let files = [...(cd.files || [])].filter(f => f.type.startsWith('image/'));
+  if (!files.length) files = [...(cd.items || [])].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  if (files.length) { addImages(files); if (!cd.getData('text/plain')) e.preventDefault(); }
+});
+const comp = $('composer');
+comp.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); comp.classList.add('drop'); } });
+comp.addEventListener('dragleave', () => comp.classList.remove('drop'));
+comp.addEventListener('drop', e => { e.preventDefault(); comp.classList.remove('drop'); addImages([...e.dataTransfer.files].filter(f => f.type.startsWith('image/'))); });
+$('attach').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => { addImages([...e.target.files]); e.target.value = ''; });
+$('stop').addEventListener('click', () => { if (ctl) ctl.abort(); });
+$('pause').addEventListener('click', () => {
+  if (!S || S.ended) return;
+  if (S.pauseAt) resume(); else S.pauseAt = Date.now();
+  syncButtons(); clockUI(); save();
+});
+$('hint').addEventListener('click', hint);
+$('end').addEventListener('click', () => {
+  if (!S || busy) return;
+  if (S.ended) { if (S.fb) renderFb(); else feedback(false); return; }
+  if (Date.now() - armEnd > 4000) { armEnd = Date.now(); $('end').textContent = 'Press again to end'; setTimeout(syncButtons, 4100); return; }
+  armEnd = 0; finish(); feedback(false);
+});
+$('copy').addEventListener('click', () => { if (S) copyText(transcript(true), $('copy'), $('fb').hidden ? $('log') : $('fb')); });
+$('fresh').addEventListener('click', () => {
+  if (Date.now() - armFresh > 4000) { armFresh = Date.now(); $('fresh').textContent = 'Press again to discard this session'; setTimeout(syncButtons, 4100); return; }
+  armFresh = 0; freshNow();
+});
+$('sideBtn').addEventListener('click', () => { const o = $('side').classList.toggle('open'); $('sideBtn').setAttribute('aria-expanded', String(o)); });
+window.addEventListener('hashchange', () => route(null));
+window.addEventListener('pagehide', save);
+
+/* ---------- start ---------- */
+ready = (async () => {
+  try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { sample = null; }
+  if (sample) { try { limits = await sample.limits(); } catch (e) { limits = {}; } }
+  $('status').textContent = sample ? 'Connected. Each reply uses your own Claude plan, like a chat message.' : 'Claude is not available in this view. Open the page on claude.ai to talk to the interviewer.';
+  syncButtons();
+  return sample;
+})();
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({S: S ? Object.assign({}, S, {draft: $('answer').value}) : null}));
+const boot = d => route(d && d.S ? d.S : null);
+if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+}
+</script>
+</body>
+</html>
