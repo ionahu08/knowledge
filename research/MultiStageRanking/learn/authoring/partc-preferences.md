@@ -2585,6 +2585,26 @@ pair scored through shared embeddings, lower latency than DCN).
   summary). Corrected from the reader's version, which led the first gap with "it doesn't consider
   different candidate": that gap is about the user, and the candidate is the second gap.
 
+- 2026-12-24. C1.6.4.1 "The design: two towers": "The upgrade splits the ranker into two towers" became
+  "The upgrade changes the user's side of the input. A user tower reads the user's features and history
+  first, and the DCNv2 and its heads become the mixed tower", at the reader's request ("the ranker" was
+  too broad). Not "only the input": the mixed tower also goes from 2 to 8 cross layers.
+
+- 2026-12-24. The same sentence, at the reader's request: "The upgrade splits the ranker into two
+  towers" kept as the lead, then "Specifically, it changes the user's side of the input: ...".
+
+- 2026-12-24. The same sentence, in the reader's frame: the DCNv2 body stays and becomes the mixed tower
+  (its cross and deep networks and its heads); the user's input features, their other features and
+  their history, get a tower of their own, the user tower.
+
+- 2026-12-24. C1.6.4.1: the part "The sequence features: four event lists" renamed "What the user tower
+  reads: four event lists", at the reader's request; its Why section and C1.6.4's list of parts follow.
+
+- 2026-12-24. C1.6.4.1 "What the user tower reads" as four numbered steps, from the reader's own list:
+  split the history by source into four lists of at most the last 100 events (with the table); turn
+  each event into a token of 128 numbers (the token details); stack into 4 x 100 x 128 and flatten into
+  400 rows for the user tower; pad each list shorter than 100 and mask the padding.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
