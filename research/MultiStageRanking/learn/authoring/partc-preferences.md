@@ -42,6 +42,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 | P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
 | P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23; changed by P21 on 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
+| P18 | The choice between the design and one alternative reads as Pros, then Cons, each a numbered list with bold leads, then a "So:" that says when to switch; not a two-column table | 2026-12-23 | C1 (C1.6.3.1) | C2, C3, when the reader asks |
+| P19 | A comparison of several models reads as a chain: each model has How, Pros and Cons, and each con names the later model that fixes it; a table sums up the chain (Model, Fixes from the model before, Leaves open); where two models fix two different cons, they are two branches, closed by "Why X over Y here" | 2026-12-23 |
 | P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
 | P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
 
@@ -2162,6 +2164,309 @@ is the correct way to deal with this?"
   follow-up), the tree link C1.2.6 -> C1.3.2, and mock Q01. Checked the same way: all OK, with the same
   one tree warning.
 
+## P18. A trade-off reads as pros, then cons
+
+**The reader's words (2026-12-23).** After the table "One model or several" in C1.6.3.1, and after
+pointing to A5.4.1: "for example I remember 1. pros 1) enable knowledge sharing between heads especially
+for sparse tasks 2) dense tasks can act as regularizer for sparse task to avoid overfitting 3) cheaper
+to train, run, maintain and deploy a single model than multiple 4) xx 2. cons a. can have task conflict
+which needs loss weighting or MMoE/PLE b. sometimes loss weighting can not fix c. more knobs to tune d.
+iteration become slower. I like this format better."
+
+**The rule.** When the design picks one option over one alternative, the Why gives the pros of the
+pick as a numbered list, then its cons as a numbered list, each item with a bold lead that states the
+claim, then one "So:" with the rule for when to switch. A table stays for a comparison of three or more
+options, such as the alternatives to DCNv2.
+
+**Corrections.** The reader's list had a fourth pro to fill in. A5.4.1's further advantages (each
+signal visible on its own, a serving blend that changes without a retrain, a metric per head) compare
+one model with a composite label, not with separate models, which have them too. So C1.6.3.1 has three
+pros. Retraining pace, which A5.4.1 does not list, joins con d: the days 2-7 heads read labels at least
+7 days old.
+
+**Applied.** C1.6.3.1 on 2026-12-23: the table and "When to split a head off" became three pros, four
+cons and a "So:" (start with one body; split a head off when it still loses to its single-task model
+with MMoE or PLE, or needs its own pace or release). The follow-up on separate models shrank to a
+spoken answer. C1.6.3.2's Why section "Task conflict" (sharing helps, sharing hurts, the fix) was
+removed, because cons a and b now hold it; its box line on MMoE and PLE stays.
+
+- 2026-12-23. The reader asked whether C1.6 teaches MMoE and PLE, how far to go in a design answer,
+  and whether it has the loss-weighting strategies they remembered ("all losses decrease together; if
+  one task's loss is high, raise its weight; if several oscillate, tune the learning rate", plus three
+  or four formulas). C1 named MMoE and PLE only, and had inverse frequency and the oscillation failure
+  only. Added, from core A5.2 and A5.4 with links to A5.4.6, A5.5.3 and A5.5.6: in C1.6.3.2 Why, "How
+  MMoE and PLE work" (shared bottom, experts, one gate per head, why it eases a conflict, PLE's private
+  experts and the seesaw, the cost) with an ad example of three experts and two gates; terms shared
+  bottom, expert and gate. In C1.6.3.3 Why, under part e: "Tuning the task weights: count the heads that
+  go wrong" (one head oscillates: its weight is too high; one stalls: too low; every head oscillates:
+  the learning rate; one up and another down: a conflict, so MMoE, PLE or PCGrad), and "Methods that
+  set the weights" (inverse frequency, loss-weighted, uncertainty weighting, DWA, GradNorm, PCGrad, each
+  with what it fixes and where it fails), then running-mean normalization, random loss weighting as the
+  baseline, why inverse frequency here, and the opposite directions of the loss-weighted rule and
+  uncertainty weighting. Correction to the reader's version: the learning rate is the cause when every
+  head oscillates, not several; one head that oscillates needs a lower weight. The failure "a task
+  weight set too high" left What goes wrong, because the table holds it.
+
+- 2026-12-23. C1.6.3.1 Why, "The alternatives": rebuilt from the reader's own notes, in their note
+  style (Pros / Cons sub-bullets), keeping every point: a. classic models (logistic regression, decision
+  tree, ensembles, bagging, boosting with GBDT as the example, GBDT + LR from the old section, SVM); b.
+  neural networks; c. which neural net (a table of DNN, DeepFM, DCNv1 and DCNv2, then why DCNv2 over a
+  DNN, over DCNv1 and over DeepFM). The old table's GBDT row went into GBDT's cons; the follow-up "Why
+  DCNv2 and not DeepFM?" went into the DeepFM part, so three follow-ups remain. Corrections to the
+  notes: boosting reduces mainly bias, not "both bias and variance" (core A5.3), and it suits weak
+  (high-bias) learners such as shallow trees, not complex ones; ensembles do not both reduce a tree's
+  variance (bagging does, boosting reduces bias); multicollinearity is not something LR fails to
+  "model": correlated features make its weights unstable; DCNv1 gives each input dimension one weight
+  shared by every output position (rank 1), not one weight for all pairs; low-rank DCNv2 has fewer
+  parameters than a full matrix but more than DCNv1's 2d per layer; NNs do not "solve" collinearity,
+  it hurts them less. Added: SVM outputs a margin, not a probability, so the auction would need Platt
+  scaling; the page's own numbers for low rank (d = 300, r = 75: 90,000 to 45,000 per layer). Dropped:
+  "train more reliably and stably at scale", which has no source here; the rank cap and the ease of
+  optimizing explicit crosses carry the same point. SVM and DCN-Mix are marked general practice.
+
+- 2026-12-23. C1.6.3.1 Why, "The alternatives", c. Which neural net: at the reader's request, Wukong and
+  InterFormer joined the table, with two parts after "Why DCNv2 over DeepFM". "Why Wukong over DCNv2: an
+  interaction scaling law" (the reader's idea): DCNv2 stops improving as it grows, the scaling law and
+  Wukong's measured line, stacked FM blocks with the order doubling, why it scales, when it pays off.
+  "Why InterFormer over the others: sequence and non-sequence features steer each other" (the reader's
+  idea, "let them boost each other"): late fusion goes one way, InterFormer's flow goes both ways at
+  every layer (core A3.4), less is lost than in one mean, Wukong and InterFormer fix different gaps and
+  can be combined, when it pays off. Wukong is not on C1 elsewhere since 2026-12-19, so this part is
+  its only place on the page.
+
+- 2026-12-23. C1.6.3.1 Why, cleaned at the reader's request ("can the logic be improved or made
+  cleaner"). SVM removed entirely, at the reader's decision: outdated, nobody uses it for ranking (its
+  part, its term and its not-in-core row). The rest as proposed:
+  1. The Why block follows the box (P14): The goal (why probabilities), Ranking against retrieval (what
+     the ranker can cross; the items reordered to Retrieval, The ranker, Context), Why it is the first
+     ranker (the cross example, then the alternatives), One model, where production often runs several
+     (pros, cons, So).
+  2. The alternatives: a. classic models as LR, decision tree, then ensembles with bagging, boosting and
+     GBDT + LR nested under them, so GBDT + LR leads into b. neural networks; c. which neural net to
+     start with, DCNv2, its parts in the table's row order (DNN, DeepFM, DCNv1); d. after DCNv2, two
+     upgrades for two gaps (Wukong, InterFormer), with "Against Wukong" turned into d's So.
+  3. Repeats cut: bias and variance said once, in the bagging and boosting leads; DeepFM's "simpler CTR
+     tasks" kept only in its So, and its rank sentence left to the DCNv1 part; DCNv1's "The result" kept
+     only its new points; the follow-up "Why DCNv2 and not gradient-boosted trees?" removed, its 5
+     million ad IDs and "trees split on raw values" moved into GBDT's cons (two follow-ups remain).
+  4. 90,000 made unambiguous: 90,000 to 45,000 per layer, so the 2 cross layers hold 90,000 weights, the
+     number the box gives; DeepFM's So says 90,000 weights, not 90,600 parameters.
+
+- 2026-12-23. At the reader's request ("make sure this content is also covered in A1-A9"), the C1.6.3
+  additions of the day were checked against Sections A and B, point by point. Already taught there: the
+  pros and cons of one body (A5.4.1), MMoE and PLE (A5.4.1, A5.4.6), the weight-tuning table and the
+  weighting methods (A5.5.3, A5.5.6), the model families, bagging, boosting and GBDT + LR (A5.3.8), DCN
+  v1 against v2 and low rank (A5.3.2, A5.3.3), DeepFM against DCNv2 (A5.3.10), the MLP and the dot
+  product (A5.8.3), Wukong and the scaling law (A5.8), late fusion and InterFormer (A3.6.7). Missing,
+  so added to core first (dated notes) and then to the A5 page: collinear features and "expensive to
+  train" (core A5.3, A5.3.8); which trees each ensemble uses, and AdaBoost's reweighting (core A5.3,
+  A5.3.8); DCN-Mix (core A5.3, A5.3.3); when a head moves to its own model (core A5.2, A5.4.1); a
+  history enters pooled, and Wukong and InterFormer as fixes for different gaps (core A5.7, A5.8.4;
+  InterFormer Sec. 4.2 read for its open interaction module). C1's Source line now cites these, and
+  two not-in-core rows were deleted (DCN-Mix; Wukong and InterFormer) and one narrowed to the claim
+  about what production systems run. The interview opening line stays on C1 only.
+
+## P19. Several models read as a chain, each fixing the one before
+
+**The reader's words (2026-12-23),** written in Chinese and given here in English. After asking for "Why
+DeepFM over a DNN" and "Why InterFormer over Wukong" in C1.6.3.1 part c: "do you think it is better to
+compare them one pair at a time, or, like the classic models, to list pros and cons and say what the next
+model fixed in this one?" Asked for the recommended version ("change it").
+
+**The rule.**
+
+- Each model is one item with How, Pros and Cons, the format of the classic models (P18 for one
+  alternative; this rule for a series).
+- Each con ends by naming the model that fixes it ("DeepFM adds explicit pairs."), so one model's con is
+  the next model's fix, said once.
+- A table sums up the chain, with the columns Model, Fixes (from the model before) and Leaves open.
+- The item labels name the step: "DeepFM, over a DNN: explicit pairs.", not "why it beats", because a
+  later model fixes one weakness and is not better in every setting.
+- Where two models each fix a different con of the same model, they are branches, not steps. The part
+  closes with "Why X over Y here": the reasons for this design, then a "So:".
+- The rule for when to fall back to a simpler model stays, as the "So:" of the model it compares with
+  ("So, against DeepFM:").
+
+**Applied.** C1.6.3.1 part c on 2026-12-23: DNN, DeepFM, DCNv1, DCNv2, each with How, Pros and Cons. The
+old "Why DCNv2 over a DNN" split between the DNN's cons (an MLP learns even a dot product poorly) and
+DCNv2's pros (the deep network still learns the higher orders); "Why DCNv2 over DeepFM" became DeepFM's
+cons, DCNv1's pros (explicit crosses are easier to optimize) and DCNv2's "So, against DeepFM"; "Why
+DCNv2 over DCNv1" became DCNv1's cons and DCNv2's pros (a weight per pair, low rank, the rank caps the
+capacity, DCN-Mix). The table's columns changed from Crosses, Fits when and Failure to the chain's. Part
+d: Wukong and InterFormer as two branches with Fixes, How, Pros, Cons and When it pays off, closed by
+"Why InterFormer over Wukong here": the gap here is in the history (an ad click every 5 days against
+many likes and views a day), and the cost per ad (Wukong's compute is paid by every ad, 100 times per
+request; InterFormer's user tower runs once per request). New: DeepFM's pros (the pairs explicit, a rare
+pair scored through shared embeddings, lower latency than DCN).
+
+- 2026-12-23. C1.6.3.2 checked against the reader's DCNv2 notes and a figure from the DCN-V2 paper (its
+  Figure 2, one cross layer) with the low-rank steps. Already there: the three parts, x_0 as the shared
+  input, the cross formula, order L + 1 from L layers, parallel and stacked, the deep blocks, the heads.
+  Added: the low-rank layer as a formula and three steps (compress h = V_l^T x_l, project back
+  g = U_l h + b_l, multiply by x_0 and add x_l), in the Why and in the figure's side panel, which split
+  its one box into two; the name Hadamard product; counts log-scaled then standardized, and no
+  projection, because x_0 is one flat list (DLRM projects); where the logit comes from (each head's
+  linear layer, no activation); a stacked design has no join. Corrections to the notes: the bias b_l is
+  added before the multiply, so x_0 multiplies it too (the reader's figure puts b outside the product,
+  and its last step drops it); this design puts BatchNorm after the ReLU (core A5.3), where the notes
+  had Linear -> BN -> ReLU -> Dropout, which many implementations use (marked general practice);
+  the deep network's last layer is not the logit here, because the heads read its 128 numbers.
+
+- 2026-12-23. C1.6.3.2 Why shortened and ordered by the box (P14), at the reader's OK. Sections: The
+  steps (the input x_0, the deep network with where the logit comes from, parallel or stacked, the
+  parameters), The cross layer (term by term, then low rank in three steps), Settings (how to pick
+  them, moved from What goes wrong), One body, seven heads (a shared cross, then MMoE and PLE with
+  their example), What goes wrong (a composite label; every new head). Cut as repeats: the paragraph
+  "each layer multiplies by x_0 once" (said in the box and the figure); the Why's copy of the cross
+  formula (the box keeps it, now named the Hadamard product); "What a head costs" (the box and the
+  parameter table); the example's separate pCVR model and shared embeddings (a follow-up and the box);
+  the cross-against-deep table (the box, the parameter table and a follow-up); two What goes wrong
+  items, a sigmoid on a value multiplier (the box) and an MLP alone (a follow-up). Also on C1.6.3.1:
+  "every pair of dimensions" became "every pair of positions (i, j), position i of x_0 and position j
+  of x_l", and DCNv1's con reads "every pair of positions (i, j) gets the weight w_l[j], the same for
+  every position i: 300 weights for 90,000 pairs".
+
+- 2026-12-23. C1.6.3.1 DCNv1 and DCNv2: "pair" became "feature pair" and "position i" became "the
+  feature at position i", so the pair is clear on review; one sentence says a position holds one
+  number (a numeric feature, or one number of an embedding). DCNv1's con opens with its cause: "only
+  one scalar per layer, x_l . w_l, so the feature pairs share their weights". At the reader's request,
+  a worked x_1 example after DCNv2 (x_0 = [1, 2, 3], biases 0: v1 with w_0 = [0, 1, 0] gives
+  [3, 6, 9] = 3 x x_0; v2 with rows [0, 1, 0], [0, 0, 1], [1, 0, 0] gives [3, 8, 6]) and a two-panel
+  figure, viz-C1-6-3-1-x1, with the weight rows, what each position reads, the product and its
+  feature pair, and x_1.
+
+- 2026-12-23. C1.6.3.1 DCNv1 and DCNv2 shortened by 29%, keeping the plain style: the feature pair is
+  defined once (in DCNv1's con), the order L + 1 is said once (DCNv1's pros), the reader's sentence is
+  split (v1's single global pattern ends DCNv1's con; "DCNv2 replaces w_l with a full d x d matrix
+  W_l, letting each layer learn multiple independent interaction patterns" is DCNv2's How), and the
+  d = 1,000 low-rank example is cut. Then, at the reader's request, DCNv2's two cons became two
+  bullets with their mechanism (a bigger cross network gave no gain in the Wukong paper; the history
+  is the mean of its tokens, so no single past action reaches the cross layers), and a new pro, "Why
+  low rank is enough", gives core A5.3's three reasons (redundant inputs, few interaction factors,
+  rare pairs sharing patterns) and the paper's rank d / 4 lesson.
+
+- 2026-12-23. C1.6.3.1: DHEN added to the chain between DCNv2 and Wukong, at the reader's request, from
+  the DHEN paper (Zhang et al. 2022, KDD; copy saved as papers/DHEN.pdf). DCNv2 now has three gaps:
+  one kind of interaction (DHEN fixes), stops improving as compute grows (Wukong), the history pooled
+  (InterFormer). DHEN's item follows P19: Fixes, How in four steps (input list, several modules,
+  ensemble with shortcut and normalization, stacking), three pros with the paper's numbers, four cons
+  each naming its fix, When it pays off. Wukong is now "over DHEN": it keeps DHEN's layer shape with
+  two fixed modules (same Meta group); the Wukong paper does not test DHEN, and the page says so.
+  Also: the table gained a DHEN row, "Why InterFormer over DHEN and Wukong here", a follow-up "Why not
+  start with DHEN?", NE and DHEN in Terms, and C1.6.4's DHEN definition became a pointer back.
+
+- 2026-12-23. C1.6.3.2's step table: the CVR-heads row says each head trains only through pCTR x pCVR
+  (ESMM), so the product is pCTCVR and the head stays pCVR (the reader asked whether the heads are
+  really CTCVR). The box's exp bullet says the head trains on log(m), so its linear layer outputs
+  log m. C1.6.3.3 part c, at the reader's request: "Why the log of the multiplier" as four bullets
+  (where the log comes from, an even range, relative error, features as factors), "Why Huber, and not
+  MSE or RMSE" as five (the formula, the capped gradient on e = 0.2 and 4 with delta = 1, why
+  outliers remain after the log, RMSE trains like MSE, delta), then the bias example; RMSE in Terms;
+  core B1.1 (Regression Losses) cited.
+
+- 2026-12-23. C1.6.3.1 "Why low rank is enough": the three reasons shortened to one sentence each, at the
+  reader's OK ("a few dozen crosses" written as "a limited number", since core gives no number).
+  C1.6.3.3 "Why the log of the multiplier" gained two bullets, after the reader asked whether the log
+  is there to make a right-skewed m normal: the goal is symmetric residuals given the features, not a
+  normal m; and the log-normal link (MSE on the log is the maximum-likelihood fit, Huber for heavier
+  tails, the mean is the geometric mean x exp(sigma^2 / 2)), marked general practice.
+
+- 2026-12-23. C1.6.3.2 deep network: a bullet "ReLU and dropout both write zeros, for different
+  reasons", after the reader noticed both set values to 0: one vector h = [2, -1, 3, -0.5] through
+  ReLU (negatives, every step and at serving, the non-linearity) and through dropout (random
+  positions, training only, doubled by 1 / (1 - p)), then their gradients (dead ReLU against one step).
+  Core B1.2 and B1.4 cited.
+
+- 2026-12-23. C1.6.3.2 "Wide, then narrow" rewritten from the reader's own sentences, as three bullets:
+  wide first, so the model is expressive enough (each neuron a weighted sum plus a ReLU, one pattern
+  each); then narrow, to keep what helps (fewer, higher-level features; 128 + 300 = 428 for the heads);
+  why not 1,024 everywhere (3,145,728 weights in the last three layers, about 4.6x the 688,128).
+
+- 2026-12-23. C1.6.3.2 "The cross layer": after the term-by-term list, "Why the residual + x_l", from
+  the reader's three pros, sharpened: it keeps every lower-order cross; the gradient reaches the early
+  layers through the 1 in 1 + f'(x) (0.5^10 without it); each layer learns only a change; an unhelpful
+  layer can become the identity (x_0 (*) 0 + x_l = x_l), in principle and not guaranteed (the DHEN
+  paper's list). The fourth item of the list now only says the residual adds the input back.
+  Residual learning marked general practice (He et al. 2016).
+
+- 2026-12-23. C1.6.3.3 part a, the negatives bullet, reworded at the reader's request: "the head's event
+  did not happen, such as a shown ad with no click"; "the live system chose these ads"; "Retrieval does
+  not use them as its main negatives, for the same reason", with the eligible set's size (about 50,000)
+  and "most of them were never shown". The old "leaves them out" skipped the step.
+
+- 2026-12-23. C1.6.3.3 part c: after "Why the product loss", the reader asked that the page hold how the
+  product loss is computed: five steps for one row and one leg (pCTR and pCVR from their logits, their
+  product p, the label clicked and converted in that leg, the BCE on p, the leg's term as the mean over
+  its masked rows times its task weight).
+
+- 2026-12-23. C1.6.3.3: Why part e gained "Why weight the heads at all" (mean BCE 0.693, 0.078 and
+  0.056 at the true rates; the click loss 8.9 and 12.4 times the conversion losses; weight x rate = 1).
+  Then, at the reader's OK, the topic was cut by 10% of its text and its Why sectioned by the box
+  (P14): One training step; a. Rows and negatives; b. Downsampling; c. The product loss; c. The value
+  multiplier loss; d. Masks; e. Task weights; f. Optimizers and passes; g. Retraining and fit; What goes
+  wrong. Cut as repeats: the box's "One correction" (merged) and g's "Delayed conversions"; "Opposite
+  directions"; six of eight What goes wrong items (kept: focal loss at p = 0.15, a masked loss divided
+  by the batch size); six of nine follow-ups (kept: task weight against pos_weight, a listwise loss,
+  how to set the weights). Moved into Why d: the age mask's failure on new ads, "the newest rows still
+  train", and why a click ad with tracking keeps its conversion labels.
+
+- 2026-12-23. C1.6.3.3's box as questions and answers, at the reader's request ("rephrase the title to
+  make it a Q&A easier to understand", then "all of them"): the seven part titles became questions
+  (a. What is one training row, and what are its labels? ... g. How often does the model retrain?), and
+  each bullet's bold lead became the question its bullet answers (What are the weights? Why a task
+  weight and not pos_weight? ...). Headings (h3, h4) stay statements, as the tree check requires. The
+  Why headings keep their names. Other topics keep their format until the reader asks.
+
+- 2026-12-23. After the reader's questions on task weights, pos_weight and the value multiplier
+  weight, at the reader's choice of items 1, 2, 3, 5, 6 and 7:
+  - C1.6.3.3 box e: "Why weight 1 for the value multipliers?" names the mechanism (averaging over its
+    own converted rows already divides by the rate; the log keeps a row's loss the size of a BCE term),
+    and Why e gains "Why the value multiplier losses need no such weight" (1 / 3.8 = 67 / 256 = 0.26;
+    1 / 2.6 = 100 / 256 = 0.39; Huber 2.5 at a residual of 3 against a BCE of 2.3 at p = 0.1).
+  - C1.6.3.3 box e: "Why a task weight and not pos_weight?" states that pos_weight k trains to the
+    same predictions as upsampling positives k times or keeping 1 / k of the negatives, and that
+    downsampling's w = 0.0101 acts like a pos_weight of 99. Terms: pos_weight is PyTorch's name for
+    the class weight of C1.5.4.1.
+  - Fixed, core first: "a task weight scales one head's step" holds for plain SGD only. Under AdamW a
+    constant on one loss cancels in the layers only that loss trains, and the weight sets the task's
+    share of the shared-layer updates (core A5.4, qa 36 SUPERSEDED in part, A5.5.3, C1.6.3.3, C2).
+  - Fixed: core A5.3 and A5.3.5 no longer say the widening or the narrowing prevents overfitting.
+  - DHEN moved into core A5.7 (a new section) and the A5 page (A5.8.3, with a check question and a
+    What to remember line; A5.8.4 "Where the layer comes from"). C1.6.3.1 and C1.6.4 cite it; four
+    not-in-core rows deleted (C1: 121). Three check-constants rules added and replayed.
+
+- 2026-12-23. C1.6.3.3 Why c, the Huber passage, reordered to the reader's logic ("what's Huber loss,
+  how to calculate it, cap usage, what is delta, how to set its value; compare Huber, MSE and MAE and
+  why Huber here; why cap"): retitled "Why Huber, and not MSE or MAE", a summary sentence, then six
+  numbered steps: what Huber computes (0.02 and 3.5 at e = 0.2 and 4), the cap, what delta is, how to
+  set delta (three steps; 1.345 x the residual standard deviation, general practice, a new not-in-core
+  row, C1: 122), a table of MSE, MAE and Huber (loss, gradient, the outlier's pull, what each fits) with
+  why Huber over each and RMSE as a metric, and why a cap is needed after the log. Terms gained MAE.
+
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier" cut from six bullets to three, at the reader's
+  request ("too complex... keep the 3 most important bullets... enough to answer an interview
+  question"): a lead sentence (the pipeline trains on log(m), exp undoes it), then the largest orders do
+  not dominate, relative error, and features as factors. Cut: where the log comes from (folded into the
+  lead), the goal is not a normal m, and the link to the log-normal; its not-in-core row deleted (C1:
+  121) and the unused term "geometric mean" removed. Block text 1,677 -> 622 characters, 63% shorter.
+
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier": the three bullets rewritten in the words of a
+  spoken interview answer, at the reader's request: it keeps a few large orders from dominating the
+  loss (right-skewed over a 400x range), it makes the error relative (a 2x miss costs the same either
+  way), and it keeps the loss on the scale of the BCE heads, so no large task weight (part e). "Features
+  act as factors" was dropped for the third.
+
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier": "It makes the error relative" merged into "It
+  keeps a few large orders from dominating the loss", at the reader's OK, because the relative error is
+  the mechanism behind that bullet, not a second reason. Two bullets remain: large orders do not
+  dominate (a 2x miss costs 0.69 on a large order and on a small one, too high or too low), and the loss
+  stays on the scale of the BCE heads.
+
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier": the second bullet names its comparison, at the
+  reader's request ("which BCE heads?"): "each converted row's loss on the scale of the CVR losses",
+  since the value multiplier and the CVR head of the same leg train on the same conversions (per row,
+  Huber 2.5 at a residual of 3 against a BCE of 2.3; per converted row, 1 / 3.8 = 67 / 256 = 0.26).
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
@@ -2329,7 +2634,15 @@ click (the advertiser will pay some money per click), pay by conversion, you cou
 - `mock/`: Q01 and Morgan's debugging probe. Q01's context line follows the collaborator's first
   wording, "optimizes ... return on ad spend". Its design summary and strong answers use the paced bid.
   The point "a ROAS goal with a minimum volume" was removed.
-- `partc-not-in-core.md`: C1 has 120 rows, after 117.
+- `partc-not-in-core.md`: the C1 rows of the old design (bids that advertisers set, billing per click,
+  the return asked for, the mask condition) were removed or reworded, and rows for the budget-only
+  design were added.
+- Merged with the owner's commits of the same day, which restructured C1.6.3.1 to C1.6.3.3 (P18, P19 and
+  the Q&A box of C1.6.3.3). Their structure was kept, and this preference's wording was applied to it:
+  the mask question of part d ("Does the campaign's bid strategy set the mask?"), the loss table, the
+  Why of part d (the bullets on an advertiser without conversion tracking and on a click ad were
+  removed; row 6 says why a volume campaign's value labels are kept), and "the value per impression
+  needs the expected value, a mean" in the Huber part.
 - Checked: `build.py`; `check.py --page C1 --render` in light and dark, with no tree warning left;
   `check-constants.py`; a script that recomputes every number of the new examples and checks what the
   page prints; the code of the tree, pacing and P-and-Q figures run in Node; Q01's citations; the
