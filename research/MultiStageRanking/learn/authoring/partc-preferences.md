@@ -52,6 +52,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01 | none: C2 and C3 keep one calibrator per head, because the chain is the ads design |
 | P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
+| P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
 
 ---
 
@@ -3089,3 +3090,130 @@ test. All OK. The lint flags the same six sentences as before the change. Two sm
 both line breaks inside a name in a narrow first column: the loss table of C1.6.3.3 breaks
 "POST_CLICK_CVR, days 2-7" after "2-", and the gate example of C1.6.3.2 breaks "POST_CLICK_CVR, day 1"
 before "1". The stylesheet has no rule that keeps a name on one line, and none was added.
+
+## P25. Task weights: what production does, then MetaBalance and a grid search
+
+**The reader's words (2026-12-24).** Four messages, in this order.
+
+1. "let's update multi task head weight balancing method. what's actively used is the following 1. a
+   fixed scale per head and it's a manual process to determine the fixed scale. Use grid search and
+   evaluate on held out data, for example evaluate on the eCVR to detemine which compbination is the
+   best. 2. When there are different tyle of head, like CTR CVR like head is log loss, value head is
+   hubber loss, use meta balance to automatically tune. usually this means that there is a main head.
+   The scenario is a bit complicated here, since we are predict all rate head and value head together.
+   in production, usually there is a main head, for example there is a model specifically for value,
+   then ctr cvr is just for help. Then with the main head we coudl use meta balance to be someting like
+   the following 1. measure each head's gradient size, keep a running average to smooth 2. choose
+   target size, usually main heads, if several heads matter, pick a served head at randome at each
+   step 3. compute each head raw scale with raw = target size / this head's size 4. relax with r = 0.3
+   applied = 1 + 0.3 x (raw - 1) 5. scale each head's gradient The rationale is bigger gradients takes
+   over the shared layer and slows down the main head's learning. Please think of a way to deal with
+   our case for all heads together. do not yet modify the document"
+2. "please don't focus too much on what the page currently say, it's mostly about reseaech, and I doubt
+   they are not used widely in industry. what I'm saying I'm sure is widely used."
+3. "how about this, you coudl say usually in industry, we seaprate CTR both CVR model from value. for
+   model to predict CTR and both CVR, all important, and they are all rates probability, so we coudl
+   simply to grid search and evaluate on held out data to detemine. for value model, value become the
+   main head, then we apply metabalance? Right now for simplify of system design interview, we put
+   everythign together then we just need to use meta balance to determine the weight based on relative
+   scale of gradient, and then do grid search around the value? does this sound reasonable?"
+4. "so let's say something like, in real rpoduction this is waht happened. but for our current setting,
+   we do something like this In this design, one model with nine heads. ok? simplify the weight
+   choosing section, and remove the complicated literature review like content, and only keep what we
+   discussed above."
+
+**The rule.**
+
+- Part e of C1.6.3.3 says what production does, and then what this design does.
+- What production does: it usually trains two models.
+  - The rate model holds the CTR head and the conversion heads. Every head is served, and every head
+    predicts a probability with log loss. Each head gets one fixed task weight. The search is manual:
+    a grid search, scored on held-out data, for example by the log loss of eCVR.
+  - The value model has one main head, the value head. Its CTR head and its conversion heads only
+    help. Its losses are of two kinds (Huber and log loss), so MetaBalance sets the weights.
+- What this design does: one model with nine heads, to keep the answer simple. MetaBalance runs on all
+  nine heads. All nine are served, so the target is a served head picked at random at each step. A grid
+  search then tunes a fixed scale around that result.
+- MetaBalance in five steps: a running average of the size of each head's gradient; a target size
+  (the main head's, or that of a served head picked at random at each step); raw = target size / this
+  head's size; applied = 1 + 0.3 x (raw - 1); scale each head's gradient.
+- The reason to balance: a gradient far larger than the others makes up most of the update of the
+  shared layers, so the other heads learn more slowly.
+- The part gives no survey of weighting methods. This is the general rule for a Section C topic: what
+  production does and the chosen design, not a review of papers.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- How the two steps combine. The page keeps the balance on during the whole training, and the grid
+  search tunes a fixed scale around 1 (0.5, 1 and 2 are given as an illustration). A head's task
+  weight is its applied scale x its fixed scale, and the fixed scale multiplies the balanced gradient.
+  The other reading of "grid search around the value" was not taken: one run with the balance, then
+  the scales it found are frozen, and the grid searches around those frozen numbers.
+- One fixed scale per kind of head. The two legs of a kind share it. There are six kinds: CTR,
+  POST_CLICK_CVR, POST_IMPRESSION_CVR, value multiplier, long dwell and hide.
+- The size of the grid is not on the page. Six kinds at three values each would be 3^6 = 729
+  combinations, so a real search is coarser. The page does not say how production keeps it small.
+- The scores of the grid. The log loss of eCVR scores the five heads that the blend reads. eCVR does
+  not read the value multiplier, the long-dwell or the hide head, so the page scores them on their own
+  held-out losses. A new pitfall says that a grid scored on eCVR alone cannot show a worse value
+  multiplier head.
+- What r = 0.3 does. Size after = 0.7 x the head's own size + 0.3 x the target size. So the balance
+  brings the sizes closer and does not make them equal. The example has a target of 0.10, a head at
+  0.40 (raw 0.25, applied 0.775, size after 0.31) and a head at 0.001 (raw 100, applied 30.7, size
+  after 0.0307). These sizes are illustrative, and the page says so.
+- What the random pick does. Averaged over the steps, the target size is the mean size of the nine
+  heads, so no head is the main head.
+- Where the size is measured. The page says "on the shared layers". It does not say which layer, nor
+  what the extra backward passes cost.
+- The words. "Fixed scale" is the reader's word. "Raw" and "applied scale" come from the reader's
+  formula. The page does not say "multiplier" for any of them, because that word already names the
+  value multiplier and the pacing multiplier.
+- The reader's reason, in literal words. "Bigger gradients takes over the shared layer" is written as
+  "A gradient far larger than the others makes up most of that sum, so the other heads learn more
+  slowly."
+- The citation. MetaBalance is cited once, in the Terms, as He et al. 2022. That paper balances toward
+  one target task. The random pick among served heads is the reader's production rule, and the Source
+  line says that the collaborator described it.
+- What left the page: the inverse-frequency weights 2, 33, 50, 2,500 and 5,000 and the Weight column of
+  the loss table; the arithmetic on positives per batch; the table of the mean BCE per head; why the
+  value multiplier losses had weight 1; tuning from the loss curves; the table of methods (inverse
+  frequency, loss-weighted, uncertainty weighting, DWA, GradNorm, PCGrad) and the note on random loss
+  weighting. Section A still teaches the inverse-frequency weights, the loss curves and the automatic
+  methods (A5.5.2, A5.5.3 and A5.5.6), from core A5.4. So nothing was moved there.
+- What moved inside the topic: the example and the table of "Which losses keep the level" went from
+  part e to part c, where the losses are chosen. The box of part c has one bullet for it. The long
+  bullet "Why a task weight and not pos_weight?" left the box of part e. Its points stay in that new
+  bullet, in follow-up 1 and in C1.5.4.1.
+- Sentences changed elsewhere, to agree with the part: the example of separate models in C1.6.3.1 is
+  now "a rate model, with the CTR head and the conversion heads, and a value model"; C1.5.4.1 says "a
+  task weight set from the head's positive rate"; C1.6.3.4 says "the task weights of C1.6.3.3"; C1.2.3
+  and C1.8.2.2 say "task weight" where they said "loss weight"; the reason of the link C1.5.4 -> C1.6.3
+  lost its sentence on the weights.
+- C2 and C3 were not changed. Their rankers have three heads and inverse-frequency task weights, as
+  core teaches them.
+
+**Corrections to the reader's version.** None. One point follows from the reader's own formula and is
+stated on the page: with r = 0.3 a head keeps 70% of the distance to the target size.
+
+**Applied.** On 2026-12-24:
+
+- C1.6.3.3: the boxes of parts c and e, the loss table, the "So:" line, the summary of the Why block,
+  the training-step example, the Why sections c and e, one pitfall, six Terms, follow-up 3 and the
+  Source line.
+- C1.2.3, C1.5.4.1, C1.6.3.1, C1.6.3.4 and C1.8.2.2: the sentences named above. The Source line of
+  C1.6.4.3 no longer cites the core section "The rare head gets the largest loss weight; no pos_weight;
+  not the blend weights".
+- `mock/`: the bullet on the weights between the heads in Q01, area 4.3, and `app/data.js` rebuilt.
+- `partc-not-in-core.md`: one row added for the task weights, and two reworded (C1: 132).
+- `tree-moves.md`: one link reason.
+
+**Checked,** on the final files: `build.py`; `check.py --page C1 --render` in light and dark (19
+figures, 0 JS errors, 0 empty); the changed parts rendered alone and looked at: the box of part c with
+its table, the box of part e, and the Why sections c and e, two of them in dark mode as well;
+`check.py` on all pages; `check-constants.py`, where a first wording ("a much larger gradient")
+matched a rule written for the temperature topic and was reworded; the script that recomputes the
+numbers of the page, now with the example of the five steps and with guards for the removed weights;
+the script that recomputes every "a x b = c" (208 expressions, the same 10 flagged as under P23); the
+Node tests of the tree and of the auction, pacing and mask figures; the check of part references (no
+new forward reference, none without a link); Q01's citations (63 of 63); the room's test. All OK. The
+lint flags the same six sentences as before the change.

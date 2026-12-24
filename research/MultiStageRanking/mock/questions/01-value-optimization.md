@@ -298,7 +298,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 - **Mask each loss.** The value loss counts only on converted rows with a reported order value, because only they have a value. The campaign's bid strategy is not part of any mask: a volume campaign's rows train the value heads when its advertiser reports order values. Each leg's loss counts only on rows old enough for its label to be final (C1.6.3.3).
 - **When the tasks conflict,** MMoE or PLE give each head its own mix of experts (A5.4.6).
 - **Separate models when the data windows differ.** The post-1-day value trains on older rows with complete windows (see 2.4), so it can be its own model on its own schedule. C1 compares one body with separate models, which production systems often run (C1.6.3.1).
-- **Loss weights between the heads** need tuning. C1 sets the probability heads' weights from the label rates (A5.5.2, C1.6.3.3).
+- **Task weights between the heads** need tuning (A5.5.2). C1 sets them in two steps: MetaBalance scales each head's gradient toward the size of a target head's, and a grid search on held-out data then sets one fixed scale per kind of head (C1.6.3.3). Production often splits the heads into two models: a rate model with fixed weights from the grid search alone, and a value model with MetaBalance toward the value head.
 
 **Not in the repo yet:** nothing in this answer. C1.6.3.1 has the comparison of one model with several.
 

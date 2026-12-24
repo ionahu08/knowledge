@@ -929,6 +929,17 @@ no part was added, none changed its number, no anchor moved, and no title or que
   `viz-C1-5-4-2-chain` names the two other head outputs beside the blend.
 - The entries above keep the names of their dates: pCTR, pCVR and pConv.
 
+### C1 Task weights by MetaBalance and a grid search (2026-12-24)
+
+Preference P25 changed how C1.6.3.3 sets the task weights. No topic and no part was added, none changed
+its number, no anchor moved, and no title or question changed.
+
+- No link was added or removed. The reason of one link lost a sentence: C1.5.4 -> C1.6.3 no longer
+  derives the task weights 2, 33, 50, 2,500 and 5,000 from the rates of the downsampled rows.
+- No figure was added or changed.
+- Inside C1.6.3.3, the example and the table of "Which losses keep the level" moved from part e (task
+  weights) to part c (the conversion losses).
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
