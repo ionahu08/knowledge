@@ -55,7 +55,7 @@ The interview room (`mock/app/`) keeps a clock and uses the minutes below. A pla
 
 | Probe | What it tests | Example from Q01 |
 |---|---|---|
-| "Why that and not X?" | a trade-off | "Why factorize into pCVR and order value, instead of one head for spend?" |
+| "Why that and not X?" | a trade-off | "Why factorize into eCVR and an order value, instead of one head for spend?" |
 | "What breaks if ...?" | a failure mode | "What breaks if you train the value head on raw dollars?" |
 | "How would you know?" | a metric or a monitor | "How would you know that the value head is biased low?" |
 | "Give me a number." | scale and arithmetic | "How many purchases a day does the value head train on?" |

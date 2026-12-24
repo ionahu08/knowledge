@@ -181,11 +181,17 @@ paired with the word as an alternative. The same word is not reused for a differ
 Both rows date from 2026-12-13, and the rule is unchanged. Since 2026-12-23 no advertiser sets a bid
 on C1 (preference P21 in `partc-preferences.md`). The page's words are now bid strategy, max bid,
 pacing multiplier and paced bid, and its names note holds bid cap, target CPA and target ROAS.
-Since 2026-12-24 (preferences P22 and P23) C1 also keeps one word for each level of a prediction:
-pCTR, pCVR and pConv are head outputs, eCVR is the model output, and the final eCVR is the number
-that the auction reads. A conversion with no click is a view-through conversion. The value of an
-impression is the paced bid x eCVR, never "pCTR x pCVR", which names only the conversions after a
-click.
+Since 2026-12-24 (preferences P22, P23 and P24) C1 also keeps one word for each level of a prediction:
+CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR are head outputs, eCVR is the model output, and the final
+eCVR is the number that the auction reads. The three kinds of heads and their losses have the same
+names: the CTR head, the POST_CLICK_CVR head and the POST_IMPRESSION_CVR head. C1 no longer writes
+pCTR, pCVR or pConv, nor "click head", "CVR head" or "conv head". The old names stay in five places
+on purpose. The Terms of C1.2.1 say that Section A writes pCTR and pCVR (A1.3.6). The Source line of
+C1.2.2 says that core writes them. Three Source lines cite a core section whose title holds pCTR. C2
+names the ads score once, with the new names. CTR and CVR also stay the names of the observed rates,
+so a sentence that could mean either one says "the predicted CTR". A conversion with no click is a
+view-through conversion. The value of an impression is the paced bid x eCVR, never
+"CTR x POST_CLICK_CVR", which names only the conversions after a click.
 
 **Answer the question asked.** When a topic answers a question, its first sentence answers it. If
 the honest answer is "nothing computes X; you choose X", say that first.

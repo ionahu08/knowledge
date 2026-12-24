@@ -17,6 +17,9 @@ How to apply a preference:
   "general practice, not yet in core" marking, and plain ASCII.
 
 Topic numbers in a dated note are those of its date; `tree-moves.md` maps them to the current numbers.
+The names in a dated note are those of its date too. The notes before P24 (2026-12-24) write pCTR, pCVR
+and pConv, and "click head", "CVR head" and "conv head". The pages now write CTR, POST_CLICK_CVR and
+POST_IMPRESSION_CVR, for the predictions and for their heads.
 
 **Change, 2026-12-13: C4 merged into C1.** The collaborator found C1 and C4 "very similar" and approved
 merging them: C4's own topics, its two figures and every fact C1 lacked moved into C1, and C1's root
@@ -47,7 +50,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
 | P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
 | P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01 | none: C2 and C3 keep one calibrator per head, because the chain is the ads design |
-| P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24 | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
+| P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
+| P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
 
 ---
 
@@ -2962,3 +2966,101 @@ real ROAS reported by advertiser (?)". Then: "after everything is done, please c
   tree data against the last commit (39 topics, 9 links added, 26 reasons reworded, as `tree-moves.md`
   lists them); Q01's citations (63 of 63); the room's test. All OK. The lint flags "surface", the
   reader's term, and one older sentence on the causal mask.
+
+## P24. One name for each prediction: CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR
+
+**The reader's words (2026-12-24).** "please align the word to be CTR, POST_CLICK_CVR,
+POST_IMPRESSION_CVR".
+
+**The rule.**
+
+- The three kinds of heads of P23, and their outputs, have these names: CTR = P(click | impression),
+  POST_CLICK_CVR = P(conversion | click) and POST_IMPRESSION_CVR = P(conversion | impression).
+- A head has the name of its output: the CTR head, the POST_CLICK_CVR head and the
+  POST_IMPRESSION_CVR head. Its loss and its term of the total loss have the same name.
+- The names of P23 are no longer written:
+
+  | Before | Now |
+  |---|---|
+  | pCTR | CTR |
+  | pCVR | POST_CLICK_CVR |
+  | pConv | POST_IMPRESSION_CVR |
+  | click head, CTR head | CTR head |
+  | CVR head | POST_CLICK_CVR head |
+  | conv head | POST_IMPRESSION_CVR head |
+  | implied pCVR, blended pCVR | implied POST_CLICK_CVR, blended POST_CLICK_CVR |
+  | click loss, CVR loss, conv loss | CTR loss, POST_CLICK_CVR loss, POST_IMPRESSION_CVR loss |
+
+- eCVR keeps its name. So do the model output and the final eCVR of P22 and P23.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The scope. The request is one line. It is read this way: the three names replace pCTR, pCVR and
+  pConv everywhere on C1 and in the mock question, for the predictions and for their heads.
+- CTR now names two things on C1: the prediction, and the observed click-through rate (a metric, a
+  feature, a base rate). The Terms of C1.2.1 say so. A sentence that could mean either one says "the
+  predicted CTR" (13 places). CVR alone stays the observed rate of conversions per click.
+- A new Terms entry in C1.2.2 explains the names: POST_CLICK means after a click, POST_IMPRESSION
+  means after an impression, CVR means a conversion rate, and a head has the name of its output.
+- Words that stay. The labels keep plain words: the click label, the conversion label of the
+  impression, and the label of a conversion after the click. "Conversion heads" still names the
+  POST_CLICK_CVR and POST_IMPRESSION_CVR heads together. The click task and the conversion task keep
+  their names.
+- The old names stay in five places of C1, on purpose. The Terms of C1.2.1 say that Section A writes
+  pCTR and pCVR (see A1.3.6), so that a reader who comes from A1 can match the names. The Source line
+  of C1.2.2 says that core writes them. Three Source lines cite the core section "Calibration of pCTR
+  sets the price" by its title.
+- The names are long, so some layouts changed. No content changed with them.
+  - Formula blocks. The four blocks of C1.2.2, C1.5.1.2 and C1.7.1 were aligned again. The longest
+    line has 80 characters, which fits the box.
+  - The table of the batch example in C1.6.3.3 (seven rows against nine losses). Its header has two
+    rows: POST_CLICK_CVR, POST_IMPRESSION_CVR and Multiplier each stand over a day 1 column and a
+    days 2-7 column. No other table of the site has a header of two rows. The table was wider than
+    its box before the change, and it is narrower now.
+  - `viz-C1-6-3-2-arch` and `viz-C1-6-4-2-mixed-tower` draw the nine heads as a grid: a CTR box,
+    then the rows POST_CLICK_CVR, POST_IMPRESSION_CVR and Value multiplier, each with a day 1 box and
+    a days 2-7 box, then Long dwell and Hide. Before, two dashed groups held the heads of each leg.
+  - `viz-C1-6-3-3-masks` has wider head boxes.
+  - `viz-C1-7-1-tree` has wider path boxes. The four lines of arithmetic that stood under the tree,
+    inside the drawing, are now a list under it.
+  - `viz-C1-5-4-2-chain` names the two other head outputs beside the blend. The line "builds eCVR
+    from the three head outputs" left the figure.
+- Two sentences of C1.6.3.3 were reworded, because the new names made them say nothing: "The leg's
+  CVR head gives pCVR" is now "The leg's POST_CLICK_CVR head gives its probability the same way", and
+  the POST_IMPRESSION_CVR sentence after it is "does the same".
+- No number changed. No topic, part, title or question changed, and no link was added or removed.
+
+**Corrections to the reader's version.** None. The names are the reader's choice.
+
+**Applied.** On 2026-12-24:
+
+- C1: every topic that names a head or its output. They are C1.2.1 to C1.2.5, C1.3.1, C1.3.2, C1.4.1,
+  C1.4.3.2, C1.5.1 and its three parts, C1.5.2.1, C1.5.2.2, C1.5.3.1, C1.5.4.1, C1.5.4.2, C1.6, C1.6.1,
+  C1.6.2.3, C1.6.3.1 to C1.6.3.4, C1.6.4.2, C1.7.1, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.2, C1.9.3 and
+  C1.10. Also the five figures named above, and the reasons of nine links of the map (see
+  `tree-moves.md`).
+- C2: one sentence of C2.2.3 names the score of an ads ranker. It now reads "bid per conversion x CTR
+  x POST_CLICK_CVR". C2 and C3 keep "the click head" for their own click task.
+- `mock/`: Q01 uses the three names (15 replacements), and `app/data.js` was rebuilt from it. Morgan's
+  example probe named pCVR. It now reads "Why factorize into eCVR and an order value, instead of one
+  head for spend?".
+- `partc-not-in-core.md`: 13 rows reworded for the names. No row was added or removed (C1: 131).
+- `GUIDE.md`: the paragraph on C1's words.
+- Not changed: the pages of Section A (A1 teaches pCTR and pCVR, and A8 uses pCTR), `overview.html`,
+  core and the outline files, because the request was read as one about the Section C design. Also
+  not changed: the room's test, where a made-up candidate says "pCTR x pCVR", and the older entries
+  of this file and of `tree-moves.md`, which are dated notes.
+
+**Checked,** on the final files: `build.py`; `check.py --page C1 --render` in light and dark (19
+figures, 0 JS errors, 0 empty), with the five changed figures and the changed tables looked at in the
+screenshots; `check.py --page C2 --render` and `check.py` on all pages; `check-constants.py`; the
+script of P23 that recomputes the numbers of the page, with the new names and with guards for the old
+ones (pCTR 5 times, pCVR 2 times, pConv and the old head names 0 times); the script that recomputes
+every "a x b = c" on the page (206 expressions, the same 10 flagged as under P23, each recomputed by
+hand again); the Node tests of the auction, pacing and mask figures; the value tree in its four states
+in headless Chrome, with every line of its list read; a diff of the tree data against the last commit
+(39 topics, 119 links, nine reasons reworded, nothing else); Q01's citations (63 of 63); the room's
+test. All OK. The lint flags the same six sentences as before the change. Two small defects stay,
+both line breaks inside a name in a narrow first column: the loss table of C1.6.3.3 breaks
+"POST_CLICK_CVR, days 2-7" after "2-", and the gate example of C1.6.3.2 breaks "POST_CLICK_CVR, day 1"
+before "1". The stylesheet has no rule that keeps a name on one line, and none was added.

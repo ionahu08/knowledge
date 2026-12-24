@@ -1,6 +1,6 @@
 # Q01: Design an ads ranking model for value optimization
 
-**Status.** Draft, written 2026-12-22 from the collaborator's notes. Updated on 2026-12-23, after C1 took in value optimization: the value multiplier, the two legs, the heads of the ranker with their loss masks, and the total value. Updated again the same day for C1's budget-only campaigns: the advertiser sets a daily budget and a bid strategy, and the platform sets the paced bid. Updated on 2026-12-24 for C1's eCVR: three kinds of heads on the conversion path (pCTR, pCVR and pConv), nine heads in all, conversions with no click, the blend into eCVR, and value calibration. The collaborator's own references are still to come (see "References" at the end).
+**Status.** Draft, written 2026-12-22 from the collaborator's notes. Updated on 2026-12-23, after C1 took in value optimization: the value multiplier, the two legs, the heads of the ranker with their loss masks, and the total value. Updated again the same day for C1's budget-only campaigns: the advertiser sets a daily budget and a bid strategy, and the platform sets the paced bid. Updated on 2026-12-24 for C1's eCVR: three kinds of heads on the conversion path (CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR), nine heads in all, conversions with no click, the blend into eCVR, and value calibration. The three names were aligned the same day: before that, this file called them pCTR, pCVR and pConv. The collaborator's own references are still to come (see "References" at the end).
 
 **The prompt.** "Design an ads ranking model for value optimization."
 
@@ -20,13 +20,13 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 
 1. Retrieval returns about 100 candidates from the two-tower model and the other sources (C1.6.2).
 2. One multi-task ranker scores each candidate: the DCNv2 ranker (C1.6.3) or the InterFormer ranker (C1.6.4). Its heads for this problem:
-   - pCTR, the chance of a click, trained with BCE on every impression;
-   - pCVR, the chance of a conversion after a click, trained with BCE on the clicked rows, with one head per leg: day 1, and days 2-7 (C1.5.1.2, C1.5.1.3);
-   - pConv, the chance that the impression leads to a conversion, after a click or with no click (a view-through conversion), trained with BCE on every impression, also with one head per leg (C1.3.2, C1.6.3.3);
-   - eCVR, the estimated conversion rate of one impression, which the model's last layer blends from the three for each leg: a click path, pCTR x the mean of pCVR and pConv / pCTR, and an impression path, pConv, mixed half and half (C1.2.2);
+   - CTR, the predicted chance of a click, trained with BCE on every impression;
+   - POST_CLICK_CVR, the predicted chance of a conversion after a click, trained with BCE on the clicked rows, with one head per leg: day 1, and days 2-7 (C1.5.1.2, C1.5.1.3);
+   - POST_IMPRESSION_CVR, the predicted chance that the impression leads to a conversion, after a click or with no click (a view-through conversion), trained with BCE on every impression, also with one head per leg (C1.3.2, C1.6.3.3);
+   - eCVR, the estimated conversion rate of one impression, which the model's last layer blends from the three for each leg: a click path, CTR x the mean of POST_CLICK_CVR and POST_IMPRESSION_CVR / CTR, and an impression path, POST_IMPRESSION_CVR, mixed half and half (C1.2.2);
    - the value multiplier given a conversion: the order value as a multiple of the advertiser's average order value. It is a regression head per leg, trained on converted rows with a reported order value (C1.6.3.2, C1.6.3.3).
 3. Each loss is masked to the rows where its label exists and is final. The campaign's bid strategy is not part of the mask. So a volume campaign's rows train the value multiplier heads when its advertiser reports order values (C1.6.3.3).
-4. Calibration is a chain. Each head gets a bucket layer for each model version, after a training correction that undoes the downsampling on the click head. The blend then gives eCVR, and serving learns a segment correction on eCVR from the live logs. The value multiplier head is corrected to the mean. Value calibration then matches the sum of eCVR x multiplier to the value that the advertisers report, per segment (C1.5.4.2, C1.6.3.4).
+4. Calibration is a chain. Each head gets a bucket layer for each model version, after a training correction that undoes the downsampling on the CTR head. The blend then gives eCVR, and serving learns a segment correction on eCVR from the live logs. The value multiplier head is corrected to the mean. Value calibration then matches the sum of eCVR x multiplier to the value that the advertisers report, per segment (C1.5.4.2, C1.6.3.4).
 5. The value per impression is paced bid x eCVR x multiplier, summed over the two legs. The advertiser states no bid and no return, so the platform sets the paced bid: max bid x pacing multiplier. The max bid is the average order value / a tiny return R, such as 0.01. So the value is in proportion to eCVR x the predicted order value, and the pacer sets its level so that the budget is spent (C1.7.1, C1.7.2, C1.7.3).
 6. That value enters the same auction as the ads of volume campaigns, which use the same formula without the multiplier. The auction adds a quality value for the user and a subsidy, and ranks by the total value (C1.7.1, C1.7.4).
 7. Offline, the value head is judged on relative error, order and calibration. Online, an A/B test with a budget split compares each campaign's return on ad spend between the two arms (C1.8.1, C1.8.3, C1.7.2).
@@ -44,7 +44,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 
 | Formulation | What it predicts | What it trains on |
 |---|---|---|
-| Factorized | the chance of a conversion per impression x the order value given a conversion. C1 builds the first factor, eCVR, from pCTR, pCVR and pConv | the click and conv heads on every impression, and the CVR heads on clicked rows; the value head on converted rows only |
+| Factorized | the chance of a conversion per impression x the order value given a conversion. C1 builds the first factor, eCVR, from CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR | the CTR and POST_IMPRESSION_CVR heads on every impression, and the POST_CLICK_CVR heads on clicked rows; the value head on converted rows only |
 | Direct | the spend per impression, in one head | every impression; the label is 0 on almost every row |
 
 - **Compares them:**
@@ -52,7 +52,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 | | Factorized | Direct |
 |---|---|---|
 | Interpretability | each factor is checked and calibrated alone, so a lower return on ad spend traces to fewer conversions or to smaller orders | one number, so a miss cannot be traced to a factor |
-| Data sparsity | the conversion part learns from every impression through the conv head, and from the clicked rows through the CVR head; the value part learns from the converted rows only | every row trains the head, but the label is 0 on almost every row, and a few large orders dominate the loss |
+| Data sparsity | the conversion part learns from every impression through the POST_IMPRESSION_CVR head, and from the clicked rows through the POST_CLICK_CVR head; the value part learns from the converted rows only | every row trains the head, but the label is 0 on almost every row, and a few large orders dominate the loss |
 | Complexity | several heads, each calibrated on its own, and a blend; the errors of the factors multiply | one head and one calibration; one loss must handle the zeros and the heavy tail together |
 | Reuse | eCVR already serves volume campaigns (C1.2.2) | a new head beside the others |
 
@@ -100,7 +100,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 **A strong answer:**
 
 - **Keep every positive.** Downsample the negatives at a recorded rate. Then undo the downsampling with the formula, and calibrate with a bucket layer and a segment correction (C1.5.4.1, C1.5.4.2, A2.5.4).
-- **Learn the rare task through the dense ones.** A conv head trains on every impression beside the CVR head on the clicked rows, and eCVR blends the two. ESMM, which trains pCVR through pCTR x pCVR on every impression, is the alternative (C1.5.1.2). The shared body lets the click labels train the layers that the conversion and value heads read (C1.6.3.1, C1.6.3.2, A5.4.1).
+- **Learn the rare task through the dense ones.** A POST_IMPRESSION_CVR head trains on every impression beside the POST_CLICK_CVR head on the clicked rows, and eCVR blends the two. ESMM, which trains POST_CLICK_CVR through CTR x POST_CLICK_CVR on every impression, is the alternative (C1.5.1.2). The shared body lets the click labels train the layers that the conversion and value heads read (C1.6.3.1, C1.6.3.2, A5.4.1).
 - **Pool the advertisers.** One model with advertiser and category features lets a small advertiser borrow from similar ones. Smooth a sparse rate toward its group's rate (C1.4.2). An advertiser's average order value can be smoothed the same way.
 - **Use more days for the value head.** Converted rows are few, so take a longer history and weight the rows by recency (A2.7.3).
 - **Proxy signals.** Landing-page views, add-to-carts and started checkouts are more frequent than purchases and lead to them. Use them as auxiliary heads and as features. C3 builds the same kind of ladder from proxy labels to the goal (C3.4.2).
@@ -165,7 +165,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 | Model the delay (Chapelle 2014) | fresh | corrected by a delay model | a second model to fit and check |
 | Split by time: a 1-day task and a post-1-day task | the 1-day task trains on rows 1 day old | the post-1-day task trains on rows whose window has closed | two heads or models, each with its own calibration, two data windows |
 
-- **The split, in detail.** The value is v_1d + v_after_1d. C1 calls the two parts legs: a day-1 leg and a days 2-7 leg. Each leg has its own CVR head, conv head and value multiplier head, so its own eCVR, and the value per impression is the sum of the legs (C1.5.1.3, C1.6.3.2, C1.7.1).
+- **The split, in detail.** The value is v_1d + v_after_1d. C1 calls the two parts legs: a day-1 leg and a days 2-7 leg. Each leg has its own POST_CLICK_CVR head, POST_IMPRESSION_CVR head and value multiplier head, so its own eCVR, and the value per impression is the sum of the legs (C1.5.1.3, C1.6.3.2, C1.7.1).
   - v_1d trains on rows whose first day has closed. It is fresh, so it covers new ads and new trends.
   - v_after_1d trains on older rows with complete windows. The share of value that arrives late changes slowly and depends on the vertical, so its staleness costs less. It can also be predicted as a ratio to v_1d.
   - Serving adds the two.
@@ -259,12 +259,12 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
   - one body serves every head.
 
   A5.3.8 explains why the ranker is a neural network rather than trees.
-- **Sparsity:** the shared body, a conv head on every impression, a value loss only on the converted rows, and pooled advertisers (see 2.1).
+- **Sparsity:** the shared body, a POST_IMPRESSION_CVR head on every impression, a value loss only on the converted rows, and pooled advertisers (see 2.1).
 - **Skew:** a log label with Huber, or a zero-inflated lognormal head (see 4.2), and per-advertiser normalization (see 2.2).
 - **Regularization:** dropout (B1.6.3), L2 penalties (B1.6.4), early stopping (B1.6.2), BatchNorm in the deep network (C1.6.3.2), and one pass over the data per daily retrain (C1.6.3.3).
 - **Robust training:** Huber's capped gradient (B1.2.3), gradient clipping (B1.4.2), capped labels (see 2.2), and an alert on loss spikes.
 
-**Not in the repo yet:** nothing beyond the points of 2.2 and 4.2. C1.6.3.2 shows the value multiplier heads beside the CTR, CVR and conv heads, and C1.6.3.3 has their masks.
+**Not in the repo yet:** nothing beyond the points of 2.2 and 4.2. C1.6.3.2 shows the value multiplier heads beside the CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR heads, and C1.6.3.3 has their masks.
 
 ### 4.2 A loss for outliers and skew
 
@@ -293,7 +293,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 
 **A strong answer:**
 
-- **Default: one shared body with task heads:** pCTR, pCVR and pConv, the value multiplier, and the two quality heads, a long dwell and a hide (C1.6.3.1, C1.6.3.2, A5.4.1, C1.7.4). C1 names nine heads, because the CVR, conv and value heads are split by leg.
+- **Default: one shared body with task heads:** CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR, the value multiplier, and the two quality heads, a long dwell and a hide (C1.6.3.1, C1.6.3.2, A5.4.1, C1.7.4). C1 names nine heads, because the POST_CLICK_CVR, POST_IMPRESSION_CVR and value heads are split by leg.
 - **Why share.** The dense click labels train the shared layers that the sparse value head reads. One pass at serving scores every head, from the same features.
 - **Mask each loss.** The value loss counts only on converted rows with a reported order value, because only they have a value. The campaign's bid strategy is not part of any mask: a volume campaign's rows train the value heads when its advertiser reports order values. Each leg's loss counts only on rows old enough for its label to be final (C1.6.3.3).
 - **When the tasks conflict,** MMoE or PLE give each head its own mix of experts (A5.4.6).
@@ -336,7 +336,7 @@ It is C1's ads design, read for a value campaign: its advertiser sets a daily bu
 | Calibration ratio: sum of predicted / sum of observed value, overall and per segment | the level, which sets the value per impression and the price | should be near 1.0 | C1.8.1, C1.5.4.2 |
 | Decile chart: rows in ten groups by predicted value, mean predicted against mean observed in each | calibration across the whole range | the value version of C1's bucket table: predicted against observed in each bucket | C1.5.4.2; C1.8.1 reads the multiplier per decile |
 | KL divergence between the predicted and the observed distribution | the shape of the distribution | needs a predicted distribution, such as ZILN's, or two histograms | KL for drift only, A2.7.1 |
-| Log loss, NE, AUC and calibration of the CTR, CVR and conv heads, and of eCVR | the probability heads, and the number that the auction reads | as in C1 | C1.8.1 |
+| Log loss, NE, AUC and calibration of the CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR heads, and of eCVR | the probability heads, and the number that the auction reads | as in C1 | C1.8.1 |
 
 - **Complete labels.** Every test row's window has closed (C1.8.1).
 - **The product too.** The value per impression uses eCVR x the multiplier, so also compare that product with the observed sales per impression. C1 does this per segment as value calibration: the sum of eCVR x multiplier over the impressions against the sum of the reported multipliers over the conversions (C1.5.4.2).

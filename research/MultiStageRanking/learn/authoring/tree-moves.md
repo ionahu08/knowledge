@@ -914,6 +914,21 @@ Preference P23 (2026-12-24), three kinds of heads, eCVR and value calibration:
   C1.5.1 -> C1.7.1, C1.5.4 -> C1.7.1, C1.6.3 -> C1.7.1, C1.5.1 -> C1.7.2, C1.5.1 -> C1.7.3,
   C1.5.4 -> C1.8.1, C1.5.1 -> C1.9.1, C1.5.1 -> C1.8.2, C1.5.4 -> C1.8.2 and C1.6.3 -> C1.8.2.
 
+### C1 The names CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR (2026-12-24)
+
+Preference P24 renamed the three kinds of heads on the conversion path, and their outputs. No topic and
+no part was added, none changed its number, no anchor moved, and no title or question changed.
+
+- No link was added or removed. The reasons of nine links were reworded for the names:
+  C1.2.2 -> C1.2.4, C1.2.2 -> C1.5.1, C1.5.1 -> C1.5.2, C1.2.2 -> C1.6.3, C1.2.4 -> C1.6.3,
+  C1.5.1 -> C1.6.3, C1.5.4 -> C1.6.3, C1.6.3 -> C1.7.1 and C1.5.1 -> C1.8.2.
+- No figure was added, and every figure keeps its id. Five were redrawn for the longer names.
+  `viz-C1-6-3-2-arch` and `viz-C1-6-4-2-mixed-tower` draw the nine heads as a grid: one row for each
+  kind of head that has a leg, and one box per leg. `viz-C1-6-3-3-masks` has wider head boxes.
+  `viz-C1-7-1-tree` has wider path boxes, and its arithmetic is a list under the drawing.
+  `viz-C1-5-4-2-chain` names the two other head outputs beside the blend.
+- The entries above keep the names of their dates: pCTR, pCVR and pConv.
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
