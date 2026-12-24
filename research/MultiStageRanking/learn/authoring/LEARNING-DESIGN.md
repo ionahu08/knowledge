@@ -341,7 +341,9 @@ with Wukong or InterFormer, one part at a time, each shipped only if it wins an 
 2026-12-19, the upgrade, "The InterFormer ranker" (C1.6.4), splits the ranker into two towers. A user tower, after InterFormer, reads the
 user's sequence features (four event lists), steered by the user's other features, and gives one user embedding per request. A mixed tower
 joins that embedding with each ad's item and interaction features and crosses them in DCNv2
-(partc-preferences.md, P1 and P8). Any definition
+(partc-preferences.md, P1 and P8). Since 2026-12-24 C1's DCNv2 ranker is the baseline and reads no sequence
+feature. The InterFormer ranker is the upgrade that adds the sequence features, and the mean of a list's
+tokens (C1.4.3.4) is the one simple method it is compared with (P26). Any definition
 that an old ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide &
 Deep is left out of Section C on purpose; the A5 page teaches it.
 
@@ -352,6 +354,12 @@ breaks it. Its Source lines cite core.
 with no invented number and no claim about what a named company runs. Its Source line says "general
 practice, not yet in core", and `partc-not-in-core.md` lists it. When core gains the claim, cite core
 and delete the row.
+
+**No review of papers.** A Section C topic gives the chosen design and, where a comparison helps, one
+or a few simple methods. It does not survey the methods of other papers: an interview answer has no
+time for a survey (set by the reader on 2026-12-24, P25 and P26). Material that leaves a page for this
+reason goes to Section A only where core backs it. The details that core lacks are listed in the
+preference's entry in `partc-preferences.md`, so they can enter core later.
 
 **Interview framing is allowed here only.** `check.py` skips the interview-framing lint on C pages, and
 the standing rule in CLAUDE.md still holds for everything else.

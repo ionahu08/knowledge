@@ -53,6 +53,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
 | P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
+| P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds. C2 and C3 were not asked for |
 
 ---
 
@@ -3217,3 +3218,133 @@ the script that recomputes every "a x b = c" (208 expressions, the same 10 flagg
 Node tests of the tree and of the auction, pacing and mask figures; the check of part references (no
 new forward reference, none without a link); Q01's citations (63 of 63); the room's test. All OK. The
 lint flags the same six sentences as before the change.
+
+## P26. The DCNv2 ranker is a baseline without sequence features; the InterFormer ranker adds them
+
+**The reader's words (2026-12-24).** Four messages, in this order, and one choice.
+
+1. "Another request, the logic for DCNv2 rank and interformer ranker is that, we want to create a
+   baseline first with DCNv2 without considering sequence feature, then we upgrade to interformer
+   architecture and say that now we need to consider sequence feature so we upgrade to interformer
+   ranker. please make this change commit and push"
+2. "DCNv2 sequence feature move to section A."
+3. Asked what should stay on C1 and what Section A should receive: "for C1, it's aiming for interview,
+   please don't make it like a literature review, sequence feature please only include some simple
+   methods and then with what's in the interformer section. for transact, pinnerformer SIM, please
+   remove them." For the details that core lacks, the reader chose "Only what core holds": Section A
+   gets only the points that core already backs, and the other details leave the pages and are listed
+   here.
+4. "in C1 we only need one full solutoing for sequence feature with the current interformer ranker,
+   that's it. for other complicated papers to deal with sequence feautre, we don't dicsus here, other
+   wise it will become a omprehensive literature reveiw that takes too much much time. you only need to
+   keep a simple method to compare"
+
+**The rule.**
+
+- The DCNv2 ranker is the baseline. It reads no sequence feature: none of the lists of the user's
+  recent actions.
+- The InterFormer ranker is the upgrade, and the reason for it is the sequence features: the design
+  now reads them, so the ranker changes to the InterFormer architecture.
+- C1 holds one full solution for sequence features: the InterFormer ranker, as C1.6.4 already builds
+  it.
+- C1 keeps one simple method to compare with. Methods of other papers are not discussed: TransAct,
+  PinnerFormer and SIM are removed.
+- C1 is an interview answer, so no topic reads as a review of papers. This repeats the rule of P25 for
+  a second topic, so it is now written in LEARNING-DESIGN.md section 7 and in CLAUDE.md.
+- Section A gets only what core holds.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The simple method is the mean of the tokens. The reader wrote "some simple methods" and then "a
+  simple method": the page keeps one. Its three gaps stay, with the example: every action weighs the
+  same, every candidate gets the same vector, and the order is lost.
+- Where the simple method is taught: C1.4.3.4. That part now has two parts in its box. Part 1, the list
+  as input with its five rules, stays. Part 2 is "The simple encoder: the mean of the tokens": what it
+  gives, what it loses, and what it is for. The figure of the four encoders is removed, so C1 has 18
+  figures.
+- What the baseline reads of the user's past: counts and rates only, such as the ad CTR over 30 days.
+  It reads none of the short-term preference part of the user group. x_0 stays at 300 numbers, which
+  the page gives as assumed and does not break down.
+- The sign for the upgrade. The page had two signs: an encoder such as target attention beats the mean
+  in an A/B test, or the ranker's error is largest for users with long histories. Both left. The new
+  sign is a cheap test: join the mean of each list's tokens to x_0, and if the log loss on the
+  validation data goes down, the lists hold signal. The reader did not state this test.
+- The ablation in C1.8.2.3. The user tower's reading of the four lists is compared with the mean of
+  each list's tokens in its place. A new bullet says what it shows: the live ranker is the baseline,
+  which reads no sequence feature, so part of the upgrade's gain comes from reading the lists at all,
+  and the mean ablation separates that part from the user tower's own gain.
+- Retrieval is unchanged in design. The user tower of the two-tower model still reads the ads clicked
+  in this session as the mean of their rows. The reader's messages name the DCNv2 ranker, so the
+  retrieval model was not made list-free. Its table of encoders left, and one rule stays: an encoder in
+  this tower must not read the ad.
+- One list against four. The example of C1.4.3.4 keeps one list with an action-type row in each token.
+  The InterFormer ranker keeps its four lists, one per event source. The follow-up on clicks and hides
+  now calls one list "the simple choice", and its fix is a separate list for each type of action.
+- Terms that lost their definition in C1.4.3.4 are defined where they are used. In C1.6.4.2, attention
+  pooling is defined against the plain mean, the self-attention reference points to the transformer
+  blocks of C1.4.3.3, and "target attention" became "the candidate ad can then weight the 32 rows
+  itself".
+- The chain of models in C1.6.3.1 (P19) stays. Only its sentences on the history changed: a sequence
+  feature can enter DCNv2, DHEN or Wukong only pooled, and this baseline reads none.
+- The question of C1.6 now ends with "how does the ranker grow to read the user's sequence features?".
+- Section A was not edited. A3.6 (A3.6.1 to A3.6.8) already teaches every point of the removed
+  material that core A3.4 holds: the mean in ranking and in retrieval's user tower, attention pooling,
+  the transformer, the short-term and long-term models with TransAct and PinnerFormer, fusion with
+  InterFormer, the cost by length and per candidate, and target attention (DIN), which runs only in
+  ranking. A5.8.4 teaches that a history enters the interaction layers pooled, from core A5.7.
+- C2 and C3 were not changed. The reader named C1.
+- The details below left the pages, and core does not hold them. They are listed so that they can
+  enter core later:
+  - SIM: a search of a long history for the actions related to the candidate, then target attention
+    over them, with the cost example of 10,000 actions;
+  - causal against bidirectional attention for an encoder of a list;
+  - the four encoders written as weights times the list, and the same four on a video's frames;
+  - the cost per request of a transformer that reads the candidate (250,000 pairs per layer for 50
+    actions and 100 candidates);
+  - where an encoder can run, set by what it reads: only the ad, only the user, or both;
+  - a long history encoded once a day, because one day changes it little, and that daily vector as a
+    feature of retrieval's user tower or as one more user row of the InterFormer ranker;
+  - attention pooling as one scoring network, like the CLS row of a ViT, and why a ranker skips it
+    for target attention;
+  - target attention beside the user tower, in the mixed tower;
+  - the paper details of TransAct (the 100 most recent actions, the candidate joined to each) and of
+    PinnerFormer (up to 256 actions from the last year, trained on the actions of the following days);
+  - the table of published examples (YouTube 2016, DLRM 2019, ComiRec-SA 2020, DIN 2018, BST 2019);
+  - the three questions for choosing an encoder.
+
+**Corrections to the reader's version.** None.
+
+**Applied.** On 2026-12-24:
+
+- C1.4.3.4: the box, the Why block, the pitfalls, the Terms, two follow-ups and the Source line; the
+  row of the part in the table of C1.4.3, and one sentence in the opening of C1.4.
+- C1.6: the question, and the bullets on ranking and on the upgrade.
+- C1.6.2.2: the bullet on the mean, the block on encoders in the user tower, one pitfall, two Terms
+  removed, and the Source line.
+- C1.6.3.1: what the ranker reads, the comparison with retrieval, three rows of the chain table, the
+  cons of DCNv2, DHEN and Wukong, the InterFormer entry and "Why InterFormer over DHEN and Wukong
+  here". C1.6.3.2: the bullet "No sequence feature" and the Source line.
+- C1.6.4.1: the problem, the first row of "What changes", the second item of "When to upgrade" and
+  follow-up 1. C1.6.4.2: six places and the Source line. C1.6.4.3: the sentence on a frozen vector,
+  one bullet removed, follow-up 1. C1.6.4.4: follow-up 1.
+- C1.8.2.3: the first ablation and a new bullet in the Why block. C1.5.3.2 and C1.9.2: one table row
+  each. C1.10: the first item of the summary.
+- The Source lines of C1.6.3.1, C1.6.4.1 and C1.8.2.3 name the baseline and the mean as general
+  practice, not yet in core.
+- The tree data: one question, three link reasons and one new link (`tree-moves.md`).
+- `partc-not-in-core.md`: three rows removed, five reduced to what stays on the page, one row added for
+  the baseline and the mean (C1: 130).
+- `LEARNING-DESIGN.md` section 7 and `CLAUDE.md`: the baseline, and the rule "No review of papers".
+- `mock/`: no change. Q01 names neither the removed methods nor the ranker's history input.
+
+**Checked,** on the final files: `build.py`; `check.py --page C1 --render` in light and dark (18
+figures, 0 JS errors, 0 empty); the changed parts rendered alone and looked at: the box of C1.4.3.4,
+its section on the mean in dark mode, the problem of C1.6.4.1, what the ranker reads in C1.6.3.1 in
+dark mode, and the block on encoders in C1.6.2.2; `check.py` on all pages; `check-constants.py`; the
+script that recomputes the numbers of the page, now with guards for the removed methods and with the
+numbers that stay in C1.4.3.4; the script that recomputes every "a x b = c" (204 expressions, the same
+10 flagged as under P23); the Node tests of the tree and of the auction, pacing and mask figures; the
+check of part references (no new forward reference, none without a link, after the new link C1.4.3 ->
+C1.8.2); a search of the page for the removed names (none left; "Target Attention (DIN)" stays only in
+the core titles of four Source lines); Q01's citations (63 of 63); the room's test. All OK. The lint
+flags the same six sentences as before the change.

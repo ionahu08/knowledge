@@ -940,6 +940,33 @@ its number, no anchor moved, and no title or question changed.
 - Inside C1.6.3.3, the example and the table of "Which losses keep the level" moved from part e (task
   weights) to part c (the conversion losses).
 
+### C1 The DCNv2 ranker as a baseline without sequence features (2026-12-24)
+
+Preference P26 made the DCNv2 ranker a baseline that reads no sequence feature, and cut C1.4.3.4 to the
+list as input and one simple encoder, the mean of the tokens. No topic and no part was added or removed,
+none changed its number, no anchor moved, and no title changed.
+
+- One question changed, in its heading box and in the tree data. C1.6 was "Which rules and which model
+  run at each stage, and how does the ranker grow to use more of the user's history?". It is now "Which
+  rules and which model run at each stage, and how does the ranker grow to read the user's sequence
+  features?".
+- One figure was removed: `viz-C1-4-3-4-encoders`, the four encoders of one list. C1 has 18 figures.
+- One link was added: C1.4.3 -> C1.8.2. C1.8.2.3 now names the mean of C1.4.3.4 as the ablation that
+  the user tower must beat. C1 has 120 links.
+- Three link reasons were reworded, each to drop the encoders that left the page:
+  - C1.4.3 -> C1.6.2: "An encoder of that list must not read the ad, and the mean does not." replaced
+    "Only sequence encoders that do not read the ad fit in the user tower."
+  - C1.4.3 -> C1.6.3: "The DCNv2 ranker reads no sequence feature: none of the lists of recent actions."
+    replaced the sentence on target attention and a real-time transformer.
+  - C1.4.3 -> C1.6.4: the reason now names the mean as the simple encoder that the user tower is
+    compared with, and no longer names target attention.
+- Inside C1.4.3.4, the box had four parts and now has two. Part 1, the list as input, stays. Parts 2 to 4
+  (the encoders of one list, short and long histories, where an encoder runs) and "How to choose" were
+  replaced by one part, "2. The simple encoder: the mean of the tokens".
+- Two references to C1.4.3.4 were repointed or dropped because their target left the page: the
+  self-attention reference of C1.6.4.2 now points to C1.4.3.3, and the references to the long-history
+  branch left C1.6.4.3 and C1.6.4.4. One row left the table of C1.9.2: the long-history user vector.
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
