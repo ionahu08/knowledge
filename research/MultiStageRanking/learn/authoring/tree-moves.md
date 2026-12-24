@@ -880,6 +880,40 @@ commits in the history hold them.
 |---|---|---|---|
 | C1.7.2 | Return on ad spend and order value | C1.7.2 | Value optimization and the value multiplier (renamed and rewritten; the head's loss and its log bias are in C1.6.3.3, and its correction to the mean in C1.6.3.4) |
 
+### C1 Calibration as a chain, then eCVR (2026-12-23 and 2026-12-24)
+
+Two requests of the reader changed many topics and moved none. No topic and no part was added, none
+changed its number, and no anchor moved.
+
+Preference P22 (2026-12-23), calibration as a chain of three steps:
+
+- C1.5.4.2 Calibration was rewritten, and its question changed.
+- New figure: `viz-C1-5-4-2-chain`, one prediction through the chain. `viz-C1-3-7-auction` keeps its id.
+- Tree link added: C1.2.6 -> C1.5.4 (opted-in users get a curve, opted-out users one multiplier).
+- The reasons of six links were reworded: C1.2.5 -> C1.5.4, C1.3.1 -> C1.5.4, C1.5.3 -> C1.5.4,
+  C1.5.4 -> C1.6.3, C1.5.4 -> C1.8.1 and C1.5.4 -> C1.8.2.
+
+Preference P23 (2026-12-24), three kinds of heads, eCVR and value calibration:
+
+- The question of C1.5.4.2 changed again: it now ends at the eCVR that the auction reads. No other
+  question and no title changed. C1.5.1.2 keeps its title, Sample selection bias and CTCVR, and now
+  presents ESMM as an alternative to the design.
+- No figure was added. `viz-C1-6-3-2-arch` and `viz-C1-6-4-2-mixed-tower` keep their ids and draw nine
+  heads. `viz-C1-6-3-3-masks` has nine heads and a seventh row, a view-through row. `viz-C1-7-1-tree`
+  has one more level: the eCVR of the leg, above its click path and its impression path.
+  `viz-C1-5-4-2-chain` shows the blend between step 2 and step 3. `viz-C1-3-7-auction`,
+  `viz-C1-2-3-contrast` and `viz-C1-2-5-funnel` keep their drawings, with eCVR in their texts.
+- Tree links added: C1.2.2 -> C1.5.1 (the blend answers selection bias), C1.2.1 -> C1.5.4 and
+  C1.2.2 -> C1.5.4 and C1.3.2 -> C1.5.4 (value calibration, the chain ending at eCVR, the rows that
+  downsampling keeps), C1.2.2 -> C1.6.4 (the mixed tower ends in the same blend), C1.5.4 -> C1.7.2
+  (the auction reads m after value calibration), and C1.5.4 -> C1.9.1 and C1.5.4 -> C1.9.2 (the
+  monitors and the update cadence of the calibration steps; these two had no entry before).
+- The reasons of 23 links were reworded for the new terms: C1.2.2 -> C1.2.4, C1.2.3 -> C1.2.4,
+  C1.2.2 -> C1.3.2, C1.2.3 -> C1.5.4, C1.5.1 -> C1.5.4, C1.5.1 -> C1.6.2, C1.2.2 -> C1.6.3, C1.2.3 -> C1.6.3,
+  C1.2.4 -> C1.6.3, C1.4.2 -> C1.6.3, C1.5.1 -> C1.6.3, C1.5.4 -> C1.6.3, C1.2.4 -> C1.6.4,
+  C1.5.1 -> C1.7.1, C1.5.4 -> C1.7.1, C1.6.3 -> C1.7.1, C1.5.1 -> C1.7.2, C1.5.1 -> C1.7.3,
+  C1.5.4 -> C1.8.1, C1.5.1 -> C1.9.1, C1.5.1 -> C1.8.2, C1.5.4 -> C1.8.2 and C1.6.3 -> C1.8.2.
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

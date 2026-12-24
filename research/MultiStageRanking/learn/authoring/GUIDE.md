@@ -181,6 +181,11 @@ paired with the word as an alternative. The same word is not reused for a differ
 Both rows date from 2026-12-13, and the rule is unchanged. Since 2026-12-23 no advertiser sets a bid
 on C1 (preference P21 in `partc-preferences.md`). The page's words are now bid strategy, max bid,
 pacing multiplier and paced bid, and its names note holds bid cap, target CPA and target ROAS.
+Since 2026-12-24 (preferences P22 and P23) C1 also keeps one word for each level of a prediction:
+pCTR, pCVR and pConv are head outputs, eCVR is the model output, and the final eCVR is the number
+that the auction reads. A conversion with no click is a view-through conversion. The value of an
+impression is the paced bid x eCVR, never "pCTR x pCVR", which names only the conversions after a
+click.
 
 **Answer the question asked.** When a topic answers a question, its first sentence answers it. If
 the honest answer is "nothing computes X; you choose X", say that first.
