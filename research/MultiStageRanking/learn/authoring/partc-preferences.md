@@ -2446,3 +2446,8 @@ pair scored through shared embeddings, lower latency than DCN).
   dominate (a 2x miss costs 0.69 on a large order and on a small one, too high or too low), and the loss
   stays on the scale of the BCE heads.
 
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier": the second bullet names its comparison, at the
+  reader's request ("which BCE heads?"): "each converted row's loss on the scale of the CVR losses",
+  since the value multiplier and the CVR head of the same leg train on the same conversions (per row,
+  Huber 2.5 at a residual of 3 against a BCE of 2.3; per converted row, 1 / 3.8 = 67 / 256 = 0.26).
+
