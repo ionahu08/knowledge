@@ -2544,6 +2544,46 @@ pair scored through shared embeddings, lower latency than DCN).
   Merged the same day with P23: the outputs are the nine predictions of the heads, and the auction
   reads six final predictions.
 
+- 2026-12-24. C1.6.4.1 aim 1 rewritten at the reader's request: the DCNv2 ranker can also read the
+  history with the mean, attention pooling or a transformer that reads no ad; they differ in the
+  weights per action and the order; all three read the same events the same way for every user, which
+  aim 2 changes. Aims 2 and 3 kept. Corrected from the reader's version, which said the three encoders
+  also have the problem of aim 3: they read no ad, so they already run once per request (C1.4.3.4's
+  table: 2,500 pairs once per request). Aim 3 is the constraint the user tower keeps, against designs
+  that read the candidate. The sentence on one list per event source was dropped: the four-lists part
+  of the box states it, and its Why explains it.
+
+- 2026-12-24. C1.6.4.1 "The problem" rewritten at the reader's request, because the DCNv2 ranker can
+  use the mean, attention pooling or a transformer that reads no ad: whichever it uses, two gaps stay
+  (every user's events are read the same way; every candidate gets the same vector). To state each fact
+  once, aim 1 lost its link and its last two sentences (now in the problem), and the limit opens with
+  "The second gap stays" in place of "One gap of the mean stays".
+
+- 2026-12-24. C1.6.4.1 In and out, the feature lookup's output: the 32 user rows are one row of 128
+  numbers for each feature of the user and of the request's context, 32 in all (assumed), as in
+  C1.6.4.2 step 1. At the reader's request.
+
+- 2026-12-24. C1.6.4.1 "The problem": the two gaps in plain words, at the reader's request: two users
+  with the same events get the same summary (history vector), and the summary is the same for every ad
+  it scores. The reader keeps the word "summary" and asked for "(history vector)" after it, once.
+
+- 2026-12-24. C1.6.4.1, the token paragraph of the four lists, at the reader's request: the token is
+  as in C1.4.3.4 without the action-type row, because the list gives the source; the 4 x 100 x 128
+  table is read by the user tower as one list of 400 rows, as in C1.6.4.2 steps 5-6.
+
+- 2026-12-24. C1.6.4.1 "The problem": "or a transformer" became "or a transformer-based summarizer",
+  at the reader's request.
+
+- 2026-12-24. C1.6.4.1 "The problem", the second gap, at the reader's request: "and the summary is the
+  same for every ad it scores" became "and for one user, all 100 ads that the ranker scores get that
+  same summary", because "it" was unclear and the sentence did not name one user and the 100 ads.
+
+- 2026-12-24. C1.6.4.1 "The problem": the two gaps became two bullets, each led by what the encoder
+  does not consider, at the reader's request: the user's other features (two users with the same
+  events get the same summary), and the candidate ad (for one user, all 100 ads get that same
+  summary). Corrected from the reader's version, which led the first gap with "it doesn't consider
+  different candidate": that gap is about the user, and the candidate is the second gap.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
