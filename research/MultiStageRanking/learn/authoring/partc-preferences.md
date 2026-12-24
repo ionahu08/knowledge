@@ -2394,3 +2394,43 @@ pair scored through shared embeddings, lower latency than DCN).
   how to set the weights). Moved into Why d: the age mask's failure on new ads, "the newest rows still
   train", and why a click ad with tracking keeps its conversion labels.
 
+- 2026-12-23. C1.6.3.3's box as questions and answers, at the reader's request ("rephrase the title to
+  make it a Q&A easier to understand", then "all of them"): the seven part titles became questions
+  (a. What is one training row, and what are its labels? ... g. How often does the model retrain?), and
+  each bullet's bold lead became the question its bullet answers (What are the weights? Why a task
+  weight and not pos_weight? ...). Headings (h3, h4) stay statements, as the tree check requires. The
+  Why headings keep their names. Other topics keep their format until the reader asks.
+
+- 2026-12-23. After the reader's questions on task weights, pos_weight and the value multiplier
+  weight, at the reader's choice of items 1, 2, 3, 5, 6 and 7:
+  - C1.6.3.3 box e: "Why weight 1 for the value multipliers?" names the mechanism (averaging over its
+    own converted rows already divides by the rate; the log keeps a row's loss the size of a BCE term),
+    and Why e gains "Why the value multiplier losses need no such weight" (1 / 3.8 = 67 / 256 = 0.26;
+    1 / 2.6 = 100 / 256 = 0.39; Huber 2.5 at a residual of 3 against a BCE of 2.3 at p = 0.1).
+  - C1.6.3.3 box e: "Why a task weight and not pos_weight?" states that pos_weight k trains to the
+    same predictions as upsampling positives k times or keeping 1 / k of the negatives, and that
+    downsampling's w = 0.0101 acts like a pos_weight of 99. Terms: pos_weight is PyTorch's name for
+    the class weight of C1.5.4.1.
+  - Fixed, core first: "a task weight scales one head's step" holds for plain SGD only. Under AdamW a
+    constant on one loss cancels in the layers only that loss trains, and the weight sets the task's
+    share of the shared-layer updates (core A5.4, qa 36 SUPERSEDED in part, A5.5.3, C1.6.3.3, C2).
+  - Fixed: core A5.3 and A5.3.5 no longer say the widening or the narrowing prevents overfitting.
+  - DHEN moved into core A5.7 (a new section) and the A5 page (A5.8.3, with a check question and a
+    What to remember line; A5.8.4 "Where the layer comes from"). C1.6.3.1 and C1.6.4 cite it; four
+    not-in-core rows deleted (C1: 121). Three check-constants rules added and replayed.
+
+- 2026-12-23. C1.6.3.3 Why c, the Huber passage, reordered to the reader's logic ("what's Huber loss,
+  how to calculate it, cap usage, what is delta, how to set its value; compare Huber, MSE and MAE and
+  why Huber here; why cap"): retitled "Why Huber, and not MSE or MAE", a summary sentence, then six
+  numbered steps: what Huber computes (0.02 and 3.5 at e = 0.2 and 4), the cap, what delta is, how to
+  set delta (three steps; 1.345 x the residual standard deviation, general practice, a new not-in-core
+  row, C1: 122), a table of MSE, MAE and Huber (loss, gradient, the outlier's pull, what each fits) with
+  why Huber over each and RMSE as a metric, and why a cap is needed after the log. Terms gained MAE.
+
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier" cut from six bullets to three, at the reader's
+  request ("too complex... keep the 3 most important bullets... enough to answer an interview
+  question"): a lead sentence (the pipeline trains on log(m), exp undoes it), then the largest orders do
+  not dominate, relative error, and features as factors. Cut: where the log comes from (folded into the
+  lead), the goal is not a normal m, and the link to the log-normal; its not-in-core row deleted (C1:
+  121) and the unused term "geometric mean" removed. Block text 1,677 -> 622 characters, 63% shorter.
+

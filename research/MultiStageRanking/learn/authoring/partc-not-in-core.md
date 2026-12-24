@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (125)
+## C1 Interview design: ads recommendation (121)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -123,11 +123,7 @@ numbers to the new ones.
 | C1.6.2 | quotas that follow what the request has: for a user with clicks, two-tower 60, item-based 15, popularity 5, highest value 10, content-based 5, geo-based 5; for a new user's first request, two-tower 10, popularity 25, highest value 10, content-based 15, geo-based 15, the sign-up categories 25 (illustrative; core A4.7 and A4.8 have the rule, to vary the weights by what evidence exists) |
 | C1.6.3.1, C1.6.3.2 | seven heads on one body: CTR, two CVR heads and two value multiplier heads (one per leg), a long-dwell head and a hide head, 3,003 of the 1,090,851 dense parameters (illustrative); a design answer names these seven, and a production ranker has more |
 | C1.6.3.1 | production systems often run separate models per prediction, where the design presents one body with seven heads (core A5.2 now has when a head moves to its own model) |
-| C1.6.3.1 | DHEN (Zhang et al. 2022, Meta): each layer runs several kinds of interaction module on one list of embeddings (a DCN-style cross, self-attention, convolution, linear, a DLRM dot-product module), joins their outputs, adds a shortcut and normalizes, and the layers stack; motivated by interaction models ranking differently across datasets and by deeper stacks of one module sometimes losing quality (DHEN paper Sec. 1-2); DCNv2's first gap stated as one kind of interaction |
-| C1.6.3.1 | DHEN's reported results: self-attention + linear the best mix at 5 layers, DCN + linear worse than linear alone; 2, 4 and 8 layers of DLRM + linear lowered NE by 0.176%, 0.255% and 0.273% after 25B examples; 6 layers at 4.6 GFLOP lowered NE by 0.26% against 0.10% for a 16-expert MoE at 6 GFLOP, and 4.6 is about 77x the 0.06 GFLOP baseline; plain data parallel failed past 16 layers, HSDP up to 1.2x over FSDP (DHEN paper Sec. 3-4) |
-| C1.6.3.1 | Wukong's layer, LN(concat(FMB, LCB) + X), has DHEN's layer shape with two fixed modules, and the two papers share authors; the Wukong paper does not test DHEN (Wukong Sec. 3.3, the author lists) |
-| C1.6.3.1 | the InterFormer paper groups DCNv2, DHEN and Wukong as non-sequential models that do not capture the order of user behavior (InterFormer Sec. 2.1) |
-| C1.6.3.3 | the value multiplier's log target: m is right-skewed, the model needs symmetric residuals given the features and not a normal m; order values are often close to log-normal, so MSE on log(m) is the maximum-likelihood fit, Huber limits heavier tails, and the log-normal mean is the geometric mean x exp(sigma^2 / 2) |
+| C1.6.3.3 | how to choose Huber's delta: read the residuals of a first model on held-out rows, start near 1.345 x their standard deviation (for normal errors about 5% more data than MSE for an equally exact fit, the 95% efficiency of robust statistics), then compare a few values; the standard deviation 0.75 in the log is illustrative |
 | C1.6.3.3 | a loss mask per head, by label, by row age and by whether the platform can see the ad's conversions, never by the ad's goal: CVR day 1 on rows at least 1 day old, CVR days 2-7 on rows at least 7 days old, both only on ads whose conversions the platform can see, clicked or not; each value multiplier head only on rows with a conversion in its leg and a value label that passed the filters; each loss averaged over its own rows |
 | C1.6.3.2 | many implementations put BatchNorm before the ReLU, as the BatchNorm paper did (Ioffe and Szegedy 2015); this design keeps it after, as core A5.3 does |
 | C1.6.3.2 | residual learning: a layer with a residual learns only the change to its input, f(x) = H(x) - x, and an unhelpful layer can learn f close to 0 and become the identity, so extra depth does not hurt in principle (He et al. 2016); core B1.3 holds only the gradient path |

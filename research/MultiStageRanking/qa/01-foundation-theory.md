@@ -1176,6 +1176,8 @@ CTR loss stabilizes (moderate weight, reasonable gradients)
 
 *Context: Module 1.4, Subsection 1.4.4 - Weight Tuning Pitfalls*
 
+> **SUPERSEDED in part (2026-12-23):** the step-size mechanism ("high weight = huge gradient step") holds for plain SGD. The ranker trains its dense layers with AdamW, which divides each weight's gradient by its recent size, so the weight of 100 cancels in the engagement head's own layers. In the shared layers it makes engagement's gradient most of each update. See core A5.4 (Which losses go wrong, and what to change; Over-Weighting).
+
 ---
 
 ### 37. Module 1.4: Subsection 1.4.2 - Why Equal Weights Fail (With Numbers)

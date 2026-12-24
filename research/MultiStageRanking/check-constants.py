@@ -73,6 +73,15 @@ RULES = [
 # qa/ and review/ legitimately quote the old values as history (review R02 lists the
 # defects it found), so scanning them would flag the record of the fix itself.
 CORE_RULES = [
+ # added 2026-12-23: under AdamW a task weight cancels in a head's own layers and sets its share of the shared layers
+ ("a task weight sets its task's share of the shared-layer updates; under AdamW it does not scale its step (core A5.4)",
+  r"[Tt]ask weight scales (one|that|a|each) (task|head)('s step|,)|how fast that head learns"),
+ # added 2026-12-23: no measurement supports "without overfitting" for the 3.4x widening or the narrowing
+ ("the deep network's widening and narrowing do not by themselves prevent overfitting (core A5.3)",
+  r"capacity without overfitting|narrowing (limits|prevents) overfitting|[Pp]revents overfitting, forces learning"),
+ # added 2026-12-23: DHEN's numbers now appear in core A5.7, the A5 page and C1
+ ("DHEN: 2, 4 and 8 layers gave 0.176%, 0.255% and 0.273% NE; 6 layers at 4.6 GFLOP gave 0.26% (core A5.7)",
+  r"(8|eight) (DHEN )?layers (at|of|with|took|cost|used) ~?4\.6|6 (DHEN )?layers.{0,40}0\.273|4\.6 ?GFLOP[^.;]{0,40}0\.27"),
  ("InfoNCE batch limit is memory/false negatives/cost, not gradient dilution (core 1.3, R02 #4)",
   r"Bigger Batches Stop Helping|fewer, larger steps"),
  ("two-tower limit is factorization, not missing interactions (core 4.5, R02 #7)",
