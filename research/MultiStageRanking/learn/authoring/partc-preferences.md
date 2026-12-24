@@ -2434,3 +2434,15 @@ pair scored through shared embeddings, lower latency than DCN).
   lead), the goal is not a normal m, and the link to the log-normal; its not-in-core row deleted (C1:
   121) and the unused term "geometric mean" removed. Block text 1,677 -> 622 characters, 63% shorter.
 
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier": the three bullets rewritten in the words of a
+  spoken interview answer, at the reader's request: it keeps a few large orders from dominating the
+  loss (right-skewed over a 400x range), it makes the error relative (a 2x miss costs the same either
+  way), and it keeps the loss on the scale of the BCE heads, so no large task weight (part e). "Features
+  act as factors" was dropped for the third.
+
+- 2026-12-23. C1.6.3.3 "Why the log of the multiplier": "It makes the error relative" merged into "It
+  keeps a few large orders from dominating the loss", at the reader's OK, because the relative error is
+  the mechanism behind that bullet, not a second reason. Two bullets remain: large orders do not
+  dominate (a 2x miss costs 0.69 on a large order and on a small one, too high or too low), and the loss
+  stays on the scale of the BCE heads.
+
