@@ -2637,6 +2637,7 @@ click (the advertiser will pay some money per click), pay by conversion, you cou
 - `partc-not-in-core.md`: the C1 rows of the old design (bids that advertisers set, billing per click,
   the return asked for, the mask condition) were removed or reworded, and rows for the budget-only
   design were added.
+- `GUIDE.md`: a note under the rule "One word for one thing", with the page's new words.
 - Merged with the owner's commits of the same day, which restructured C1.6.3.1 to C1.6.3.3 (P18, P19 and
   the Q&A box of C1.6.3.3). Their structure was kept, and this preference's wording was applied to it:
   the mask question of part d ("Does the campaign's bid strategy set the mask?"), the loss table, the

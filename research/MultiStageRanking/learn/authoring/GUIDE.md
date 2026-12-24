@@ -178,6 +178,10 @@ paired with the word as an alternative. The same word is not reused for a differ
 | "The bid or the target says what one click is worth." | "The bid says what one click is worth." The industry names (CPC, target CPA, CPM) appear once, in a names note, and the page says "bid per conversion" everywhere else, formulas included. |
 | "the target is the share of exposure that comes only from past exposure" (target already means target CPA on the page) | "the aim is to remove only the share of exposure that comes from past exposure" |
 
+Both rows date from 2026-12-13, and the rule is unchanged. Since 2026-12-23 no advertiser sets a bid
+on C1 (preference P21 in `partc-preferences.md`). The page's words are now bid strategy, max bid,
+pacing multiplier and paced bid, and its names note holds bid cap, target CPA and target ROAS.
+
 **Answer the question asked.** When a topic answers a question, its first sentence answers it. If
 the honest answer is "nothing computes X; you choose X", say that first.
 
