@@ -60,7 +60,7 @@ The interview room (`mock/app/`) keeps a clock and uses the minutes below. A pla
 | "How would you know?" | a metric or a monitor | "How would you know that the value head is biased low?" |
 | "Give me a number." | scale and arithmetic | "How many purchases a day does the value head train on?" |
 | "Walk me through one row." | the mechanism | "Take one impression that converts on day 3. When does it enter training, and with what label?" |
-| "It is live, and ..." | debugging | "An advertiser asked for a ROAS of 4 and got 3.6. What do you check first?" |
+| "It is live, and ..." | debugging | "A value campaign's return on ad spend fell from 3.6 to 2.4 after a launch, at the same budget. What do you check first?" |
 
 Morgan stays on one point until the candidate gives a clear answer with its reason, or says they do not know. Then Morgan moves on.
 
@@ -72,7 +72,7 @@ Morgan stays on one point until the candidate gives a clear answer with its reas
 | picks one option and defends it | a term with no mechanism behind it |
 | trade-offs tied to this problem | a generic answer that fits any problem |
 | links across areas: the label decides the loss, and the loss decides the metric | skipping evaluation or monitoring |
-| names how a choice fails, and how to detect it | ignoring the business goal: here, the advertiser's ROAS |
+| names how a choice fails, and how to detect it | ignoring the business goal: here, the advertiser's sales for its budget |
 | changes the design when given new information | defending a choice after its flaw is shown |
 | says "I don't know", then reasons toward an answer | bluffing |
 

@@ -862,6 +862,19 @@ commits in the history hold them.
 - The reasons of nine older links were reworded for the new terms: C1.5.1 -> C1.6.3, C1.5.4 -> C1.6.3,
   C1.5.1 -> C1.7.1, C1.6.3 -> C1.7.1, C1.2.1 -> C1.7.2, C1.5.1 -> C1.7.2, C1.6.3 -> C1.7.2, C1.6.3 ->
   C1.7.4 and C1.7.2 -> C1.8.1.
+- Later on 2026-12-23 (preference P20: the quality value and the subsidy with no computation), the link
+  C1.6.3 -> C1.7.4 was removed, because C1.7.4 no longer names the hide head. The reasons of C1.5.1 ->
+  C1.7.1, C1.6.3 -> C1.7.1 and C1.2.2 -> C1.7.4 were reworded. The figure `viz-C1-7-1-tree` lost its two
+  toggles and keeps its id.
+- Later still on 2026-12-23 (preference P21: campaigns that set only a daily budget and a bid strategy),
+  the auction material was rewritten. No topic was added and no number changed, so no anchor moved.
+  The questions of C1.2.3, C1.7, C1.7.1, C1.7.2 and C1.7.3 changed. Tree links added: C1.5.1 -> C1.7.3
+  and C1.5.4 -> C1.7.3 (what the pacer corrects), and C1.3.1 -> C1.5.4 (the calibrator is fit on the
+  logged raw outputs), which clears the tree warning that every earlier check printed. The reasons of 18
+  older links were reworded for the new terms. The figure under the id `viz-C1-3-7-auction` is new: ads
+  P and Q, with the error of the value multiplier head. `viz-C1-7-1-tree` now has two bid strategies
+  and two windows. `viz-C1-2-3-contrast`, `viz-C1-6-3-3-masks` and `viz-C1-7-3-ratio` keep their
+  drawings, with new texts and a new row 6 in the masks figure.
 
 | Old | Old title | New | New title |
 |---|---|---|---|

@@ -29,7 +29,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P2 | The facts are grouped in the reader's order; they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
 | P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
 | P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3 | - |
-| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13 | C1 | - (C2 and C3 have no advertisers) |
+| P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13; changed by P21 on 2026-12-23 | C1 | - (C2 and C3 have no advertisers) |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
 | P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
 | P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2; C1.6.3 on 2026-12-19) | C2.5.1, C3.6.1, when the reader asks |
@@ -41,7 +41,9 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
 | P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
 | P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
-| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
+| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23; changed by P21 on 2026-12-23 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
+| P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
+| P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
 
 ---
 
@@ -357,6 +359,11 @@ the rule above no longer holds; the six parts and their order do.
 ---
 
 ## P5. One word for what the advertiser sets: the bid
+
+**Changed by P21 (2026-12-23).** No advertiser sets a bid any more, so the three bids with their units
+left the page. The rule itself stays: one word for one thing. The words are now bid strategy, max bid,
+pacing multiplier and paced bid. The names note in C1.2.1 holds bid cap, target CPA and target ROAS, the
+three settings that the design leaves out. The notes below record what was done before P21.
 
 **The reader's words (2026-12-13).** On "The bid or the target says what one click, conversion or
 impression is worth to the advertiser": "seems like bid and target are same thing so please don't use
@@ -2064,7 +2071,9 @@ is the correct way to deal with this?"
 
 **The rule.**
 
-- Two ways to value a conversion, named conversion optimization and value optimization. A value
+- (Changed by P21: no advertiser states a return. The max bid is the average order value / a tiny R,
+  and the paced bid is the max bid x the pacing multiplier.) Two ways to value a conversion, named
+  conversion optimization and value optimization. A value
   advertiser states the return on ad spend it asks for. Its bid per conversion is its average order
   value / the return asked for, and its value per impression is bid x pCTR x pCVR x m.
 - The value head predicts the value multiplier m, a ratio to the advertiser's average order value. It
@@ -2074,15 +2083,19 @@ is the correct way to deal with this?"
 - The design presents one body with seven heads (CTR, two CVR, two value multiplier, long dwell, hide),
   each loss masked to the rows where its label exists and is final. The page says that production
   systems often run separate models, and that a real ranker has more heads. It names no further head.
-- Pacing sends a paced bid, bid x pacing ratio. The ratio follows the budget through the day.
+- (Changed by P21: paced bid = max bid x pacing multiplier, and the multiplier also sets the level
+  of the bid.) Pacing sends a paced bid, bid x pacing ratio. The ratio follows the budget through the day.
 - One tree computes each ad's total value: value per impression (the legs, from the paced bid) + quality
-  value + subsidy. Every advertiser goal becomes dollars per impression in it.
+  value + subsidy. Every advertiser goal becomes dollars per impression in it. (Changed by P21: one
+  branch per bid strategy.)
 - New material is integrated into the topics that exist. It adds no topic and no part, and the page has
   one design: no "first pass" model with "further" heads, and no auction topic beside the auction topic.
   The ranker has its seven heads in each of its four parts (overview, architecture, training, inference),
   and the total value tree is the body of Ranking and pricing. A later topic of the branch explains one
   term of the tree.
-- Each head's mask goes by whether its own label exists and is final, never by the ad's goal. A
+- (Changed by P21: every campaign counts conversions, so the condition on conversion tracking is
+  gone. A mask goes by label and row age, never by the campaign's bid strategy.) Each head's mask goes
+  by whether its own label exists and is final, never by the ad's goal. A
   conversion label exists only for an ad whose conversions the platform can see: in the app, or through
   the advertiser's conversion tracking. So a click advertiser with conversion tracking trains the CVR
   heads, and the conversion losses mask every row of an ad without it, clicked or not. A value label
@@ -2091,7 +2104,9 @@ is the correct way to deal with this?"
 **Corrections to the reader's version.**
 
 - The multiplier is a ratio to the advertiser's average order value, as it stood on the row's day. It is
-  not a ratio to what the user spends on average.
+  not a ratio to what the user spends on average. On 2026-12-23 the reader confirmed what they meant:
+  what this user is predicted to spend on one order / the advertiser's average order value, which is the
+  page's definition. The correction was to the wording only.
 - The value label exists only on converted rows: it is a value per conversion, not per click. A row
   with no conversion gets no value label, and is never given the label 0.
 - The legs and the attribution window are two things. The window (7 days, or 1 day as a campaign
@@ -2101,13 +2116,14 @@ is the correct way to deal with this?"
   settings; the 60% and 40% shares are the page's assumption.
 - One multi-task model is a fair simplification for a design answer. The page still says what it costs
   (task conflict, one retraining pace, joint releases) and when a head moves to its own model.
-- The quality value and the subsidy change the order, and the advertiser pays for neither: the price
-  subtracts both. The reader's version did not say who pays.
-- Subsidy: no public source was found for the term. The page gives one reading, marked as general
+- (Superseded by P20.) The quality value and the subsidy change the order, and the advertiser pays for
+  neither: the price subtracts both. The reader's version did not say who pays.
+- (Superseded by P20.) Subsidy: no public source was found for the term. The page gives one reading, marked as general
   practice in its Source line: an amount the platform adds to an ad's total value for a goal of its own,
   such as a new ad's first impressions. It is not exploration traffic, whose rows carry P(shown). The
   reader should confirm this reading against what they have seen.
-- A pay-per-click row is not masked from the CVR heads because the ad pays per click. It is masked when
+- (Superseded by P21: no campaign pays per click.) A pay-per-click row is not masked from the CVR
+  heads because the ad pays per click. It is masked when
   the platform cannot see the ad's conversions, because a 0 there would be a guess. The value heads mask
   it unless it converted with a reported order value that passed the filters. Before this note the page
   counted every row old enough in the conversion losses, and took value labels only from value
@@ -2145,3 +2161,176 @@ is the correct way to deal with this?"
   example and of figure `viz-C1-6-3-3-masks`, row 3 as an app install with no order value, a ninth
   follow-up), the tree link C1.2.6 -> C1.3.2, and mock Q01. Checked the same way: all OK, with the same
   one tree warning.
+
+## P20. The quality value and the subsidy: their purpose, and one example each
+
+**The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
+explained: "quality value is something for how good the ad is for the user in dollars. bad ads will cost
+the company later, since [users] might use the app less for example. Bad signal is hiding the ad,
+reporting it, etc. good signal is tapping show more, saving the ad etc. most ads get 0, a few bad ones
+get negative values." And: "subsidy is for the company to boost some ads as a percentage. for example,
+new advertiser, the product the company want to grow, some could also get negative subsidy for example
+the advertiser unlikely to pay their bill." Then: "This is deviating too much from the real important
+problem, so you don't need to mention how to compute it, but rather describe the purpose, what's usually
+happen, that's it, to simplify." Then: "you could just give quality value and subsidy value examples, to
+show that some ads with highest ad value sometimes lose due to this. and that's it". Then: "So have you
+considered the auction to be based on ads value x (1 + subsidy) + quality value? do you think it's
+necessary to mention subsidy is a percentage? I think we could just say oh subsidy is something we need
+to add, but hide the details of how to calculate to simplify". And: "I heard that in order to reduce
+legal risk, subsidy could only be applied to categories but not a specific advertiser".
+
+**The rule.**
+
+- The quality value and the subsidy are side terms of the total value. The page gives their purpose and
+  what usually happens. It never says how they are computed: no formula, no exchange rate, and no
+  worked computation of either term.
+- The quality value is how good the ad is for the user, in dollars. A bad ad costs the platform later,
+  because users who see bad ads use the app less. Bad signals: hides and reports. Good signals: "show
+  more" taps and saves. Most ads get 0, and a few bad ones get a value below 0.
+- The subsidy is an amount that the platform adds to boost a category of ads, for a goal of its own:
+  the ads of new advertisers, or a product it wants to grow. It is below 0 for advertisers that are
+  unlikely to pay their bills. It applies to a whole category and never to one specific advertiser,
+  because a rule for one advertiser would raise the legal risk.
+- One example each shows the ad with the highest value per impression losing: ad G to ad H through a
+  quality value, and ad W to ad N through a subsidy.
+- The tree keeps the line total value = value per impression + quality value + subsidy. The reader's
+  form, value x (1 + subsidy) + quality value, gives the same total when the subsidy is read in
+  dollars, so the page does not say that the subsidy is a percentage.
+
+**Corrections to the reader's version.** None. The long dwell stays a good signal for the quality
+value, beside the reader's examples, because the ranker keeps its long-dwell head.
+
+**Applied.** C1 on 2026-12-23:
+
+- C1.2.2: the quality value as how good the ad is for the user, with no exchange rate; the long dwell
+  enters it as a good signal; the What-goes-wrong bullet on dwell seconds added to dollars was removed.
+- C1.7.1: part 4 of the box, now "Two terms that the platform adds"; the price with no subtraction
+  formula; figure `viz-C1-7-1-tree` without its two toggles, the quality value and the subsidy shown as
+  $0 for most ads; Why part 4 holds the two examples; ad W's quality value is $0, so its total value is
+  $0.0112; the subsidy term, its follow-up and the Source line were rewritten; two What-goes-wrong
+  bullets on the subsidy were removed.
+- C1.7.3: ad W at a pacing ratio of 0.4, whose total value halves to $0.0056.
+- C1.7.4: the hide term, the dwell credit, their exchange rates, the price examples and four follow-ups
+  were removed. The quality value refinement and one follow-up say what usually happens.
+- Tree links: C1.6.3 -> C1.7.4 removed; three reasons reworded (see `tree-moves.md`). Mock Q01: the
+  strong answers on the auction and on user experience.
+- Checked: `build.py`, `check.py --page C1 --render` in light and dark, `check-constants.py`, the number
+  script, and the tree figure's code in Node: all OK, with the same one tree warning (C1.5.4 uses
+  C1.3.1).
+- Numbers changed by P21 the same day: ad W's total value is $0.0280, the subsidy example is ad N at
+  $0.0260 + $0.0030 = $0.0290 against W, and W at half its pacing multiplier is worth $0.0140.
+
+## P21. Budget-only campaigns: the platform sets the bid
+
+**The reader's words (2026-12-23, spelling corrected).** "to make it realistic, we start with what real
+advertiser will do to determine bidding strategy. most advertiser will only say ok I have some budget
+per day, please make sure I have highest volume of conversion, or make sure I have highest total value,
+like the most purchase revenue. I understand there are different asks like set a bid cap, or set a ROAS
+goal (for every dollar I spend make sure I have 4 dollar revenue), but let's skip this because this make
+it too complicated." Why most advertisers set only a budget: "1. the right number for ROAS or cost per
+conversion is hard to know, that depends on competition the advertiser cannot see. many advertiser
+simply say they don't know what to set. 2. spending become unpredictable also a too strict target loses
+most auctions and spends little 3. they don't know what to set. 4. budget only is the easiest default.
+5. the budget pacer is something around 0.005? this is guess." What happens with a budget-only highest
+value campaign: "1. start with a tiny ROAS, there is no R from the advertiser, so use a small R e.g. =
+0.01 2. the pacer control the bid level. paced bid = multiplier x the max bid (average order value / R)
+3. the model decides m, who worth more. 4. ROAS show up later as a metric". Then: "highest volume is the
+same with 3 differences 1. there is no tiny R, max bid is from a lookup table. This could be inaccurate,
+but it will be tuned over time, this generic number works because the budget pacer could move the
+multiplier until the budget get spent. 2. there is no m". On the auction: "ads from different campaign
+with different bid strategies will need to compare together at the very end to determine which one to
+select. calibration is super important, since if one model over predicts, its ad win impression they
+shouldn't and those advertiser overpay. calibration make sure the comparison is fair." Two notes while
+the work ran: "you have to update the auction related material to apply the above, and remove things
+that are making it too complicated, or not realistic", and "I remember there is discussion for pay by
+click (the advertiser will pay some money per click), pay by conversion, you could remove them."
+
+**The rule.**
+
+- An advertiser gives a daily budget and a bid strategy, and nothing else. Highest volume asks for the
+  most conversions for the budget. Highest value asks for the most sales for the budget. No advertiser
+  states a bid, a cost goal or a return. C1.2.1 names the three settings that the design leaves out,
+  once: a bid cap, a cost goal per conversion and a goal for the return on ad spend.
+- C1.2.1 says why most advertisers set only a budget. The right number depends on competition that the
+  advertiser cannot see. A goal that is too strict loses most auctions, so the campaign spends little.
+  A budget alone is the easiest setup and the default.
+- The platform bids for every campaign: paced bid = max bid x pacing multiplier. The pacer moves the
+  multiplier until the budget is spent over the day, so the multiplier also sets the level of the bid.
+- A value campaign, in four steps. A tiny return R, 0.01, gives the max bid: average order value / R.
+  The pacer sets the level. The model decides m, who is worth more. The return on ad spend shows up
+  later, as a metric.
+- A volume campaign is the same with three differences. It has no R: its max bid comes from a table
+  that the platform keeps and tunes. It has no m. Its later metric is the cost per conversion. An
+  inaccurate table number still works, because the pacer moves the multiplier until the budget is spent.
+- The ads of both strategies enter one auction, and the comparison comes last: one sort by total value.
+- Calibration makes the comparison fair. If one head reads too high, the ads that read it win
+  impressions that they should lose, and their advertisers overpay.
+- Left out, as too complicated or not realistic: bids that advertisers set (per click, per conversion,
+  per 1,000 impressions), billing per click and per conversion, click and reach campaigns, the return
+  asked for, the mask condition on conversion tracking, truthful bidding and VCG, the A, B, C auction
+  with prices per click, and the example of mixed bid types. Every campaign is billed per impression.
+- P5 continues with new words: bid strategy, volume campaign and value campaign, max bid, pacer, pacing
+  multiplier and paced bid. The page does not use "pacing ratio", "bid type", "conversion advertiser"
+  or "value advertiser".
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The third difference. The reader wrote "3 differences" and listed two. The page gives the later
+  metric as the third: the cost per conversion in place of the return on ad spend.
+- "the budget pacer is something around 0.005" is read as the pacing multiplier of a value campaign:
+  8,000 x 0.005 = $40. The volume example uses 0.4 on a max bid of $50 (illustrative).
+- The key of the lookup table: one number per kind of conversion, such as $50 for a purchase (assumed).
+- The pacing multiplier is between 0 and 1, so the max bid is the most the paced bid can be (assumed).
+  A multiplier that stays at 1 with budget unspent is then the sign of a max bid that is too low.
+- What the pacer corrects (C1.7.3, part 4). A uniform error on a campaign's predictions is corrected
+  within hours: the spend runs ahead, and the multiplier comes down. An error that differs between
+  impressions stays. So with a pacer, calibration matters most per segment and per head.
+- The full-value return, R / pacing multiplier (0.01 / 0.005 = 2), and why a larger budget lowers the
+  return. Also: for a spent budget, the most sales is the highest return.
+- The price is never above the winner's own value per impression (C1.7.1, item 5).
+- The masks. Every campaign counts conversions, so the condition "the platform can see the ad's
+  conversions" was removed. Row 6 of the batch example is now a volume campaign whose advertiser
+  reports order values: its $40 order against an $80 average trains the value multiplier head with the
+  label 0.5.
+- Throttling stays only as the named alternative in the four-auction example of C1.7.3. The generalized
+  second price stays, per impression. The fallback auction of a slow ranker is paced bid x smoothed CTR
+  x smoothed CVR.
+
+**Corrections to the reader's version.** None to the logic. Two details:
+
+- Points 1 and 3 of the reasons say the same thing, so the page has three reasons.
+- A generic table number works only while it is not too low. A number below the level that the
+  campaign needs holds the multiplier at 1, and the budget is not spent (C1.7.2).
+
+**Applied.** C1 on 2026-12-23, with no topic added and no number changed:
+
+- C1.1 (the terms campaign and bid; the task sentence). C1.2.1 (the bid strategy table, why most
+  advertisers set only a budget, what the design leaves out, why every campaign is billed per
+  impression, what the paced bid means, who pays for a wrong prediction, the names note). C1.2.2 (the
+  paced bid in the value formulas). C1.2.3 (ads D, E and F as the only auction; the second price
+  against the first price with paced bids; figure `viz-C1-2-3-contrast` with new texts). C1.2.4 to
+  C1.2.6 (wording; the paragraph on reach ads and the cap was removed).
+- C1.3.1 (the auction fields of the record), C1.3.2 (every campaign counts conversions; a volume
+  campaign that reports order values), C1.4.1 (the campaign's bid strategy as a feature).
+- C1.5.4.2: a new figure under the kept id `viz-C1-3-7-auction`, ads P and Q, with the error of the
+  value multiplier head on a slider. C1.5.1 and C1.5.3: wording.
+- C1.6.2 (the paced bid in the highest-value source), C1.6.3 (the heads read by each bid strategy; the
+  masks by label and row age; row 6 of figure `viz-C1-6-3-3-masks`; the fallback auction), C1.6.4.
+- C1.7 and C1.7.1 (the tree with the max bid and the pacing multiplier; one branch per bid strategy;
+  ads V and W; figure `viz-C1-7-1-tree` with two strategies and two windows). C1.7.2 (rewritten under
+  the same title: the four steps and the three differences). C1.7.3 (rewritten: the pacer, the
+  multiplier, what the pacer corrects; figure `viz-C1-7-3-ratio` with new texts and the same
+  simulation).
+- C1.8.1 and C1.8.3 (advertiser metrics compared between the arms), C1.9.1 to C1.9.3, C1.10 (the five
+  sentences).
+- The map: the questions of C1.2.3, C1.7 and C1.7.1 to C1.7.3, 18 link reasons and three new links
+  (see `tree-moves.md`).
+- C2.2.3: one sentence now says "the campaign's bid per conversion".
+- `mock/`: Q01 and Morgan's debugging probe. Q01's context line follows the collaborator's first
+  wording, "optimizes ... return on ad spend". Its design summary and strong answers use the paced bid.
+  The point "a ROAS goal with a minimum volume" was removed.
+- `partc-not-in-core.md`: C1 has 120 rows, after 117.
+- Checked: `build.py`; `check.py --page C1 --render` in light and dark, with no tree warning left;
+  `check-constants.py`; a script that recomputes every number of the new examples and checks what the
+  page prints; the code of the tree, pacing and P-and-Q figures run in Node; Q01's citations; the
+  room's test. All OK.

@@ -267,7 +267,7 @@ addEventListener("DOMContentLoaded",function(){document.querySelectorAll("button
 </aside>
 <p><strong>Why 1 - P(none).</strong> The largest engagement probability is usually P(none), so the largest one gives no information about engagement. 1 - P(none) is the probability of any engagement.</p>
 <p><strong>Why calibrated probabilities.</strong> The blend uses the probabilities as numbers, so the ranker must output calibrated probabilities, not only a good order.</p>
-<p><strong>The same form as an ads score.</strong> An ads ranker uses the same form with money: bid per conversion x pCTR x pCVR. That is the advertiser's bid per conversion times the predicted click rate and the predicted conversion rate after a click. A feed has no bid, so the product team sets the value of each event.</p>
+<p><strong>The same form as an ads score.</strong> An ads ranker uses the same form with money: bid per conversion x pCTR x pCVR. That is the campaign's bid per conversion times the predicted click rate and the predicted conversion rate after a click. A feed has no bid, so the product team sets the value of each event.</p>
 <p><strong>What goes wrong.</strong></p>
 <ul><li>Ranking by the largest engagement probability puts the least engaging videos first, because P(none) is usually the largest.</li><li>A p_click 3 times too high on every video acts as a click weight of 1.5 instead of 0.5. The order then follows clicks more than the weights say.</li></ul>
 </details>
