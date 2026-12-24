@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (130)
+## C1 Interview design: ads recommendation (131)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
@@ -154,6 +154,7 @@ the new names, and no row was added or removed. `tree-moves.md` maps the old num
 | C1.6.4 | the mixed tower's x_0 of 300 numbers: the user embedding in place of the user's own features, beside the ad's item and interaction features and the context (illustrative); its cross network deepened from 2 to 8 layers, so 1,363,509 parameters and 1,359,180 multiply-adds per ad, with the nine heads of C1.6.3 (illustrative); DHEN (Zhang et al. 2022) in place of DCNv2 in either tower |
 | C1.6.4 | the two towers trained end to end with the ranker's loss; each row's lists logged as event IDs, about 10 bytes per event, 4,000 bytes per row; the user tower as about 93% of the work per training row |
 | C1.6.4 | the user tower run once per request, beside retrieval; the work per request (about 19 million multiply-adds for the user tower, about 136 million for the mixed tower's 100 passes); the time of 8 cross layers scaled from core's profile |
+| C1.6.4 | other event sources as more lists, such as hides, searches or saves: each adds 100 rows, the optional transformer layers' cost grows with the square of the rows (500 rows: 250,000 pairs per layer, against 160,000 for 400), so a source is kept only if it lowers the validation log loss |
 | C1.6.4, C1.8.2 | the ablations of each tower (in the user tower: the tower against the mean, the PFFN against a plain FFN, 32 seeds against 1 and 8, 0 transformer layers against 1; in the mixed tower: 8 cross layers against 2, a DHEN layer against more cross layers), and the check that the served user embedding equals the one computed offline from the logged lists |
 | C1.7.1 | the total value of an ad as its value per impression plus a quality value and a subsidy, computed as a tree from the paced bid and the ranker's outputs, with the eCVR of each leg as a level of the tree, above its click path and its impression path; the value per impression as the sum of the two legs; one branch per bid strategy (highest volume, highest value), with a value multiplier per leg for a value campaign; the paced bid as a max bid times a pacing multiplier, both set by the platform; the comparison of the two strategies comes last, in one sort by total value |
 | C1.7.1 | a subsidy: an amount that the platform adds to the total value of a category of ads for a goal of its own, such as the ads of new advertisers or a product it wants to grow, and below 0 for advertisers unlikely to pay their bills; it applies to a whole category and never to one specific advertiser, to lower legal risk; it can make the ad with the highest value per impression lose. The collaborator described it on 2026-12-23; no public source found on 2026-12-22 uses the term for the auction |

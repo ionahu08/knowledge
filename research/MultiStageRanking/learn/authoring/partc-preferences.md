@@ -2605,6 +2605,27 @@ pair scored through shared embeddings, lower latency than DCN).
   each event into a token of 128 numbers (the token details); stack into 4 x 100 x 128 and flatten into
   400 rows for the user tower; pad each list shorter than 100 and mask the padding.
 
+- 2026-12-24. C1.6.4.1: the part renamed "How the sequence features enter the user tower: four event
+  lists", at the reader's request (the part gives the input; the reading itself is C1.6.4.2), with its
+  Why section and C1.6.4's list of parts. Each of the four steps now opens with a bold cue word, from
+  the reader's list: Split, Tokenize, Stack, Pad.
+
+- 2026-12-24. C1.6.4.1 Why, the four-lists section: "Other sources fit the same way" (hides, searches or
+  saves as more lists; each adds 100 rows; 500 rows give 250,000 pairs per transformer layer against
+  160,000; keep a source only if it lowers the validation log loss), at the reader's request after
+  asking whether the four sources are the only ones. Marked general practice; not-in-core C1: 131.
+
+- 2026-12-24. C1.6.4.1 step "Tokenize" in sub-steps, at the reader's request, on the example "clicked
+  running-shoe ad A 3 minutes ago": the item's ID row (ad ID table, 64; conversions also the ad ID table;
+  likes and views the feed's own ID table, no width given), the time row (bucket "0 to 5 minutes", 4
+  numbers, 8 buckets assumed), the action-type row skipped (the reader listed an action-type table; this
+  design drops it because the list gives the source), the join (68 numbers), and the source's linear
+  layer (68 x 128 for an ad source) to 128; all trained with the ranker's loss.
+
+- 2026-12-24. C1.6.4.1 Why, "Why four lists, and not one": the purpose first, "So that no source crowds
+  out another", and the last sentence "Four lists give each source its own 100 places", at the
+  reader's request after asking whether the purpose is to keep one source from dominating.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
