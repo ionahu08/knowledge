@@ -2518,6 +2518,31 @@ pair scored through shared embeddings, lower latency than DCN).
   no selection bias. Why keep the CVR heads?", and the comparison with ESMM stays in its answer and in
   C1.5.1.2 ("Why not ESMM here").
 
+- 2026-12-24. C1.6.4.1 box: "The three aims" after the two towers, at the reader's request, from the
+  reader's own summary of the upgrade: read the history properly, not as a mean; let the user's other
+  features steer how it is read; pay for it once per request. The clause "which steer what it keeps
+  from the lists" and the sentence "Its user tower lets the user's other features steer how the event
+  lists are read" were removed, because aim 2 states them. Aim 3 drops "that leaves budget for 8 cross
+  layers" from the chat version: the page does not tie the 8 cross layers to that saving.
+
+- 2026-12-24. C1.6.4.2 "c. The steps", attention pooling: one sentence that the two 32s are separate
+  choices, the number of user features (assumed) and the number of seeds (tuned), so step 7 would join
+  any two counts. At the reader's request, after asking where the 32 comes from.
+
+- 2026-12-24. C1.6.4.1 restructured at the reader's OK, as problem -> design -> aims -> details -> when
+  to upgrade. Box: "The problem" first (the mean loses three things, moved from Why); "The goal"
+  renamed "The design: two towers", with the outputs as one sentence and the InterFormer name; "The
+  limit" after the aims (one gap stays: every ad gets the same user embedding, the price of aim 3;
+  moved from Why); the "Work per request" row of What changes removed (In and out gives the runs);
+  When to upgrade 2 gains its failure (no gap: compute and training time for no gain); the So line
+  follows the aims. Why, one section per box part (P14): "The design: two towers" opens with why the
+  outputs stay (moved from What changes); "The three aims" holds only the mechanism (seeds, one matrix
+  per user); "Why the user tower reads no candidate" removed, not moved, because aim 3 and the limit
+  state it and Follow-up 1 gives its numbers; the repeated last sentence of "Pick the part by
+  measurement" and the whole What goes wrong section removed, each item now stated once elsewhere.
+  Merged the same day with P23: the outputs are the nine predictions of the heads, and the auction
+  reads six final predictions.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
