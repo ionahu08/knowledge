@@ -2467,6 +2467,38 @@ pair scored through shared embeddings, lower latency than DCN).
   since the value multiplier and the CVR head of the same leg train on the same conversions (per row,
   Huber 2.5 at a residual of 3 against a BCE of 2.3; per converted row, 1 / 3.8 = 67 / 256 = 0.26).
 
+- 2026-12-23. C1.6.3.3 Huber passage rewritten in the layout of the reader's sample: one line (Huber
+  combines MSE and MAE: squared for small errors, linear for large), the two cases of the formula as
+  bullets, "Why this design" in three bullets (MSE, MAE, Huber, with the 20x and 5x pulls), and "Why it is
+  needed here" in one paragraph with delta. Cut: the cap and delta as separate steps, the three-step
+  delta recipe with 1.345 x the standard deviation (its not-in-core row deleted, C1: 120), and the
+  comparison table. RMSE moved to its Terms entry.
+
+- 2026-12-23. C1.6.3.3 Huber passage: "Why it is needed here" split into three bullets, at the reader's
+  OK after asking twice how to set delta: outliers remain after the log (a residual up to 6, from -3 to
+  +3; wrong values), delta as the line between a normal error and an outlier, and how to set it (read a
+  first model's held-out residuals, put delta where the tail starts, compare 0.5, 1 and 2; delta = 1 is
+  a factor of e in the log).
+
+- 2026-12-23. C1.6.3.3 "Why converted rows only" opens with the formula its bullets rely on, at the
+  reader's request ("a formula appears from nowhere"): the multiplier is used only for value
+  campaigns, whose value of one impression = paced bid x pCTR x pCVR x m (see C1.2.2), with pCVR the
+  chance of an order and m its size against the advertiser's average (worded with P21's terms at the
+  merge with P21: it first said "value advertisers" and "bid per conversion").
+
+- 2026-12-23. C1.6.3.3 "Why not one head for value per click" opens with what the alternative is, at
+  the reader's request: one regression head predicting pCVR x m as one number, label m for a converted
+  click and 0 otherwise. Its bullets now say why that fails: most labels are 0 and 0 has no log, so the
+  large orders dominate again; one head learns two things; two heads give each its own loss, with the
+  same product, and volume campaigns need pCVR anyway, in paced bid x pCTR x pCVR (corrected the same
+  day: it said "pCVR alone"; worded with P21's terms at the merge).
+
+- 2026-12-23. C1.6.3.3 follow-up 4, at the reader's request: "The auction reads only pCTR x pCVR. Why
+  not train one CTCVR head on all impressions?" Same number and no selection bias; it differs in a
+  rarer label (0.03% = 1% x 3%), in ESMM writing the product into the model (click causes stay in
+  pCTR), and in checking each factor; the cost is that pCVR learns only through the product and absorbs
+  what pCTR leaves. A new not-in-core row (C1: 121).
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
