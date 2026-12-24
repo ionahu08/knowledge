@@ -2310,3 +2310,87 @@ pair scored through shared embeddings, lower latency than DCN).
   of x_l", and DCNv1's con reads "every pair of positions (i, j) gets the weight w_l[j], the same for
   every position i: 300 weights for 90,000 pairs".
 
+- 2026-12-23. C1.6.3.1 DCNv1 and DCNv2: "pair" became "feature pair" and "position i" became "the
+  feature at position i", so the pair is clear on review; one sentence says a position holds one
+  number (a numeric feature, or one number of an embedding). DCNv1's con opens with its cause: "only
+  one scalar per layer, x_l . w_l, so the feature pairs share their weights". At the reader's request,
+  a worked x_1 example after DCNv2 (x_0 = [1, 2, 3], biases 0: v1 with w_0 = [0, 1, 0] gives
+  [3, 6, 9] = 3 x x_0; v2 with rows [0, 1, 0], [0, 0, 1], [1, 0, 0] gives [3, 8, 6]) and a two-panel
+  figure, viz-C1-6-3-1-x1, with the weight rows, what each position reads, the product and its
+  feature pair, and x_1.
+
+- 2026-12-23. C1.6.3.1 DCNv1 and DCNv2 shortened by 29%, keeping the plain style: the feature pair is
+  defined once (in DCNv1's con), the order L + 1 is said once (DCNv1's pros), the reader's sentence is
+  split (v1's single global pattern ends DCNv1's con; "DCNv2 replaces w_l with a full d x d matrix
+  W_l, letting each layer learn multiple independent interaction patterns" is DCNv2's How), and the
+  d = 1,000 low-rank example is cut. Then, at the reader's request, DCNv2's two cons became two
+  bullets with their mechanism (a bigger cross network gave no gain in the Wukong paper; the history
+  is the mean of its tokens, so no single past action reaches the cross layers), and a new pro, "Why
+  low rank is enough", gives core A5.3's three reasons (redundant inputs, few interaction factors,
+  rare pairs sharing patterns) and the paper's rank d / 4 lesson.
+
+- 2026-12-23. C1.6.3.1: DHEN added to the chain between DCNv2 and Wukong, at the reader's request, from
+  the DHEN paper (Zhang et al. 2022, KDD; copy saved as papers/DHEN.pdf). DCNv2 now has three gaps:
+  one kind of interaction (DHEN fixes), stops improving as compute grows (Wukong), the history pooled
+  (InterFormer). DHEN's item follows P19: Fixes, How in four steps (input list, several modules,
+  ensemble with shortcut and normalization, stacking), three pros with the paper's numbers, four cons
+  each naming its fix, When it pays off. Wukong is now "over DHEN": it keeps DHEN's layer shape with
+  two fixed modules (same Meta group); the Wukong paper does not test DHEN, and the page says so.
+  Also: the table gained a DHEN row, "Why InterFormer over DHEN and Wukong here", a follow-up "Why not
+  start with DHEN?", NE and DHEN in Terms, and C1.6.4's DHEN definition became a pointer back.
+
+- 2026-12-23. C1.6.3.2's step table: the CVR-heads row says each head trains only through pCTR x pCVR
+  (ESMM), so the product is pCTCVR and the head stays pCVR (the reader asked whether the heads are
+  really CTCVR). The box's exp bullet says the head trains on log(m), so its linear layer outputs
+  log m. C1.6.3.3 part c, at the reader's request: "Why the log of the multiplier" as four bullets
+  (where the log comes from, an even range, relative error, features as factors), "Why Huber, and not
+  MSE or RMSE" as five (the formula, the capped gradient on e = 0.2 and 4 with delta = 1, why
+  outliers remain after the log, RMSE trains like MSE, delta), then the bias example; RMSE in Terms;
+  core B1.1 (Regression Losses) cited.
+
+- 2026-12-23. C1.6.3.1 "Why low rank is enough": the three reasons shortened to one sentence each, at the
+  reader's OK ("a few dozen crosses" written as "a limited number", since core gives no number).
+  C1.6.3.3 "Why the log of the multiplier" gained two bullets, after the reader asked whether the log
+  is there to make a right-skewed m normal: the goal is symmetric residuals given the features, not a
+  normal m; and the log-normal link (MSE on the log is the maximum-likelihood fit, Huber for heavier
+  tails, the mean is the geometric mean x exp(sigma^2 / 2)), marked general practice.
+
+- 2026-12-23. C1.6.3.2 deep network: a bullet "ReLU and dropout both write zeros, for different
+  reasons", after the reader noticed both set values to 0: one vector h = [2, -1, 3, -0.5] through
+  ReLU (negatives, every step and at serving, the non-linearity) and through dropout (random
+  positions, training only, doubled by 1 / (1 - p)), then their gradients (dead ReLU against one step).
+  Core B1.2 and B1.4 cited.
+
+- 2026-12-23. C1.6.3.2 "Wide, then narrow" rewritten from the reader's own sentences, as three bullets:
+  wide first, so the model is expressive enough (each neuron a weighted sum plus a ReLU, one pattern
+  each); then narrow, to keep what helps (fewer, higher-level features; 128 + 300 = 428 for the heads);
+  why not 1,024 everywhere (3,145,728 weights in the last three layers, about 4.6x the 688,128).
+
+- 2026-12-23. C1.6.3.2 "The cross layer": after the term-by-term list, "Why the residual + x_l", from
+  the reader's three pros, sharpened: it keeps every lower-order cross; the gradient reaches the early
+  layers through the 1 in 1 + f'(x) (0.5^10 without it); each layer learns only a change; an unhelpful
+  layer can become the identity (x_0 (*) 0 + x_l = x_l), in principle and not guaranteed (the DHEN
+  paper's list). The fourth item of the list now only says the residual adds the input back.
+  Residual learning marked general practice (He et al. 2016).
+
+- 2026-12-23. C1.6.3.3 part a, the negatives bullet, reworded at the reader's request: "the head's event
+  did not happen, such as a shown ad with no click"; "the live system chose these ads"; "Retrieval does
+  not use them as its main negatives, for the same reason", with the eligible set's size (about 50,000)
+  and "most of them were never shown". The old "leaves them out" skipped the step.
+
+- 2026-12-23. C1.6.3.3 part c: after "Why the product loss", the reader asked that the page hold how the
+  product loss is computed: five steps for one row and one leg (pCTR and pCVR from their logits, their
+  product p, the label clicked and converted in that leg, the BCE on p, the leg's term as the mean over
+  its masked rows times its task weight).
+
+- 2026-12-23. C1.6.3.3: Why part e gained "Why weight the heads at all" (mean BCE 0.693, 0.078 and
+  0.056 at the true rates; the click loss 8.9 and 12.4 times the conversion losses; weight x rate = 1).
+  Then, at the reader's OK, the topic was cut by 10% of its text and its Why sectioned by the box
+  (P14): One training step; a. Rows and negatives; b. Downsampling; c. The product loss; c. The value
+  multiplier loss; d. Masks; e. Task weights; f. Optimizers and passes; g. Retraining and fit; What goes
+  wrong. Cut as repeats: the box's "One correction" (merged) and g's "Delayed conversions"; "Opposite
+  directions"; six of eight What goes wrong items (kept: focal loss at p = 0.15, a masked loss divided
+  by the batch size); six of nine follow-ups (kept: task weight against pos_weight, a listwise loss,
+  how to set the weights). Moved into Why d: the age mask's failure on new ads, "the newest rows still
+  train", and why a click ad with tracking keeps its conversion labels.
+
