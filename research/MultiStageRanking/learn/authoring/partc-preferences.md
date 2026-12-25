@@ -56,6 +56,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds. C2 and C3 were not asked for |
 | P27 | No model reads the campaign's bid strategy as a feature: the auction reads it, and as an input the model would learn which users each strategy's auctions won. The advertiser's average order value, which the value label and the max bid use, is smoothed toward its category's average in its market with k = 50 pseudo-orders, in place of dropping an advertiser's rows from the value label until it has 50 orders | 2026-12-24 | C1 (C1.3.2, C1.4.1, C1.5.2.1, C1.6.2.1, C1.7.2; two new links and one link reason), mock Q01 (answers 3.1 and 3.4) | none: C2 and C3 have no campaigns and no order values |
 | P28 | The InterFormer ranker's pooling block is named the summarizer. Its method keeps the name attention pooling, and it is PMA (pooling by multihead attention), shown in full: learned seeds as the queries, W_q, W_k, W_v, W_o, 4 heads. It pools each of the four lists into its own 32 rows, so 4 x 32 = 128 summary rows join the 32 user rows | 2026-12-24 | C1 (C1.6.4 and its four parts, C1.8.2.3, one link reason) | none: C2 and C3 have no such block |
+| P29 | The InterFormer ranker's optional transformer layers run within each list: an event reads the other events of its own list, never those of the other three. One layer is then about 89 million multiply-adds, against 120 million for the 400 events together | 2026-12-24 | C1 (C1.6.4 and its parts 1, 2 and 4, C1.8.2.3) | none: C2 and C3 have no such block |
 
 ---
 
@@ -3659,3 +3660,50 @@ test; the forward reference check (nothing new); the figure test; the P22-P26 re
 scan (the same 12 known false positives; one more expression it cannot parse, "(4 x 32 = 128", which is
 right); the user tower figure looked at in light and dark. No old user tower number is left in C1.6.4 or
 C1.8.2.3. All of it was run again after the merge, with Q01's citations and the room's test.
+
+## P29. The transformer layers run within each list
+
+**The reader's words (2026-12-24).** "Transformer layers, optional -> This is also done per sequence individually,
+not together", and then "after, commit and push".
+
+**The rule.** The optional transformer layers of the user tower run within each of the four lists: an event reads
+the other 99 events of its list, and never the events of another list. N rows still come out, and the summarizer
+then pools each list (P28).
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- Each list has its own transformer weights (assumed), as each list has its own seeds and projections in the
+  summarizer (P28): 4 x 196,608 = 786,432 parameters per layer, without biases. The multiply-adds do not depend
+  on this.
+- A new bullet, "Why within each list": the attention costs a quarter (4 x 100 x 100 = 40,000 pairs per layer,
+  against 400 x 400 = 160,000), and the many views and likes cannot outweigh the few ad clicks and conversions.
+  What it gives up: an event never reads another list's events, so the like of the running video and the click
+  on ad A of C1.4.3.4 are combined only when the user DCNv2 crosses the lists' summary rows.
+- The cost of a layer: the four projections 26,214,400, the scores and the weighted sums 10,240,000, the FFN of
+  512 52,428,800; 88,883,200 in all, about 89 million, against 119,603,200 for the 400 events together. That is
+  about two thirds of the mixed tower's 136 million, and about 1.8 times the rest of the user tower (48,791,552),
+  against 2.5 times before.
+- The collaborator's "Order and source" bullet of the same day, where it assumed one flattened sequence: the
+  reason for no position index is now the gap the time row gives (the third most recent click may be 3 minutes or
+  3 days old), in place of "position 101 starts the conversions list"; "they compare across lists" is gone; the
+  source needs nothing more, because the events that read each other come from one list; each event reads the 99
+  others of its list, in place of all 399.
+- The example in "What they add" was a click after the view of a sports-watch ad: two lists, and an ad view is in
+  none of the four. It is now a click after a click on a sports-watch ad, both in the ad clicks list.
+- C1.6.4.1: the Stack step says the personalized FFN reads the table as 400 rows, and the transformer layers and
+  the summarizer read each list on its own. A fifth list adds 100 x 100 = 10,000 pairs per layer to the 40,000
+  of four, and 32 x 128 = 4,096 numbers to the user DCNv2's input, in place of "500 rows give 250,000 pairs per
+  layer, against 160,000 for 400".
+
+**Applied (2026-12-24).** C1.6.4: the part list. C1.6.4.1: the Stack step, and other sources. C1.6.4.2: table (a)
+step 5, the bullet of step 5 (its lead now "Let the events of each list read each other"), the figure ("N x d_m
+-> N x d_m, each list on its own") and its description, the Why list, the Why of step 5 (what they add, why
+within each list, order and source, the cost), the step "Once" in the Why of step 6, the parameter table, What
+goes wrong, the paper table, the fourth follow-up and the Source line. C1.6.4.4: the table and two sentences.
+C1.8.2.3: the cost of a layer. partc-not-in-core.md: the C1.6.4 row.
+
+**Checked.** The numbers in a script (the same formula gives the old 119,603,200 for the 400 events together);
+the build; check.py with rendering in light and dark (18 figures, 0 JS errors; the lint flags the same six
+sentences as before); check-constants; the tree test; the forward reference check (nothing new); the figure
+test; the P22-P26 recompute; the arithmetic scan (the same 12 known false positives); the user tower figure
+looked at in light and dark. No 399, 120 million or 2.5 times is left in C1.6.4 or C1.8.2.3.
