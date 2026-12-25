@@ -2672,6 +2672,17 @@ pair scored through shared embeddings, lower latency than DCN).
   joined the user tower's in the box's opening, so they are defined before step 9; the mixed tower
   figure's caption now points to them. Layer counts and ranks stay numbers.
 
+- 2026-12-24. C1.6.4.2 "c. The steps": each bold lead is a verb and a noun, what the step does, with
+  the component's name in brackets to match the tables and figures, at the reader's request ("not a
+  bare noun like User rows"): "Map each feature to a user row", "Compress the user rows (linear
+  compression)", "Generate one matrix per user (weight generator)", "Rewrite each event with the
+  user's matrix (personalized FFN, PFFN)", "Let the events read each other (transformer layers,
+  optional)", "Weight the events and pool them into Q summary rows (attention pooling)", "Join the
+  summary rows with the user rows", "Cross them into one user embedding (user DCNv2)", "Join the user
+  embedding with each ad's features (x_0)", "Cross the features of x_0 (cross network)", "Run the deep
+  network, join the two outputs and predict (heads)". The purpose sentences that the leads now say
+  were cut from the bodies of steps 3, 4 and 5.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
