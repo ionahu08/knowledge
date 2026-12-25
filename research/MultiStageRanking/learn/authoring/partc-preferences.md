@@ -60,6 +60,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P30 | C1.7.3 opens its lay-out with the intuition of pacing from the campaign's side: it takes part in every auction, at a level that spends its daily budget by tonight, wins where its ad fits the user best and the price is low enough, and bids a bit lower when it spends too fast and a bit higher when too slow | 2026-12-24 | C1 (C1.7.3) | none |
 | P31 | C1.7.1 opens its lay-out with the steps of one request, from the refresh to the price; its example of the two bid strategies gains a third ad, X, that converts more often but has small orders, so m changes the winner, and the example shows the price | 2026-12-24 | C1 (C1.7.1) | none |
 | P32 | C1.6.4.2 writes the PFFN's weight generator in the most familiar form, as the paper's appendix does: one linear transform, W_PFFN = X_sum W, and the PFFN as W_PFFN e, a linear layer whose matrix comes from the user; no sum of outer products and no other reading; it states that W_PFFN has rank at most 8 | 2026-12-24 | C1 (C1.6.4.2) | none |
+| P33 | C1.6.4.2's Why has no section "DHEN in place of DCNv2" and no section "How it relates to the InterFormer paper"; the traces of both go with them (the summary entries, the Source clauses, the DHEN term, the core A5.7 citation) | 2026-12-24 | C1 (C1.6.4.2) | none |
 
 ---
 
@@ -3808,3 +3809,34 @@ definitions, the cost and "What it learns". The first rewrite's range replace al
 passages); the build; check.py with rendering in light and dark (18 figures, 0 JS errors; the lint flags the same six
 sentences as before); check-constants; the tree test; the forward reference check (nothing new); the figure test; the
 P22-P26 recompute; the arithmetic scan (the same 12 known false positives).
+
+## P33. No DHEN section and no paper comparison in the InterFormer ranker's Why
+
+**The reader's words (2026-12-24).** "DHEN in place of DCNv2, please remove this from "why"". Then, while Claude was
+working: "How it relates to the InterFormer paper, remove this as well".
+
+**The rule.** C1.6.4.2's Why explains the design step by step and ends with What goes wrong. It has no section on
+DHEN in place of DCNv2, and no table comparing the design with the InterFormer paper.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- Removed with the two sections, because they served only them: the summary entries ("DHEN; the InterFormer paper
+  compared"), the clause "DHEN can replace either" (in the removed table), the Source clauses ("DHEN in place of DCNv2
+  in either tower", "the comparison with the paper and its reported gains"), the DHEN term, and the core A5.7
+  citation, which named DHEN only. The two ledger clauses in partc-not-in-core.md went too.
+- Kept: the paper's names inside the steps (linear compressed embedding, the PFFN's formula from the appendix, PMA as
+  the paper writes it, self-attention after the PFFN in the paper), because they explain the steps.
+- Kept, outside C1.6.4.2: DHEN as one of the three upgrades after DCNv2 in C1.6.3.1, with the note that an
+  InterFormer-style ranker's interaction part can stay DCNv2 or become DHEN, and the ablation "a DHEN layer against
+  more cross layers" in C1.8.2.3, with its row in partc-not-in-core.md. The reader asked about this Why only.
+- Lost with the table: the paper's reported gains (0.15% in normalized entropy; 0.6% in topline metrics from pilot
+  launches in 2024), how its candidate steers the sequence, its MaskNet merge, and its CLS, PMA and recent tokens.
+
+**Applied (2026-12-24).** C1.6.4.2: the Why's summary, the two sections, the Terms, the Source line.
+partc-not-in-core.md: two clauses of the C1.6.4 rows.
+
+**Checked.** The whole diff against the last commit (only the pieces above); no DHEN, A5.7 or comparison left in the
+topic; no link from another topic into the removed sections; the build; check.py with rendering in light and dark
+(18 figures, 0 JS errors; the lint flags the same six sentences as before); check-constants; the tree test; the
+forward reference check (nothing new); the figure test; the P22-P26 recompute; the arithmetic scan (the same 12
+known false positives).
