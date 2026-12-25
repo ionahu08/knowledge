@@ -59,6 +59,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P29 | The InterFormer ranker's optional transformer layers run within each list: an event reads the other events of its own list, never those of the other three. One layer is then about 89 million multiply-adds, against 120 million for the 400 events together | 2026-12-24 | C1 (C1.6.4 and its parts 1, 2 and 4, C1.8.2.3) | none: C2 and C3 have no such block |
 | P30 | C1.7.3 opens its lay-out with the intuition of pacing from the campaign's side: it takes part in every auction, at a level that spends its daily budget by tonight, wins where its ad fits the user best and the price is low enough, and bids a bit lower when it spends too fast and a bit higher when too slow | 2026-12-24 | C1 (C1.7.3) | none |
 | P31 | C1.7.1 opens its lay-out with the steps of one request, from the refresh to the price; its example of the two bid strategies gains a third ad, X, that converts more often but has small orders, so m changes the winner, and the example shows the price | 2026-12-24 | C1 (C1.7.1) | none |
+| P32 | C1.6.4.2 writes the PFFN's weight generator in the most familiar form, as the paper's appendix does: one linear transform, W_PFFN = X_sum W, and the PFFN as W_PFFN e, a linear layer whose matrix comes from the user; no sum of outer products and no other reading; it states that W_PFFN has rank at most 8 | 2026-12-24 | C1 (C1.6.4.2) | none |
 
 ---
 
@@ -3773,3 +3774,37 @@ the price, the 1-day values), the Source line. partc-not-in-core.md: the C1.7.1 
 errors; the lint flags the same six sentences as before); check-constants; the tree test; the forward reference
 check (nothing new; every new link points back); the figure test; the P22-P26 recompute; the arithmetic scan (the
 same 12 known false positives).
+
+## P32. The PFFN's weight generator is one linear transform, written simply
+
+**The reader's words (2026-12-24).** First: "I'm looking at The PFFN step by step / this is confusing, seems like you
+are using outer product of the results after linear compression to directly get the weight matrix? is this standard
+way to do it?" Claude answered that the sum of 8 outer products is the matrix product X_sum W written out, from the
+paper's appendix, that generated weights are standard (a hypernetwork) in several forms, and that the matrix has rank
+at most 8. The reader pasted the paper's appendix A.2.2 and wrote: "This is waht I got from the paper, seems like they
+are not using outer product / it's just another linear transform?" Claude rewrote the passage with the paper's names,
+read as the compression run the other way. The reader then wrote: "okok please simplify, it's just a linear transform,
+please write it in the most familiar and simple way. update and commit and push".
+
+**The rule.** C1.6.4.2 writes the weight generator in the most familiar form: one linear transform, W_PFFN = X_sum W, and
+the PFFN as PFFN(e) = W_PFFN e, a linear layer whose matrix comes from the user. It defines X_sum (the user's 8
+compressed rows, as the columns of a 128 x 8 matrix) and W (a learned 8 x 128 matrix, the same for every user), and adds
+no other reading: no sum of outer products, no mixing of rows, no view from the event's side.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The paper's names, X_sum, W and W_PFFN, in place of u_1 to u_8, v_1 to v_8 and M.
+- The lead: a plain linear layer multiplies every event by one learned 128 x 128 matrix; the PFFN uses a matrix built
+  from this user's rows by one more linear transform.
+- One sentence kept in "What it learns": W_PFFN has rank at most 8, the number of compressed rows.
+- Not added: a residual, PFFN(e) = e + W_PFFN e, which Claude proposed so that each event keeps its own 128 numbers.
+  It is a change of design, and waits for the reader's answer.
+
+**Applied (2026-12-24).** C1.6.4.2: step 3 of the lay-out; "The PFFN step by step", with its code block, its two
+definitions, the cost and "What it learns". The first rewrite's range replace also deleted the heading
+"5. Transformer layers", because its end marker was that heading; the second rewrite restored it before the commit.
+
+**Checked.** The costs, 131,072 and 6.6 million, unchanged; the whole diff against the last commit (only the two
+passages); the build; check.py with rendering in light and dark (18 figures, 0 JS errors; the lint flags the same six
+sentences as before); check-constants; the tree test; the forward reference check (nothing new); the figure test; the
+P22-P26 recompute; the arithmetic scan (the same 12 known false positives).
