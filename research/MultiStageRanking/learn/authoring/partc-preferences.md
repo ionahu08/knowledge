@@ -61,6 +61,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P31 | C1.7.1 opens its lay-out with the steps of one request, from the refresh to the price; its example of the two bid strategies gains a third ad, X, that converts more often but has small orders, so m changes the winner, and the example shows the price | 2026-12-24 | C1 (C1.7.1) | none |
 | P32 | C1.6.4.2 writes the PFFN's weight generator in the most familiar form, as the paper's appendix does: one linear transform, W_PFFN = X_sum W, and the PFFN as W_PFFN e, a linear layer whose matrix comes from the user; no sum of outer products and no other reading; it states that W_PFFN has rank at most 8 | 2026-12-24 | C1 (C1.6.4.2) | none |
 | P33 | C1.6.4.2's Why has no section "DHEN in place of DCNv2" and no section "How it relates to the InterFormer paper"; the traces of both go with them (the summary entries, the Source clauses, the DHEN term, the core A5.7 citation) | 2026-12-24 | C1 (C1.6.4.2) | none |
+| P34 | C1.6.4.2's PFFN is a small MLP, 128 -> 64 -> 128 with ReLU, and its two matrices and two biases come from a weight generator MLP with a bottleneck of 256, whose long output vector is cut and reshaped; replaces P32's single linear transform | 2026-12-24 | C1 (C1.6.4.1-C1.6.4.4, C1.8.2.3) | none |
 
 ---
 
@@ -3840,3 +3841,49 @@ topic; no link from another topic into the removed sections; the build; check.py
 (18 figures, 0 JS errors; the lint flags the same six sentences as before); check-constants; the tree test; the
 forward reference check (nothing new); the figure test; the P22-P26 recompute; the arithmetic scan (the same 12
 known false positives).
+
+## P34. The PFFN is a small MLP, and an MLP generates its weights
+
+**The reader's words (2026-12-24).** "okok about PFFN and how to generate it's way, simple linear is not enough, its a small
+MLP with Relu, let's make it slightly more complicate to make sense. / basically the PFFN is a MLP with a bottle neck from
+128 to 64 then back to 128. the weight generation is another MLP with bottle neck which is trying to generate all the 2
+weight matrixes and 2 bias for PFFN with a bottleneck of 256, and the final output could be a long vector, and then cut
+and reshape to the 2 weight matrixes and 2 bias / update"
+
+**The rule.** The PFFN is a small MLP, d_m -> d_f -> d_m (128 -> 64 -> 128), with ReLU in between and no weights of its
+own. The weight generator is a second MLP, with a bottleneck of d_g (256): the user's 8 compressed rows, flattened to
+1,024 numbers, go to 256 and then to one vector of 16,576 numbers, which is cut and reshaped into W_1 (64 x 128),
+b_1 (64), W_2 (128 x 64) and b_2 (128). This replaces P32's single linear transform; the page keeps the paper
+appendix's linear form only as a one-line contrast (its matrix has rank at most 8).
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- ReLU after the generator's bottleneck, as in the PFFN (the reader said "MLP with bottle neck").
+- The generator's input: the 8 compressed rows, flattened to 1,024 numbers.
+- The order of the cut: W_1, b_1, W_2, b_2.
+- No residual around the PFFN, and no special scaling or initialization of the generated weights.
+- The letters d_f (64) and d_g (256), added to the lay-out's list of letters.
+- Two reasons on the page: why an FFN and not one matrix (the ReLU lets each user's weights pass some parts of an
+  event and cut others to 0; the two matrices are 16,384 numbers to generate, as many as one 128 x 128 matrix), and
+  why a bottleneck in the generator (its last layer has 4,243,456 weights, against 16,973,824 from the 1,024 inputs
+  directly).
+- The numbers (summ/nums5.py): the generator has 4,522,432 parameters and does 4,505,600 multiply-adds per request;
+  the PFFN stays at 6,553,600; the user tower goes from 23,913,856 to 28,435,264 parameters and from 48,791,552 to
+  53,166,080 multiply-adds (about 53 million, against 49). Derived: about 189 million per request, 73% more than the
+  DCNv2 ranker's 109 million (against 185 million and 70%); a training row about 50 times the DCNv2 ranker's (against
+  46), with the user tower 97.5% of it (against 97%); the user tower about 28% of a request (against one quarter);
+  with the candidate inside, about 5.3 billion, 39 times the mixed tower (against 4.9 billion and 36 times); a
+  transformer layer about 1.7 times the rest of the user tower (against 1.8).
+
+**Applied (2026-12-24).** C1.6.4.2: the letters, rows 3 and 4 of table a, the two stage leads, steps 3 and 4, the So line,
+the user tower figure (two labels of the generator, the PFFN's label, the arrow, the description, the caption), "Why
+compress to 8", the example, "The PFFN step by step", rows 3 and 4 and the total of the parameter table, and What goes
+wrong. C1.6.4.1: the two cost sentences and the PFFN sentence. C1.6.4.3: the cost per row, the user tower's shares, the
+growth, the follow-up. C1.6.4.4: the work table, the reuse, where the work goes, the transformer layer, the candidate
+warning, the follow-up. C1.8.2.3: the PFFN ablation, twice. partc-not-in-core.md: the C1.6.4 row.
+
+**Checked.** Every number recomputed; the arithmetic scan (224 checked, the same 12 known false positives, none of them
+new); no mention left of the single matrix or of the old totals; the build; check.py with rendering in light and dark (18
+figures, 0 JS errors; the lint flags the same six sentences as before); the user tower figure looked at in light and dark,
+its labels inside their boxes; check-constants; the tree test; the forward reference check (nothing new); the figure
+test; the P22-P26 recompute.
