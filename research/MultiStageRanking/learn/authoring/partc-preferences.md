@@ -62,6 +62,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P32 | C1.6.4.2 writes the PFFN's weight generator in the most familiar form, as the paper's appendix does: one linear transform, W_PFFN = X_sum W, and the PFFN as W_PFFN e, a linear layer whose matrix comes from the user; no sum of outer products and no other reading; it states that W_PFFN has rank at most 8 | 2026-12-24 | C1 (C1.6.4.2) | none |
 | P33 | C1.6.4.2's Why has no section "DHEN in place of DCNv2" and no section "How it relates to the InterFormer paper"; the traces of both go with them (the summary entries, the Source clauses, the DHEN term, the core A5.7 citation) | 2026-12-24 | C1 (C1.6.4.2) | none |
 | P34 | C1.6.4.2's PFFN is a small MLP, 128 -> 64 -> 128 with ReLU, and its two matrices and two biases come from a weight generator MLP with a bottleneck of 256, whose long output vector is cut and reshaped; replaces P32's single linear transform | 2026-12-24 | C1 (C1.6.4.1-C1.6.4.4, C1.8.2.3) | none |
+| P35 | the value multiplier heads are scored by normalized RMSE, the head's RMSE over the RMSE of always predicting 1.0 (every order at the advertiser's average, which a model that knows nothing about the user predicts), as the probability heads are scored by NE, the log loss over the log loss of always predicting the average rate | 2026-12-25 | C1 (C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.9.3) | none |
 
 ---
 
@@ -3887,3 +3888,50 @@ new); no mention left of the single matrix or of the old totals; the build; chec
 figures, 0 JS errors; the lint flags the same six sentences as before); the user tower figure looked at in light and dark,
 its labels inside their boxes; check-constants; the tree test; the forward reference check (nothing new); the figure
 test; the P22-P26 recompute.
+
+## P35. The value multiplier heads are scored by normalized RMSE, as the probability heads are by NE
+
+**The reader's words (2026-12-25).** "Cool Cool, please also check another thing in evaluation, the metrics we use for
+click or conversion rate is normalized entropy, the model's average log loss divided by the log loss of a know nothing
+model that always predicts the averag rate. / simlar metrics for value multipler as well, normalized RMSE the RMSE of the
+model over RMSE of always predicting 1.0, it's like 1.0 is know nothing, the model always predict average order value. /
+could you check whether this is in the evlauton?"
+
+**What the check found.** NE was already in C1.8.1, with the reader's definition: a row of the offline table, the worked
+example (0.0532 / 0.0560 = 0.95), the base-rate log loss of each kind of head, the term and a follow-up; C1.5.3.2, C1.9.1
+and C1.9.3 use it too. Normalized RMSE was nowhere. RMSE appeared once, as a term of C1.6.3.3. The value multiplier heads
+were judged by the Huber loss on the log and by their level: the mean predicted multiplier / the mean observed one, per
+advertiser segment and per decile, and the value calibration ratio.
+
+**The rule.** Each value multiplier head is scored by normalized RMSE = the head's RMSE / the RMSE of always predicting
+1.0. m = 1.0 says that the user's order equals the advertiser's average order value, so 1.0 is what a model that knows
+nothing about the user predicts, as the base rate is for a probability. 1.0 or more means that the head adds nothing to
+the average; lower is better. The level checks stay beside it.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The rows: each head on the rows its mask keeps, those with a conversion in its leg and a value label; the label clipped
+  to 0.05 to 20, as in training.
+- The prediction: the head output after the correction to the mean, before value calibration; and RMSE on m, not on
+  log(m), because the auction multiplies m.
+- Why divide: the RMSE of always predicting 1.0 is about the spread of the labels (their standard deviation, since they
+  average about 1.0), so the division lets days and advertiser segments compare, as NE does across click rates.
+- The example, on C1.6.3.3's advertiser with orders of $10 and $90 (labels 0.2 and 1.8): always 1.0 gives an RMSE of
+  0.8; a head that predicts 0.8 and 1.2 gives 0.6 and a normalized RMSE of 0.75; the head that cannot tell the users
+  apart, with no correction to the mean, predicts 0.6, with an RMSE of sqrt(0.80) = 0.894 and a normalized RMSE of 1.12;
+  with the correction it predicts 1.0 and scores exactly 1.0. The numbers are illustrative.
+- In C1.8.2.2 normalized RMSE replaces the Huber loss on the log as the score of the value multiplier heads.
+- The same score added where NE is listed per head: C1.8.2.3, the monitors of C1.9.1 and the offline gate of C1.9.3.
+- One follow-up question in C1.8.1 (now eight).
+
+**Applied (2026-12-25).** C1.8.1: a row of the offline table; in the Why, a part with the example, the two formulas and
+five reasons (why 1.0, why divide, the rows, on m and not its log, read it with the level), and its entry in the summary
+line; the term; the follow-up; the Source clause. C1.8.2.2: the value multiplier line and the Source clause. C1.8.2.3: the
+per-head line. C1.9.1: the label-agreement monitor, in the list and in the table. C1.9.3: the offline validation.
+tree-data: a link C1.6.3 -> C1.8.1, and the C1.7.2 -> C1.8.1 link names the new score. partc-not-in-core.md: a row for
+normalized RMSE, and the Huber clause leaves the C1.8.2.2 row.
+
+**Checked.** The example recomputed; the arithmetic scan (226 checked, the same 12 known false positives, none of them
+new); the build; check.py with rendering in light and dark (18 figures, 0 JS errors; the lint flags the same six
+sentences as before); the new part looked at in a rendering; check-constants; the tree test; the forward reference check
+(nothing new); the figure test; the P22-P26 recompute.
