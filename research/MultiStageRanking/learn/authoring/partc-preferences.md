@@ -2693,6 +2693,99 @@ pair scored through shared embeddings, lower latency than DCN).
   network, join the two outputs and predict (heads)". The purpose sentences that the leads now say
   were cut from the bodies of steps 3, 4 and 5.
 
+- 2026-12-24. C1.6.4.2 Why 5: "Order and source" split into "Order" (no position index, the time row;
+  a position meaningless after flattening; the gaps; no causal mask) and "Source" (no source row, each
+  source's own linear layer; so the same item gives a different token per list), each as sub-bullets,
+  at the reader's request ("too long, order and source separately, bullets"). The CLS sentence, which
+  is neither, became its own short bullet "No CLS row".
+
+- 2026-12-24. C1.6.4.2 Why 5, "Order": the sub-bullets reordered, at the reader's request: the two on
+  the time row first, then the flattening, then the causal mask.
+
+- 2026-12-24. C1.6.4.2 Why 5, "Source" rewritten, at the reader's request after it read as if the
+  transformer had a linear layer per source: the per-source linear layer is named as Tokenize's (the
+  source is set before the transformer); the transformer layers share one set of weights across the
+  four lists (196,608 per layer in the table), so events of different lists can be compared, and they
+  tell the sources apart through the tokens.
+
+- 2026-12-24. C1.6.4.2 Why 6: "Why the transformer layers mix the lists, and the summarizer does not"
+  (different jobs: the events read each other across lists, as a click after a view; the summarizer
+  keeps each source's own 32 rows; each event already carries the other lists when it is pooled), at
+  the reader's request after asking why one step separates the sources and the other does not.
+
+- 2026-12-24. C1.6.4.2's box ends with "After the structure: training and inference, in brief", at the
+  reader's request (what to say after the structure, as bullets, in the reader's three points):
+  training, log the lists with each impression, cut at serving time; inference, run the user tower
+  once per request beside retrieval (within 50ms, copied into the 100 rows, an exact split), and do
+  not cache the user embedding across requests (cache the inputs). Each links to C1.6.4.3 or C1.6.4.4,
+  which stay the deep dives. The reader left out "the same loss and rows as the DCNv2 ranker".
+
+- 2026-12-24. C1.6.4.2: two static figures, at the reader's request ("visualize each step of attention
+  pooling and the transformer layer, with the matrix shapes"), drawn to scale (rows down, numbers
+  across), letters with numbers in brackets. viz-C1-6-4-2-transformer, at the end of Why 5: input N x
+  d_m; queries, keys, values with one shared set of W_q, W_k, W_v; the N x N weights (magenta); weights
+  x values, W_o, residual; the FFN N x 512 -> N x d_m; output N x d_m; one head shown, d_k the head's
+  width. viz-C1-6-4-2-pma, after Why 6's step list and code: the list's L x d_m events, the Q x d_m
+  seeds (blue), the projections, the Q x L weights per head (4 heads of 32), Q x 32 -> Q x d_m, and
+  the S lists stacked into S x Q x d_m (128 rows). Its rows follow the step list's numbers 1 to 5.
+
+- 2026-12-24. C1.6.4.2 Why 5: "Inside one layer" between "What they add" and "Order", at the reader's
+  request (Q, K, V, FFN): four numbered steps on the N events, Project (W_q, W_k, W_v, N x d_m each),
+  Weight (query . key / sqrt(d_k), softmax per row, N x N, padding 0), Read (weighted sum of values,
+  W_o, residual), FFN (d_m -> 512 -> d_m, residual); heads, the LayerNorms as in C1.4.3.3, and the
+  output shape after. Points to the figure at the end of Why 5.
+
+- 2026-12-24. C1.6.4.2 Why 5, "Order": the causal-mask item gives both reasons, at the reader's
+  request ("the task is to summarize, not to predict the next event"): a causal mask hides the later
+  tokens when each token predicts the next one, as in text pretraining; here no event is a target, and
+  the target, the impression's labels, comes after the whole list, so no event can see it.
+
+- 2026-12-24. C1.6.4.2 transformer figure: rows 2 and 5 name the LayerNorm ("2. LayerNorm, then
+  project", "5. LayerNorm, then FFN on each event"), and the caption says each block starts with a
+  LayerNorm and ends with a residual connection, at the reader's request, to match "Inside one layer".
+
+- 2026-12-24. Merged with P29 (the transformer layers run within each list) and P32 (the weight
+  generator as one linear transform), which came in before these edits were committed. Redone for P29:
+  "Inside one layer" works on the L events of one list (L x d_m, L x L weights of 100 x 100, each list
+  its own weights, assumed); the Order and Source sub-bullets start from P29's "Order and source"
+  (the gap the time row gives, in place of the flattening; each event reads the 99 others of its list;
+  the source needs nothing more because the events that read each other come from one list); the
+  transformer figure is redrawn for one list (L x d_m, L x L) plus a row for the S lists. Dropped:
+  "the transformer layers share one set of weights across the four lists" and the Why 6 bullet "Why
+  the transformer layers mix the lists, and the summarizer does not", which P29's "Why within each
+  list" replaces. The PMA figure and "After the structure: training and inference, in brief" are
+  unchanged. P32 touched nothing these edits touch.
+
+- 2026-12-25. C1.2.2 Terms: POST_IMPRESSION_CVR and eCVR defined apart, at the reader's request after
+  they read as the same thing: POST_IMPRESSION_CVR is the output of one head, one estimate of the rate;
+  eCVR is the final estimate of the same probability, blended from three heads and calibrated, and the
+  number the auction reads. The eCVR entry ends "So POST_IMPRESSION_CVR and eCVR estimate the same
+  rate: the first is one head's output, and eCVR combines three heads." "click path" stays until the
+  reader decides on the proposed rename to CTCVR.
+
+- 2026-12-25. C1.7.1 point 1: the formula tree simplified, at the reader's request, to five lines,
+  with eCVR in the reader's form, 0.5 x p(click | imp) x p(conv | click) + 0.5 x p(conv | imp); the
+  click path and blended POST_CLICK_CVR lines are gone. A list under it explains every term in one or
+  two sentences. The design does not change: p(conv | click) is defined as the blended POST_CLICK_CVR
+  of C1.2.2, so every number stays (0.105% in C1.2.2, 1.5 times in C1.5.1.2, the figure's values), and
+  eCVR's entry names the figure's click path and impression path. Each p() names its head (CTR,
+  POST_CLICK_CVR, POST_IMPRESSION_CVR) once, as a names note. The sentence after the block ("The last
+  three lines are the blend of C1.2.2...") left, since the eCVR entry says the calibration.
+
+- 2026-12-25. C1.7.1 restructured, at the reader's request, to follow the tree: 1. the tree (with "Three
+  parts" pointing to points 2 to 4, and the logging bullet); 2. the paced bid (who sets what, a table of
+  max bid / pacing multiplier / paced bid per strategy, "The max bid sets only the scale", "The pacer sets
+  the level"); 3. the predictions per leg (the two legs and the 1-day rule, eCVR with its three p() terms,
+  m); 4. the platform's two terms, unchanged; 5. one sort and the price (the value per impression and
+  eCPM per strategy, calibration makes the comparison fair, second price, GSP). Removed as repeats: the
+  term list under the tree (spread into points 2 to 4), point 3 "Where each number comes from", and the
+  bullets "The platform bids for every campaign" and "The comparison comes last". The request steps 3
+  and 4 point to points 3 and 2. The Why follows the new order: 2 gains "An inaccurate max bid still
+  works" (table $100, multiplier 0.2, again $20) and the pacing bullet from the old Why 3; 3 holds why
+  the legs add, what eCVR errors cost, what a wrong number does and P and Q; 5 holds V, W, X and GSP.
+  No link to C1.7.2 or C1.7.3, because check.py rejects links to later topics. Every number is
+  unchanged; the Source line and the C1.7.1 row of partc-not-in-core.md gain the scale and level claim.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
@@ -4020,6 +4113,26 @@ reasons. `mock/`: Q01's cores and references (the rates, eCVR's definition, the 
 alarm), `app/data.js` rebuilt; the room on claude.ai is not republished. `partc-not-in-core.md`: rows rewritten, the row
 on the counts of view-through conversions removed, a row for the two paths (C1: 132; the header had stayed at 132 when
 P35 added a row). `tree-moves.md`: an entry for P36, with a note on the three links that P27 and P35 added without an entry there.
+
+**Merged with the owner's commit 55eea04 (2026-12-25).** That commit, made the same day at the reader's request
+before P36, restructured C1.7.1 to follow the tree, wrote eCVR in the reader's form, 0.5 x p(click | imp) x
+p(conv | click) + 0.5 x p(conv | imp), and defined POST_IMPRESSION_CVR and eCVR apart in C1.2.2's Terms. Its
+structure and its wording are kept, and P36 is applied inside them:
+
+- C1.7.1 point 3: p(conv | click) is the output of the leg's POST_CLICK_CVR head, which has the sample selection
+  bias, in place of the blended POST_CLICK_CVR; p(conv | imp) predicts a click and then a conversion, has no
+  sample selection bias and is noisy alone, in place of "after a click or with no click" and the view-through
+  conversions; eCVR names the click path and the direct path of the figure, with alpha = 0.5 (assumed).
+- C1.7.1 Why 3, "What a wrong number does": the day-1 POST_CLICK_CVR 2 times too high gives an eCVR 53% too high
+  and a value 23% too high, as in P36 (that commit kept 30% and 13%, from the blended POST_CLICK_CVR).
+- C1.7.1's Source: "its click path and its direct path". C1.2.2's Terms: the two definitions kept apart,
+  each on a click and then a conversion, and the entries on the implied POST_CLICK_CVR and on view-through
+  conversions left, as in P36.
+- So the dated entry above, "2026-12-25. C1.7.1 point 1", no longer holds where it defines p(conv | click) as the
+  blended POST_CLICK_CVR and keeps the numbers 0.105% and 1.5 times: P36 gives the POST_CLICK_CVR head, 0.11% and
+  2 times. Its proposed rename of the click path to CTCVR is not applied, because the reader's P36 story names the
+  two paths the click path and the direct path.
+- After the merge: the same checks, with 20 figures (the commit added two in C1.6.4.2), 123 links.
 
 **Checked.** build.py; check.py with rendering in light and dark (18 figures, 0 JS errors; the same six lint lines);
 check-constants; the tree test; the forward reference check (nothing new); the figure test, and the masks figure's rows

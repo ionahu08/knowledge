@@ -997,6 +997,9 @@ No link was added or removed: C1 has 123 links.
     starts at its category's average in its market).
   - P35 (2026-12-25) added one, C1.6.3 -> C1.8.1 (the value multiplier heads scored by normalized RMSE), and
     reworded the reason of C1.7.2 -> C1.8.1.
+- The owner's commit of the same day (55eea04), merged with P36, changed no link, no topic and no heading. It
+  added two figures in C1.6.4.2, `viz-C1-6-4-2-transformer` and `viz-C1-6-4-2-pma`, and reordered the box of
+  C1.7.1 into five points that follow the tree. C1 has 20 figures.
 
 ## C2 Interview design: short-video recommendation (Section C)
 
