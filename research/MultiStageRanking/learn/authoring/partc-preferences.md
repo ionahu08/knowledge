@@ -50,7 +50,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
 | P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
 | P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01 | none: C2 and C3 keep one calibrator per head, because the chain is the ads design |
-| P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
+| P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day; the blend, the conversions with no click and the label of row d changed by P36 on 2026-12-25 | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
 | P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
 | P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds. C2 and C3 were not asked for |
@@ -63,6 +63,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P33 | C1.6.4.2's Why has no section "DHEN in place of DCNv2" and no section "How it relates to the InterFormer paper"; the traces of both go with them (the summary entries, the Source clauses, the DHEN term, the core A5.7 citation) | 2026-12-24 | C1 (C1.6.4.2) | none |
 | P34 | C1.6.4.2's PFFN is a small MLP, 128 -> 64 -> 128 with ReLU, and its two matrices and two biases come from a weight generator MLP with a bottleneck of 256, whose long output vector is cut and reshaped; replaces P32's single linear transform | 2026-12-24 | C1 (C1.6.4.1-C1.6.4.4, C1.8.2.3) | none |
 | P35 | the value multiplier heads are scored by normalized RMSE, the head's RMSE over the RMSE of always predicting 1.0 (every order at the advertiser's average, which a model that knows nothing about the user predicts), as the probability heads are scored by NE, the log loss over the log loss of always predicting the average rate | 2026-12-25 | C1 (C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.9.3) | none |
+| P36 | The three kinds of heads predict the conversions after a click. The eCVR of each leg = alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR: the click path and the direct path, blended to make eCVR more stable, because each path has a strength (click path: more training signal, a rare event split into two more common ones; direct path: no sample selection bias, no compounding error) and a weakness (click path: sample selection bias, errors that multiply; direct path: very sparse labels, so noisier). A row with a conversion and no click is masked in the POST_IMPRESSION_CVR loss. The material does not talk about conversions with no click. Replaces P23's nested blend and its view-through conversions | 2026-12-25 | C1 (C1.2.1, C1.2.2, C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3.1 to C1.6.3.4, C1.6.4.1, C1.7.1, C1.7.2, C1.8.1, C1.8.2.2, C1.9.1), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 
 ---
 
@@ -3935,3 +3936,93 @@ normalized RMSE, and the Huber clause leaves the C1.8.2.2 row.
 new); the build; check.py with rendering in light and dark (18 figures, 0 JS errors; the lint flags the same six
 sentences as before); the new part looked at in a rendering; check-constants; the tree test; the forward reference check
 (nothing new); the figure test; the P22-P26 recompute.
+
+## P36. The conversion path corrected: one blend of two paths, and no view-through conversion
+
+**The reader's words (2026-12-25).** First: "I think the One number per ad. subsection has some issue with the equation,
+for each leg, the eCVR should simply be alpha x P(click|imp) x P(conv | click) + (1 - alpha) x P(conv | imp) update".
+Then, after "wait a minute let me double check before editting": "okokokok let's simplify, here is the corrected story.
+/ the 3 head we have is all for clicked based impression. There will be a separate model to predict non click based CVR,
+but that's out of scope for this design. let's not talk about this in the material. so we blend it like alpha x
+P(click|impression) x P(conversion|click) + (1-alpha) x P(convesion|impression) is just for making this clicked based CVR
+more stable. because each way comes with it's strength and weaknesses. / click path / strength: more trainig signal, a
+rare event (about 0.1% of impression) is split into more common ones (CTR about 2%, post click conversion rate is about
+5%), so each model see more positives. / weakness: selection bias, post click CVR is only learned from clicked
+impression, but it has to score every impression in production, and errors could multiply / direct path / strength: no
+selectoin bias, no compunrding error / weakness: very sparse labels, it's noiser. / So this means that when training post
+impression conversion, we also mask out rows that is with conversion but no click (we tried to use all the impression
+data). / update the doc and please address anythign there is not aligned with what I have above."
+
+**The rule.**
+
+- The three kinds of heads, CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR, all predict the conversions that follow a click.
+  eCVR is the chance that an impression leads to a click and then a conversion.
+- The eCVR of each leg = alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR. The first term is the click
+  path, the second the direct path. The blend makes eCVR more stable, because each path has a strength and a weakness:
+  - click path: more training signal, because a rare event (a conversion on about 0.1% of impressions) is split into two
+    more common ones (a click on about 2%, a conversion on about 5% of clicks); its weaknesses are the sample selection
+    bias (POST_CLICK_CVR learns on clicked impressions and scores every impression) and errors that multiply;
+  - direct path: no sample selection bias and no compounding error; its weakness is very sparse labels, so it is noisier.
+- When the POST_IMPRESSION_CVR heads train, a row with a conversion and no click is masked. They train on every other
+  impression.
+- The material does not talk about conversions with no click, nor about the separate model that predicts them.
+- It replaces P23's nested blend (the implied and the blended POST_CLICK_CVR, the 50/50 weight) and P23's view-through
+  conversions.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- Words. "Direct path", the reader's word, replaces the page's "impression path". The page writes "sample selection
+  bias" for the reader's "selection bias", because C1.5.1.2 gives the bias from the click that name and keeps "selection
+  bias" for the auction's.
+- The labels (C1.3.2). A row of kind d (no click, a conversion later) has no conversion label: "missing" in the table of
+  the four kinds, as the conversion after the click is on a row with no click. So the POST_IMPRESSION_CVR heads mask it
+  by the page's usual rule (a loss counts a row only when its label exists and is final), and so do the value multiplier
+  heads, which need a converted row. The reason the page gives is Claude's: the model predicts the conversions after a
+  click, so a 1 does not fit the row, and the user did buy, so a 0 would count a buyer as a negative. The label join
+  still matches a conversion with no click to the last ad of the advertiser that the user saw within 1 day (assumed),
+  because the mask must find these rows.
+- The reader's numbers (0.1%, 2%, 5%) are those of C1.2.2's example ad (CTR 2%, POST_IMPRESSION_CVR 0.1%), so the
+  strengths cite them for that ad; the page-wide rates stay a 1% CTR and 5% per click. "Each model sees more positives"
+  is written as "each head learns a more common event": the CTR head has many more positives (20 times as many clicks as
+  conversions), and the POST_CLICK_CVR label is 1 on 1 clicked row in 20, against 1 impression in 1,000 for the direct
+  path. The two conversion heads see the same conversions.
+- "Errors could multiply" gets one example: two heads each 10% too high give a click path 21% too high.
+- The rates go back to their values before P23: 500,000 conversions a day, an average eCVR of 0.05%, $0.025 per
+  impression at a $50 paced bid, an eCPM of $25, $25 million a day, one conversion per user every 100 days, 20 times
+  fewer positives for both conversion heads, a day-1 conversion on 0.03% of impressions, NE's base rate 0.05% with H(p)
+  = 0.0043, and the early alarm 0.05 / 0.03 = 1.67.
+- The examples, recomputed. C1.2.2: 0.5 x 0.12% + 0.5 x 0.1% = 0.11%. C1.5.4.2's chain: 0.11%, and the segment curve
+  (odds x 0.9) gives 0.099%. C1.5.1.2's S2 ads: click path 0.000075, eCVR 0.00005, 2 times too high against 3 times for
+  the click path alone, so the blend still halves the error. C1.7.1's ad W: POST_CLICK_CVR 3.2% and 2.2% (before 3.6%
+  and 2.6%), so its eCVRs stay 0.03% and 0.02% and no dollar amount changes; a day-1 POST_CLICK_CVR 2 times too high now
+  gives an eCVR 53% too high and a value 23% too high (before 30% and 13%).
+- Statements that the correction made false, rewritten. C1.5.4.2 said that heads that are each exact give a wrong eCVR;
+  with exact heads both paths now agree. It now says that heads that are each calibrated can still give a wrong eCVR,
+  because POST_CLICK_CVR is calibrated on the clicked rows and applied to every impression, and the errors of two heads
+  multiply. C1.5.1.2 keeps the check of POST_CLICK_CVR against POST_IMPRESSION_CVR / CTR, which agree at 5% when the
+  three heads are right (before: a gap of 6% against 5%, from the view-through conversions). ESMM keeps one reason
+  against it here, that its POST_CLICK_CVR has no loss of its own; the reason about a conversion with no click left.
+- Downsampling (C1.5.4.1, C1.6.3.3). A row with a conversion and no click is no longer kept with probability 1, and no
+  longer counts w times in the CTR loss: it is a non-click like any other.
+- The masks figure's row 7 and the batch table: the row of kind d is masked in both POST_IMPRESSION_CVR heads and both
+  value multiplier heads, so it counts in 3 of the 9 losses. "Why a fresh row with no click is masked too" keeps one
+  argument, which needs no conversion with no click: counting such rows would add only 0s to the newest days.
+- The tree figure of C1.7.1 computes the click path as CTR x POST_CLICK_CVR and names the second path the direct path.
+
+**Corrections to the reader's version.** None, apart from the name "sample selection bias" (see above).
+
+**Applied (2026-12-25).** C1: C1.2.1 (eCVR and the conversion), C1.2.2 (the lay-out, a table of the two paths' strengths
+and weaknesses in the Why, the terms, a follow-up, the Source), C1.2.4 (the rates), C1.3.1, C1.3.2 (the labels, kind d,
+the proxy at 20 times, a follow-up), C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2 (the text, the table and
+`viz-C1-5-4-2-chain`), C1.6.3.1, C1.6.3.2, C1.6.3.3 (the loss table, the masks table, `viz-C1-6-3-3-masks`, the batch
+example), C1.6.3.4, C1.6.4.1, C1.7.1 (the tree, ad W, `viz-C1-7-1-tree`), C1.7.2, C1.8.1, C1.8.2.2, C1.9.1; six link
+reasons. `mock/`: Q01's cores and references (the rates, eCVR's definition, the calibration example, the batch, the
+alarm), `app/data.js` rebuilt; the room on claude.ai is not republished. `partc-not-in-core.md`: rows rewritten, the row
+on the counts of view-through conversions removed, a row for the two paths (C1: 132; the header had stayed at 132 when
+P35 added a row). `tree-moves.md`: an entry for P36, with a note on the three links that P27 and P35 added without an entry there.
+
+**Checked.** build.py; check.py with rendering in light and dark (18 figures, 0 JS errors; the same six lint lines);
+check-constants; the tree test; the forward reference check (nothing new); the figure test, and the masks figure's rows
+against the batch table; a recompute script for P22 to P26 and P36, which recomputes every changed number and checks that
+no old string is left on the page or in its figures; the arithmetic scan (218 checked, the same 12 known false positives);
+Q01's citations (32 topics, none missing); the room's test.

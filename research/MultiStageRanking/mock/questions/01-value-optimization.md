@@ -1,6 +1,6 @@
 # Q01: Design an ads ranking model for value optimization
 
-**Status.** Draft, written 2026-12-22 from the collaborator's notes, and kept in step with C1 since then: the value multiplier and its two legs, budget-only campaigns, eCVR with its three kinds of heads, and their names. On 2026-12-24 Claude's drafted answers were removed at the collaborator's request. The collaborator then gave a tentative answer to each question, and Claude improved each one with what C1 teaches: those are the references below. The same day the collaborator set the scoring rule: a candidate is not expected to cover everything, and a complete solution with a few deep dives is what counts. So each area opens with its core, and the references are material for deep dives. Question 4.4 has a lower priority, because production does not predict the variance. Two answers changed C1 itself (preference P27): no model reads the campaign's bid strategy, and the advertiser's average order value is smoothed toward its group. The collaborator's own references are still to come (see "References" at the end).
+**Status.** Draft, written 2026-12-22 from the collaborator's notes, and kept in step with C1 since then: the value multiplier and its two legs, budget-only campaigns, eCVR with its three kinds of heads, their names, and on 2026-12-25 the blend of the click path and the direct path, with no conversion without a click. On 2026-12-24 Claude's drafted answers were removed at the collaborator's request. The collaborator then gave a tentative answer to each question, and Claude improved each one with what C1 teaches: those are the references below. The same day the collaborator set the scoring rule: a candidate is not expected to cover everything, and a complete solution with a few deep dives is what counts. So each area opens with its core, and the references are material for deep dives. Question 4.4 has a lower priority, because production does not predict the variance. Two answers changed C1 itself (preference P27): no model reads the campaign's bid strategy, and the advertiser's average order value is smoothed toward its group. The collaborator's own references are still to come (see "References" at the end).
 
 **The prompt.** "Design an ads ranking model for value optimization."
 
@@ -22,7 +22,7 @@
 - The goal: the advertiser's sales value for its budget. Platform revenue is the primary metric, advertiser value comes second, and users and the system are guardrails (C1.2.1).
 - The value of an impression is paced bid x eCVR x m. eCVR comes from the conversion heads, and m = the order value / the advertiser's average order value (C1.2.2, C1.7.1).
 - Why the split: order values exist only on converted rows, which are rare, and the ratio puts every advertiser on one scale (1.1, 1.2).
-- The scale: about 1 billion impressions, 10 million clicks and 600,000 conversions a day (C1.2.4).
+- The scale: about 1 billion impressions, 10 million clicks and 500,000 conversions a day (C1.2.4).
 
 ### 1.1 Breaking the problem into sub-tasks
 
@@ -32,7 +32,7 @@
 
 Split the value of an impression into two predictions, and multiply them.
 
-1. **Conversion:** eCVR = P(conversion given an impression). It counts conversions after a click and conversions with no click. The ranker blends it from three heads: CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR (C1.2.2).
+1. **Conversion:** eCVR = P(conversion given an impression), for the conversions after a click. The ranker blends it from three heads: alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR, two paths with different strengths and weaknesses (C1.2.2).
 2. **Value:** the value multiplier m = this user's expected order value / the advertiser's average order value, given a conversion (C1.3.2, C1.7.2).
 
 The value per impression is paced bid x eCVR x m, summed over two legs: day 1 and days 2-7 (C1.5.1.3, C1.7.1).
@@ -44,7 +44,7 @@ The split loses nothing in expectation. An impression with no conversion has a v
 
 Why split instead of predicting the value directly:
 
-- **Sparse labels.** A direct target is 0 on about 99.94% of impressions, because the average eCVR is 0.06% (C1.2.4). It also has a long tail on the rest. The split gives two easier targets:
+- **Sparse labels.** A direct target is 0 on about 99.95% of impressions, because the average eCVR is 0.05% (C1.2.4). It also has a long tail on the rest. The split gives two easier targets:
   - eCVR's heads learn from every impression. On the shared body, the 10 million daily click labels also train the layers that the conversion heads read (C1.2.4, C1.6.3.1).
   - m learns only on converted rows with a reported order value. It is a ratio around 1, on the same scale for every advertiser (C1.3.2).
 - **Easier to debug.** Each factor has its own label and its own check (C1.8.1): the calibration ratio of eCVR per segment, and the multiplier per advertiser segment and per decile of the predictions. So a miss in the return on ad spend shows whether the rate or the value is off.
@@ -56,11 +56,11 @@ The cost:
 - **The windows must agree.** eCVR and m of one leg use the same window. So each leg has its own POST_CLICK_CVR, POST_IMPRESSION_CVR and value multiplier heads (C1.5.1.3).
 - **Errors multiply:**
   - An eCVR 10% high and an m 10% high give a value 1.1 x 1.1 = 1.21, so 21% high.
-  - Factors that are each right can still give a wrong product. Exact heads blend to an eCVR of 0.0575% against a true 0.06% (C1.5.4.2).
+  - Factors that are each calibrated can still give a wrong product. In a segment where CTR and POST_CLICK_CVR are each 10% too high, the click path of eCVR is 21% too high (C1.5.4.2).
   - So the calibration is a chain: each head first, then eCVR. Then value calibration matches the sum of eCVR x m to the value that advertisers report (C1.5.4.2).
   - A multiplier head trained on the log of the value predicts below the mean. Without the correction to the mean, every value of that campaign is 40% too low (C1.6.3.4).
 
-**Not in C1:** the direct formulation itself, and the losses it would need for a target that is mostly 0. The 99.94% is computed from C1's numbers.
+**Not in C1:** the direct formulation itself, and the losses it would need for a target that is mostly 0. The 99.95% is computed from C1's numbers.
 
 ### 1.2 What makes spend hard to model
 
@@ -73,8 +73,8 @@ Five challenges: sparse labels, skew, different scales, noisy reports, and delay
 1. **Sparse labels.** Each head trains only on the rows that carry its label (C1.3.2, C1.6.3.3):
    - CTR and POST_IMPRESSION_CVR: every impression, 1 billion a day.
    - POST_CLICK_CVR: clicked impressions only, 10 million a day.
-   - The value multiplier: only converted rows with a reported order value that passes the filters. That is at most the 600,000 conversions a day (C1.2.4), and in practice fewer. Some conversions have no order value, such as an app install (C1.6.3.3), and the filters drop placeholders and missing or bad values (C1.3.2).
-   - So the value head has at least 1 billion / 600,000 = about 1,700 times fewer rows than the CTR head. Trained on those rows alone, it overfits (C1.6.3.1).
+   - The value multiplier: only converted rows with a reported order value that passes the filters. That is at most the 500,000 conversions a day (C1.2.4), and in practice fewer. Some conversions have no order value, such as an app install (C1.6.3.3), and the filters drop placeholders and missing or bad values (C1.3.2).
+   - So the value head has at least 1 billion / 500,000 = 2,000 times fewer rows than the CTR head. Trained on those rows alone, it overfits (C1.6.3.1).
    - Handling: take the value label from every advertiser that reports order values, whatever its bid strategy (C1.3.2). In the shared body, the frequent click, long-dwell and hide labels keep the layers general (C1.6.3.1).
 2. **Skew.**
    - A value campaign's orders range from $5 to $5,000 (C1.2.2). Even after the ratio and the clip, the multiplier spans 0.05 to 20, a 400x range (C1.6.3.3).
@@ -152,16 +152,16 @@ So revenue is the objective, and the advertiser's strategy decides what each con
 Four tools: downsampling, more value labels, helper heads on a shared body, and a pretrained encoder.
 
 1. **Sampling: downsample the negatives, and keep every positive** (C1.5.4.1).
-   - Keep every click and every row with a conversion. Keep each other row with probability w = 0.0101. So no value label is ever dropped.
+   - Keep every click, and with it every row with a conversion. Keep each other row with probability w = 0.0101. So no value label is ever dropped.
    - Training then reads 2% of the rows, about 20 million a day.
-   - A batch of 1,024 rows holds about 26 conversions after a click and about 5 view-through conversions. A random batch holds about 0.5 conversions after a click. The value rows are a subset of those conversions.
+   - A batch of 1,024 rows holds about 26 conversions. A random batch holds about 0.5. The value rows are a subset of those conversions.
    - A formula undoes the shift in the predicted rate (C1.5.4.1, C1.5.4.2).
    - The value head's loss is masked to converted rows with a value that passed the filters. It is averaged over its own rows, so the rows it does not train on do not dilute it (C1.6.3.3).
 2. **More value labels.**
    - Volume campaigns that report order values give real labels too. So the mask never depends on the bid strategy (C1.3.2, C1.6.3.3).
    - One head pools every advertiser. The multiplier is a ratio on one scale, with an average of 1, so a small advertiser learns from the orders of large ones (C1.2.2).
 3. **Proxy signals, as helper heads on a shared body.**
-   - The CTR, POST_CLICK_CVR, POST_IMPRESSION_CVR, long-dwell and hide labels exist on many more rows: 1 billion impressions and 10 million clicks a day, against at most 600,000 value rows (C1.2.4).
+   - The CTR, POST_CLICK_CVR, POST_IMPRESSION_CVR, long-dwell and hide labels exist on many more rows: 1 billion impressions and 10 million clicks a day, against at most 500,000 value rows (C1.2.4).
    - These labels train the layers that the value heads read, and keep them from overfitting the few value rows (C1.6.3.1).
    - A proxy never replaces the target. A model trained on a proxy alone can raise the proxy and hurt the goal: clicks that never convert bring the advertiser no sales (C1.3.2). So the value head keeps its own label, the order value.
    - Balance the heads. A head whose gradient is far larger than the others makes up most of the update of the shared layers. MetaBalance scales each head's gradient toward a target size (C1.6.3.3; see 4.3).
@@ -248,7 +248,7 @@ Four tools: downsampling, more value labels, helper heads on a shared body, and 
 1. **Wait for the window.** The labels are correct, but the newest rows are 7 days old, and a new ad has no conversion labels for a week.
 2. **Model the delay** (Chapelle 2014). Treat a recent 0 as "not converted yet": at these rates, a one-day-old 0 still converts with probability 2.1%. The rows are fresh, but a second model must be fitted and checked. If it is wrong, every conversion prediction is wrong.
 3. **Split the label at day 1:** this design.
-   - The day-1 label is final after 1 day. It holds 60% of the conversions after a click, and every view-through conversion.
+   - The day-1 label is final after 1 day. It holds 60% of the conversions.
    - The days 2-7 label holds the other 40% and still waits 7 days.
    - The fresh rows are now right: 3% is the true rate of the day-1 label, and the legs add up to 3% + 2% = 5%.
 
@@ -400,7 +400,7 @@ The value per impression is paced bid x eCVR x m (C1.2.2). Time features help bo
 1. **Windows matched to each event's rate.**
    - **Frequent events,** over 1 hour, 24 hours and 7 days: the user's impressions and clicks (C1.4.2). These show whether the user is shopping now.
    - **Purchases, over long windows:** the order count and the spend over 28 days and longer, and the days since the last order (C1.4.1, group 1c).
-     - A daily user converts after an ad about once every 83 days (C1.6.4.1). So a 7-day purchase count holds 7 / 83 = 0.08 conversions on average, and it is nearly always 0.
+     - A daily user converts after an ad about once every 100 days (C1.6.4.1). So a 7-day purchase count holds 7 / 100 = 0.07 conversions on average, and it is nearly always 0.
      - The days since the last order has a value for every user who ever bought.
      - The value head also reads the user's usual multiplier from 3.2 over the same windows.
    - **A time-decayed count** gives one number in place of many windows: each event counts less as it ages (C1.4.2).
@@ -507,7 +507,7 @@ A deep multi-task network: the DCNv2 ranker as the baseline, then the InterForme
      - The calibration layers and the blend give the outputs that the auction reads (C1.5.4.2).
    - **The value heads** predict the log of the multiplier, and exp undoes the log at serving (C1.6.3.3).
 2. **Sparsity** (details in 2.1).
-   - The value heads share the body with heads that have far more labels: 10 million clicks a day, against at most 600,000 value rows (C1.2.4, C1.6.3.1).
+   - The value heads share the body with heads that have far more labels: 10 million clicks a day, against at most 500,000 value rows (C1.2.4, C1.6.3.1).
    - Each loss is masked to its own rows and averaged over them, and MetaBalance balances the heads' gradients (C1.6.3.3).
    - Downsampling the non-clicks puts more conversions in each batch (C1.5.4.1).
 3. **Skew** (details in 2.2 and 4.2): clip the label, train on its log with Huber, and correct it to the mean after the head (C1.3.2, C1.6.3.3, C1.6.3.4).
@@ -587,7 +587,7 @@ Use two models, each multi-task: a rate model and a value model. Each has a shar
    - **The rate model:** the CTR head, plus a POST_CLICK_CVR and a POST_IMPRESSION_CVR head per leg. Every head is served.
    - **The value model:** one main head, the value multiplier, one per leg.
      - Its CTR and conversion heads are not served. They only train the shared layers.
-     - Through them, the value heads borrow from the click labels: 10 million a day, against at most 600,000 value rows (C1.2.4, C1.6.3.1).
+     - Through them, the value heads borrow from the click labels: 10 million a day, against at most 500,000 value rows (C1.2.4, C1.6.3.1).
 3. **How each model balances its heads** (C1.6.3.3).
    - **The rate model: fixed weights from a grid search.** All its heads use BCE and all are served, so each gets one fixed task weight.
      - One model trains per combination of weights.
@@ -774,8 +774,8 @@ Watch four things: the level (bias), the error and the spread (variance), the in
    - **The size of each segment correction.** The correction brings each segment's ratio back near 1, so after it the ratio always looks fine (C1.5.4.2). A correction that stays far from 1.0 shows a problem in the data or in the model.
    - **When each can be read:** clicks daily, the day-1 legs after 1 day, and the days 2-7 legs once their windows close.
    - **The early alarm:**
-     - Predicted 7-day conversions / conversions seen in the first day should be 0.06 / 0.04 = 1.5.
-     - A value far from 1.5 flags an eCVR error days before the window closes.
+     - Predicted 7-day conversions / conversions seen in the first day should be 0.05 / 0.03 = 1.67.
+     - A value far from 1.67 flags an eCVR error days before the window closes.
      - The day-1 multiplier's ratio can also be read after 1 day.
 2. **Variance: the error and the spread.**
    - **The error** on recent days whose labels are complete, compared with the same model's first days of serving.

@@ -967,6 +967,37 @@ none changed its number, no anchor moved, and no title changed.
   self-attention reference of C1.6.4.2 now points to C1.4.3.3, and the references to the long-history
   branch left C1.6.4.3 and C1.6.4.4. One row left the table of C1.9.2: the long-history user vector.
 
+### C1 The conversion path corrected: one blend, no view-through conversion (2026-12-25)
+
+Preference P36 corrected the conversion path: the three kinds of heads predict the conversions after a
+click, eCVR is alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR, and a row with a
+conversion and no click is masked in the POST_IMPRESSION_CVR losses. No topic and no part was added or
+removed, none changed its number, no anchor moved, no title changed, and no figure was added or removed.
+No link was added or removed: C1 has 123 links.
+
+- Six link reasons were reworded:
+  - C1.2.2 -> C1.2.4: the label counts per day count clicks and conversions, and the conversion heads
+    learn from 20 times fewer positives (before: three kinds of events, with the conversions with no click).
+  - C1.2.3 -> C1.2.4: "$25 million at $0.025" replaced "$30 million at $0.03".
+  - C1.3.2 -> C1.5.4: downsampling keeps every row with a click, kinds b and c, and a share w of the others
+    (before: also every row with a view-through conversion).
+  - C1.3.2 -> C1.6.3: the reason adds that a row of kind d, a conversion with no click, has no conversion
+    label.
+  - C1.2.4 -> C1.6.3: "500,000 a day" replaced "600,000 a day".
+  - C1.2.4 -> C1.6.4: one conversion per user every 100 days, from 500,000 a day (before: about every 83
+    days, from 600,000).
+- Two figures changed inside: `viz-C1-7-1-tree` (the click path is CTR x POST_CLICK_CVR, the second path is
+  named the direct path, and the day-1 and days 2-7 POST_CLICK_CVR are 3.2% and 2.2%, so no node's number
+  changed) and `viz-C1-6-3-3-masks` (row 7 is a row of kind d, masked in the POST_IMPRESSION_CVR and value
+  multiplier heads). `viz-C1-5-4-2-chain` shows the new eCVR, 0.11%, and final eCVR, 0.099%.
+- Two earlier changes added links that this file did not log, so C1 went from the 120 links of the entry before to
+  123:
+  - P27 (2026-12-24, commit 5d11f38) added two: C1.2.3 -> C1.4.1 (the auction reads each campaign's bid
+    strategy, so no model reads it as a feature) and C1.3.2 -> C1.5.2 (a new advertiser's average order value
+    starts at its category's average in its market).
+  - P35 (2026-12-25) added one, C1.6.3 -> C1.8.1 (the value multiplier heads scored by normalized RMSE), and
+    reworded the reason of C1.7.2 -> C1.8.1.
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
