@@ -57,6 +57,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P27 | No model reads the campaign's bid strategy as a feature: the auction reads it, and as an input the model would learn which users each strategy's auctions won. The advertiser's average order value, which the value label and the max bid use, is smoothed toward its category's average in its market with k = 50 pseudo-orders, in place of dropping an advertiser's rows from the value label until it has 50 orders | 2026-12-24 | C1 (C1.3.2, C1.4.1, C1.5.2.1, C1.6.2.1, C1.7.2; two new links and one link reason), mock Q01 (answers 3.1 and 3.4) | none: C2 and C3 have no campaigns and no order values |
 | P28 | The InterFormer ranker's pooling block is named the summarizer. Its method keeps the name attention pooling, and it is PMA (pooling by multihead attention), shown in full: learned seeds as the queries, W_q, W_k, W_v, W_o, 4 heads. It pools each of the four lists into its own 32 rows, so 4 x 32 = 128 summary rows join the 32 user rows | 2026-12-24 | C1 (C1.6.4 and its four parts, C1.8.2.3, one link reason) | none: C2 and C3 have no such block |
 | P29 | The InterFormer ranker's optional transformer layers run within each list: an event reads the other events of its own list, never those of the other three. One layer is then about 89 million multiply-adds, against 120 million for the 400 events together | 2026-12-24 | C1 (C1.6.4 and its parts 1, 2 and 4, C1.8.2.3) | none: C2 and C3 have no such block |
+| P30 | C1.7.3 opens its lay-out with the intuition of pacing from the campaign's side: it takes part in every auction, at a level that spends its daily budget by tonight, wins where its ad fits the user best and the price is low enough, and bids a bit lower when it spends too fast and a bit higher when too slow | 2026-12-24 | C1 (C1.7.3) | none |
+| P31 | C1.7.1 opens its lay-out with the steps of one request, from the refresh to the price; its example of the two bid strategies gains a third ad, X, that converts more often but has small orders, so m changes the winner, and the example shows the price | 2026-12-24 | C1 (C1.7.1) | none |
 
 ---
 
@@ -3707,3 +3709,67 @@ the build; check.py with rendering in light and dark (18 figures, 0 JS errors; t
 sentences as before); check-constants; the tree test; the forward reference check (nothing new); the figure
 test; the P22-P26 recompute; the arithmetic scan (the same 12 known false positives); the user tower figure
 looked at in light and dark. No 399, 120 million or 2.5 times is left in C1.6.4 or C1.8.2.3.
+
+## P30. The pacing intuition, from the campaign's side
+
+**The reader's words (2026-12-24).** First a question: "it's like oh I have to spend 100 dollars a whole day,
+let's spread this out evenly. I don't care whether I got it or not right now, even I lose all, but when other ad
+used up their budget, it will be my turn eventually right?" Claude answered that the plan follows the traffic,
+that a paced campaign never sits out, and that the other campaigns are paced too, so no turn comes from their
+running out; it offered a better intuition. The reader then wrote: "The better intuition: "I take part in every
+auction today, but at a level where I'll have spent about $100 by tonight. I win the impressions where my ad
+fits the user best and the price is low enough. If I spend too fast, I bid a bit lower; if too slow, a bit
+higher." -> Add this intuition to pace".
+
+**The rule.** C1.7.3 states the intuition of pacing in the campaign's own voice, before the lay-out's four
+points, which explain its parts.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The place: the first paragraph of "What to lay out", under the lead "The idea, from the campaign's side", and
+  a closing line, "The four points below are the parts of it."
+- $1,000 in place of "about $100", to match the topic's own example and figure, and "I will" in place of
+  "I'll", as the page writes no contractions.
+- Not added: the misconception in the reader's question ("lose now, and win when the other campaigns run out of
+  budget") as a What goes wrong item. The reader asked for the intuition only.
+
+**Applied (2026-12-24).** C1.7.3: the lay-out's first paragraph.
+
+**Checked.** The build; check.py with rendering in light and dark (18 figures, 0 JS errors; the lint flags the
+same six sentences as before); check-constants; the tree test; the forward reference check (nothing new); the
+figure test; the P22-P26 recompute; the arithmetic scan (the same 12 known false positives).
+
+## P31. One request through the auction
+
+**The reader's words (2026-12-24).** The reader summed up the auction: "I see I see the pacing is for each campaign
+based on say budget left, and then the m is used to picking up user that spend more. in reality it's like oh this
+user is refreshing, I need to pick on ad, based on current budget for this campaing, I could leverage m to determine
+ad value based on how much the user would spend. the ads here could be from different campaigns, finally the ad
+value just compare together to select". Claude confirmed it with six steps, an example of three ads and three
+refinements. The reader then asked: "Can you add this to auction section? where do you think is the best place".
+
+**The rule.** C1.7.1, the topic of the one number that ranks every ad and of the price, opens its lay-out with the
+steps of one request: the refresh, the eligible ads from many campaigns, the predictions, the paced bid read from
+the pacer's latest multiplier, one sort by total value (and the organic item, with a load chosen per request), the
+second price and the spend that feeds the pacer.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The place: C1.7.1, because the branch's introduction says the branch "starts with the one number that ranks every
+  ad, its total value, and with the price". The steps open the lay-out, and its five points explain them.
+- The example: in place of the chat's ads A, B and C, a third ad X joins the existing example of V and W, so the
+  page keeps one set of numbers. X is a value campaign at the same paced bid of $40, with an eCVR of 0.05% and
+  0.03% on its two legs and m = 0.5: $0.0160. Without m it would read $0.0320 and beat W's $0.0200; with m, W
+  wins at $0.0280 and pays X's $0.0160.
+- The chat's three refinements were not added here: pacing against the traffic still to come is C1.7.3's spend
+  plan, the model choosing the users is C1.7.2, and the organic item is C1.2.4 and C1.7.4. Step 5 points to C1.2.4.
+- Step 3 names P(long dwell) and P(hide) as the predictions behind the quality value, as the branch's introduction
+  does.
+
+**Applied (2026-12-24).** C1.7.1: the lay-out's opening, the Why list, the example of point 2 (a row for X, the order,
+the price, the 1-day values), the Source line. partc-not-in-core.md: the C1.7.1 row.
+
+**Checked.** Every new number recomputed; the build; check.py with rendering in light and dark (18 figures, 0 JS
+errors; the lint flags the same six sentences as before); check-constants; the tree test; the forward reference
+check (nothing new; every new link points back); the figure test; the P22-P26 recompute; the arithmetic scan (the
+same 12 known false positives).
