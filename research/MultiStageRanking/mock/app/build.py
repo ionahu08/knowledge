@@ -1,8 +1,11 @@
 """Build mock/app/data.js, the interview room's data, from the md files:
   mock/questions/NN-*.md      one question each: title, prompt, context, areas and their Ask lines, the full text
   mock/interviewers/NN-*.md   one persona each: name, style, time plan, settings, lines, the full text
-Each also gets a "brief": the text sent with every reply during the session, without the sections
-only the feedback needs. The feedback call sends the full text.
+Each also gets a "brief": the text sent with every reply during the session, without the parts
+only the feedback needs. Every brief leaves out the file's Status paragraph, its history. A question's
+brief also leaves out every "#### Reference for a deep dive" block, so the interviewer sees each area's
+core, the Ask lines and the interviewer notes, but no reference answer. The feedback call sends the
+full text.
 Run after changing either folder:
   python3 mock/app/build.py
 Then republish the room (see mock/CLAUDE.md)."""
@@ -12,6 +15,8 @@ HERE = pathlib.Path(__file__).parent
 MOCK = HERE.parent
 # sections left out of the brief
 Q_FEEDBACK_ONLY = ("Points to check", "References", "Topics cited")
+# blocks left out of a question's brief, each up to the next heading of level 1 to 4
+Q_FEEDBACK_ONLY_BLOCKS = ("Reference for a deep dive",)
 IV_FEEDBACK_ONLY = ("Settings for the app", "Lines for time and steering", "Feedback after the session")
 
 
@@ -23,6 +28,27 @@ def drop(md, headings):
             end = re.compile(r"^#{1,2} ", re.M).search(md, m.end())
             md = md[:m.start()] + (md[end.start():] if end else "")
     return md.strip() + "\n"
+
+
+def drop_blocks(md, headings, level=4):
+    """md without any '#### heading' block named, each up to the next heading of this level or higher."""
+    for h in headings:
+        start = re.compile(rf"^{'#' * level} {re.escape(h)}\s*$", re.M)
+        end = re.compile(rf"^#{{1,{level}}} ", re.M)
+        while (m := start.search(md)):
+            e = end.search(md, m.end())
+            md = md[:m.start()] + (md[e.start():] if e else "")
+    return md
+
+
+def no_status(md):
+    """md without its '**Status.**' paragraph."""
+    return re.sub(r"^\*\*Status\.\*\* .*\n+", "", md, flags=re.M)
+
+
+def brief_of_question(md):
+    """The text sent with every reply: no Status paragraph, no reference answers, no feedback-only section."""
+    return drop(drop_blocks(no_status(md), Q_FEEDBACK_ONLY_BLOCKS), Q_FEEDBACK_ONLY)
 
 
 def block(md, heading, level=2):
@@ -68,7 +94,7 @@ def question(path):
         body = md[m.end():end.start() if end else len(md)]
         areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
     return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "context": context,
-            "areas": areas, "md": md, "brief": drop(md, Q_FEEDBACK_ONLY)}
+            "areas": areas, "md": md, "brief": brief_of_question(md)}
 
 
 def interviewer(path):
@@ -86,7 +112,7 @@ def interviewer(path):
     need(plan, "the time plan table under '### Time'", path)
     return {"id": path.stem.split("-", 1)[1], "num": num, "name": name, "style": style,
             "role": who[0] if who else "", "oneLine": block(md, "The style in one line"),
-            "plan": plan, "settings": settings, "lines": lines, "md": md, "brief": drop(md, IV_FEEDBACK_ONLY)}
+            "plan": plan, "settings": settings, "lines": lines, "md": md, "brief": drop(no_status(md), IV_FEEDBACK_ONLY)}
 
 
 qs = [question(p) for p in sorted((MOCK / "questions").glob("[0-9][0-9]-*.md"))]

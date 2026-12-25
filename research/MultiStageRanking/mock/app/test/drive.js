@@ -35,6 +35,7 @@
     ok('3 one call made', window.__calls.length === 1, window.__calls.length);
     ok('3 rules turn first', c1 && c1.input[0].role === 'user' && c1.input[0].content.includes('=== THE PERSONA ==='));
     ok('3 brief used, not full md', c1 && !c1.input[0].content.includes('## Topics cited') && !c1.input[0].content.includes('## Feedback after the session') && c1.input[0].content.includes('### 5.4'));
+    ok('3 brief has the cores, no reference and no status', c1 && c1.input[0].content.includes('**The core.**') && !c1.input[0].content.includes('#### Reference for a deep dive') && !c1.input[0].content.includes('**Status.**'));
     ok('3 ends on user with clock', c1 && c1.input[c1.input.length - 1].content.includes('[Room clock]'));
     ok('3 open line passed as room note', c1 && c1.input.some(t => t.content.includes('the room said, in your voice: "Hi, I\'m Morgan')));
     ok('3 cache false, default tier', c1 && c1.opts.cache === false && c1.opts.modelTier === 'default', JSON.stringify(c1 && c1.opts));
@@ -95,7 +96,7 @@
     window.__skew += 28 * 60000; await sleep(3500);
     const clocks = qa('#log .msg.clock').map(e => e.textContent).join(' | ');
     ok('11 area over to features', /move on to features/.test(clocks), clocks);
-    ok('11 five left line', /five minutes left\. Let's use them on features, modeling and evaluation\./.test(clocks), clocks);
+    ok('11 five left line', /five minutes left\. Let's use them on features, modeling, evaluation and deep dives\./.test(clocks), clocks);
     ok('11 clock marked late', $('clock').classList.contains('late'));
 
     window.__skew += 5 * 60000; await sleep(2500);
@@ -117,8 +118,9 @@
     qa('#log button').find(b => /Get feedback/.test(b.textContent)).click();
     await sleep(600);
     ok('13 feedback json call', window.__json.length === 1 && window.__json[0].opts.modelTier === 'complex', JSON.stringify(window.__json[0] && window.__json[0].opts));
-    ok('13 feedback uses full md', window.__json[0] && window.__json[0].input.includes('## Topics cited') && window.__json[0].input.includes('=== THE TRANSCRIPT ===') && window.__json[0].input.includes('drew pipeline'));
+    ok('13 feedback uses full md', window.__json[0] && window.__json[0].input.includes('## Topics cited') && window.__json[0].input.includes('#### Reference for a deep dive') && window.__json[0].input.includes('=== THE TRANSCRIPT ===') && window.__json[0].input.includes('drew pipeline'));
     ok('13 feedback rendered', vis($('fb')) && qa('#fb .lv').length === 3 && /Gaps/.test($('fb').textContent), $('fb').textContent.slice(0, 200));
+    ok('13 level pills', qa('#fb .lv .pill').map(e => e.className).join(' ') === 'pill Deep pill Thin pill Solid' && /What to say: Check predicted/.test($('fb').textContent), qa('#fb .lv .pill').map(e => e.className).join(' '));
     if (STOP <= 13) return out();
 
     location.hash = 'questions'; await sleep(300);

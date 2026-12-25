@@ -33,8 +33,8 @@
     window.__json.push({input, opts: {modelTier: opts.modelTier, cache: opts.cache}});
     await sleep(100);
     return {signal: 'hire', summary: 'Solid design. Thin on evaluation.',
-      areas: [{name: 'Problem navigation', level: 'Strong', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Weak', why: 'No calibration check.'}, {name: 'Communication', level: 'Mixed', why: 'Clear but long.'}],
-      strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', strong_answer: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills.'};
+      areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}, {name: 'Communication', level: 'Solid', why: 'Clear but long.'}],
+      strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills.'};
   };
   sample.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']}});
   window.claude = {use: async name => { await sleep(20); return name === 'sample' ? sample : null; }};
