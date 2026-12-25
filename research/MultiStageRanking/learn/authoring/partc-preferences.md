@@ -54,6 +54,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
 | P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
 | P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds. C2 and C3 were not asked for |
+| P27 | No model reads the campaign's bid strategy as a feature: the auction reads it, and as an input the model would learn which users each strategy's auctions won. The advertiser's average order value, which the value label and the max bid use, is smoothed toward its category's average in its market with k = 50 pseudo-orders, in place of dropping an advertiser's rows from the value label until it has 50 orders | 2026-12-24 | C1 (C1.3.2, C1.4.1, C1.5.2.1, C1.6.2.1, C1.7.2; two new links and one link reason), mock Q01 (answers 3.1 and 3.4) | none: C2 and C3 have no campaigns and no order values |
+| P28 | The InterFormer ranker's pooling block is named the summarizer. Its method keeps the name attention pooling, and it is PMA (pooling by multihead attention), shown in full: learned seeds as the queries, W_q, W_k, W_v, W_o, 4 heads. It pools each of the four lists into its own 32 rows, so 4 x 32 = 128 summary rows join the 32 user rows | 2026-12-24 | C1 (C1.6.4 and its four parts, C1.8.2.3, one link reason) | none: C2 and C3 have no such block |
 
 ---
 
@@ -3499,3 +3501,161 @@ check of part references (no new forward reference, none without a link, after t
 C1.8.2); a search of the page for the removed names (none left; "Target Attention (DIN)" stays only in
 the core titles of four Source lines); Q01's citations (63 of 63); the room's test. All OK. The lint
 flags the same six sentences as before the change.
+
+## P27. The bid strategy is not a feature; the average order value is smoothed toward its group
+
+**The reader's words (2026-12-24).** Two tentative answers to the mock question Q01, then one choice.
+
+1. Q3.1, on the features: "context and timing: placement, device, time of day and sale period etc ban
+   features that leak label or the campaing goal."
+2. Q3.4, on advertisers of different sizes: "normalize within advertiser, divide the label by it's mean
+   value, falling back to vertical or region mean for new advertiser. the feature only need to explain
+   relative differences."
+3. Asked whether to make the two C1 changes that these answers imply (drop the bid strategy from the
+   features; smooth each advertiser's average toward its group in place of dropping its rows until it
+   has 50 orders): "I agree with you".
+
+**The rule.**
+
+- No model reads the campaign's bid strategy as a feature. The auction reads it (C1.2.3).
+- The advertiser's average order value is the mean of its attributed orders over 28 days, smoothed
+  toward its group, its category in its market: average = (sum of its orders + k x the group's
+  average) / (its number of orders + k), with k = 50 pseudo-orders (assumed). The value label and the
+  max bid use this one average. No advertiser's rows are dropped for having few orders. Placeholders
+  and bad values are still dropped.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The reason for the bid strategy: a user's chance to click or buy does not depend on how the
+  advertiser bids. As an input, the model would learn which users each strategy's auctions won, and
+  every prediction for a campaign would shift when its advertiser switched strategy. C1.4.1 states it
+  as a pitfall.
+- The bid strategy also left retrieval's ad tower (C1.6.2.1), for the same reason. The reader's answer
+  was about the features in general, and Claude's question named the ranker.
+- The group is the advertiser's category in its market. The reader wrote "vertical or region mean";
+  the page uses both together.
+- A smoothed average in place of a switch to the group's mean. An advertiser starts near its group's
+  average, and its own orders take over as they grow, so no label jumps on the day the advertiser
+  reaches a fixed number of orders. k = 50 keeps the scale of the old threshold. The worked example:
+  the group's average is $80, and 3 orders total $600, so the smoothed average is $87; one more order
+  of $1,000 moves it to $104, against $200 and $400 for the plain mean.
+- The same average at serving. The max bid is the average / R, and the multiplier is the order value /
+  the average, so the average cancels in their product. A new advertiser's value campaign has an
+  average from its first day.
+- C1.5.2.1: a new advertiser's average order value starts at its category's average in its market.
+
+**Applied (2026-12-24).** C1.3.2: the average, the rows to drop, the worked example, the same average
+at serving, and the Source line. C1.4.1: group 2a, a new pitfall, and the Source line. C1.5.2.1: the
+follow-up on a new advertiser. C1.6.2.1: the ad tower's inputs. C1.7.2: the max bid. Two tree links,
+C1.2.3 -> C1.4.1 and C1.3.2 -> C1.5.2, and a new reason for C1.3.2 -> C1.7.2. In
+partc-not-in-core.md, the C1.3.2 row of the value label is rewritten and one row is added for C1.4.1
+and C1.6.2.1, so C1 has 132 rows.
+
+**Checked.** The build; check.py with rendering, light mode (18 figures, 0 JS errors; the lint flags
+the same six sentences as before); check-constants; the tree test; $87 and $104 recomputed.
+
+## P28. The summarizer: attention pooling (PMA) of each list into 32 rows
+
+**The reader's words (2026-12-24), in order.**
+
+1. "Attention pooling in interformer architecture, this name might have different meaning under different
+   circumstances, now we replace it with "summarizer", this is much cleaner name. The idea is like this, we
+   have different length of events, but we always want to get it to 32 tokens, like compressing or
+   sumarizing the information to 32 tokens. so we add 32 seed tokens, and do full transformer on all
+   tokens, finally get the last 32 tokens as if information is summarized to them. What's this called? It
+   feels like this is not what you mention here in the doc."
+2. "I checked again, it is actually not using what I mentioned above, it's using PMA. the material right
+   now is using PMA right?"
+3. "Cool let's refine what happened. it's still called attention pooling, let's keep using this word, this
+   block is summarizer. it's summarizeing each sequence into 32 tokens, if 4 sequences, finally there will
+   be in total 32x4 tokens."
+4. "Let me describe the procedures of PMA, to make sure I understand it correctly. 1. it will have say 100
+   tokens from events, each with 128 dimention. 2. we have to pool them into 32 tokens with 128 dimention.
+   3. each event token is added with positional embeeding (learning from embeedding layer) 4. use event
+   otkens as K V. 5. use the 32 tokens as Q, each will go though an addtiioanl linear transform W_q but
+   still keep the same 128 dimention. 6. then do regular attention to get the final output. 7. we are only
+   do it once right? 8. how the Q is initialized?"
+5. "oh so the Q is also learn parameter right for the full dataset, the full dataset shares the same
+   learned query"
+6. "Cool have you updated with PMA? and explain how PMA is done?"
+7. "please mention that this is PMA, what's the full name of PMA?"
+
+**What happened.** After message 1 Claude rewrote C1.6.4 for the mechanism described there: 32 seed tokens
+joined to the events, transformer layers on all the rows, and the outputs at the seed tokens kept (the CLS
+token with 32 rows). After message 2 that rewrite was undone in full: the page was rebuilt from git HEAD
+plus the P27 batches, and the rebuild was checked to give the rewritten page when the rewrite was applied
+again. The design was PMA all along. Message 3 gave the names and the pooling per list. Messages 4 to 6
+asked for PMA as it is done, with W_q, and the page then moved from the simplest form (one head, each
+seed's dot products with the events as the weights) to PMA in full. Message 7 asked for its full name.
+
+**The rule.**
+
+- The block is named the summarizer. Its method is named attention pooling, and the page says that this
+  attention pooling is PMA, pooling by multihead attention (Set Transformer, Lee et al. 2019). The full
+  name comes at the first mention of PMA in each part that uses it.
+- The summarizer pools each list on its own into 32 summary rows, whatever the length of the list. Four
+  lists give 4 x 32 = 128 summary rows, and step 7 joins them with the 32 user rows: 160 rows, 20,480
+  numbers.
+- PMA is shown in full, as the InterFormer paper writes it (PMA(Q_PMA, S) = MHA(Q_PMA, K, V) in the paper's
+  letters): the seeds through W_q are the queries, the events through W_k and W_v are the keys and the
+  values, a softmax per head over the events with the padding masked, the heads joined and mapped by W_o.
+  One attention step. The seeds are learned with the model, shared by every row of the data and fixed
+  after training (message 5). The page writes queries, keys and values in words, because C1.6.4.2's
+  letters use Q, K and S for counts (the seeds per list, the compressed rows, the lists).
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- Each list has its own seeds and projections (assumed): 4 x (32 x 128 + 4 x 128 x 128) = 278,528
+  parameters. The reader did not say whether the lists share them.
+- 4 heads of 32 (assumed). Q is computed once after training, since the seeds and W_q are then fixed.
+- Order: the reader's step 3 adds a learned position embedding. The page keeps its time row inside each
+  event token, says that attention pooling itself ignores the order, and adds a What goes wrong item for
+  event tokens with no time row.
+- The Set Transformer's layers around the attention step (an FFN on the events; a residual of the seeds,
+  LayerNorm, FFN, LayerNorm) are named and left out, because the InterFormer paper writes only the
+  attention step.
+- The reason for one summary per list: the many views and likes cannot outweigh the few ad clicks and
+  conversions, which is why the lists are kept apart (C1.6.4.1).
+- Costs. PMA per request: K and V 13,107,200, the weights and the weighted sums 3,276,800, W_o 2,097,152,
+  18,481,152 in all. The user DCNv2 reads 20,480 numbers: at rank 256 it has 21,012,480 parameters and
+  20,971,520 multiply-adds, and the linear layer 2,621,568 and 2,621,440. The user tower is 23,913,856
+  parameters and 48,791,552 multiply-adds (about 49 million, against 19 million before P28). The work
+  per request is about 185 million, against 155 million before P28 and 109 million for the DCNv2 ranker
+  (+70%); a training row costs about 46 times the DCNv2 ranker's, and the user tower is 97% of it; the
+  user tower is about one quarter of the serving work; a transformer layer is about 2.5 times the rest of
+  the user tower; with the candidate inside, the user tower would cost about 4.9 billion, 36 times the
+  mixed tower; one more seed costs about 42,000 multiply-adds per list in PMA and 128 numbers in the
+  user DCNv2's input; the 128 rows passed to the mixed tower would make x_0 16,556 numbers.
+- The paper table names the paper's tokens as CLS tokens, PMA tokens and recent tokens, and says the CLS
+  tokens are the summary of the non-sequence features, read with the sequence by self-attention.
+- A new follow-up: why the seeds read each list in one attention step, and not join the events as tokens
+  inside transformer layers as a CLS row does (the design of message 1).
+- C1.6.4.1 keeps attention pooling among the simple encoders and drops "a transformer-based summarizer",
+  so the summarizer names one block only.
+
+**Applied (2026-12-24).** C1.6.4: the part list. C1.6.4.1: the encoders of the problem, how the user tower
+does it (PMA and its full name), why two towers, a follow-up. C1.6.4.2: steps 6 to 8 in the table, the
+steps (the summarizer's step names PMA in full), the So line, the figure ("Summarizer: attention pooling
+(PMA)") and its description, the Why list, a new block "Attention pooling step by step" with six steps
+and a code block, a new reason (each list on its own), the cost of PMA, the Set Transformer's extra
+layers, the rank of the user DCNv2, the parameter table, the paper table, What goes wrong (the time row),
+the Terms (summarizer; seed and PMA with the queries, keys and values), the follow-ups (four now; the
+first one with W_k) and the Source line. C1.6.4.3 and C1.6.4.4: the costs that follow. C1.8.2.3: the
+seeds per list. The tree link C1.4.3 -> C1.6.4. In partc-not-in-core.md, the C1.6.4 row and the ablation
+row. The scratch recompute script now checks 2 x 20,480 x 5,120 = 209.7 million and 128 x 100 = 12,800.
+
+**Merged (2026-12-24)** with the collaborator's C1.6.4.2 of the same day (commits 07c155c and ed4bc4d: the user
+tower in three stages, shapes in letters with the numbers in brackets, step leads as a verb and a noun). The
+summarizer was written into that form: the box's opening says "Q seeds per list (32)"; table (a) step 6 is
+"Summarizer: attention pooling (PMA) of each list with Q seeds", N x d_m in, S x Q x d_m (4 x 32 x 128) out;
+the join is (S x Q + F) x d_m = 160 x 128 = 20,480 in table (a), step 7 and the figure; step 6's lead is
+"Weight the events and pool each list into Q summary rows (summarizer, attention pooling)"; step 7 says Q is
+the number of seeds per list; the figure's summarizer box reads "N x d_m -> S x Q x d_m, each list on its
+own". The Why sections keep numbers, as the collaborator's do.
+
+**Checked.** Every new number recomputed in a script; the build; check.py with rendering in light and dark
+(18 figures, 0 JS errors; the lint flags the same six sentences as before); check-constants; the tree
+test; the forward reference check (nothing new); the figure test; the P22-P26 recompute; the arithmetic
+scan (the same 12 known false positives; one more expression it cannot parse, "(4 x 32 = 128", which is
+right); the user tower figure looked at in light and dark. No old user tower number is left in C1.6.4 or
+C1.8.2.3. All of it was run again after the merge, with Q01's citations and the room's test.
