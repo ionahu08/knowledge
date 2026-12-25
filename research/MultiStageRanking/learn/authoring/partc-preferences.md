@@ -2626,6 +2626,52 @@ pair scored through shared embeddings, lower latency than DCN).
   out another", and the last sentence "Four lists give each source its own 100 places", at the
   reader's request after asking whether the purpose is to keep one source from dominating.
 
+- 2026-12-24. C1.6.4.2 "c. The steps": the PFFN bullet split in two, to match steps 3 and 4 of the
+  table and the figure, at the reader's request after noticing that the weight generator had no bullet
+  (the compression bullet named it before it was introduced). "Weight generator": the 8 rows to one
+  128 x 128 matrix per request, by outer products with a learned 8 x 128 table. "The personalized FFN":
+  each event times the user's matrix, 400 x 128 in and out. The formula stays only in the Why (P14).
+
+- 2026-12-24. C1.6.4.2 user tower figure: shapes in letters, with this design's numbers as the example
+  in brackets, at the reader's request ("F*dm (32 rows x 128)"): F user and context features (32), d_m
+  numbers per row (128), K compressed rows (8), S lists (4), L events per list (100), N = S x L (400),
+  Q seeds (32). The caption defines the letters. Layer counts and the rank stay numbers. Boxes grew
+  to two lines (letters, then numbers), so the figure is taller (viewBox 588).
+
+- 2026-12-24. C1.6.4.2 reorganized for understanding, at the reader's request ("logic optimization"),
+  after a run of questions on what each step is for (LCE as mixing, the PFFN's purpose, whether the
+  transformer weights events, the missing weight generator): (1) "c. The steps" for the user tower in
+  three stages, "Build the user's matrix (steps 1-3)", "Read the history with the matrix (steps 4-6)",
+  "Combine what the user did with who the user is (steps 7-8)", each bullet opening with its purpose;
+  the PFFN "No event gets a weight here", the transformer's weights "how much each event reads each
+  other event", the pooling "The only step that weights the events"; (2) bullets numbered as the
+  table, with new bullets for step 1 and step 7, and the "two 32s" sentences moved from the pooling to
+  the join; (3) the transformer cost and the DHEN bullet out of the steps, kept once in the Why (the
+  cost gains "So layers are added one at a time"; the DHEN section gains "in either tower"); (4) the
+  table's step 4 input says the lists are flattened into N x d_m; (5) table (a) in the figure's
+  letters, defined once in the box's opening, the figure caption pointing to them. Table (b) and the
+  mixed tower figure keep numbers; the bullets keep numbers as the concrete case.
+
+- 2026-12-24. C1.6.4.2 Why, "5. Transformer layers": "Order and source" (no position index, the order
+  from each token's time row, a position meaningless after flattening, the time rows showing gaps and
+  comparing across lists; the source from each source's own linear layer; no causal mask, as the image
+  patches of C1.4.3.3; no CLS row, the seeds give the summary), at the reader's request after asking
+  whether the transformer is the candidate-free one and whether it has positional encoding. "The time
+  rows give the order" left "What they add" (P14); the Why summary line names the new part.
+
+- 2026-12-24. C1.6.4.2 mixed tower figure: shapes in letters, numbers in brackets, as in the user tower
+  figure, at the reader's request: d_m the user embedding (128), d_i the ad's item and interaction
+  features (172), d_0 = d_m + d_i the width of x_0 (300), d_h the deep network's output (128); the join
+  d_0 + d_h (428). Layer counts, the rank 75 and the hidden widths 1,024, 512, 256 stay numbers. The
+  caption defines the letters. Table (b) keeps numbers.
+
+- 2026-12-24. C1.6.4.2 "c. The steps", bullets 1 to 9 (and 11-13's join): letters first, the number
+  in brackets after, at the reader's request ("F rows (32)", "F x K table of weights (32 x 8)", "N
+  events in and N out (400)", "Q seeds (32)", "(Q + F) x d_m = 64 x 128 = 8,192"; the join's "two
+  32s" now "Q and F are separate choices, both 32 here"). The mixed tower's letters (d_i, d_0, d_h)
+  joined the user tower's in the box's opening, so they are defined before step 9; the mixed tower
+  figure's caption now points to them. Layer counts and ranks stay numbers.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader

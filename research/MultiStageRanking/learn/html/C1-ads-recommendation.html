@@ -2775,85 +2775,88 @@ draw()})();
 
 <h4 id="pC1-6-4-2">C1.6.4.2 Architecture</h4>
 <aside class="co co-say"><div class="co-k">What to lay out</div>
-<p>The user tower turns the 32 user rows and the four lists into one user embedding. The mixed tower joins it with each ad's item and interaction features and runs the DCNv2 of <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a> with 8 cross layers.</p>
+<p>The user tower turns the 32 user rows and the four lists into one user embedding. The mixed tower joins it with each ad's item and interaction features and runs the DCNv2 of <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a> with 8 cross layers. Letters for the shapes, with this design's numbers in brackets: F user and context features (32), d_m numbers per row (128), K compressed rows (8), S lists (4), L events per list (100), N = S x L events (400), Q seeds (32); in the mixed tower, d_i the ad's item and interaction features (172), d_0 = d_m + d_i the width of x_0 (300), d_h the deep network's output (128).</p>
 <p><strong>a. The user tower, once per request.</strong></p>
-<div class="tbl"><table><thead><tr><th>Step</th><th>Input</th><th>Output</th></tr></thead><tbody><tr><td>1. User rows</td><td>the user's own features (see <a class="ref" href="#sC1-4-1">C1.4.1</a>: demographics, account status, long-term preference, the graph embedding) and the request's context, each embedding or value mapped to 128 numbers</td><td>32 rows of 128 numbers (assumed)</td></tr><tr><td>2. Linear compression</td><td>the 32 user rows</td><td>8 rows of 128, each a learned weighted sum of the 32</td></tr><tr><td>3. Weight generator</td><td>the 8 rows</td><td>one 128 x 128 matrix for this user</td></tr><tr><td>4. Personalized FFN</td><td>the sequence features: 4 x 100 events of 128 numbers</td><td>4 x 100 x 128: each event times the user's matrix</td></tr><tr><td>5. Transformer layers, optional</td><td>400 rows of 128</td><td>400 rows of 128</td></tr><tr><td>6. Attention pooling with 32 seeds</td><td>400 rows of 128</td><td>32 summary rows of 128</td></tr><tr><td>7. Join</td><td>the 32 summary rows and the 32 user rows</td><td>64 x 128 = 8,192 numbers</td></tr><tr><td>8. User DCNv2: 2 low-rank cross layers, then a linear layer</td><td>8,192 numbers</td><td>the user embedding: 128 numbers</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Input</th><th>Output</th></tr></thead><tbody><tr><td>1. User rows</td><td>the user's own features (see <a class="ref" href="#sC1-4-1">C1.4.1</a>: demographics, account status, long-term preference, the graph embedding) and the request's context, each embedding or value mapped to d_m numbers</td><td>F x d_m (32 x 128, assumed)</td></tr><tr><td>2. Linear compression</td><td>F x d_m</td><td>K x d_m (8 x 128), each row a learned weighted sum of the F rows</td></tr><tr><td>3. Weight generator</td><td>K x d_m</td><td>one d_m x d_m matrix for this user (128 x 128)</td></tr><tr><td>4. Personalized FFN</td><td>the sequence features: the S lists of L events, flattened into N x d_m (400 x 128; see <a class="ref" href="#pC1-6-4-1">C1.6.4.1</a>)</td><td>N x d_m: each event times the user's matrix</td></tr><tr><td>5. Transformer layers, optional</td><td>N x d_m</td><td>N x d_m</td></tr><tr><td>6. Attention pooling with Q seeds</td><td>N x d_m</td><td>Q x d_m (32 x 128): Q summary rows</td></tr><tr><td>7. Join</td><td>the Q summary rows and the F user rows</td><td>(Q + F) x d_m = 64 x 128 = 8,192 numbers</td></tr><tr><td>8. User DCNv2: 2 low-rank cross layers, then a linear layer</td><td>(Q + F) x d_m numbers</td><td>the user embedding: d_m numbers (128)</td></tr></tbody></table></div>
 <p><strong>b. The mixed tower, once per ad.</strong></p>
 <div class="tbl"><table><thead><tr><th>Step</th><th>Input</th><th>Output</th></tr></thead><tbody><tr><td>9. Join: x_0</td><td>the user embedding, the same for all 100 ads; the ad's item features: the ad side and the other models' scores of the ad (see <a class="ref" href="#sC1-4-1">C1.4.1</a>); the user x ad interaction features: past actions, match and the social counts with this advertiser; the context</td><td>300 numbers (assumed): 128 from the user tower, 172 from the rest</td></tr><tr><td>10. Cross network: 8 low-rank layers, rank 75</td><td>300 numbers</td><td>300 numbers</td></tr><tr><td>11. Deep network, beside the cross network: 4 layers, each linear, then ReLU and BatchNorm</td><td>300 numbers</td><td>1,024, then 512, 256 and 128 numbers</td></tr><tr><td>12. Join</td><td>300 + 128 numbers</td><td>428 numbers</td></tr><tr><td>13. The nine heads of <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a>: seven linear, then sigmoid; two linear, then exp</td><td>428 numbers</td><td>the nine predictions</td></tr><tr><td>14. The blend, per leg, after the calibration layers</td><td>CTR, and the leg's POST_CLICK_CVR and POST_IMPRESSION_CVR</td><td>eCVR of the leg (see <a class="ref" href="#sC1-2-2">C1.2.2</a>)</td></tr></tbody></table></div>
 <p><strong>c. The steps.</strong></p>
-<p>In the user tower:</p>
-<ul><li><strong>Linear compression.</strong> A learned 32 x 8 table of weights mixes the 32 user rows into 8. The table is the same for every user. Fewer rows keep the weight generator small.</li><li><strong>The personalized FFN (PFFN).</strong> A learned layer turns the 8 rows into a 128 x 128 matrix, so each user gets their own matrix. Each event's 128 numbers are multiplied by it. A plain FFN uses one matrix for every user.</li><li><strong>Transformer layers, optional.</strong> Self-attention lets each event read the other 399, as each patch of an image reads the other patches (see <a class="ref" href="#pC1-4-3-3">C1.4.3.3</a>). One layer costs about 120 million multiply-adds per request, close to the mixed tower's 100 passes, so layers are added one at a time.</li><li><strong>Attention pooling with 32 seeds.</strong> A seed is a learned row of 128 numbers. Its weight on each event is the softmax, over the 400 events, of their dot products with it, and the padding gets weight 0. Its summary row is the weighted sum of the events. 32 seeds give 32 summary rows. The two 32s are separate choices: the number of user features (assumed) and the number of seeds (tuned). So step 7 would join any two counts, such as 8 summary rows and 32 user rows. The weights are learned, and they do not depend on the ad.</li><li><strong>The user DCNv2.</strong> 2 cross layers of rank 256 cross the summary rows with the user rows. A linear layer maps the 8,192 numbers to the 128-number user embedding.</li></ul>
-<p>In the mixed tower:</p>
-<ul><li><strong>The input, x_0.</strong> The user embedding is computed once and copied into the 100 rows. Each row joins it with that ad's item and interaction features and the context, 300 numbers in all. The user's own features are not repeated here: the embedding carries them.</li><li><strong>The cross network.</strong> 8 cross layers in place of the 2 of <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a>. Each layer multiplies by x_0 once, so 8 layers reach crosses of 9 features, such as a number of the user embedding times the ad's category times the hour.</li><li><strong>The deep network and the heads.</strong> As in <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a>: 4 layers beside the cross network, the two outputs joined into 428 numbers, and one head per prediction.</li><li><strong>The interaction layers can change.</strong> DHEN layers can take the place of the DCNv2 cross layers, in the mixed tower or in the user tower.</li></ul>
+<p>In the user tower, three stages:</p><p><strong>Build the user's matrix (steps 1-3).</strong> These steps read the user's features and the request's context, and no event.</p><ul><li><strong>1. User rows.</strong> Every feature of the user and of the request becomes one row of d_m numbers (128), the width of an event: F rows (32).</li><li><strong>2. Linear compression.</strong> Fewer rows, each still carrying all F features. A learned F x K table of weights (32 x 8) mixes the F user rows into K (8). The table is the same for every user. Fewer rows keep the weight generator small.</li><li><strong>3. Weight generator.</strong> One matrix per user. It turns this user's K rows into one d_m x d_m matrix (128 x 128), once per request. Each row is multiplied by one row of a learned K x d_m table (8 x 128), the same for every user, as an outer product, and the K products are summed.</li></ul><p><strong>Read the history with the matrix (steps 4-6).</strong></p><ul><li><strong>4. The personalized FFN (PFFN).</strong> It rewrites each event for this user. Each event's d_m numbers are multiplied by the user's matrix: N events in and N out (400), d_m numbers each. A plain FFN uses one matrix for every user. No event gets a weight here.</li><li><strong>5. Transformer layers, optional.</strong> They let the events read each other. Self-attention lets each event read the other N - 1 (399), as each patch of an image reads the other patches (see <a class="ref" href="#pC1-4-3-3">C1.4.3.3</a>). Its weights set how much each event reads each other event, and N rows still come out.</li><li><strong>6. Attention pooling with Q seeds (32).</strong> The only step that weights the events. A seed is a learned row of d_m numbers. Its weight on each event is the softmax, over the N events, of their dot products with it, and the padding gets weight 0. Its summary row is the weighted sum of the events. Q seeds give Q summary rows. The weights are learned, and they do not depend on the ad.</li></ul><p><strong>Combine what the user did with who the user is (steps 7-8).</strong></p><ul><li><strong>7. Join.</strong> The Q summary rows and the F user rows make (Q + F) x d_m = 64 x 128 = 8,192 numbers. Q and F are separate choices, both 32 here: F is the number of user features (assumed), and Q the number of seeds (tuned). So the join would take any two counts, such as Q = 8 and F = 32.</li><li><strong>8. The user DCNv2.</strong> 2 cross layers of rank 256 cross the summary rows with the user rows. A linear layer maps the (Q + F) x d_m numbers (8,192) to the user embedding of d_m numbers (128).</li></ul><p>In the mixed tower:</p><ul><li><strong>9. The input, x_0.</strong> The user embedding is computed once and copied into the 100 rows. Each row joins it with that ad's item and interaction features and the context, d_i numbers (172), so x_0 holds d_0 = d_m + d_i numbers (300). The user's own features are not repeated here: the embedding carries them.</li><li><strong>10. The cross network.</strong> 8 cross layers in place of the 2 of <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a>. Each layer multiplies by x_0 once, so 8 layers reach crosses of 9 features, such as a number of the user embedding times the ad's category times the hour.</li><li><strong>11-13. The deep network and the heads.</strong> As in <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a>: 4 layers beside the cross network, the two outputs joined into d_0 + d_h numbers (428), and one head per prediction.</li></ul>
 <p><strong>So:</strong> the user's features set one matrix per user. The matrix multiplies each of the 400 events, 32 seeds pool them into 32 rows, and a small DCNv2 turns those rows and the user rows into one user embedding. The mixed tower joins it with each ad's features and crosses them in 8 cross layers.</p>
 </aside>
 <figure class="viz" id="viz-C1-6-4-2-user-tower">
-<svg viewBox="0 0 720 504" role="img" aria-label="The user tower, run once per request. It compresses 32 user rows to 8, builds one 128 x 128 matrix from them, multiplies each of the 400 events of the sequence features, four lists, by it, optionally runs transformer layers, pools the events into 32 rows by attention pooling with 32 seeds, joins them with the 32 user rows and maps the 8,192 numbers to a 128-number user embedding with a small DCNv2. The embedding goes to the mixed tower.">
+<svg viewBox="0 0 720 588" role="img" aria-label="The user tower, run once per request. It compresses the F user rows (32) to K (8), builds one d_m x d_m matrix (128 x 128) from them, multiplies each of the N events of the sequence features (S = 4 lists of L = 100, so N = 400) by it, optionally runs transformer layers, pools the events into Q rows (32) by attention pooling with Q seeds, joins them with the F user rows and maps the (Q + F) x d_m numbers (8,192) to a user embedding of d_m numbers (128) with a small DCNv2. The embedding goes to the mixed tower.">
 <defs><marker id="arr-c1-6-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker><marker id="arr-c1-6-3-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--c2)"/></marker></defs>
-<rect x="6" y="6" width="708" height="442" rx="10" fill="none" stroke="var(--c1)" stroke-dasharray="5 4"/>
+<rect x="6" y="6" width="708" height="522" rx="10" fill="none" stroke="var(--c1)" stroke-dasharray="5 4"/>
 <text x="20" y="28" font-size="14" font-weight="700" fill="var(--c1)">User tower: once per request, reads no ad</text>
 <g stroke="var(--line)" fill="var(--soft)">
 <rect x="24" y="40" width="230" height="56" rx="8"/>
 <rect x="330" y="40" width="364" height="56" rx="8"/>
-<rect x="64" y="114" width="190" height="40" rx="8"/>
-<rect x="64" y="172" width="190" height="40" rx="8"/>
-<rect x="330" y="288" width="364" height="40" rx="8"/>
-<rect x="64" y="346" width="630" height="30" rx="8"/>
-<rect x="64" y="394" width="630" height="40" rx="8"/>
+<rect x="64" y="114" width="190" height="56" rx="8"/>
+<rect x="64" y="188" width="190" height="56" rx="8"/>
+<rect x="330" y="336" width="364" height="56" rx="8"/>
+<rect x="64" y="410" width="630" height="30" rx="8"/>
+<rect x="64" y="458" width="630" height="56" rx="8"/>
 </g>
 <g fill="var(--c2)" fill-opacity="0.12" stroke="var(--c2)">
-<rect x="330" y="172" width="364" height="40" rx="8"/>
-<rect x="184" y="462" width="390" height="34" rx="8"/>
+<rect x="330" y="188" width="364" height="56" rx="8"/>
+<rect x="164" y="546" width="430" height="34" rx="8"/>
 </g>
-<rect x="330" y="230" width="364" height="40" rx="8" fill="none" stroke="var(--mute)" stroke-dasharray="5 4"/>
+<rect x="330" y="262" width="364" height="56" rx="8" fill="none" stroke="var(--mute)" stroke-dasharray="5 4"/>
 <g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
 <text x="139" y="58">User and context features</text>
 <text x="512" y="58">Sequence features</text>
-<text x="159" y="131">Linear compression</text>
-<text x="159" y="189">Weight generator</text>
-<text x="512" y="189">Personalized FFN</text>
-<text x="512" y="247">Transformer layers, optional</text>
-<text x="512" y="305">Attention pooling: 32 seeds</text>
-<text x="379" y="411">User DCNv2</text>
+<text x="159" y="132">Linear compression</text>
+<text x="159" y="206">Weight generator</text>
+<text x="512" y="206">Personalized FFN</text>
+<text x="512" y="280">Transformer layers, optional</text>
+<text x="512" y="354">Attention pooling: Q seeds (32)</text>
+<text x="379" y="476">User DCNv2</text>
 </g>
 <g font-size="14" fill="var(--ink)" text-anchor="middle">
-<text x="379" y="366"><tspan font-weight="700">Join:</tspan> 32 summary rows + 32 user rows = 64 x 128 = 8,192 numbers</text>
-<text x="379" y="484"><tspan font-weight="700">User embedding:</tspan> 128 numbers, to the mixed tower</text>
+<text x="379" y="430"><tspan font-weight="700">Join:</tspan> Q summary rows + F user rows = (Q + F) x d_m = 64 x 128 = 8,192 numbers</text>
+<text x="379" y="568"><tspan font-weight="700">User embedding:</tspan> d_m numbers (128), to the mixed tower</text>
 </g>
 <g font-size="13" fill="var(--mute)" text-anchor="middle">
 <text x="139" y="74">the user, the request's context</text>
-<text x="139" y="90">32 rows x 128</text>
+<text x="139" y="90">F x d_m (32 x 128)</text>
 <text x="512" y="74">four lists: ad clicks, conversions, likes, views</text>
-<text x="512" y="90">4 x 100 events x 128</text>
-<text x="159" y="147">32 x 128 -&gt; 8 x 128</text>
-<text x="159" y="205">8 x 128 -&gt; 128 x 128</text>
-<text x="512" y="205">each event x this user's 128 x 128 matrix</text>
-<text x="512" y="263">400 x 128 -&gt; 400 x 128</text>
-<text x="512" y="321">400 x 128 -&gt; 32 summary rows x 128</text>
-<text x="379" y="427">2 cross layers (rank 256), then a linear layer: 8,192 -&gt; 128</text>
-<text x="36" y="250" transform="rotate(-90 36 250)">32 user rows</text>
+<text x="512" y="90">S x L x d_m (4 x 100 x 128)</text>
+<text x="159" y="148">F x d_m -&gt; K x d_m</text>
+<text x="159" y="164">(32 x 128 -&gt; 8 x 128)</text>
+<text x="159" y="222">K x d_m -&gt; d_m x d_m</text>
+<text x="159" y="238">(8 x 128 -&gt; 128 x 128)</text>
+<text x="512" y="222">each event x this user's d_m x d_m matrix</text>
+<text x="512" y="238">N x d_m -&gt; N x d_m (400 x 128 -&gt; 400 x 128)</text>
+<text x="512" y="296">N x d_m -&gt; N x d_m</text>
+<text x="512" y="312">(400 x 128 -&gt; 400 x 128)</text>
+<text x="512" y="370">N x d_m -&gt; Q x d_m</text>
+<text x="512" y="386">(400 x 128 -&gt; 32 summary rows x 128)</text>
+<text x="379" y="492">2 cross layers (rank 256), then a linear layer: (Q + F) x d_m -&gt; d_m</text>
+<text x="379" y="508">(8,192 -&gt; 128)</text>
+<text x="36" y="260" transform="rotate(-90 36 260)">F user rows</text>
 </g>
-<text x="522" y="138" font-size="13" fill="var(--mute)">400 events</text>
+<text x="522" y="146" font-size="13" fill="var(--mute)">N = S x L = 400 events</text>
 <g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-c1-6-3)">
 <path d="M159 96 V113"/>
-<path d="M159 154 V171"/>
-<path d="M512 96 V171"/>
-<path d="M512 212 V229"/>
-<path d="M512 270 V287"/>
-<path d="M512 328 V345"/>
-<path d="M44 96 V361 H63"/>
-<path d="M379 376 V393"/>
+<path d="M159 170 V187"/>
+<path d="M512 96 V187"/>
+<path d="M512 244 V261"/>
+<path d="M512 318 V335"/>
+<path d="M512 392 V409"/>
+<path d="M44 96 V425 H63"/>
+<path d="M379 440 V457"/>
 </g>
 <g stroke="var(--c2)" stroke-width="2" fill="none" marker-end="url(#arr-c1-6-3-hi)">
-<path d="M254 192 H329"/>
-<path d="M379 434 V461"/>
+<path d="M254 216 H329"/>
+<path d="M379 514 V545"/>
 </g>
-<text x="292" y="184" font-size="13" fill="var(--c2)" text-anchor="middle">matrix</text>
+<text x="292" y="208" font-size="13" fill="var(--c2)" text-anchor="middle">matrix</text>
 </svg>
-<figcaption>Follow the magenta path: the user's features build one 128 x 128 matrix, and that matrix multiplies each of the 400 events of the sequence features. The user tower runs once per request and reads no ad, so its one embedding serves all 100 ads in the mixed tower (next figure).</figcaption>
+<figcaption>Follow the magenta path: the user's features build one d_m x d_m matrix, and that matrix multiplies each of the N events of the sequence features. The user tower runs once per request and reads no ad, so its one embedding serves all 100 ads in the mixed tower (next figure). The letters are those of the tables above.</figcaption>
 </figure>
 <figure class="viz" id="viz-C1-6-4-2-mixed-tower">
-<svg viewBox="0 0 720 496" role="img" aria-label="The mixed tower, run once per ad. The 128-number user embedding from the user tower, the same for all 100 ads, joins the ad's item, interaction and context features, 172 numbers, into x_0 of 300 numbers. A cross network of 8 layers at rank 75 and a deep network of 4 layers, 1,024, 512, 256 and 128 numbers, read x_0 side by side. Their outputs are joined into 428 numbers, which feed the same nine heads as in the DCNv2 ranker, each one linear layer: a CTR head; a POST_CLICK_CVR head, a POST_IMPRESSION_CVR head and a value multiplier head for the day-1 leg; the same three heads for the days 2-7 leg; a long-dwell head and a hide head.">
+<svg viewBox="0 0 720 496" role="img" aria-label="The mixed tower, run once per ad. The user embedding of d_m numbers (128) from the user tower, the same for all 100 ads, joins the ad's item, interaction and context features, d_i numbers (172), into x_0 of d_0 = d_m + d_i numbers (300). A cross network of 8 layers at rank 75 and a deep network of 4 layers, 1,024, 512, 256 and d_h numbers (128), read x_0 side by side. Their outputs are joined into d_0 + d_h numbers (428), which feed the same nine heads as in the DCNv2 ranker, each one linear layer: a CTR head; a POST_CLICK_CVR head, a POST_IMPRESSION_CVR head and a value multiplier head for the day-1 leg; the same three heads for the days 2-7 leg; a long-dwell head and a hide head.">
 <defs><marker id="arr-c1-6-3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--mute)"/></marker><marker id="arr-c1-6-3-m-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--c2)"/></marker></defs>
 <rect x="6" y="6" width="708" height="482" rx="10" fill="none" stroke="var(--c3)" stroke-dasharray="5 4"/>
 <text x="20" y="28" font-size="14" font-weight="700" fill="var(--c3)">Mixed tower: once per ad, 100 times per request</text>
@@ -2866,23 +2869,23 @@ draw()})();
 </g>
 <rect x="24" y="40" width="310" height="44" rx="8" fill="var(--c2)" fill-opacity="0.12" stroke="var(--c2)"/>
 <g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
-<text x="179" y="58">User embedding: 128 numbers</text>
+<text x="179" y="58">User embedding: d_m numbers (128)</text>
 <text x="541" y="58">Item and interaction features</text>
-<text x="360" y="126">x_0: 300 numbers</text>
+<text x="360" y="126">x_0: d_0 numbers (300)</text>
 <text x="179" y="194">Cross network: 8 layers</text>
 <text x="541" y="194">Deep network: 4 layers</text>
 </g>
-<text x="360" y="266" font-size="14" fill="var(--ink)" text-anchor="middle"><tspan font-weight="700">Join:</tspan> 300 + 128 = 428 numbers</text>
+<text x="360" y="266" font-size="14" fill="var(--ink)" text-anchor="middle"><tspan font-weight="700">Join:</tspan> d_0 + d_h = 300 + 128 = 428 numbers</text>
 <g font-size="13" fill="var(--mute)" text-anchor="middle">
 <text x="179" y="76">from the user tower, same for all 100 ads</text>
-<text x="541" y="76">the ad, user x ad, context: 172 numbers</text>
-<text x="360" y="144">the user embedding joined with this ad's features: 128 + 172</text>
-<text x="179" y="212">rank 75, 300 -&gt; 300, x_0 in every layer</text>
-<text x="541" y="212">300 -&gt; 1,024 -&gt; 512 -&gt; 256 -&gt; 128</text>
+<text x="541" y="76">the ad, user x ad, context: d_i (172)</text>
+<text x="360" y="144">the user embedding joined with this ad's features: d_0 = d_m + d_i (128 + 172)</text>
+<text x="179" y="212">rank 75, d_0 -&gt; d_0, x_0 in every layer</text>
+<text x="541" y="212">d_0 -&gt; 1,024 -&gt; 512 -&gt; 256 -&gt; d_h (128)</text>
 </g>
 <g font-size="13" fill="var(--mute)">
-<text x="192" y="238">300</text>
-<text x="554" y="238">128</text>
+<text x="192" y="238">d_0</text>
+<text x="554" y="238">d_h</text>
 </g>
 <g stroke="var(--mute)" stroke-width="2" fill="none" marker-end="url(#arr-c1-6-3-m)">
 <path d="M541 84 V107"/>
@@ -2906,7 +2909,7 @@ draw()})();
 <rect x="500" y="402" width="72" height="40" rx="6"/>
 </g>
 <g font-size="13" font-weight="700" fill="var(--ink)" text-anchor="middle">
-<text x="360" y="318" font-size="14">Nine heads, each one linear layer on the 428 numbers</text>
+<text x="360" y="318" font-size="14">Nine heads, each one linear layer on d_0 + d_h</text>
 <text x="170" y="402">CTR</text>
 <text x="536" y="377">Long dwell</text>
 <text x="536" y="427">Hide</text>
@@ -2926,10 +2929,10 @@ draw()})();
 <text x="360" y="468">Seven heads end in a sigmoid; the two value multiplier heads end in exp.</text>
 </g>
 </svg>
-<figcaption>The magenta user embedding comes from the user tower once per request and joins each ad's item and interaction features in x_0. From x_0 on, the mixed tower is DCNv2 with 8 cross layers and the same nine heads, run once per ad.</figcaption>
+<figcaption>The magenta user embedding comes from the user tower once per request and joins each ad's item and interaction features in x_0. From x_0 on, the mixed tower is DCNv2 with 8 cross layers and the same nine heads, run once per ad. The letters are those of the tables above. Layer counts, the rank and the hidden widths stay numbers.</figcaption>
 </figure>
 <div class="ex-group"><div class="ex-cap">Explanations</div>
-<details class="ex ex-why"><summary><span class="ex-tag">Why</span><span class="ex-sum">Steps 1-2: one width, why compress. Steps 3-4: the PFFN on an example, step by step, its cost. Step 5: what transformer layers add and cost. Step 6: attention pooling, why seeds, why 32, why the pooling reads no candidate. Steps 7-8: the user DCNv2, its rank, the user tower's parameters. Steps 9-14: the mixed tower's input, its 8 cross layers, its parameters. DHEN; the InterFormer paper compared; what goes wrong</span></summary>
+<details class="ex ex-why"><summary><span class="ex-tag">Why</span><span class="ex-sum">Steps 1-2: one width, why compress. Steps 3-4: the PFFN on an example, step by step, its cost. Step 5: what transformer layers add, their order and source, and their cost. Step 6: attention pooling, why seeds, why 32, why the pooling reads no candidate. Steps 7-8: the user DCNv2, its rank, the user tower's parameters. Steps 9-14: the mixed tower's input, its 8 cross layers, its parameters. DHEN; the InterFormer paper compared; what goes wrong</span></summary>
 <p class="ex-sec">1-2. The user rows and the compression</p>
 <ul><li><strong>One width for every feature.</strong> Each user feature becomes a row of 128 numbers, the width of an event. An ID brings its embedding row (see <a class="ref" href="#pC1-4-3-1">C1.4.3.1</a>), and each embedding or value passes through its own small linear layer. Then the 32 features stack into one 32 x 128 table, and the next steps can mix whole rows.</li><li><strong>Why compress to 8.</strong> The weight generator reads the compressed rows, so its size follows their count: 8 rows need 8 x 128 = 1,024 learned weights. The compression trains with the rest of the model, so it keeps the mixes of features that lower the loss. The InterFormer paper calls this step linear compressed embedding (LCE).</li></ul>
 <p class="ex-sec">3-4. The personalized FFN</p>
@@ -2943,7 +2946,7 @@ PFFN(e) = M e = (v_1 . e) u_1 + ... + (v_8 . e) u_8    # for each of the 400 eve
 # u_k v_k^T is the 128 x 128 table of the products u_k[i] x v_k[j]</code></pre>
 <ul><li><strong>The cost.</strong> Building M takes 8 x 128 x 128 = 131,072 multiply-adds, once per request. Applying it to the 400 events takes 400 x 128 x 128 = 6.6 million.</li><li><strong>What it learns.</strong> Each output number is a sum of products of an event number and a user number. So the PFFN crosses every event with the user's features before the pooling. The paper's main text writes the generator as an MLP; the one-layer form is from its appendix.</li></ul>
 <p class="ex-sec">5. Transformer layers</p>
-<ul><li><strong>What they add.</strong> Each event reads the other events. A click on a running-shoe ad after a sports-watch view then reads differently from the same click alone (see <a class="ref" href="#pC1-4-3-4">C1.4.3.4</a>). The time rows give the order.</li><li><strong>Why after the PFFN.</strong> Each event already carries the user's features when the events read each other. In the paper, every layer runs self-attention after its PFFN.</li><li><strong>The cost.</strong> 400 x 400 = 160,000 pairs per layer. With the four projections and an FFN of 512, one layer is about 120 million multiply-adds per request, close to the 136 million of the mixed tower's 100 passes. It reads no candidate, so it runs once per request.</li></ul>
+<ul><li><strong>What they add.</strong> Each event reads the other events. A click on a running-shoe ad after a sports-watch view then reads differently from the same click alone (see <a class="ref" href="#pC1-4-3-4">C1.4.3.4</a>).</li><li><strong>Order and source.</strong> There is no position index: the order comes from each token's time row (see <a class="ref" href="#pC1-6-4-1">C1.6.4.1</a>). A position would mean little after the four lists are flattened: position 101 starts the conversions list. The time rows also show the gap between two events, and they compare across lists. The source comes from each source's own linear layer. There is no causal mask: the whole list comes before the impression, so each event reads all 399 others, as the image patches do (see <a class="ref" href="#pC1-4-3-3">C1.4.3.3</a>). There is no CLS row either: the seeds give the summary.</li><li><strong>Why after the PFFN.</strong> Each event already carries the user's features when the events read each other. In the paper, every layer runs self-attention after its PFFN.</li><li><strong>The cost.</strong> 400 x 400 = 160,000 pairs per layer. With the four projections and an FFN of 512, one layer is about 120 million multiply-adds per request, close to the 136 million of the mixed tower's 100 passes. It reads no candidate, so it runs once per request. So layers are added one at a time.</li></ul>
 <p class="ex-sec">6. Attention pooling with 32 seeds</p>
 <ul><li><strong>Why seeds, and not the mean.</strong> Each seed sets its own weight for each event, so a summary row can hold the events that matter and leave out the rest.</li><li><strong>Why 32, and not 1.</strong> A user follows running and cooking. One seed gives one weighted mean of both: a row between the two, close to neither a running ad nor a cooking ad. With several seeds, one row can hold mostly the running events and another mostly the cooking events. The paper describes each seed as a summary of the sequence from one aspect.</li><li><strong>Why the pooling reads no candidate.</strong> The user tower must run once per request, so the seeds are the same for every ad. The weights still depend on the user, through the PFFN.</li><li><strong>The cost.</strong> 32 x 400 = 12,800 weights per request, about 3.3 million multiply-adds.</li></ul>
 <p class="ex-sec">7-8. The user DCNv2</p>
@@ -2955,7 +2958,7 @@ PFFN(e) = M e = (v_1 . e) u_1 + ... + (v_8 . e) u_8    # for each of the 400 eve
 <p><strong>The mixed tower's parameters and work, once per ad,</strong> outside the ID tables and the layers that map the ad's features to x_0:</p>
 <div class="tbl"><table><thead><tr><th>Step</th><th>Parameters</th><th>Multiply-adds per ad</th></tr></thead><tbody><tr><td>10. Cross network: 8 layers of rank 75, with biases</td><td>362,400</td><td>360,000</td></tr><tr><td>11. Deep network: 300 -&gt; 1,024 -&gt; 512 -&gt; 256 -&gt; 128, with biases</td><td>997,248</td><td>995,328</td></tr><tr><td>13. Nine heads: 428 -&gt; 1 each, with biases</td><td>3,861</td><td>3,852</td></tr><tr><td>Total</td><td>1,363,509, 25% more than the 1,091,709 of <a class="ref" href="#pC1-6-3-2">C1.6.3.2</a></td><td>1,359,180 per ad; about 136 million for the 100 ads</td></tr></tbody></table></div>
 <p class="ex-sec">DHEN in place of DCNv2</p>
-<ul><li><strong>One DHEN layer</strong> runs several kinds of interaction module on the same input and joins their outputs (see <a class="ref" href="#pC1-6-3-1">C1.6.3.1</a>).</li><li><strong>Why it fits the same place.</strong> Both read the joined features and output a vector, so the rest of the model does not change. The InterFormer paper used DHEN in its experiments, and tested a dot product and DCNv2 in the same place.</li><li><strong>When to try it.</strong> When more cross layers stop lowering the log loss. Each module adds work per ad in the mixed tower, so a DHEN layer costs more than a cross layer.</li></ul>
+<ul><li><strong>One DHEN layer</strong> runs several kinds of interaction module on the same input and joins their outputs (see <a class="ref" href="#pC1-6-3-1">C1.6.3.1</a>). It can take the place of the DCNv2 cross layers, in the mixed tower or in the user tower.</li><li><strong>Why it fits the same place.</strong> Both read the joined features and output a vector, so the rest of the model does not change. The InterFormer paper used DHEN in its experiments, and tested a dot product and DCNv2 in the same place.</li><li><strong>When to try it.</strong> When more cross layers stop lowering the log loss. Each module adds work per ad in the mixed tower, so a DHEN layer costs more than a cross layer.</li></ul>
 <p class="ex-sec">How it relates to the InterFormer paper</p>
 <div class="tbl"><table><thead><tr><th>Part</th><th>InterFormer (Meta, 2024)</th><th>This design</th></tr></thead><tbody><tr><td>What steers the sequence</td><td>a summary of the non-sequence features, which include the candidate ad's</td><td>the user's features and the request's context only</td></tr><tr><td>So it runs</td><td>once per candidate</td><td>once per request, in the user tower</td></tr><tr><td>Layers</td><td>interleaved: each layer updates the sequence side and the non-sequence side; 3 layers in Meta's model</td><td>one pass: the user tower reads the lists into one embedding, then the mixed tower crosses it with each ad</td></tr><tr><td>Several sequences</td><td>merged into one by a MaskNet</td><td>four lists, pooled together as 400 events</td></tr><tr><td>The summary of the sequence</td><td>CLS tokens, seed tokens and the most recent tokens, with a gate: 4, 2 and 2 in the paper's settings</td><td>attention pooling with 32 seeds: 32 summary rows</td></tr><tr><td>Self-attention</td><td>in every layer, after the PFFN</td><td>optional</td></tr><tr><td>Interaction module</td><td>DHEN in the experiments; a dot product and DCNv2 tested too</td><td>DCNv2 in both towers: 2 cross layers in the user tower, 8 in the mixed tower; DHEN can replace either</td></tr><tr><td>Reported gain</td><td>0.15% in normalized entropy, a log loss measure, over Meta's internal model at similar compute; 0.6% in topline metrics from pilot launches in 2024</td><td>not measured here</td></tr></tbody></table></div>
 <p class="ex-sec">What goes wrong</p>
