@@ -47,12 +47,12 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23; changed by P21 on 2026-12-23 and by P23 on 2026-12-24 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
 | P18 | The choice between the design and one alternative reads as Pros, then Cons, each a numbered list with bold leads, then a "So:" that says when to switch; not a two-column table | 2026-12-23 | C1 (C1.6.3.1) | C2, C3, when the reader asks |
 | P19 | A comparison of several models reads as a chain: each model has How, Pros and Cons, and each con names the later model that fixes it; a table sums up the chain (Model, Fixes from the model before, Leaves open); where two models fix two different cons, they are two branches, closed by "Why X over Y here" | 2026-12-23 |
-| P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
+| P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23; changed by P38 on 2026-12-27 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
 | P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
 | P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01 | none: C2 and C3 keep one calibrator per head, because the chain is the ads design |
 | P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day; the blend, the conversions with no click and the label of row d changed by P36 on 2026-12-25 | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
-| P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
+| P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24; changed by P37 and P38 on 2026-12-27 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
 | P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds. C2 and C3 were not asked for |
 | P27 | No model reads the campaign's bid strategy as a feature: the auction reads it, and as an input the model would learn which users each strategy's auctions won. The advertiser's average order value, which the value label and the max bid use, is smoothed toward its category's average in its market with k = 50 pseudo-orders, in place of dropping an advertiser's rows from the value label until it has 50 orders | 2026-12-24 | C1 (C1.3.2, C1.4.1, C1.5.2.1, C1.6.2.1, C1.7.2; two new links and one link reason), mock Q01 (answers 3.1 and 3.4) | none: C2 and C3 have no campaigns and no order values |
 | P28 | The InterFormer ranker's pooling block is named the summarizer. Its method keeps the name attention pooling, and it is PMA (pooling by multihead attention), shown in full: learned seeds as the queries, W_q, W_k, W_v, W_o, 4 heads. It pools each of the four lists into its own 32 rows, so 4 x 32 = 128 summary rows join the 32 user rows | 2026-12-24 | C1 (C1.6.4 and its four parts, C1.8.2.3, one link reason) | none: C2 and C3 have no such block |
@@ -64,6 +64,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P34 | C1.6.4.2's PFFN is a small MLP, 128 -> 64 -> 128 with ReLU, and its two matrices and two biases come from a weight generator MLP with a bottleneck of 256, whose long output vector is cut and reshaped; replaces P32's single linear transform | 2026-12-24 | C1 (C1.6.4.1-C1.6.4.4, C1.8.2.3) | none |
 | P35 | the value multiplier heads are scored by normalized RMSE, the head's RMSE over the RMSE of always predicting 1.0 (every order at the advertiser's average, which a model that knows nothing about the user predicts), as the probability heads are scored by NE, the log loss over the log loss of always predicting the average rate | 2026-12-25 | C1 (C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.9.3) | none |
 | P36 | The three kinds of heads predict the conversions after a click. The eCVR of each leg = alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR: the click path and the direct path, blended to make eCVR more stable, because each path has a strength (click path: more training signal, a rare event split into two more common ones; direct path: no sample selection bias, no compounding error) and a weakness (click path: sample selection bias, errors that multiply; direct path: very sparse labels, so noisier). A row with a conversion and no click is masked in the POST_IMPRESSION_CVR loss. The material does not talk about conversions with no click. Replaces P23's nested blend and its view-through conversions | 2026-12-25 | C1 (C1.2.1, C1.2.2, C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3.1 to C1.6.3.4, C1.6.4.1, C1.7.1, C1.7.2, C1.8.1, C1.8.2.2, C1.9.1), mock Q01 | none: C2 and C3 have no advertisers and no auction |
+| P37 | Production's focused models are a topic of their own, C1.6.5, beside the design's one model: a CTR model, a CVR model (POST_CLICK_CVR and POST_IMPRESSION_CVR) and a value model, each multi-task, with main heads that are served and calibrated and auxiliary heads that are trained and never served; the seesaw as the reason; eCVR reads CTR from the CTR model and both kinds of CVR from the CVR model; MetaBalance toward each model's main head. Elsewhere only contradicting lines change. Replaces P25's two production models | 2026-12-27 | C1 (C1.6.5 new; C1.6 intro, C1.6.3.1, C1.6.3.3; Trade-offs across stages renumbered C1.6.6), mock Q01 | C2 and C3 keep their models: the reader did not ask for them |
+| P38 | The long-dwell and hide heads stay as auxiliary heads that help the main heads predict better: never served, never calibrated, no launch gate. The quality value is computed from the ad's real hides and reports, not from predictions; the page drops every sentence on the heads feeding it, and the heads get a short mention only. Revises P20 | 2026-12-27 | C1 (C1.2.3, C1.5.4.2, C1.6, C1.6.3.1 to C1.6.3.4, C1.7, C1.7.1, C1.7.4, C1.8.2.2, C1.10), mock Q01 | none: C2 and C3 have no auction |
 
 ---
 
@@ -4300,3 +4302,115 @@ check-constants; the tree test; the forward reference check (nothing new); the f
 against the batch table; a recompute script for P22 to P26 and P36, which recomputes every changed number and checks that
 no old string is left on the page or in its figures; the arithmetic scan (218 checked, the same 12 known false positives);
 Q01's citations (32 topics, none missing); the room's test.
+
+## P37. Production's focused models: a topic of their own
+
+**The reader's words (2026-12-27).** First: "Another modeling insight for C1, even though the current design is all
+the head together and using the output from all the head. But actually in production, there is a CTR focused model,
+CVR cofused model (including 2 types of CVR), and also seaprate value model. The reason for this is that there will
+always be see-saw, you cannot make all heads best at the same time. It's much easier to focus on only one thing at a
+time and optimize it to it's best. But this does not mean suddenly it becomes single head model. It's still multi head
+multi task. It has a main head that we want it to be the best, other head are becoming auxillary head to provide
+denser signal, for exmaple, value model, it will also contain CTR two types of CVR and other heads to help and provide
+auxillary or/and denser signals, it's just that we can tolerate it to be not the best, but only the main head is the
+best and well calibrated. for example, CTR usually has common helper heads (dwell etc), CVR use CTR and common helper
+headds as helper, and value use CTR CVR and common helper heads as helper, etc. Could you find a place to put this
+into C1? provide your suggestion first and let me think about it." Then: "No need to update everything, I feel like it
+could be a standalone sub section to explain this?" To Claude's question "eCVR. It reads CTR from the CTR model and
+both CVRs from the CVR model, and the helper copies are never served. Is that right?": "True". On the task weights:
+"If there is a main head, then use metabalance is most straightforward".
+
+**The rule.**
+
+- C1.6.5 Focused models in production is a new topic, a child of C1.6.3 The DCNv2 ranker, after the InterFormer
+  ranker. The design answer still presents the one model; the topic is raised if the interviewer asks how production
+  runs the ranker.
+- Production often runs three focused models, each multi-task. The CTR model: main head CTR; auxiliary heads long
+  dwell and hide. The CVR model: main heads POST_CLICK_CVR and POST_IMPRESSION_CVR, one of each per leg; auxiliary
+  heads CTR, long dwell and hide. The value model: main heads the value multiplier, one per leg; auxiliary heads CTR,
+  both kinds of CVR, long dwell and hide.
+- Main heads are served and calibrated. Auxiliary heads give the shared layers denser signals; they are trained and
+  never served, and they may be less accurate.
+- The reason to split is the seesaw: no set of task weights makes every head its best at once.
+- eCVR reads CTR from the CTR model and both kinds of CVR from the CVR model; m comes from the value model. The
+  auxiliary copies are never served.
+- Task weights: MetaBalance toward each model's main head. A model with several main heads picks one of them at random
+  as the target at each step, by P25's rule.
+- Elsewhere on the page only the lines that contradict it change: C1.6.3.1 (the one-model paragraph, its follow-up,
+  the Source) and C1.6.3.3 part e (production's practice, its Why, its follow-up, the Source).
+- It replaces P25's production practice, two models (a rate model with fixed task weights from a grid search, a value
+  model with MetaBalance). P25's rule for this design stays: MetaBalance with a served head picked at random as the
+  target, then a grid search per kind of head.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The topic's place, its title and its question; "auxiliary head" as the page's word, with "helper head" given in the
+  Terms.
+- The common auxiliary heads named as long dwell and hide, the two this design has (the reader wrote "dwell etc").
+- The CVR model's four main heads and the value model's two, one per leg as in the design.
+- What changes from one model: three forward passes per ad (about three times the compute; the models can run side by
+  side, so the latency grows less), eCVR read from two models with the segment correction learned on their pair, three
+  trainings, releases and sets of monitors, and the CTR model retraining on rows minutes old.
+- Pros, then cons, as P18 orders them. Pros: each main prediction can be at its best; each model retrains and ships on
+  its own; an error is easier to place. Cons: about three times the compute; the models change at different times, so
+  a new CTR model changes eCVR; each model trains its own auxiliary heads.
+- The example, illustrative: a higher task weight on the value multiplier heads takes their normalized RMSE from 0.80
+  to 0.78 and the CTR head's NE from 0.850 to 0.856.
+- Three follow-ups: why not single-task models; why not serve the CVR model's CTR head; what to check when a new CTR
+  model ships.
+
+**Corrections to the reader's version.** None.
+
+**Applied (2026-12-27).** C1: C1.6.5 (new), the C1.6 intro, C1.6.3.1, C1.6.3.3 part e; Trade-offs across stages
+renumbered to C1.6.6; three new link reasons. `tree-moves.md`, `partc-not-in-core.md`. `mock/`: Q01 4.3 and its other
+lines on production's models, with `app/data.js` rebuilt.
+
+**Checked.** build.py; check.py with rendering in light and dark (20 figures, 0 JS errors; the same six lint lines and
+the same tree note as the last commit); check-constants; the DCNv2 figure and the new topic looked at in screenshots;
+Q01's citations; the room's test.
+
+## P38. Long dwell and hide: auxiliary heads; the quality value from real hides and reports
+
+**The reader's words (2026-12-27).** First: "long dewell and hide, let's not make this design too complicated by also
+using them. simplify, if it is used somewhere, please remove content for this". While Claude was removing them: "do
+not remove qualiyt term"; "quality value is computed from real hides, and reports, but not predictions."; "dwell and
+hide heads -> You could talk about it, but don't spend long content as if this is very important"; "nonon please do
+not drop the head, the head is auxillary, it shoudl be there, just we don't use it to compute quality value anymore,
+those are auxillary head"; and "my core ask is: drop the discuss for using it to determine ad quality value. it is
+just auxillary head to leverage those signal to predict main head better".
+
+**The rule.**
+
+- The long-dwell and hide heads stay, as auxiliary heads: their labels help the shared layers, so the main heads
+  predict better. They are never served: no calibration, no part of the score reads them, and they do not gate a
+  launch. Their losses keep the weight of 99.
+- The quality value stays in the total value. It is computed from the ad's real hides and reports, not from
+  predictions. The good signals of P20 ("show more" taps and saves) left with this definition.
+- The page drops every sentence on the heads feeding the quality value, and the heads get a short mention, not long
+  content.
+- It revises P20: the page now names the quality value's inputs, and it still gives no formula.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- Why auxiliary, in C1.2.3: their labels arrive within minutes, on every impression, while a conversion arrives days
+  later.
+- In serving the forward pass still gives nine predictions; calibration and the blend take the seven served ones, and
+  the auction gets four outputs, an eCVR and an m per leg.
+- In this design's task weights, MetaBalance picks its target among the seven served heads, and the grid search scores
+  the auxiliary heads' fixed scales by the served heads' scores.
+- C1.5.4.2's worked example of the weight of 99 moved from the long dwell to the POST_IMPRESSION_CVR heads: with 5% of
+  clicks converting, 2.5% on the kept rows against 0.05% in the full log, 50 times too high, which a bucket multiplier
+  capped at 0.5 cannot undo.
+- C1.7.1's request gains one step: each ad reads its quality value, which the platform computes outside the request.
+- The two heads stay in the DCNv2 figure, under the label "auxiliary".
+
+**Corrections to the reader's version.** None.
+
+**Applied (2026-12-27).** C1: C1.2.3 (the quality value, the targets, the Why section on events that no campaign buys,
+How many tasks, the Terms, the Source), C1.5.4.2, the C1.6 intro, C1.6.3.1 to C1.6.3.4 (with `viz-C1-6-3-2-arch`), the
+C1.7 intro, C1.7.1, C1.7.4, C1.8.2.2, C1.10; one link reason. `partc-not-in-core.md`. `mock/`: Q01's lines on the
+quality value and the two heads.
+
+**Checked.** build.py; check.py with rendering in light and dark (20 figures, 0 JS errors; the same six lint lines and
+the same tree note as the last commit); check-constants; the DCNv2 figure and the new topic looked at in screenshots;
+Q01's citations; the room's test.

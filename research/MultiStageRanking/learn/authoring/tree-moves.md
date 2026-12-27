@@ -1023,6 +1023,20 @@ rebuilt) use the new numbers; the room on claude.ai is not republished.
 | C1.2.2 | Model objective | C1.2.3 |
 | C1.2.3 | Ad auction | C1.2.2 |
 
+### C1 Focused models in production, a new topic (2026-12-27)
+
+At the reader's request ("No need to update everything, I feel like it could be a standalone sub section
+to explain this?"), production's three focused models got a topic of their own (preference P37): C1.6.5
+Focused models in production, a child of C1.6.3 The DCNv2 ranker, placed after the InterFormer ranker.
+Trade-offs across stages moved from C1.6.5 to C1.6.6, with its anchor (`#sC1-6-5` is now `#sC1-6-6`), its
+tree-data node and its one tree link. No other topic or part moved. The same day the long-dwell and hide
+heads became auxiliary heads (preference P38), with no change of numbers.
+
+| Old | Title | New |
+|---|---|---|
+| - | Focused models in production (new) | C1.6.5 |
+| C1.6.5 | Trade-offs across stages | C1.6.6 |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

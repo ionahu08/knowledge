@@ -52,7 +52,7 @@ Why split instead of predicting the value directly:
 
 The cost:
 
-- **More parts.** C1 keeps one model with nine heads. Production often runs a rate model and a value model (C1.6.3.1; see 4.3).
+- **More parts.** C1 keeps one model with nine heads. Production often runs three focused models: a CTR model, a CVR model and a value model (C1.6.5; see 4.3).
 - **The windows must agree.** eCVR and m of one leg use the same window. So each leg has its own POST_CLICK_CVR, POST_IMPRESSION_CVR and value multiplier heads (C1.5.1.3).
 - **Errors multiply:**
   - An eCVR 10% high and an m 10% high give a value 1.1 x 1.1 = 1.21, so 21% high.
@@ -123,7 +123,7 @@ Revenue alone is not enough. Two rankers can each raise revenue 2%, while one of
 **User experience, at two levels:**
 
 - **Per ad: the quality value.** The auction ranks by total value = value per impression + quality value + subsidy (C1.7.1).
-  - The quality value is 0 for most ads, and below 0 for ads that users hide or report. The hide and long-dwell heads feed it.
+  - The quality value is 0 for most ads, and below 0 for ads that users hide or report. The platform computes it from the ad's real hides and reports.
   - So ad G, with a value of $0.020 and a quality value of -$0.010, loses to ad H with $0.018.
   - The subsidy is the platform's own term: it boosts a category of ads, such as the ads of new advertisers.
 - **Per session: the ad load** (C1.7.4).
@@ -483,7 +483,7 @@ Advertisers differ in size and in how they sell. Where an advertiser has history
 
 **The core.** A complete answer says, in a few sentences:
 
-- A multi-task ranker: the DCNv2 ranker as the baseline, with a shared body and one head per prediction. Production often splits it into a rate model and a value model (C1.6.3.1).
+- A multi-task ranker: the DCNv2 ranker as the baseline, with a shared body and one head per prediction. Production often splits it into three focused models: a CTR model, a CVR model and a value model (C1.6.5).
 - The value head trains with Huber on log m, on converted rows only, and its output is corrected to the mean (C1.6.3.3, C1.6.3.4).
 - Calibration, because the auction multiplies each prediction by money (C1.5.4.2).
 
@@ -503,7 +503,7 @@ A deep multi-task network: the DCNv2 ranker as the baseline, then the InterForme
    - **The upgrade, the InterFormer ranker:**
      - The user tower runs once per request. It turns the 32 user rows and the four lists of 100 events into one user embedding of 128 numbers.
      - The mixed tower runs once per ad: a DCNv2 with 8 cross layers. Its input is the user embedding joined with the ad's item, interaction and context features, 300 numbers.
-     - Nine heads: CTR; POST_CLICK_CVR, POST_IMPRESSION_CVR and the value multiplier, one of each per leg; long dwell; and hide (C1.6.3.3).
+     - Nine heads: CTR; POST_CLICK_CVR, POST_IMPRESSION_CVR and the value multiplier, one of each per leg; and two auxiliary heads, long dwell and hide, which are never served (C1.6.3.3).
      - The calibration layers and the blend give the outputs that the auction reads (C1.5.4.2).
    - **The value heads** predict the log of the multiplier, and exp undoes the log at serving (C1.6.3.3).
 2. **Sparsity** (details in 2.1).
@@ -576,44 +576,42 @@ The value heads train with Huber on the log of the clipped multiplier, on conver
 
 #### Reference for a deep dive
 
-Use two models, each multi-task: a rate model and a value model. Each has a shared body with one head per task.
+Use three focused models, each multi-task: a CTR model, a CVR model and a value model. Each has a shared body, main heads that are served and calibrated, and auxiliary heads that only help the shared layers learn (C1.6.5).
 
-1. **Why two models** (C1.6.3.1).
+1. **Why split** (C1.6.5, C1.6.3.1).
+   - The seesaw: the heads of one model share its layers, so a change that helps one head can hurt another. No set of task weights makes every head its best at once.
    - C1's rule: start with one body. Split a head off when it still loses to its single-task model even with MMoE or PLE, or when it needs its own retraining pace or its own release.
-   - The value heads need their own release. A change to them can launch, be calibrated and be rolled back while eCVR stays the same, and every campaign reads eCVR.
-   - Calibration is kept per model, so a rollback finds the live model's calibration unchanged (C1.5.4.2).
    - In one model, every head retrains on one schedule and ships in one release. A change aimed at the value heads still needs all nine heads checked before it ships.
-2. **What each model holds** (C1.6.3.3).
-   - **The rate model:** the CTR head, plus a POST_CLICK_CVR and a POST_IMPRESSION_CVR head per leg. Every head is served.
-   - **The value model:** one main head, the value multiplier, one per leg.
-     - Its CTR and conversion heads are not served. They only train the shared layers.
-     - Through them, the value heads borrow from the click labels: 10 million a day, against at most 500,000 value rows (C1.2.4, C1.6.3.1).
-3. **How each model balances its heads** (C1.6.3.3).
-   - **The rate model: fixed weights from a grid search.** All its heads use BCE and all are served, so each gets one fixed task weight.
-     - One model trains per combination of weights.
-     - The combination with the best score on held-out data is kept, such as the lowest log loss of eCVR.
-   - **The value model: MetaBalance** (He et al. 2022). Huber on a log and BCE give gradients of different sizes, and the sizes change during training. So the scales are computed again at every step:
-     1. Measure each head's gradient size on the shared layers, as a running average.
-     2. Take the main head's size as the target.
-     3. raw = target size / this head's size.
-     4. Relax it with r = 0.3: applied = 1 + 0.3 x (raw - 1).
+2. **What each model holds** (C1.6.5).
+   - **The CTR model:** main head CTR; auxiliary heads long dwell and hide.
+   - **The CVR model:** main heads POST_CLICK_CVR and POST_IMPRESSION_CVR, one of each per leg; auxiliary heads CTR, long dwell and hide.
+   - **The value model:** main heads the value multiplier, one per leg; auxiliary heads CTR, both kinds of CVR, long dwell and hide.
+   - Each model stays multi-task, because the auxiliary heads give the shared layers denser signals. The CVR and value models borrow from the click labels: 10 million a day, against 500,000 conversions and at most 500,000 value rows (C1.2.4). An auxiliary head may be less accurate, because it is never served.
+3. **What serving reads** (C1.6.5, C1.2.3).
+   - eCVR takes CTR from the CTR model and both kinds of CVR from the CVR model. m comes from the value model.
+   - The auxiliary copies, such as the CTR head of the CVR model, are never served: their task weights were set to help the main heads, and they are not calibrated.
+4. **How each model balances its heads: MetaBalance toward the main head** (C1.6.3.3, C1.6.5). The auxiliary heads only help, so their gradients should not be larger than the main head's. The sizes differ by loss (Huber on a log, BCE) and by label rate, and they change during training. So the scales are computed again at every step:
+   1. Measure each head's gradient size on the shared layers, as a running average.
+   2. Take the main head's size as the target. With several main heads, such as one per leg, pick one of them at random at each step.
+   3. raw = target size / this head's size.
+   4. Relax it with r = 0.3: applied = 1 + 0.3 x (raw - 1).
 
-     A helper head at 4 times the target goes to 3.1 times. With r = 1, every head would get the target's size. With r = 0, nothing would change.
-4. **The one-way isolation** (C1.2.3, C1.5.1.3, C1.5.4.2).
-   - The value per impression is paced bid x eCVR x m, summed over the two legs. eCVR comes from the rate model, and m comes from the value model.
+   An auxiliary head at 4 times the target goes to 3.1 times. With r = 1, every head would get the target's size. With r = 0, nothing would change.
+5. **The coupling between the models** (C1.2.3, C1.5.1.3, C1.5.4.2, C1.6.5).
+   - The value per impression is paced bid x eCVR x m, summed over the two legs. eCVR reads the CTR model and the CVR model, and m reads the value model.
    - A value release changes only m, so the volume campaigns do not move.
-   - A rate release changes eCVR, and with it the values of the value campaigns. So after a rate release, check the value calibration ratio too (C1.8.1).
-   - Both models must split the legs at the same point. The day-1 eCVR multiplies the day-1 m, and the days 2-7 eCVR multiplies the days 2-7 m.
-5. **What two models cost** (C1.6.3.1).
+   - A CTR or CVR release changes eCVR, and with it the value of every campaign. So after either, check eCVR's calibration ratio per segment, and the value calibration ratio too (C1.8.1). The segment correction on eCVR starts again for the new pair of models.
+   - The models must split the legs at the same point. The day-1 eCVR multiplies the day-1 m, and the days 2-7 eCVR multiplies the days 2-7 m.
+6. **What three models cost** (C1.6.3.1, C1.6.5).
    - One model gives all nine predictions in one forward pass per ad, within the ranker's 1 ms per ad. It needs one training job, one registry entry and one set of monitors.
-   - Two models need two of each, and the helper heads train twice.
+   - Three models need three of each: about three times the compute, and each trains its own auxiliary heads. They can run side by side, so the latency grows less.
    - The value model is needed only for ads of value campaigns, because the auction never reads a multiplier for a volume campaign's ads (C1.3.2).
-6. **Conflicts inside a model** (C1.6.3.1).
+7. **Conflicts inside a model** (C1.6.3.1).
    - **Negative transfer:** one head's gradients pull the shared layers away from what another head needs, so that head loses accuracy.
    - **The check:** the head does worse than its single-task model, which is the same body trained for that head alone. For the value head, compare the held-out loss.
    - **The fixes:** tune the task weights, or replace the shared top with MMoE or PLE. These give each head its own mix of expert networks.
 
-**Not in C1:** serving the value model only for the ads of value campaigns; which production model holds the long-dwell and hide heads.
+**Not in C1:** serving the value model only for the ads of value campaigns.
 
 ### 4.4 Uncertainty in the value
 
@@ -844,6 +842,7 @@ Every topic that a core or a reference cites, with its title on the page.
 | C1.6.3.3 | The DCNv2 ranker: Training |
 | C1.6.3.4 | The DCNv2 ranker: Inference |
 | C1.6.4.1 | The InterFormer ranker: Overview |
+| C1.6.5 | Focused models in production |
 | C1.7.1 | Ranking and pricing |
 | C1.7.2 | Value optimization and the value multiplier |
 | C1.7.3 | Budget pacing |
