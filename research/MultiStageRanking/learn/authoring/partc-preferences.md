@@ -2930,6 +2930,23 @@ pair scored through shared embeddings, lower latency than DCN).
   C1.5.1.3); "Why two paths" is its own bullet, and the issue clauses left the p(...) definitions. C1.2.3
   does not mention the legs, which C1.5.1.3 teaches later.
 
+- 2026-12-27. C1.2.3 box order, at the reader's request: the box now follows the tree. The eCVR thread runs
+  without a break (what eCVR is, naming CTR = p(click | imp), POST_CLICK_CVR = p(conv | click) and
+  POST_IMPRESSION_CVR = p(click & conv | imp); how it is computed; why two paths), then one sentence on m
+  (a prediction: this user's expected order value / the advertiser's average; only value campaigns use
+  it), then the quality value and the subsidy. The candidate-target table moved from the middle of the eCVR
+  thread to just before the So line, as "Every candidate target, and which ones this design predicts", and
+  its first column keeps only the names, which the eCVR paragraph now defines.
+
+- 2026-12-27. "Buy", not "count", for what a campaign pays to get, at the reader's request ("count" was
+  hard to read). C1.2.3's clarifying question now reads "What does the campaign buy with its budget:
+  clicks, or conversions such as purchases or app installs?", and its Why ask says how the answer sets the
+  value per impression (the paced bid times p(click), or times eCVR) and so the tasks. Every "a campaign
+  counts clicks / conversions / dwell time" on the page became "buys" (C1.2.1, C1.2.3, C1.3.2, C1.5.4.2
+  and one tree-data link), matching C1.2.1's "what the campaign's budget should buy". "Count" stays where
+  it means the attribution window ("counts conversions for 7 days", "counts the day-1 leg alone") or a
+  number.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
