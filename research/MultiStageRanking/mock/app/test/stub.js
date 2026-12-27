@@ -30,12 +30,40 @@
     return {text: r, truncated: false, modelTierApplied: opts.modelTier || 'default'};
   }
   sample.json = async (input, opts = {}) => {
-    window.__json.push({input, opts: {modelTier: opts.modelTier, cache: opts.cache}});
+    window.__json.push({input, opts: {modelTier: opts.modelTier, cache: opts.cache, images: opts.images ? opts.images.length : 0}});
     await sleep(100);
     return {signal: 'hire', summary: 'Solid design. Thin on evaluation.',
       areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}, {name: 'Communication', level: 'Solid', why: 'Clear but long.'}],
       strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills.'};
   };
   sample.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']}});
-  window.claude = {use: async name => { await sleep(20); return name === 'sample' ? sample : null; }};
+
+  // A fake dictation namespace. The driver speaks with __dict.say(text) (a settled phrase) and __dict.partial(text)
+  // (a live guess); __dict.tail(text) holds words still in flight, which arrive only when stop() is called.
+  const dict = (() => {
+    const h = {partial: [], final: [], state: []};
+    let state = 'idle', tail = '', finishing = null;
+    const emit = (k, v) => h[k].forEach(f => f(v));
+    const set = (s, reason) => { state = s; emit('state', reason ? {state: s, reason} : {state: s}); };
+    window.__dict = {starts: 0, stops: 0, get state() { return state; },
+      say(text) { if (state !== 'listening') return false; emit('partial', {text: text.trim()}); emit('partial', {text: ''}); emit('final', {text}); return true; },
+      partial(text) { emit('partial', {text}); },
+      tail(text) { tail = text; },
+      end(reason) { set('idle', reason); }};
+    return {
+      start() { window.__dict.starts++; return (async () => { if (finishing) await finishing; if (state === 'listening') return; set('starting'); await sleep(10); set('listening'); })(); },
+      stop() {
+        window.__dict.stops++;
+        if (state === 'idle') return Promise.resolve();
+        set('finishing');
+        finishing = (async () => { await sleep(40); if (tail) { emit('final', {text: tail}); tail = ''; } set('idle', 'stopped'); finishing = null; })();
+        return finishing;
+      },
+      active: () => state !== 'idle',
+      onPartial(f) { h.partial.push(f); return () => {}; },
+      onFinal(f) { h.final.push(f); return () => {}; },
+      onState(f) { h.state.push(f); if (state !== 'idle') setTimeout(() => f({state}), 0); return () => {}; }
+    };
+  })();
+  window.claude = {use: async name => { await sleep(20); return name === 'sample' ? sample : name === 'dictation' && !params.has('nodict') ? dict : null; }};
 })();

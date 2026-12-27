@@ -70,15 +70,87 @@
     ok('6 chips cleared', qa('#chips .chip').length === 0);
     if (STOP <= 6) return out();
 
+    // talking: Talk turns on dictation; a pause sends nothing; Enter ends the turn with the last words, then listens again
+    const lastCall = () => window.__calls[window.__calls.length - 1];
+    const youTurn = c => c.input[c.input.length - 2].content;      // the last turn is the clock line
+    ok('6.2 talk button shown', vis($('talk')));
+    $('talk').click(); await sleep(150);
+    ok('6.2 listening', window.__dict.state === 'listening' && $('talk').getAttribute('aria-pressed') === 'true' && /Press Enter when you finish/.test($('keys').textContent), window.__dict.state + ' | ' + $('keys').textContent);
+    window.__dict.partial('I would start'); await sleep(20);
+    ok('6.2 live words shown', /Hearing: I would start/.test($('heard').textContent), $('heard').textContent);
+    window.__dict.say('I would start with a two-tower model for retrieval.');
+    const nTalk = window.__calls.length;
+    await sleep(1500);
+    ok('6.2 a pause sends nothing', window.__calls.length === nTalk && $('answer').value === 'I would start with a two-tower model for retrieval.', $('answer').value);
+    window.__dict.say(' Then a ranker.');
+    window.__dict.tail(' And then the auction.');
+    window.__replies.push('Why two towers for retrieval?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"spoke the stages"}');
+    $('answer').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+    await sleep(700);
+    const ct = lastCall();
+    ok('6.2 Enter sends the turn with its last words', window.__calls.length === nTalk + 1 && /Candidate \(spoken\), at \d\d:\d\d: I would start with a two-tower model for retrieval\. Then a ranker\. And then the auction\./.test(youTurn(ct)), youTurn(ct));
+    ok('6.2 rules explain transcripts', ct.input[0].content.includes('speech-to-text transcript'));
+    ok('6.2 bubble marked spoken', /^You \(spoken\) at/.test(lastText('#log .msg.you .by')), lastText('#log .msg.you .by'));
+    ok('6.2 box cleared, listening again', $('answer').value === '' && window.__dict.state === 'listening' && window.__dict.starts === 2, $('answer').value + ' | ' + window.__dict.state + ' | ' + window.__dict.starts);
+    if (STOP <= 6.2) return out();
+
+    // the board: two labeled boxes and an arrow; Enter on the board ends the spoken turn and sends the board with it
+    $('boardBtn').click(); await sleep(300);
+    const cvs = $('cv');
+    ok('6.4 board beside the chat', vis($('board')) && $('app').classList.contains('boardOn') && cvs.getBoundingClientRect().right <= $('log').getBoundingClientRect().left + 1 && cvs.clientWidth > 300, cvs.clientWidth);
+    const at = (fx, fy) => { const r = cvs.getBoundingClientRect(); return {clientX: r.left + fx * r.width, clientY: r.top + fy * r.height}; };
+    const ptr = (type, fx, fy) => cvs.dispatchEvent(new PointerEvent(type, Object.assign({pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true}, at(fx, fy))));
+    const stroke = async pts => { ptr('pointerdown', ...pts[0]); for (const p of pts.slice(1)) ptr('pointermove', ...p); ptr('pointerup', ...pts[pts.length - 1]); await sleep(50); };
+    const label = async t => { const l = $('label'); l.value = t; l.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})); await sleep(50); };
+    $('tBox').click();
+    await stroke([[0.10, 0.30], [0.20, 0.40], [0.30, 0.50]]);
+    ok('6.4 a new box asks for its label', vis($('label')));
+    await label('Retrieval');
+    await stroke([[0.60, 0.30], [0.70, 0.40], [0.80, 0.50]]);
+    await label('Ranker');
+    $('tArrow').click();
+    await stroke([[0.31, 0.40], [0.45, 0.40], [0.59, 0.40]]);
+    $('tPen').click();
+    await stroke([[0.40, 0.70], [0.45, 0.75], [0.50, 0.70]]);
+    $('undo').click(); await sleep(30);
+    $('redo').click(); await sleep(30);
+    $('undo').click(); await sleep(30);                       // the pen stroke stays undone
+    $('tMove').click();
+    await stroke([[0.20, 0.45], [0.20, 0.55], [0.20, 0.60]]);   // drag the Retrieval box down by 0.15 of the board; its label goes with it
+    await sleep(900);                                          // the room saves within a second
+    const saved = () => JSON.parse(localStorage.getItem('mock-room-v1-q01') || '{}');
+    const sh = (saved().board || {}).shapes || [];
+    const rb = sh.find(s => s.t === 'box' && s.x < 700), rl = sh.find(s => s.t === 'text' && s.s === 'Retrieval');
+    ok('6.4 board holds 2 boxes, 2 labels, 1 arrow', sh.filter(s => s.t === 'box').length === 2 && sh.filter(s => s.t === 'text').map(s => s.s).join() === 'Retrieval,Ranker' && sh.filter(s => s.t === 'arrow').length === 1 && !sh.some(s => s.t === 'pen'), JSON.stringify(sh).slice(0, 300));
+    ok('6.4 move takes the label with its box', rb && rl && Math.abs(rb.y - 0.45 * 875) < 3 && Math.abs(rl.y - 0.55 * 875) < 3, JSON.stringify([rb, rl]));
+    $('undo').click(); await sleep(30);                       // put the box back, so the arrow joins the two boxes again
+    window.__dict.say('Here is the flow.');
+    window.__replies.push('What does the ranker see?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"Two boxes, Retrieval and Ranker, an arrow between them","note":"drew the flow"}');
+    cvs.focus();
+    cvs.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+    await sleep(700);
+    const cb = lastCall();
+    ok('6.4 board picture attached', cb.opts.images === 1, cb.opts.images);
+    ok('6.4 board text sent', /Its typed text: "Retrieval", "Ranker"\./.test(youTurn(cb)) && /Arrows between labeled boxes: Retrieval -> Ranker\./.test(youTurn(cb)) && /a picture of the whole board with this message\. They are attached\./.test(youTurn(cb)), youTurn(cb));
+    ok('6.4 board thumbnail in the chat', qa('#log .msg.you img.board').length === 1);
+    window.__dict.say('The ranker sees the user and the ad.');
+    window.__replies.push('Okay. And the labels?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":""}');
+    $('send').click(); await sleep(700);
+    const cn = lastCall();
+    ok('6.4 unchanged board not sent again', cn.opts.images === 0 && cn.input.some(t => t.content.includes('as you described them then: Two boxes')), cn.opts.images);
+    if (STOP <= 6.4) return out();
+
+    $('talk').click(); await sleep(150);
+    ok('7 talk off', window.__dict.state === 'idle' && $('talk').getAttribute('aria-pressed') === 'false' && /Ctrl\+Enter/.test($('keys').textContent), window.__dict.state);
     window.__replies.push('Okay. How do you handle late conversions?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"labels from purchases"}');
     await sendText('Labels come from purchase events joined to impressions.');
-    const c4 = window.__calls[3];
+    const c4 = lastCall();
     ok('7 diagram description replayed', c4 && c4.input.some(t => t.content.includes('as you described them then: Boxes: request')));
     ok('7 no images re-sent', c4 && c4.opts.images === 0);
 
     window.__replies.push('Think about when the label is final.\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"needed a hint on delay"}');
     $('hint').click(); await sleep(600);
-    const c5 = window.__calls[4];
+    const c5 = lastCall();
     ok('8 hint call counts', c5 && c5.input[c5.input.length - 1].content.includes('counting this one: 1 of 1'), c5 && c5.input[c5.input.length - 1].content.slice(-200));
     ok('8 hint button disabled', $('hint').disabled, $('hint').textContent);
 
@@ -121,12 +193,15 @@
     ok('13 feedback uses full md', window.__json[0] && window.__json[0].input.includes('## Topics cited') && window.__json[0].input.includes('#### Reference for a deep dive') && window.__json[0].input.includes('=== THE TRANSCRIPT ===') && window.__json[0].input.includes('drew pipeline'));
     ok('13 feedback rendered', vis($('fb')) && qa('#fb .lv').length === 3 && /Gaps/.test($('fb').textContent), $('fb').textContent.slice(0, 200));
     ok('13 level pills', qa('#fb .lv .pill').map(e => e.className).join(' ') === 'pill Deep pill Thin pill Solid' && /What to say: Check predicted/.test($('fb').textContent), qa('#fb .lv .pill').map(e => e.className).join(' '));
+    ok('13 final board goes with the feedback call', window.__json[0] && window.__json[0].opts.images === 1 && window.__json[0].input.includes('drawing board at the end of the session is attached') && window.__json[0].input.includes('Candidate (spoken)'), JSON.stringify(window.__json[0] && window.__json[0].opts));
+    ok('13 feedback shows the board, the board pane is hidden', qa('#fb img.fbboard').length === 1 && !vis($('board')));
     if (STOP <= 13) return out();
 
     location.hash = 'questions'; await sleep(300);
     ok('14 pick view', /Live mock interviews/.test($('log').textContent));
     location.hash = 'q01'; await sleep(300);
     ok('14 restored ended session', /The interview is over/.test($('log').textContent) && /Show the feedback/.test($('log').textContent), $('log').textContent.slice(-200));
+    ok('14 board restored', vis($('board')) && !$('clear').disabled && $('undo').disabled, $('clear').disabled + ' ' + $('undo').disabled);
     qa('#log button').find(b => /Show the feedback/.test(b.textContent)).click(); await sleep(200);
     ok('14 saved feedback shows', vis($('fb')) && /Calibration/.test($('fb').textContent));
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }

@@ -1,9 +1,10 @@
 """Test the interview room without claude.ai: run one whole session in headless Chrome against a fake Claude.
   python3 mock/app/test/run.py               # prints one PASS or FAIL line per check, then any console errors
   python3 mock/app/test/run.py --shots DIR   # also saves screenshots: wide in both themes, and phone width
-stub.js is the fake window.claude: it records each call and answers with the replies drive.js queues.
-drive.js plays the candidate: it answers, pastes an image, asks for a hint, types commands, jumps the clock
-forward to fire the room's time lines, ends the session and opens the feedback.
+stub.js is the fake window.claude: it records each call and answers with the replies drive.js queues, and
+fakes the dictation capability. drive.js plays the candidate: it answers, pastes an image, talks and ends a
+turn with Enter, draws on the board, asks for a hint, types commands, jumps the clock forward to fire the
+room's time lines, ends the session and opens the feedback.
 The test page is built in a temporary folder, so nothing here changes. Uses the Chrome that learn/check.py uses."""
 import pathlib, re, shutil, subprocess, sys, tempfile
 
@@ -35,7 +36,7 @@ def main():
         shutil.copy(APP / "data.js", work / "data.js")
         url = (work / "index.html").as_uri()
 
-        r = chrome(["--enable-logging=stderr", "--v=0", "--dump-dom"], url + "#q01", 60000)
+        r = chrome(["--enable-logging=stderr", "--v=0", "--dump-dom", "--window-size=1280,800"], url + "#q01", 60000)
         m = re.search(r'<pre id="__out">(.*?)</pre>', r.stdout, re.S)
         out = html_text(m.group(1)) if m else "NO OUTPUT: the driver did not finish"
         print(out)
@@ -49,15 +50,17 @@ def main():
             shots.mkdir(parents=True, exist_ok=True)
             # stop=N ends the driver after step N; theme sets data-theme the way the viewer does
             for name, query in [("start", "?stop=1&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
+                                ("talk", "?stop=6.2&theme=light"), ("board", "?stop=6.4&theme=light"), ("board-dark", "?stop=6.4&theme=dark"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light")]:
                 chrome(["--window-size=1280,800", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
                        url + query + "#q01", 40000)
-            # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe
-            for name, query in [("phone-room", "?stop=6&theme=light"), ("phone-feedback", "?stop=13&theme=dark")]:
+            # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
+            for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
+                                      ("phone-board", "?stop=6.4&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800)]:
                 wrap = work / f"wrap-{name}.html"
                 wrap.write_text(f'<!DOCTYPE html><html><body style="margin:0;background:#888"><iframe src="index.html{query}#q01" '
-                                f'style="width:390px;height:844px;border:0;display:block"></iframe></body></html>')
-                chrome(["--window-size=500,844", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
+                                f'style="width:{w}px;height:{h}px;border:0;display:block"></iframe></body></html>')
+                chrome([f"--window-size={max(500, w + 20)},{h}", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
                        wrap.as_uri(), 40000)
             print("screenshots in", shots)
         print("room test:", "OK" if ok else "FAILED")
