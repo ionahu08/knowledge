@@ -2836,6 +2836,100 @@ pair scored through shared embeddings, lower latency than DCN).
   and revenue must not drop. It also says why advertiser value is not the objective on its own: a lower
   price per impression raises every return and cuts revenue. Marked general practice, not yet in core.
 
+- 2026-12-27. C1.2.1 goals table: advertiser value split into two rows, at the reader's request: volume
+  campaigns (cost per conversion, conversions delivered, share of budget spent) and value campaigns
+  (return on ad spend, sales delivered, share of budget spent). The reader asked whether ad engagement
+  should list m; not m, because the table holds observed metrics and m is a prediction (C1.8 evaluates
+  it). Its observed counterpart, sales per conversion, joins CTR and CVR, which now explain changes in
+  advertiser value and revenue: return on ad spend = CTR x CVR x sales per conversion / price per
+  impression. Terms gain sales per conversion, the metrics table gains the two counts, with one sentence
+  on why counts are read beside ratios. Mock Q01's copy of the table is split the same way.
+
+- 2026-12-27. C1.8.1 launch table: the Advertisers row split the same way as C1.2.1 (volume campaigns:
+  cost per conversion, conversions delivered, share of budget spent; value campaigns: the return on ad
+  spend, sales delivered, share of budget spent). "Conversions per dollar" removed as a metric, because it
+  is 1 / cost per conversion (one term per concept): in C1.8.1, in C1.8.3 point 3 (now cost per
+  conversion, the return on ad spend of value campaigns and the share of budget spent) and in mock Q01.
+
+- 2026-12-27. C1.2.1 point 2 opens with two clarifying questions, in the reader's template: Q1 "What does
+  an advertiser set for a campaign?" and Q2 "Which bid strategies do the campaigns use: only highest
+  volume, only highest value, or both?", each with an Assume line and a Why ask line. The reader first
+  phrased Q2 as "what does the model optimize for, value or volume"; it asks about the advertisers instead,
+  because each campaign picks its strategy and the model serves both kinds, and what the model optimizes
+  is C1.2.3's question. The paced bid bullet below the table drops "The platform bids for the campaign",
+  which Q1's Why ask now says.
+
+- 2026-12-27. C1.2.1 point 2: Q2's Why ask now reads "the two strategies compute the value of one
+  impression with different formulas, in the table below. So the bid strategy decides which predictions
+  that value needs. A value campaign needs one more prediction, the value multiplier", in the reader's
+  wording, with the middle sentence taken from the box's So line. The So line keeps only the billing
+  consequence, "the advertiser pays for each impression, and a prediction that is too high makes it
+  overpay", because it follows from the Billing bullet and does not explain why Q2 is asked.
+
+- 2026-12-27. C1.2.1 Why 1: the paragraph "Revenue now and revenue later" becomes a heading that names
+  the question it answers, "Why the A/B test reads advertiser value first, while revenue stays the
+  objective", and six bullets with bold leads (revenue on one day; what a better ranker changes; revenue
+  later; the exception; so, in the A/B test; why advertiser value is not the objective), at the reader's
+  request: no long paragraph. The Why summary line follows.
+
+- 2026-12-27. C1.2.1 Why 2, at the reader's request: the logic list puts "the paced bid enters the value
+  of an impression" (now 3) before "every campaign is billed per impression" (now 4), so the paced bid
+  steps (1 to 3) and the billing steps (4 to 5) each run in one line, in the box's order. The subsections
+  follow: what a value campaign adds, the paced bid and the budget, then why every campaign is billed per
+  impression, what the paced bid means when billing is per impression, and who pays for a wrong
+  prediction. The value campaign's Billing bullet moved into the billing subsection, as its last
+  sentence. No text changed otherwise.
+
+- 2026-12-27. C1.2.2's question now reads "How do the paced bids and the predictions pick the winning ad,
+  which price rule sets what the winner pays, and how is that different from ranking short videos for
+  watch time?", at the reader's request ("which price rule" in place of "set its price"). The reader's
+  draft also wrote "the bids" and dropped the comparison with short videos; kept "the paced bids" (P5)
+  and the comparison, because the box, a Why section, the contrast figure and the C1.2 root answer it.
+
+- 2026-12-27. C1.2.2 box, "Say why", rewritten as a chain at the reader's request: the winner pays the
+  runner-up's value, not its own; so the paced bid decides only whether the ad wins, not what it pays; so
+  one paced bid per campaign is enough, and it can be what one conversion is worth to the campaign, with
+  no guess about the other bids; under the first price the platform would have to guess the runner-up's
+  value in every auction. The reader's draft said the paced bid "can reflect the real value of a bid";
+  the page says "what one conversion is worth to the campaign", the definition in C1.2.1.
+
+- 2026-12-27. C1.2.1 Why 2, "What a value campaign adds": one sentence, "So while the predictions are
+  right, the return on ad spend stays at or above 80 / 40 = 2." The reader had read the paced bid as the
+  cost per conversion for a volume campaign and as the return on ad spend for a value campaign. The
+  paced bid is the input; it bounds the outcomes: the cost per conversion stays at or below it, and the
+  return on ad spend at or above the average order value / the paced bid, while the predictions are right.
+
+- 2026-12-27. C1.2.3 box: the value is written as a tree, in the form of C1.7.1, at the reader's request:
+  total value = value of one impression + quality value; value of one impression = paced bid x eCVR x m
+  (m the value multiplier, 1 for a volume campaign), in place of one line per campaign kind; eCVR = 0.5 x
+  p(click | imp) x p(conv | click) + 0.5 x p(click & conv | imp), as in C1.7.1. The tree leaves out what
+  C1.2.3 has not taught yet: the legs, the subsidy and max bid x pacing multiplier. The quality value
+  paragraph drops "The auction adds it to the value of the impression", which the tree says.
+  POST_IMPRESSION_CVR is now defined as P(click & conversion | impression) in the C1.2.3 and C1.6.3
+  tables and in not-in-core, matching C1.7.1.
+
+- 2026-12-27. C1.2.3 review, "all" at the reader's request. (1) The tree's total value adds the subsidy, as
+  in C1.7.1, with one sentence: an amount the platform adds for a category of ads, which the model predicts
+  nothing for. (2) eCVR's formula appears once, in the tree: "How eCVR is computed" names the two paths and
+  alpha, and the worked block keeps only the numbers. (3) "One formula" (m = 1 for a volume campaign) is
+  left only in the tree. (4) The Why example names ad F of C1.2.2. (5) The box opens with a clarifying
+  question in the Q / Assume / Why ask form: which event a campaign counts; the Why subsection "Why ask
+  early what campaigns count" moves to the front, in the box's order. (6) Four follow-ups that repeated the
+  Why were dropped (three predictions, calibration, long dwell, multiplier); two stay. (7) One term: "value
+  of one impression" and "value of an impression" become "value per impression" on the whole page, in
+  GUIDE.md and in mock Q01.
+
+- 2026-12-27. Why two legs and why two paths, said in the main boxes as issue and fix, at the reader's
+  request ("language simple, logic clear"). C1.2.3 box: "Why two paths. Each path fixes the issue of the
+  other": the click path fixes rare labels and has the sample selection bias and a product of errors; the
+  direct path fixes the sample selection bias and is noisy; so the blend is steadier. The C1.2.3 Why keeps
+  only what the box does not say: "The two paths, in numbers" (0.1% = 2% x 5%, 1 in 20 against 1 in
+  1,000, 21%), alpha tuned, calibration after the blend; its strength and weakness table is gone. C1.7.1
+  box point 3: "Two legs" gains the issue (conversions arrive late, so recent rows read 0; waiting 7 days
+  makes the rows old) and the fix (split at day 1: final after 1 day, 60% of the conversions; see
+  C1.5.1.3); "Why two paths" is its own bullet, and the issue clauses left the p(...) definitions. C1.2.3
+  does not mention the legs, which C1.5.1.3 teaches later.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader

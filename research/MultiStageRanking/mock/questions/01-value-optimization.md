@@ -20,7 +20,7 @@
 **The core.** A complete answer says, in a few sentences:
 
 - The goal: the advertiser's sales value for its budget. Platform revenue is the primary metric, advertiser value comes second, and users and the system are guardrails (C1.2.1).
-- The value of an impression is paced bid x eCVR x m. eCVR comes from the conversion heads, and m = the order value / the advertiser's average order value (C1.2.3, C1.7.1).
+- The value per impression is paced bid x eCVR x m. eCVR comes from the conversion heads, and m = the order value / the advertiser's average order value (C1.2.3, C1.7.1).
 - Why the split: order values exist only on converted rows, which are rare, and the ratio puts every advertiser on one scale (1.1, 1.2).
 - The scale: about 1 billion impressions, 10 million clicks and 500,000 conversions a day (C1.2.4).
 
@@ -30,7 +30,7 @@
 
 #### Reference for a deep dive
 
-Split the value of an impression into two predictions, and multiply them.
+Split the value per impression into two predictions, and multiply them.
 
 1. **Conversion:** eCVR = P(conversion given an impression), for the conversions after a click. The ranker blends it from three heads: alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR, two paths with different strengths and weaknesses (C1.2.3).
 2. **Value:** the value multiplier m = this user's expected order value / the advertiser's average order value, given a conversion (C1.3.2, C1.7.2).
@@ -108,7 +108,7 @@ Five challenges: sparse labels, skew, different scales, noisy reports, and delay
 Revenue is the primary goal, and the other two enter as limits, in three tiers (C1.2.1):
 
 - **Primary: platform revenue,** as revenue per user per day.
-- **Secondary: advertiser value:** cost per conversion, conversions delivered, share of budget spent, and the return on ad spend for value campaigns. An advertiser whose budget buys fewer conversions spends less later, so future revenue depends on it.
+- **Secondary: advertiser value:** for volume campaigns, cost per conversion, conversions delivered and share of budget spent; for value campaigns, the return on ad spend, sales delivered and share of budget spent. An advertiser whose budget buys fewer conversions spends less later, so future revenue depends on it.
 - **Guardrails.** For users: session length, D7 retention, DAU, and ad hides and reports per 1,000 ad impressions. For the system: p99 latency and serving cost. A worse guardrail blocks a launch even when revenue rises.
 
 Revenue alone is not enough. Two rankers can each raise revenue 2%, while one of them also raises ad hides 15% and makes its advertisers pay 30% more per conversion (C1.2.1).
@@ -736,10 +736,10 @@ Run a user-split test with split budgets for two weeks, and read three groups of
      - switchback: the whole system alternates between the models in blocks of time, and effects carry over from one block to the next.
 2. **The metrics, and who decides** (C1.8.1).
    - **Platform:** revenue per user per day must rise, with statistical significance. Also read revenue per 1,000 ad impressions, CTR and CVR.
-   - **Advertisers:** cost per conversion, conversions delivered, share of budget spent and conversions per dollar must not get worse than in control. For value campaigns, the return on ad spend must not get worse either (C1.7.2).
+   - **Advertisers:** for volume campaigns, cost per conversion, conversions delivered and share of budget spent; for value campaigns, the return on ad spend (C1.7.2), sales delivered and share of budget spent. None of them may get worse than in control.
    - **Users (guardrails):** session length, D7 retention, DAU, and hides and reports per 1,000 ad impressions must not get significantly worse.
    - **System (guardrails):** p99 latency and serving cost per request must stay within budget.
-   - **Watch for overcharging.** A model can win revenue by raising prices. The advertiser metrics show it: cost per conversion rises, and conversions per dollar fall (C1.8.3).
+   - **Watch for overcharging.** A model can win revenue by raising prices. The advertiser metrics show it: cost per conversion rises, and for value campaigns the return on ad spend falls (C1.8.3).
 3. **How long** (C1.8.1).
    - Two weeks, for three reasons. Users react to the change itself for about 5 days. Weekdays differ from weekends. And D7 retention needs 7 days.
    - Conversions arrive up to 7 days after the click (C1.5.1.3). So read the conversion and value metrics only after the last test day's windows have closed.

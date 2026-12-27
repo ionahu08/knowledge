@@ -190,7 +190,7 @@ on purpose. The Terms of C1.2.1 say that Section A writes pCTR and pCVR (A1.3.6)
 C1.2.3 says that core writes them. Three Source lines cite a core section whose title holds pCTR. C2
 names the ads score once, with the new names. CTR and CVR also stay the names of the observed rates,
 so a sentence that could mean either one says "the predicted CTR". A conversion with no click is a
-view-through conversion. The value of an impression is the paced bid x eCVR, never
+view-through conversion. The value per impression is the paced bid x eCVR, never
 "CTR x POST_CLICK_CVR", which names only the conversions after a click.
 
 **Answer the question asked.** When a topic answers a question, its first sentence answers it. If
