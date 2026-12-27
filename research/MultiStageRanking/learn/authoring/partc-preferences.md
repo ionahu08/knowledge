@@ -3005,6 +3005,27 @@ pair scored through shared embeddings, lower latency than DCN).
   served. The C1.7 root keeps the collaborator's list item (no P(long dwell) and P(hide)) and the new
   handoff sentence.
 
+- 2026-12-27. C1.2.3 box: eCVR in three points, in the reader's frame. 1. What it is: the definition, and
+  how to read it (0.11% is about 11 conversions in 10,000 such impressions; times a paced bid of $20,
+  illustrative, one impression is worth $0.022). 2. Why two paths, from three predictions: the three
+  probabilities, the two paths, the worked block, and the issue each path fixes. 3. What this design leaves
+  out, and why: view-through conversions, and several models (one model for all six tasks; its why is now
+  that each prediction needs the same label, loss and calibration in either design, so one model shows all
+  of them with less to explain). The value multiplier, quality value and subsidy follow, as in the tree.
+  The Why now has "The two paths, in numbers" before "If view-through conversions counted", in box order.
+
+- 2026-12-27. C1.3.1, the record table, at the reader's request, to help remember the third group: its rows
+  now run in the order of one decision. Experiment arm, model versions, raw feature values, the head
+  outputs and model output before the last correction, the served predictions after it, the exploration
+  flag and policy version, P(shown). The group label reads "which models ran, what they read and said, and
+  who picked the ad". The three groups and their order stay.
+
+- 2026-12-27. C1.3.1, the record table, "What it cost": the field cell now follows the value tree, at the
+  reader's request, to help remember it: "the bid strategy; every amount of the value tree that is not a
+  prediction (see C1.2.3): the paced bid, the quality value and the subsidy; the eCPM; the price charged".
+  It replaces "every other amount that the auction used". The max bid and the pacing multiplier are not
+  named, because C1.7 teaches them.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
