@@ -2786,6 +2786,56 @@ pair scored through shared embeddings, lower latency than DCN).
   No link to C1.7.2 or C1.7.3, because check.py rejects links to later topics. Every number is
   unchanged; the Source line and the C1.7.1 row of partc-not-in-core.md gain the scale and level claim.
 
+- 2026-12-25. C1.7.1 point 2 rewritten as a chain, at the reader's request: why the platform sets the
+  bid, then paced bid = max bid x pacing multiplier, then three numbered steps: 1. the pacer sets the
+  level (down when spend runs ahead of plan, up when behind); 2. so the max bid only has to be high
+  enough, because the multiplier is at most 1; 3. where the max bid comes from, with R explained as a
+  return on ad spend (an order value / a return is the most one conversion may cost: $80 / 4 = $20) and
+  0.01 chosen so the max bid is far above any needed level. The table follows as the summary, then
+  "Only the product counts" (0.005 is small because $8,000 is large; the auction reads $20 and $40).
+  Why 2 puts the pacing bullet before "An inaccurate max bid still works", in the box's order.
+
+- 2026-12-25. C1.7.1 Follow-ups gain a seventh question, from the reader's own question: "If the pacer
+  moves the multiplier until the budget lasts the day, why does the max bid matter? Why not one large
+  max bid for every campaign?" Answer: once settled it would not matter; the max bid sets each
+  campaign's start. Advertisers with $20 and $500 orders start at $10 and $250 with the average order
+  value / R, and both at $50 with one $10,000 max bid, 5 times off; at most 10% per 15 minutes
+  (assumed) takes 16 to 17 updates, about 4 hours. So the max bid must be large enough and on the right
+  scale. The 10% limit is stated as assumed, with no pointer to the later pacing topic.
+
+- 2026-12-25. The C1.7.1 Follow-up on the max bid reorganized, at the reader's request, and widened to
+  their next question (why divide the average order value by R at all): "Why does the max bid matter,
+  and why is it the average order value / R?" The answer leads with the two limits of the pacer (the
+  multiplier at most 1; at most 10% per 15 minutes, assumed), then one numbered step per limit: the
+  first needs a max bid high enough (the order value alone, $80, stops a campaign that must bid $100;
+  R = 0.01 multiplies it by 100), the second needs the right scale ($20 and $500 orders, $10 and $250
+  against $50 for both, about 4 hours to correct). It ends "the order value sets the scale and R sets
+  the room", and the table number of a volume campaign does both jobs.
+
+- 2026-12-25. C1.7.1 point 1 and point 3: p(conv | imp) renamed p(click & conv | imp). The reader proposed p(conv | imp & click) to make it less
+  confusing; that conditions on the click, so it is p(conv | click), the POST_CLICK_CVR head, and not
+  the POST_IMPRESSION_CVR head, which since P36 predicts a click and then a conversion per impression.
+  The joint event before the bar keeps the impression as the denominator. The eCVR entry gains "Both
+  terms estimate the same chance, because p(click | imp) x p(conv | click) = p(click & conv | imp)."
+
+- 2026-12-26. Problem navigation: the Ad auction (now C1.2.2) comes before the Model objective (now
+  C1.2.3), at the reader's request, because the auction's rule decides what the model must predict. This
+  changes P3's order: business objectives, the auction, then what the model optimizes, then scale,
+  latency and the other constraints. The reader first proposed merging all of C1.7 into C1.2; on advice
+  they kept C1.7 after the models (it is how, not what; deep dives; it links back to C1.3, C1.5 and C1.6
+  thirty times; P9's request path) and swapped only the two topics. Details and the number table are in
+  tree-moves.md. "Calibrated" is now defined in the auction's Terms; the model objective opens with "The
+  auction ranks and prices the ads by the value of one impression (see C1.2.2). So the model predicts,
+  for each impression, what that value needs."
+
+- 2026-12-26. C1.2.1 Why 1: a paragraph "Revenue now and revenue later", at the reader's request. The
+  reader noted that revenue on one day is set by the budgets and asked whether advertiser value should be
+  the primary goal, since it moves first. Kept: platform revenue stays primary. The paragraph says that a
+  better ranker changes what each budget buys, that revenue grows later, and on the same day only for
+  campaigns that could not spend their budget, so the A/B test reads advertiser value as the early sign
+  and revenue must not drop. It also says why advertiser value is not the objective on its own: a lower
+  price per impression raises every return and cuts revenue. Marked general practice, not yet in core.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader

@@ -1001,6 +1001,28 @@ No link was added or removed: C1 has 123 links.
   added two figures in C1.6.4.2, `viz-C1-6-4-2-transformer` and `viz-C1-6-4-2-pma`, and reordered the box of
   C1.7.1 into five points that follow the tree. C1 has 20 figures.
 
+### C1 Ad auction before Model objective (2026-12-26)
+
+At the reader's request, the Ad auction comes before the model objective in Problem navigation, because
+the auction's rule decides what the model must predict: the advertiser gives a budget and a bid strategy
+(C1.2.1), the auction ranks and prices the ads by the value of one impression (C1.2.2), so the model
+predicts the events of that value, calibrated (C1.2.3). The reader first asked to move all of C1.7 into
+C1.2; C1.7 stays after the models, on the request path, because it holds the deep dives and links back to
+C1.3, C1.5 and C1.6. The two topics swapped numbers, anchors (`#sC1-2-2` and `#sC1-2-3`), the figure id
+(`viz-C1-2-3-contrast` is now `viz-C1-2-2-contrast`, with its markers `c1-2-2-k` and `c1-2-2-o`) and
+their tree-data nodes. The parents swapped too: the Ad auction builds on C1.2.1, and the model objective
+builds on the Ad auction. Every tree link kept its pair of topics, under the new numbers. The auction
+lost its four links to the model objective: the value of one impression now points to C1.2.1, the two
+mentions of calibration point nowhere because the auction's Terms now define "calibrated" (moved from
+the model objective's Terms), and the quality value is glossed in place. The Problem navigation root
+lists the steps in the new order. `partc-not-in-core.md`, GUIDE.md and mock Q01 (with `app/data.js`
+rebuilt) use the new numbers; the room on claude.ai is not republished.
+
+| Old | Title | New |
+|---|---|---|
+| C1.2.2 | Model objective | C1.2.3 |
+| C1.2.3 | Ad auction | C1.2.2 |
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.

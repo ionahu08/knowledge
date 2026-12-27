@@ -20,7 +20,7 @@
 **The core.** A complete answer says, in a few sentences:
 
 - The goal: the advertiser's sales value for its budget. Platform revenue is the primary metric, advertiser value comes second, and users and the system are guardrails (C1.2.1).
-- The value of an impression is paced bid x eCVR x m. eCVR comes from the conversion heads, and m = the order value / the advertiser's average order value (C1.2.2, C1.7.1).
+- The value of an impression is paced bid x eCVR x m. eCVR comes from the conversion heads, and m = the order value / the advertiser's average order value (C1.2.3, C1.7.1).
 - Why the split: order values exist only on converted rows, which are rare, and the ratio puts every advertiser on one scale (1.1, 1.2).
 - The scale: about 1 billion impressions, 10 million clicks and 500,000 conversions a day (C1.2.4).
 
@@ -32,7 +32,7 @@
 
 Split the value of an impression into two predictions, and multiply them.
 
-1. **Conversion:** eCVR = P(conversion given an impression), for the conversions after a click. The ranker blends it from three heads: alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR, two paths with different strengths and weaknesses (C1.2.2).
+1. **Conversion:** eCVR = P(conversion given an impression), for the conversions after a click. The ranker blends it from three heads: alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR, two paths with different strengths and weaknesses (C1.2.3).
 2. **Value:** the value multiplier m = this user's expected order value / the advertiser's average order value, given a conversion (C1.3.2, C1.7.2).
 
 The value per impression is paced bid x eCVR x m, summed over two legs: day 1 and days 2-7 (C1.5.1.3, C1.7.1).
@@ -77,12 +77,12 @@ Five challenges: sparse labels, skew, different scales, noisy reports, and delay
    - So the value head has at least 1 billion / 500,000 = 2,000 times fewer rows than the CTR head. Trained on those rows alone, it overfits (C1.6.3.1).
    - Handling: take the value label from every advertiser that reports order values, whatever its bid strategy (C1.3.2). In the shared body, the frequent click, long-dwell and hide labels keep the layers general (C1.6.3.1).
 2. **Skew.**
-   - A value campaign's orders range from $5 to $5,000 (C1.2.2). Even after the ratio and the clip, the multiplier spans 0.05 to 20, a 400x range (C1.6.3.3).
+   - A value campaign's orders range from $5 to $5,000 (C1.2.3). Even after the ratio and the clip, the multiplier spans 0.05 to 20, a 400x range (C1.6.3.3).
    - In a squared loss, a few large orders would make up most of the loss.
    - Handling: train on log(m) with Huber (C1.6.3.3). A head trained on the log predicts the geometric mean, which is below the mean. For multipliers 0.2 and 1.8, it predicts sqrt(0.2 x 1.8) = 0.6 against a mean of 1.0, so 40% low. So the head is corrected to the mean, x 1 / 0.6 = 1.67 (C1.6.3.3, C1.6.3.4).
 3. **Different scales.**
-   - In dollars, the advertisers with the largest orders would make up most of the loss (C1.2.2).
-   - Handling: predict the multiplier, order value / the advertiser's average order value. Every advertiser is then on one scale, with an average of 1 (C1.2.2).
+   - In dollars, the advertisers with the largest orders would make up most of the loss (C1.2.3).
+   - Handling: predict the multiplier, order value / the advertiser's average order value. Every advertiser is then on one scale, with an average of 1 (C1.2.3).
    - The average comes from the last 28 days, as it stood on the row's day, smoothed toward the advertiser's category in its market. So an advertiser with few orders still gets a stable average (C1.3.2).
    - The same average sets the paced bid, so the dollar scale comes back at serving (C1.3.2, C1.7.2).
    - Convert currencies first. Otherwise 10,000 in one currency and 100 in another are compared as plain numbers (C1.3.2).
@@ -159,7 +159,7 @@ Four tools: downsampling, more value labels, helper heads on a shared body, and 
    - The value head's loss is masked to converted rows with a value that passed the filters. It is averaged over its own rows, so the rows it does not train on do not dilute it (C1.6.3.3).
 2. **More value labels.**
    - Volume campaigns that report order values give real labels too. So the mask never depends on the bid strategy (C1.3.2, C1.6.3.3).
-   - One head pools every advertiser. The multiplier is a ratio on one scale, with an average of 1, so a small advertiser learns from the orders of large ones (C1.2.2).
+   - One head pools every advertiser. The multiplier is a ratio on one scale, with an average of 1, so a small advertiser learns from the orders of large ones (C1.2.3).
 3. **Proxy signals, as helper heads on a shared body.**
    - The CTR, POST_CLICK_CVR, POST_IMPRESSION_CVR, long-dwell and hide labels exist on many more rows: 1 billion impressions and 10 million clicks a day, against at most 500,000 value rows (C1.2.4).
    - These labels train the layers that the value heads read, and keep them from overfitting the few value rows (C1.6.3.1).
@@ -179,10 +179,10 @@ Four tools: downsampling, more value labels, helper heads on a shared body, and 
 
 1. **Different scales: normalize per advertiser.**
    - Predict m = order value / the advertiser's average order value (C1.3.2). The average comes from the last 28 days, as it stood on the row's day, smoothed toward the advertiser's category in its market (C1.3.2; see 3.4).
-   - Every advertiser is then on one scale, with an average of 1, and the model learns only the user's part (C1.2.2).
+   - Every advertiser is then on one scale, with an average of 1, and the model learns only the user's part (C1.2.3).
    - Convert currencies before dividing (C1.3.2).
    - At serving, the same average sets the max bid, average order value / R. So the dollar scale comes back (C1.3.2, C1.7.2).
-   - This also handles the different spread across advertisers. C1's orders range from $5 to $5,000 (C1.2.2). Predict each of those two orders 2x too high:
+   - This also handles the different spread across advertisers. C1's orders range from $5 to $5,000 (C1.2.3). Predict each of those two orders 2x too high:
      - In dollars, the errors are $5,000 and $5. A squared loss weighs the first 5,000^2 / 5^2 = 1,000,000 times more.
      - On the log of the multiplier, both cost ln 2 = 0.69 (C1.6.3.3).
 2. **Skew: clip, log, Huber, then correct the bias.**
@@ -201,7 +201,7 @@ Four tools: downsampling, more value labels, helper heads on a shared body, and 
 
 **Task formulation.**
 
-- One value multiplier head per leg, shared by every advertiser (C1.5.1.3). The ratio to the advertiser's average puts one-off and recurring advertisers on one scale (C1.2.2), and the features tell the head the business type.
+- One value multiplier head per leg, shared by every advertiser (C1.5.1.3). The ratio to the advertiser's average puts one-off and recurring advertisers on one scale (C1.2.3), and the features tell the head the business type.
 - A head per business type would split the value rows, which are already the scarcest label (C1.3.2).
 - The legs split by delay: day 1, and days 2-7 (C1.5.1.3). A recurring business earns much of its value later, in renewals.
   - A longer leg, such as days 8-30, would hold that value.
@@ -366,7 +366,7 @@ Make the amounts relative, give the model more than one encoding of each, and st
 5. **Missing values and users with few orders.**
    - Missing is not zero (C1.4.3.2). A new user has no history: fill in the training median and add a 0/1 "missing" indicator. A user with history but no orders has a real 0.
    - Pull a user's multiplier toward the average, as C1 does for rates (C1.4.2) and for the advertiser's average (C1.3.2): (sum of multipliers + k x 1) / (orders + k).
-     - The prior is 1, because the average multiplier is 1 (C1.2.2).
+     - The prior is 1, because the average multiplier is 1 (C1.2.3).
      - With k = 5 pseudo-orders (assumed), one order with a multiplier of 5 reads (5 + 5) / (1 + 5) = 1.67.
 6. **Training equals serving, with no leak.**
    - Store the means, the standard deviations, the boundaries, the percentile tables and the defaults with the model, and use the same ones at serving. If they are recomputed at serving, the same spend gives a different input, with no error (C1.4.3.2).
@@ -395,7 +395,7 @@ Make the amounts relative, give the model more than one encoding of each, and st
 
 #### Reference for a deep dive
 
-The value per impression is paced bid x eCVR x m (C1.2.2). Time features help both of its predicted parts: eCVR (does the user buy now?) and m (how much?).
+The value per impression is paced bid x eCVR x m (C1.2.3). Time features help both of its predicted parts: eCVR (does the user buy now?) and m (how much?).
 
 1. **Windows matched to each event's rate.**
    - **Frequent events,** over 1 hour, 24 hours and 7 days: the user's impressions and clicks (C1.4.2). These show whether the user is shopping now.
@@ -463,7 +463,7 @@ Advertisers differ in size and in how they sell. Where an advertiser has history
    - The conversion event: a one-off order, a subscription, or an in-app purchase.
    - The order profile from 2.3: the spread of the order values and the share of repeat buyers. A subscription shows a narrow spread, so its multipliers stay near 1.
 5. **Normalization within the advertiser and its group** (C1.3.2).
-   - **The label** is the order value / the advertiser's average. Each advertiser's multipliers then average 1, so the features explain only the user's part (C1.2.2).
+   - **The label** is the order value / the advertiser's average. Each advertiser's multipliers then average 1, so the features explain only the user's part (C1.2.3).
    - **A small advertiser's average rests on few orders.** With a plain mean, one large order can double it. So the average is smoothed toward its group, the category in its market: average = (sum of its orders + k x the group's average) / (its number of orders + k), with k = 50 pseudo-orders (assumed).
      - Example: the group's average is $80. A shop whose 3 orders total $600 gets (600 + 4,000) / 53 = $87. One more order of $1,000 moves it to 5,600 / 54 = $104. With a plain mean, it would go from $200 to $400.
      - As orders come in, its own mean takes over, so no label jumps on the day it reaches a fixed number of orders.
@@ -599,7 +599,7 @@ Use two models, each multi-task: a rate model and a value model. Each has a shar
      4. Relax it with r = 0.3: applied = 1 + 0.3 x (raw - 1).
 
      A helper head at 4 times the target goes to 3.1 times. With r = 1, every head would get the target's size. With r = 0, nothing would change.
-4. **The one-way isolation** (C1.2.2, C1.5.1.3, C1.5.4.2).
+4. **The one-way isolation** (C1.2.3, C1.5.1.3, C1.5.4.2).
    - The value per impression is paced bid x eCVR x m, summed over the two legs. eCVR comes from the rate model, and m comes from the value model.
    - A value release changes only m, so the volume campaigns do not move.
    - A rate release changes eCVR, and with it the values of the value campaigns. So after a rate release, check the value calibration ratio too (C1.8.1).
@@ -648,7 +648,7 @@ Use two models, each multi-task: a rate model and a value model. Each has a shar
 
 Score the value heads on three things: the error on the log, the level, and the order of the predictions. Compute all three on the normalized label, per leg, on held-out days.
 
-1. **Why the normalized label.** In dollars, the advertisers with the largest orders would dominate a metric, just as they would dominate the loss (C1.2.2). The multiplier puts every advertiser on one scale.
+1. **Why the normalized label.** In dollars, the advertisers with the largest orders would dominate a metric, just as they would dominate the loss (C1.2.3). The multiplier puts every advertiser on one scale.
 2. **Error, on the log of the multiplier.**
    - **The held-out Huber loss on log m,** which is the head's own loss (C1.6.3.3). A grid search scored on eCVR alone cannot see a worse value head, because eCVR does not read m.
    - **RMSE and MAE on log m.** On the log, a 2x miss costs the same on a large order and on a small one (C1.6.3.3).
@@ -656,7 +656,7 @@ Score the value heads on three things: the error on the log, the level, and the 
      - Example: one order with m = 20, predicted at 1, has an error of 19.
      - Next to 99 rows with errors of 0.5, that one order holds 361 / (361 + 24.75) = 94% of the squared error.
    - **Normalize like NE** (C1.8.1). Divide by the error of the best constant prediction.
-     - On the multiplier, the constant is 1, because each advertiser's multipliers average 1 (C1.2.2). On the log, it is the mean of log m on the training rows.
+     - On the multiplier, the constant is 1, because each advertiser's multipliers average 1 (C1.2.3). On the log, it is the mean of log m on the training rows.
      - A value below 1 means the model beats the baseline that puts every order at the advertiser's average.
    - **Why normalize.** A subscription advertiser's multipliers stay near 1, so even a constant has a small raw error there. The normalized error compares days, legs and segments, as NE does for rates.
 3. **Level: calibration** (C1.6.3.4, C1.8.1).
@@ -823,7 +823,7 @@ Every topic that a core or a reference cites, with its title on the page.
 | Topic | Title |
 |---|---|
 | C1.2.1 | Business objectives |
-| C1.2.2 | Model objective |
+| C1.2.3 | Model objective |
 | C1.2.4 | Scale |
 | C1.3.1 | Impression logs and the collection window |
 | C1.3.2 | Labels and the label join |
