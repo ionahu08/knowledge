@@ -4,9 +4,9 @@ This document records the general changes the reader asked for on 2026-12-11. Th
 lesson page. Use it with `GUIDE.md`: GUIDE.md still sets the sentence rules, the topic format, the
 figure code rules and the grounding rules. Where the two disagree, this document wins.
 
-Status, 2026-12-11: every page of Sections A and B is a converted tree page. A1 was converted first. Later
+Status, 2026-12-11: every page of Sections A and B is a converted tree page. B1 was converted first. Later
 the same day its titles became names with a question box under each heading (R9), and the archives were
-removed (R10). Then A2, A3, A4, A5, A6, A7, A8, A9, B1 and B2 were converted by the same rules, and
+removed (R10). Then B2, B3, B4, B5, B6, B7, B8, B9, A1 and A2 were converted by the same rules, and
 their md sources were deleted. The reader has not reviewed these ten pages yet. The Section C pages (C1 to
 C3) are tree pages too, with the additions in section 7.
 
@@ -15,9 +15,9 @@ C3) are tree pages too, with the additions in section 7.
 The reader named two problems with the pages.
 
 1. **References to material not yet taught.** A sentence that points to a later section makes the reader
-   stop and ask what to assume about it. The old A1 lede named A2, A3, A4, A5 and A6 in its first
+   stop and ask what to assume about it. The old B1 lede named B2, B3, B4, B5 and B6 in its first
    paragraph. The reader: "this drastically increase the mind working load".
-2. **Reference-dense "How this section fits" paragraphs.** The A2 one named about ten other sections.
+2. **Reference-dense "How this section fits" paragraphs.** The B2 one named about ten other sections.
    The reader: "Something like this is very anooying, a lot of reference, hard for me to actually build the
    relation we need visualization for dependencies".
 
@@ -27,7 +27,7 @@ then we build additional edges at the end to show additional link, so it finally
 Also: choose the root with care, give a big picture without big blocks of text, and visualize both the
 tree and the final links.
 
-Two later requests, after the reader saw A1:
+Two later requests, after the reader saw B1:
 
 - On titles: "The title right now is all questions, feels like this is not good. Can you still use generic
   name, but add a question to answer for each subsection? so the learner has a goal a question to figure
@@ -49,30 +49,30 @@ with four tests:
 - Every module can be phrased as a question about it.
 - No topic needs something that the root does not lead to.
 
-A1's root is one request: a user opens the app, and the system has about 300ms to choose 10 of 3 billion
+B1's root is one request: a user opens the app, and the system has about 300ms to choose 10 of 3 billion
 videos. The four modules answer four questions about that request: can the system score every video, what
 makes a pick good, which product facts decide the design, and what to build first. Their titles are names
 (R9): Scale and latency, Objectives and metrics, Requirements, Baselines.
 A root that failed the tests: "the clarifying questions", the old first module. Its answers name the
 funnel, the labels and the stages before any of them is taught.
 
-**R2. Branch order follows need.** A branch comes after every branch it needs. In A1 the speed branch
+**R2. Branch order follows need.** A branch comes after every branch it needs. In B1 the speed branch
 comes before the quality branch, because the quality topics use the ranker's heads, the slate and the A/B
 test. The speed topics need none of the quality topics.
 
 **R3. One parent per topic.** Each topic builds on exactly one topic above it: its parent in the tree. The
 parent comes first. The page order is the tree in depth-first order: a topic, then all of its subtree,
 then its next sibling. The line under each topic heading names the parent and nothing else:
-`<div class="dep">Builds on <a class="ref" href="#sA1-2-2">A1.2.2</a> The three-stage funnel</div>`.
+`<div class="dep">Builds on <a class="ref" href="#sB1-2-2">B1.2.2</a> The three-stage funnel</div>`.
 
 **R4. No forward references.** Teaching text may link only to topics above it. It never names a later
-page (A2 to A9, B1, B2). A term that belongs to a later page is defined in place in one sentence, or left
+page. A term that belongs to a later page is defined in place in one sentence, or left
 out. The failure this prevents: the reader stops to guess what a later section will say.
 
 **R5. Uses across branches become links.** A topic may use a topic on another branch, if that topic is
-above it. The text says "(see A1.2.3)", and the pair goes into the page's link list with a one-line reason.
-Example: the auction topic (A1.3.7) uses "the reserved ad slot" from A1.2.4, so the link list holds
-A1.2.4 -> A1.3.7, "The winning ad fills the slot that re-ranking reserves."
+above it. The text says "(see B1.2.3)", and the pair goes into the page's link list with a one-line reason.
+Example: the auction topic (B1.3.7) uses "the reserved ad slot" from B1.2.4, so the link list holds
+B1.2.4 -> B1.3.7, "The winning ad fills the slot that re-ranking reserves."
 
 **R6. What is removed.** The "How this section fits" paragraph. "Used later by" lines. Every pointer to a
 later page. Module intros shrink to two to four sentences that look back only. Source lines stay, and
@@ -85,7 +85,7 @@ shows what it builds on, what comes next, what it uses and what uses it, with th
 all links sits under the graph. The page ends with "the section in five sentences".
 
 **R8. Figures come after the terms they show.** A figure that labels Recall@100 or MMR goes after the
-paragraph that defines them, not before. In A1.2.2 the funnel figure moved below the metric table.
+paragraph that defines them, not before. In B1.2.2 the funnel figure moved below the metric table.
 
 **R9. Titles are names, and each heading opens with its question.** A module or topic title is the
 generic name of its subject, the term the reader will meet elsewhere: "Latency budget", "Eligibility
@@ -114,7 +114,7 @@ teaches nothing.
 ## 3. Files and workflow for a converted page
 
 **The HTML is the source.** No page has an md source: the md files were deleted, and `learn/md/` with
-them. Each page in `learn/html/`, such as `A1-problem.html`, is edited directly. A page holds all of its
+them. Each page in `learn/html/`, such as `B1-problem.html`, is edited directly. A page holds all of its
 old md content, restructured; the md files are in git history.
 
 **The tree data.** One block in the page holds the tree and the links. The map and the graph are drawn
@@ -122,10 +122,10 @@ from it when the page loads, so an edit to the block redraws both.
 
 ```
 <script type="application/json" id="tree-data">
-{"nodes":[{"id":"A1.1","t":"short label for the map","p":null,"q":"the question in its box"},
-          {"id":"A1.2","t":"...","p":"A1.1","q":"..."}, ...],
- "links":[{"a":"A1.2.3","b":"A1.2.6","why":"one sentence: why the later topic uses the earlier one"}, ...],
- "summary":"A1.6"}
+{"nodes":[{"id":"B1.1","t":"short label for the map","p":null,"q":"the question in its box"},
+          {"id":"B1.2","t":"...","p":"B1.1","q":"..."}, ...],
+ "links":[{"a":"B1.2.3","b":"B1.2.6","why":"one sentence: why the later topic uses the earlier one"}, ...],
+ "summary":"B1.6"}
 </script>
 ```
 
@@ -135,7 +135,7 @@ from it when the page loads, so an edit to the block redraws both.
 - `summary` is the last module (the graph). It is not a node.
 
 **To add a topic:** add its heading, its Builds-on line and its question box in the HTML, and its node
-(with `q`) in `tree-data`, in the same position. **To add a link:** add "(see A1.x.y)" in the later topic's text, and the link with its
+(with `q`) in `tree-data`, in the same position. **To add a link:** add "(see B1.x.y)" in the later topic's text, and the link with its
 reason in `tree-data`.
 
 **The tools.**
@@ -148,15 +148,15 @@ reason in `tree-data`.
 | `make_index.py` | The index card lists the page's own modules, read from its `<h2>` headings |
 | `check.py --shots` | Copies `tree-data` into each figure's test page, so the map and the graph draw there too |
 
-The four new figures of A1 were written as HTML: `viz-A1-map` and `viz-A1-6-graph` (drawn from
-`tree-data`), `viz-A1-1-request` (static) and `viz-A1-3-7-auction` (two buttons). The graph opens with a
-topic selected when the page address ends in `#graph-A1.4.3`; the screenshots use this.
+The four new figures of B1 were written as HTML: `viz-B1-map` and `viz-B1-6-graph` (drawn from
+`tree-data`), `viz-B1-1-request` (static) and `viz-B1-3-7-auction` (two buttons). The graph opens with a
+topic selected when the page address ends in `#graph-B1.4.3`; the screenshots use this.
 
-**How A1 was produced.** The topics were drafted in markdown in a scratch folder. A one-time script
+**How B1 was produced.** The topics were drafted in markdown in a scratch folder. A one-time script
 converted the draft with `build.py`'s own `convert()` and `link_refs()`, inserted the Builds-on lines,
 reused the old figures under their new ids, and wrote the page. The script and the draft are not kept in
 the repository, because the HTML is now the source. A second one-time script renamed the titles and moved
-each topic's "The question." paragraph into its box (R9). A2 to B2 were produced the same way, each in
+each topic's "The question." paragraph into its box (R9). B2 to A2 were produced the same way, each in
 its own scratch copy of the site: a markdown draft and a list of links per page, turned into the page by
 a one-time generator that checks the tree. The generator and the drafts are not kept either. To write a
 new page the same way, rewrite those scripts or ask for them to be added under `learn/authoring/`.
@@ -183,7 +183,7 @@ them.
 5. Give every module and topic a generic name as its title, and put its question in the box under the
    heading and in `q` (R9). Check that each topic's text answers its question.
 6. List the cross-branch uses as links, each with a one-sentence reason. Keep the ones a reader needs;
-   A1 has 30.
+   B1 has 30.
 7. Put the map after the lede and the graph module last, with the five sentences.
 8. Produce the HTML page, delete the md source, and renumber the references from other pages (section
    6). Keep no copy of the old page and add no notice about the change (R10).
@@ -194,18 +194,19 @@ them.
 
 ## 6. Cross-page references
 
-**A page cites only earlier pages.** The reading order is A1 to A9, B1, B2, then C1 to C3. A topic may
-use a topic of an earlier page, as a link written "(see A2.3.4)". It never names a later page outside
+**A page cites only earlier pages.** The reading order is A1, A2, B1 to B9, then C1 to C3. A topic may
+use a topic of an earlier page, as a link written "(see B2.3.4)". It never names a later page outside
 its Source lines, and `check.py` reports such a mention as an error. The failure this prevents is the
 one in R4: the reader stops to guess what a later page will say.
 
-**A pages define B terms in place.** Section B comes after Section A, so an A page never cites B1 or B2. A
-term that Section B teaches in full is defined in one sentence where an A page first uses it, and the
-topic's Source line cites core B1 or B2. Example: A2.7.4 says "Dropout zeroes a random share of the
-network's units at each training step, and early stopping ends training when validation loss stops
-improving."
+**A1 and A2 define recommender terms in place.** The ML fundamentals come first (since 2026-12-27), and
+their examples come from the recommender. So a term that Section B teaches in full, such as ranker, head or
+InfoNCE, is defined in one sentence where A1 or A2 first uses it. A page of Section B may link back to
+A1 or A2, for example "(see A1.4.3)". It still says in a few words what the mechanism does, because a
+reader who knows the fundamentals may start with Section B.
 
-**How the references were renumbered (2026-12-11).** The ten pages A2 to B2 were converted at the same
+**How the references were renumbered (2026-12-11).** This record uses the letters of that date, when
+A1 to A9 were the recommender pages, and B1 and B2 the ML fundamentals. The ten pages A2 to B2 were converted at the same
 time, so each one kept its references to the other nine in their old numbers. A1's numbers were already
 final. After the pages were installed, one script pass rewrote every link to another converted page, its
 text and its `#s...` anchor, through that page's table in `tree-moves.md`. The pass read only the
@@ -215,8 +216,13 @@ to another converted page, 302 changed number and 70 kept it. A search of the te
 16 plain mentions without a link. 14 were renumbered by hand, such as "the clickbait pattern of A2.3.6"
 in A5, and 2 kept their numbers. No md file was left to renumber.
 
+**How the letters were swapped (2026-12-27).** A1-A9 became B1-B9, and B1 and B2 became A1 and A2, in the
+pages, the tools, the outline and core, with the file and folder names. Only the letter changed, never a
+number after it. The pointers from the fundamentals to recommender topics were then reworded or removed,
+because those topics now come later.
+
 **If a page is renumbered again,** apply its table the same way: to every link into it from a later page
-(`grep -o 'href="A5-ranking.html#s[^"]*"' learn/html/*.html`) and to every plain mention outside the
+(`grep -o 'href="B5-ranking.html#s[^"]*"' learn/html/*.html`) and to every plain mention outside the
 Source lines.
 
 ## 7. Section C: interview design pages
@@ -345,7 +351,7 @@ joins that embedding with each ad's item and interaction features and crosses th
 feature. The InterFormer ranker is the upgrade that adds the sequence features, and the mean of a list's
 tokens (C1.4.3.4) is the one simple method it is compared with (P26). Any definition
 that an old ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide &
-Deep is left out of Section C on purpose; the A5 page teaches it.
+Deep is left out of Section C on purpose; the B5 page teaches it.
 
 **Each page stands alone.** A Section C page links to no other page, so a renumbering of Sections A and B never
 breaks it. Its Source lines cite core.
@@ -358,7 +364,7 @@ and delete the row.
 **No review of papers.** A Section C topic gives the chosen design and, where a comparison helps, one
 or a few simple methods. It does not survey the methods of other papers: an interview answer has no
 time for a survey (set by the reader on 2026-12-24, P25 and P26). Material that leaves a page for this
-reason goes to Section A only where core backs it. The details that core lacks are listed in the
+reason goes to Section B only where core backs it. The details that core lacks are listed in the
 preference's entry in `partc-preferences.md`, so they can enter core later.
 
 **Interview framing is allowed here only.** `check.py` skips the interview-framing lint on C pages, and

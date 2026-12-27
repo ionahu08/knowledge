@@ -11,7 +11,7 @@ A learning repository on multi-stage ranking systems (retrieval -> ranking -> re
 | `weakness/` | Concepts that needed re-teaching | What is thin. **Read before teaching** |
 | `review/` | One file per review discussion; one entry per question the user asked | Re-learning material. **Check existing entries before answering a review question** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
-| `learn/` | Learning notes: all of core taught in order, one HTML tree page for each of A1-A9, B1 and B2, with figures | Derived from core, for reading. **Fix core first, then the notes** |
+| `learn/` | The site, RecSys Lab: all of core taught in order, one HTML tree page for each of A1, A2 and B1-B9, with figures | Derived from core, for reading. **Fix core first, then the notes** |
 | `mock/` | Mock system design interviews: questions, interviewer personas, and the interview room on claude.ai (`mock/app/`) | Practice for the collaborator; Section D of the index links to it. **Read `mock/CLAUDE.md` before changing it** |
 
 **They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own. `learn/` holds core rewritten as worked lessons; it adds examples and figures, never facts that core does not hold.
@@ -22,39 +22,41 @@ MultiStageRanking/
   CLAUDE.md            these instructions
   check-constants.py   cross-file constant guard (scans core/, qa/, review/, the outline and the learn/html/ pages)
   trajectory.md        how to teach this user
-  core/                00-INDEX.md + <An>-*/<An.m>-*.md, one file per module (A1-A9, B1-B2)
+  core/                00-INDEX.md + <An>-*/<An.m>-*.md, one file per module (A1-A2, B1-B9)
   MAPPING.md           old core section -> new module, for reading qa/, review/, weakness/ (old numbers)
   qa/                  NN-part.md, append-only
   weakness/            00-INDEX.md + NN-part.md
   review/              RNN-review-YYYY-MM-DD.md, one file per review discussion
   papers/              reference papers (PDF) and PaperNotes/
-  learn/               learning notes derived from core (see the next section)
-    html/              the pages, edited directly: one tree page for each of A1-A9, B1, B2 and C1-C3 (C1-C3 are the interview designs); open html/index.html; overview.html is an outline of all core
+  learn/               RecSys Lab, the site: lesson pages derived from core (see the next section)
+    html/              the pages, edited directly: one tree page for each of A1, A2, B1-B9 and C1-C3 (C1-C3 are the interview designs); open html/index.html; overview.html is an outline of all core
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
     authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Section C claims core lacks), partc-preferences.md (the reader's own frame for the Section C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
   mock/                mock interviews (see mock/CLAUDE.md): questions/, interviewers/, app/ (the interview room on claude.ai; Section D of the index links to it)
 ```
 
-## The Learning Notes (`learn/`)
+## RecSys Lab, the Site (`learn/`)
+
+The site was called "Multi-stage ranking: learning notes" until 2026-12-27. These instructions often call its pages "the notes".
 
 A browsable site that teaches all of core in order, built for this user to read and re-read. Each page has worked examples, figures (many interactive), "Check yourself" questions with answers, and a "What to remember" list per module. Open `learn/html/index.html` in a browser; no server is needed.
 
-**Pages and their core sources.** Since 2026-12-11 the notes follow the reorganized structure (see `REORG-PLAN.md`): one page for each of A1-A9, B1 and B2. Every page is a tree page kept as HTML, with no md source (see `learn/authoring/LEARNING-DESIGN.md`). Its numbers follow the learning order, not core's: topic A4.5.6 of the notes (Tuning the temperature) is taught from `core/A4-retrieval/A4.4-*.md`. Each topic's Source line names its core module, and `learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. The outline in `learn/authoring/new-outline/` lists core's topics by core's numbers.
+**Pages and their core sources.** Since 2026-12-11 the notes follow the reorganized structure (see `REORG-PLAN.md`): one page for each of A1, A2 and B1-B9. Since 2026-12-27 Section A is the ML fundamentals (A1, A2) and Section B is the recommender system wiki (B1-B9), in the pages and in core. Before that date the two letters were the other way round, and dated records keep the old letters (`MAPPING.md`). Every page is a tree page kept as HTML, with no md source (see `learn/authoring/LEARNING-DESIGN.md`). Its numbers follow the learning order, not core's: topic B4.5.6 of the notes (Tuning the temperature) is taught from `core/B4-retrieval/B4.4-*.md`. Each topic's Source line names its core module, and `learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. The outline in `learn/authoring/new-outline/` lists core's topics by core's numbers.
 
 | Page | Title | Core |
 |---|---|---|
-| A1 | The problem | A1 |
-| A2 | Data and labels | A2 |
-| A3 | Features | A3 |
-| A4 | Retrieval | A4 |
-| A5 | Ranking | A5 |
-| A6 | Re-ranking | A6 |
-| A7 | Evaluation | A7 |
-| A8 | Deployment | A8 |
-| A9 | The system as a whole | A9 |
-| B1 | Training | B1 |
-| B2 | Experiment statistics | B2 |
+| A1 | Training | A1 |
+| A2 | Experiment statistics | A2 |
+| B1 | The problem | B1 |
+| B2 | Data and labels | B2 |
+| B3 | Features | B3 |
+| B4 | Retrieval | B4 |
+| B5 | Ranking | B5 |
+| B6 | Re-ranking | B6 |
+| B7 | Evaluation | B7 |
+| B8 | Deployment | B8 |
+| B9 | The system as a whole | B9 |
 | C1 | Interview design: ads recommendation | several, named in each Source line |
 | C2 | Interview design: short-video recommendation | several, named in each Source line |
 | C3 | Interview design: nearby places | several, named in each Source line |
@@ -78,15 +80,15 @@ that embedding with each ad's item and interaction features in DCNv2 (C1.6.4, "T
 sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. A Section C topic gives the chosen
 design and at most a few simple methods to compare it with, never a review of papers (partc-preferences.md, P25 and P26). LEARNING-DESIGN.md section 7 sets their format.
 
-**Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). Its depth and format stay the reference; its topics are now taught in A1, A5 and A7. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. On 2026-12-11 every remaining stub (`> NOTE: Not in the notes yet.`) and every "Taught for now in ..." pointer was replaced by a full topic, so all 302 topics are taught and the notes are self-contained: no prose sends the reader to core, the outline or overview.html, and only each topic's final Source line cites core. The new topics are not yet reviewed by the user. Later the same day every page became a tree page: A1 first, then A2 to B2, whose md sources were deleted. The tree pages of Sections A and B hold 310 topics. The converted pages A2 to B2 are not yet reviewed by the user either. On 2026-12-12 all fifteen pages were audited against core: facts and numbers, Source lines, links, question boxes, sentences and figures, and coverage of the outline and of the core sections added on 2026-12-11. The fixes, the core corrections and the decisions left open are in `learn/authoring/audit-2026-12-12.md`.
+**Status.** The old page 1 was approved by the user on 2026-12-07 ("keep this depth", "follow the current formats"). Its depth and format stay the reference; its topics are now taught in B1, B5 and B7. Phase 4 (2026-12-11) moved every written topic to its new place, joined the topics that the reorganization merged, rewrote openings, transitions and "What to remember" lists, and fixed the stale claims listed in REORG-PLAN.md. On 2026-12-11 every remaining stub (`> NOTE: Not in the notes yet.`) and every "Taught for now in ..." pointer was replaced by a full topic, so all 302 topics are taught and the notes are self-contained: no prose sends the reader to core, the outline or overview.html, and only each topic's final Source line cites core. The new topics are not yet reviewed by the user. Later the same day every page became a tree page: B1 first, then B2 to A2, whose md sources were deleted. The tree pages of Sections A and B hold 310 topics. The converted pages B2 to A2 are not yet reviewed by the user either. On 2026-12-12 all fifteen pages were audited against core: facts and numbers, Source lines, links, question boxes, sentences and figures, and coverage of the outline and of the core sections added on 2026-12-11. The fixes, the core corrections and the decisions left open are in `learn/authoring/audit-2026-12-12.md`.
 
-**Core moved (Phase 3, 2026-12-11).** Core is now one file per module of the new outline: `core/A4-retrieval/A4.6-*.md` holds what outline A4.6 teaches. Cross-references inside core use the new numbers ("A5.4", "B1.6"). qa/, review/, weakness/ and trajectory.md keep the old numbers ("core 4.7", "Part 2.4"); `MAPPING.md` translates them. A Source line on a learn page that cites "qa Module 4.6 checkpoint" uses the old number on purpose, because it names a qa entry.
+**Core moved (Phase 3, 2026-12-11).** Core is now one file per module of the new outline: `core/B4-retrieval/B4.6-*.md` holds what outline B4.6 teaches. Cross-references inside core use the new numbers ("B5.4", "A1.6"). qa/, review/, weakness/ and trajectory.md keep the old numbers ("core 4.7", "Part 2.4"); `MAPPING.md` translates them. A Source line on a learn page that cites "qa Module 4.6 checkpoint" uses the old number on purpose, because it names a qa entry.
 
 **How to work on it.**
 - Read `learn/authoring/LEARNING-DESIGN.md` (the tree-page design) and `learn/authoring/GUIDE.md` (the topic format, sentence, figure and grounding rules) before writing.
 - Edit a page in `learn/html/` directly: it is the source, and the build changes only its navigation bars. Keep its `tree-data` block in step with its headings, Builds-on lines and question boxes (LEARNING-DESIGN.md section 3). Then run `python3 learn/build.py`, which refreshes the navigation bars and writes `index.html` by running `learn/authoring/new-outline/make_index.py`.
-- Check with `python3 learn/check.py --page A4 --render --shots DIR` (add `--dark` for dark mode), and look at the PNGs. Then run `python3 check-constants.py`.
-- A link to a topic of an earlier page reads "(see A2.3.4)" and is written as `<a class="ref" href="A2-data-and-labels.html#sA2-3-4">A2.3.4</a>`; a link within the page has the href `#sA2-3-4` alone. A page never names a later page outside its Source lines (LEARNING-DESIGN.md section 6). A new figure id is `viz-A4-3-2-name`; the figures of A2 to B2 kept their old ids.
+- Check with `python3 learn/check.py --page B4 --render --shots DIR` (add `--dark` for dark mode), and look at the PNGs. Then run `python3 check-constants.py`.
+- A link to a topic of an earlier page reads "(see B2.3.4)" and is written as `<a class="ref" href="B2-data-and-labels.html#sB2-3-4">B2.3.4</a>`; a link within the page has the href `#sB2-3-4` alone. A page never names a later page outside its Source lines (LEARNING-DESIGN.md section 6). A new figure id is `viz-B4-3-2-name`; the figures of B2 to A2 kept their old ids.
 - After an outline change, rerun the outline pipeline (`learn/authoring/new-outline/restructure/`), which rebuilds `overview.html`.
 - **The notes are derived.** A defect found while writing is fixed in core first (dated note), with a SUPERSEDED note in qa where a settled answer changed. A core change makes the notes stale: grep the pages in `learn/html/` for the old claim or number, fix them there too, and run the checks.
 
@@ -485,7 +487,7 @@ Result: one comprehensive section, citing all four Q&As
 
 **2026-12-07: overview page and R02 fixes.** `learn/html/overview.html` (first saved at the repository root) is a numbered outline of all of core (10 sections, about 2,000 points), ordered problem -> data -> retrieval -> ranking -> re-ranking -> evaluation -> production. It is a derived copy, so a core change makes it stale: rebuild it, or note the drift. Building it found six cross-file number conflicts (warm recall, p99 alert, cache alert, quantization, FAISS in-memory saving, engagement head type). Those and all 13 R02 core changes were applied the same day, and core 3.8 (retrieval beyond two-tower) was added. `check-constants.py` gained `CORE_RULES`, which scan core/ and learn/md only, because qa/ and review/ quote the old values as history. In learn/md the callouts are checked too, except `> FIXED:`, `> PITFALL:` and `> WEAK:`, which quote old claims on purpose. Each new rule was replayed against the pre-fix files from git.
 
-**2026-12-07: the learning notes (`learn/`).** Started and described in "The Learning Notes" section near the top of this file. Treat a number in a `learn/html/` page like a number in a second core file.
+**2026-12-07: the learning notes (`learn/`).** Started and described in the section "RecSys Lab, the Site" near the top of this file. Treat a number in a `learn/html/` page like a number in a second core file.
 
 **The 2026-09-16 full read.** Every file was read and cross-checked, with no teaching. It found more than 30 defects in content marked complete, in every section, and all were fixed in core. qa entries whose claims changed carry SUPERSEDED notes. Three findings change how to work here:
 

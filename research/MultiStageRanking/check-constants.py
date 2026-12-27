@@ -74,13 +74,13 @@ RULES = [
 # defects it found), so scanning them would flag the record of the fix itself.
 CORE_RULES = [
  # added 2026-12-23: under AdamW a task weight cancels in a head's own layers and sets its share of the shared layers
- ("a task weight sets its task's share of the shared-layer updates; under AdamW it does not scale its step (core A5.4)",
+ ("a task weight sets its task's share of the shared-layer updates; under AdamW it does not scale its step (core B5.4)",
   r"[Tt]ask weight scales (one|that|a|each) (task|head)('s step|,)|how fast that head learns"),
  # added 2026-12-23: no measurement supports "without overfitting" for the 3.4x widening or the narrowing
- ("the deep network's widening and narrowing do not by themselves prevent overfitting (core A5.3)",
+ ("the deep network's widening and narrowing do not by themselves prevent overfitting (core B5.3)",
   r"capacity without overfitting|narrowing (limits|prevents) overfitting|[Pp]revents overfitting, forces learning"),
- # added 2026-12-23: DHEN's numbers now appear in core A5.7, the A5 page and C1
- ("DHEN: 2, 4 and 8 layers gave 0.176%, 0.255% and 0.273% NE; 6 layers at 4.6 GFLOP gave 0.26% (core A5.7)",
+ # added 2026-12-23: DHEN's numbers now appear in core B5.7, the B5 page and C1
+ ("DHEN: 2, 4 and 8 layers gave 0.176%, 0.255% and 0.273% NE; 6 layers at 4.6 GFLOP gave 0.26% (core B5.7)",
   r"(8|eight) (DHEN )?layers (at|of|with|took|cost|used) ~?4\.6|6 (DHEN )?layers.{0,40}0\.273|4\.6 ?GFLOP[^.;]{0,40}0\.27"),
  ("InfoNCE batch limit is memory/false negatives/cost, not gradient dilution (core 1.3, R02 #4)",
   r"Bigger Batches Stop Helping|fewer, larger steps"),
@@ -90,7 +90,7 @@ CORE_RULES = [
   r"TTNN.{0,60}(65-70%|15-20%)|(65-70%|15-20%).{0,40}TTNN"),
  ("index rebuild takes about 1 hour (core 3.3)",
   r"[Rr]ebuild.{0,60}30-60 min|30-60 min.{0,60}rebuild"),
- ("split is train Aug 1-24, gap Aug 25, validate 26-28, test 29-31 (A2.6, A2.5)",
+ ("split is train Aug 1-24, gap Aug 25, validate 26-28, test 29-31 (B2.6, B2.5)",
   r"[Pp]redict Aug 28-31|[Tt]est:?\s*Aug 26-31"),
  ("content-based retrieval needs a query, not nothing (core 3.6, 6.4, R02 #13)",
   r"[Nn]othing from the user"),
@@ -265,39 +265,39 @@ CORE_RULES = [
  # added 2026-12-11 (R02 entry 48, Phase 4 of REORG-PLAN.md): the corrections core made that day.
  # Each rule was replayed against the pre-fix notes, where it fires, and against the current
  # files, where it must not.
- ("ranker loss has no L2 term: batch total 539.874, watch term 95% (A5.4)",
+ ("ranker loss has no L2 term: batch total 539.874, watch term 95% (B5.4)",
   r"544\.874|94\.5%"),
- ("per-layer gradient norms: 0.01-0.1 is one model's observed range, not a rule (A5.6, B1.3)",
+ ("per-layer gradient norms: 0.01-0.1 is one model's observed range, not a rule (B5.6, A1.3)",
   r"0\.01 ?(-|to) ?0\.1 band|(healthy|should be|should sit)[^.\n]{0,40}0\.01 ?(-|to) ?0\.1"),
- ("ranker schedule runs in steps over one pass, not epochs 0-10 then decay to epoch 100 (A5.4)",
+ ("ranker schedule runs in steps over one pass, not epochs 0-10 then decay to epoch 100 (B5.4)",
   r"epochs 0-10 +lr|[Ww]arms? up from 0 to 0\.001[^.\n]{0,40}epochs? 0 to 10|cosine to 0\.00001 by epoch 100"),
- ("ranker optimizer: AdamW on dense layers, row-wise Adagrad on embedding tables (A5.4, B1.5)",
+ ("ranker optimizer: AdamW on dense layers, row-wise Adagrad on embedding tables (B5.4, A1.5)",
   r"AdamW everywhere|AdamW for (the )?(whole|entire) (ranker|model)"),
- ("ranker regularization is AdamW weight decay, not an L2 term in the loss (A5.4, B1.4)",
+ ("ranker regularization is AdamW weight decay, not an L2 term in the loss (B5.4, A1.4)",
   r"L2 ?= ?0\.001|[Ii]ncrease L2 to|[Dd]ecrease L2|batch 256 and lambda 0\.001"),
- ("a smaller deep network cuts about 30% of ranking time, not 63% (A8.2)",
+ ("a smaller deep network cuts about 30% of ranking time, not 63% (B8.2)",
   r"63% (latency|lower|faster|reduction|cut)|(latency|cut)[^.\n]{0,30}by 63%"),
- ("cutting K to 50 saves at most ~4% of a sub-1ms index compute, not 1.6% (A4.1, A8.2)",
+ ("cutting K to 50 saves at most ~4% of a sub-1ms index compute, not 1.6% (B4.1, B8.2)",
   r"(save|saves|saving)[^.\n]{0,30}1\.6%|1\.6% of (the )?search"),
- ("about 40ms is the vector-search call budget; the index compute is under 1ms (A4.1, A4.6)",
+ ("about 40ms is the vector-search call budget; the index compute is under 1ms (B4.1, B4.6)",
   r"(FAISS|IVF)( search)? (searches|takes)[^.\n]{0,70}about 40 ?ms|[Tt]he search takes about 40 ?ms|search already takes about 40"),
- ("retrieval retrains every 6-12 hours, not every 6 hours (A8.5)",
+ ("retrieval retrains every 6-12 hours, not every 6 hours (B8.5)",
   r"^(?!.*(6-12|6 to 12|news app)).*((retrieval|FAISS|index|[Oo]nline retrain|batch)[^.\n]{0,40}[Ee]very 6 hours|[Ee]very 6 hours[^.\n]{0,40}(retrain|rebuild))"),
- ("diversity A/B: DAU +0.5% alone shows no significance; the ship needs watch time at p < 0.05 (A6.5)",
+ ("diversity A/B: DAU +0.5% alone shows no significance; the ship needs watch time at p < 0.05 (B6.5)",
   r"shows no harm to retention|DAU did not fall, so"),
- ("clickbait positives are not filtered out by the ranking stage (A2.2)",
+ ("clickbait positives are not filtered out by the ranking stage (B2.2)",
   r"filters out (low-quality|clickbait)"),
- ("watch label rate is 30% of training rows, not of impressions (A5.2)",
+ ("watch label rate is 30% of training rows, not of impressions (B5.2)",
   r"30% of impressions"),
- ("position click rates are relative (1.0 / 0.6 / 0.2), not 50% and 10% (A2.4)",
+ ("position click rates are relative (1.0 / 0.6 / 0.2), not 50% and 10% (B2.4)",
   r"position 1 rate, 50%|50% against 10%"),
- ("blend A/B: Treatment A does not ship as tested, CTR -3.5% breaches the 3% guardrail (A5.5)",
+ ("blend A/B: Treatment A does not ship as tested, CTR -3.5% breaches the 3% guardrail (B5.5)",
   r"\bA ships\b|this trade is accepted because"),
- ("this system uses no pos_weight; inverse-frequency task weights (A5.4)",
+ ("this system uses no pos_weight; inverse-frequency task weights (B5.4)",
   r"trains with BCE and pos_weight"),
- ("position bias is in the offline labels, not left out of them; two fixes (A2.4, A7.11, R02 entry 36)",
+ ("position bias is in the offline labels, not left out of them; two fixes (B2.4, B7.11, R02 entry 36)",
   r"offline leaves position out"),
- ("no LTR loss optimizes nDCG itself; LTR was not rejected for needing one metric (A5.2, found in Phase 5)",
+ ("no LTR loss optimizes nDCG itself; LTR was not rejected for needing one metric (B5.2, found in Phase 5)",
   r"[Dd]irectly optimi[sz]es? (the )?ranking (metric|objective)|optimi[sz]es? the ranking objective[^.\n]{0,40}directly|LTR assumes single ranking metric"),
 ]
 # learn/md callouts that quote an old or wrong claim on purpose. Other callouts (KEY,
@@ -306,7 +306,7 @@ SKIP_KINDS = ("FIXED", "PITFALL", "WEAK")
 
 
 def static_pages():
-    """Pages of the notes kept as HTML with no md source (A1 since 2026-12-11). They hold the
+    """Pages of the notes kept as HTML with no md source (B1 since 2026-12-11). They hold the
     taught text, so they are scanned like learn/md."""
     md = {f.name[:2] for f in pathlib.Path("learn/md").glob("[AB][0-9]*.md")}
     return [f for f in sorted(pathlib.Path("learn/html").glob("[ABC][0-9]-*.html")) if f.name[:2] not in md]

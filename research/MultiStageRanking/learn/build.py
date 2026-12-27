@@ -5,11 +5,11 @@ No dependencies. Run from anywhere:   python3 learn/build.py
 The index page comes from learn/authoring/new-outline/make_index.py, which this build runs at the end.
 Then open learn/html/index.html in a browser. Styles and scripts live in learn/html/assets/.
 
-PAGES. Files sharing a page prefix (A1-A9, B1, B2) form one page, in name order: A4a-retrieval.md and
-A4b-retrieval.md become A4-retrieval.html. Only the first file of a page has the "# " title.
+PAGES. Files sharing a page prefix (A1, A2, B1-B9) form one page, in name order: B4a-retrieval.md and
+B4b-retrieval.md become B4-retrieval.html. Only the first file of a page has the "# " title.
 
 MARKDOWN SUBSET the sources may use
-  # / ## / ### / ####    headings. A leading number ("A4.2.1 Title") becomes the anchor id sA4-2-1.
+  # / ## / ### / ####    headings. A leading number ("B4.2.1 Title") becomes the anchor id sB4-2-1.
   paragraphs, **bold**, *italic*, `code`, [text](url). No inline HTML inside a paragraph.
   - bullets / 1. numbered, nested by indenting 2+ spaces. Continuation lines indented.
   | tables | with a |---| separator row. No "|" inside a cell.
@@ -19,19 +19,19 @@ MARKDOWN SUBSET the sources may use
   Raw HTML blocks: a line starting at column 0 with <figure, <details, <div, <table, <svg, <script
     or <style is copied verbatim up to its matching closing tag. Inside <details><summary>..</summary>
     the body IS converted as markdown (used for "Check yourself" answers).
-  "See A4.4.3" (also "See A4.6 and A4.8", "See A7") is turned into a link to that heading,
+  "See B4.4.3" (also "See B4.6 and B4.8", "See B7") is turned into a link to that heading,
     on whichever page holds it.
 
-STATIC PAGES. A page in html/ with no md source is kept as HTML (A1-problem.html since 2026-12-11; see
+STATIC PAGES. A page in html/ with no md source is kept as HTML (B1-problem.html since 2026-12-11; see
 authoring/LEARNING-DESIGN.md). The build never rewrites it. It only updates the page's two navigation bars,
-and the page's headings still count as targets for "See A1.2.3" on the other pages.
+and the page's headings still count as targets for "See B1.2.3" on the other pages.
 """
 import html, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 MD = ROOT / "md"
 OUT = ROOT / "html"
-SITE = "Multi-stage ranking"
+SITE = "RecSys Lab"      # the one place that sets the site's name; the build writes it into every page
 RAW_TAGS = ("figure", "details", "div", "table", "svg", "script", "style")
 CALLOUTS = {"KEY": "Key idea", "EXAMPLE": "Example", "WHY": "Why it matters", "NOTE": "Note",
             "PITFALL": "Pitfall", "WEAK": "Known confusion", "FIXED": "Corrected"}
@@ -252,7 +252,7 @@ TEMPLATE = """<!DOCTYPE html>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<header class="top"><a class="home" href="index.html">{site}: learning notes</a>
+<header class="top"><a class="home" href="index.html">{site}</a>
 <nav class="pn">{prev}{next}</nav></header>
 <div class="layout{wide}">
 {toc}<main class="doc">
@@ -316,10 +316,12 @@ def build():
             f = OUT / p["name"]
             old = f.read_text()
             new = re.sub(r'(<nav class="pn(?: bottom)?">).*?(</nav>)', lambda m: m.group(1) + prev + nxt + m.group(2), old, flags=re.S)
+            new = re.sub(r'(<a class="home" href="index.html">)[^<]*(</a>)', lambda m: m.group(1) + SITE + m.group(2), new)
+            new = re.sub(r'(<title>[^<]* - )[^<]*(</title>)', lambda m: m.group(1) + SITE + m.group(2), new, count=1)
             if new != old:
                 f.write_text(new)
             print(f"{p['name']:42s} static HTML: modules {len(re.findall(r'<h2 id=.s', old)):2d}  topics "
-                  f"{len(re.findall(r'<h3 id=.s', old)):3d}  figures {old.count('<figure'):3d}  (only its navigation is rebuilt)")
+                  f"{len(re.findall(r'<h3 id=.s', old)):3d}  figures {old.count('<figure'):3d}  (only its navigation and the site name are rebuilt)")
             continue
         body = link_refs(p["body"], p["name"], where)
         toc = "".join(f'<a class="l{lv}" href="#{hid}">{inline(t)}</a>' for lv, hid, t in p["page"].toc)
@@ -343,10 +345,10 @@ def build():
         items = "".join(f'<li><a href="{p["name"]}#s{num.replace(".", "-")}"><span class="num">{num}</span> {inline(t)}</a></li>'
                         for num, t in mods)
         cards += f'<section class="card"><h2><a href="{p["name"]}">{html.escape(p["title"])}</a></h2><p>{lede}</p><ol>{items}</ol></section>\n'
-    body = (f"<h1>{SITE}: learning notes</h1>\n<p class=\"lede\">Section A (A1-A9) is the recommender system, from the problem to production; Section B (B1, B2) is the ML underneath it. A1 to B2 are one page each. "
+    body = (f"<h1>{SITE}</h1>\n<p class=\"lede\">Section A (A1, A2) is the ML fundamentals; Section B (B1-B9) is the recommender system wiki, from the problem to production. A1 to B9 are one page each. "
             "Each page teaches its topics in order, with worked examples and figures. Read the pages in order the first "
             f"time, because each one builds on the one before.</p>\n<div class=\"cards\">{cards}</div>")
-    (OUT / "index.html").write_text(TEMPLATE.format(title=f"{SITE}: learning notes", site=SITE, prev="<span></span>",
+    (OUT / "index.html").write_text(TEMPLATE.format(title=SITE, site=SITE, prev="<span></span>",
                                                     next="<span></span>", wide=" wide", toc="", body=body))
     print(f"index.html: {len(pages)} pages")
 

@@ -4,6 +4,10 @@ The reader prepares the Section C system designs (C1 to C3) with a frame of thei
 preference: the rule, the reason, the corrections made to the reader's version, and the pages it is
 applied to. Read it before editing any Section C page.
 
+On 2026-12-27 the section letters were swapped: A1-A9 (the recommender) became B1-B9, and B1 and B2 (the ML
+fundamentals) became A1 and A2. Only the letter changed: old A5.4.2 is now B5.4.2, and old B1.6 is now A1.6.
+Entries dated before that day use the old letters.
+
 How to apply a preference:
 
 - Apply it to C1 first. Apply it to C2 and C3 only when the reader asks. (On 2026-12-13 the

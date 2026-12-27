@@ -5,6 +5,10 @@ modules and topics in learning order, so the numbers changed when the page was c
 holds one table per page, from the old number of the notes to the new one. Use it to read an old
 number, for example in git history or in an old link.
 
+On 2026-12-27 the section letters were swapped: A1-A9 (the recommender) became B1-B9, and B1 and B2 (the ML
+fundamentals) became A1 and A2. Only the letter changed: old A5.4.2 is now B5.4.2, and old B1.6 is now A1.6.
+Every table below was written before that day, so it uses the old letters.
+
 Core keeps its own numbers. The Source lines of the pages, the outline in `new-outline/` and
 `overview.html` use core's numbers, so they did not change. qa/, review/ and weakness/ use the older
 core numbers, which `MAPPING.md` translates.

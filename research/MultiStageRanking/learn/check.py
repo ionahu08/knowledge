@@ -14,12 +14,12 @@ Static checks: plain ASCII, figure ids unique and prefixed "viz-", figure script
 Interview framing is allowed on the Section C pages (C1-C3), which are interview designs by the user's
 request (2026-12-11), so that lint rule skips them.
 
-Pages kept as HTML with no md source (A1 since 2026-12-11, the other tree pages as they are converted)
+Pages kept as HTML with no md source (B1 since 2026-12-11, the other tree pages as they are converted)
 get the same checks on the HTML. A page that holds a tree (<script type="application/json"
 id="tree-data">) also gets the tree checks: its headings follow the tree, each topic's "Builds on" line
 names its parent, and no text points forward. Forward means a later topic of the same page, or a page
-after this one in the site order (ORDER: A1, A2, ..., A9, B1, B2, C1, C2, C3): the page may not mention a later page
-or link to it, outside its Source lines. So A4 may cite A2.3.1 and must not name A5. See
+after this one in the site order (ORDER: A1, A2, B1, ..., B9, C1, C2, C3): the page may not mention a later page
+or link to it, outside its Source lines. So B4 may cite B2.3.1 and must not name B5. See
 learn/authoring/LEARNING-DESIGN.md.
 """
 import argparse, html, json, pathlib, re, shutil, subprocess, sys, tempfile
@@ -112,12 +112,12 @@ def static_html_checks(prefix, ids):
     return ok
 
 
-ORDER = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "B1", "B2", "C1", "C2", "C3"]   # the site's reading order
+ORDER = ["A1", "A2", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "C1", "C2", "C3"]   # the site's reading order
 
 
 def later_pages(name):
-    """The codes of the pages after page `name` (a file name, such as A4-retrieval.html) in ORDER.
-    A4 -> A5 ... B2. B2 -> none."""
+    """The codes of the pages after page `name` (a file name, such as B4-retrieval.html) in ORDER.
+    B4 -> B5 ... C3. C3 -> none."""
     code = name[:2]
     return ORDER[ORDER.index(code) + 1:] if code in ORDER else []
 
@@ -147,8 +147,8 @@ def tree_checks(name, t):
     a question, a module or topic with no "Question to answer" box under its heading (and its
     Builds-on line), a tree-data question (q) that differs from its box, a link to a later topic, and,
     outside the Source lines, a mention of a later page or a link to one. Later pages are the pages
-    after this one in ORDER, so the check is relative to the page: A1 may not name A2 to B2, A5 may
-    name A1 to A4 and not A6 to B2, and B2 may name every other page. Warning: a link to an earlier
+    after this one in ORDER, so the check is relative to the page: A1 may not name A2 to B9, B5 may
+    name A1 to B4 and not B6 to B9, and B9 may name every page of Sections A and B. Warning: a link to an earlier
     topic on another branch that tree-data does not list as a link (the graph at the end would miss
     it)."""
     ok = True

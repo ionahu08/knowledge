@@ -1,4 +1,4 @@
-# Authoring guide: the learning notes (learn/)
+# Authoring guide: the lesson pages of RecSys Lab (learn/)
 
 Every lesson page is a tree page kept as HTML in `learn/html/`, with no md source (since 2026-12-11). A
 tree page has one root, one parent per topic, no reference to material not yet taught, a map at the top
@@ -15,9 +15,9 @@ heading. Section 2 lists the files as they are now. Section 10 is the md process
 but under the page's own numbers.
 
 Read all of this guide before writing. Then read `learn/authoring/example.md`, which is one finished
-topic (2.2.6 Temperature, now A4.5.6) written to this guide in the old md format. Then read a finished
-page, such as A1 (`learn/html/A1-problem.html`). On 2026-12-07 the reader read the first full page and
-asked for the same depth and format on every page: "keep this depth", "follow the current formats". A1
+topic (2.2.6 Temperature, now B4.5.6) written to this guide in the old md format. Then read a finished
+page, such as B1 (`learn/html/B1-problem.html`). On 2026-12-07 the reader read the first full page and
+asked for the same depth and format on every page: "keep this depth", "follow the current formats". B1
 keeps that depth. It is the reference for topic structure, depth, sentence style, callouts, Check
 yourself questions and figures. Match it.
 
@@ -25,8 +25,8 @@ yourself questions and figures. Match it.
 core's. Core is `core/<An>-*/<An.m>-*.md`, the outline `learn/authoring/new-outline/<An>.md` lists
 core's topics by core's numbers, and each topic's Source line names its core module.
 `learn/authoring/tree-moves.md` maps the old numbers of the notes to the new ones. Where this guide
-writes `N`, `N.M` or `N.M.K`, read a code such as `A4`, `A4.3` or `A4.3.2`. A link to a topic
-is written "(see A4.3.2)", and a new figure id is `viz-A4-3-2-short-name`.
+writes `N`, `N.M` or `N.M.K`, read a code such as `B4`, `B4.3` or `B4.3.2`. A link to a topic
+is written "(see B4.3.2)", and a new figure id is `viz-B4-3-2-short-name`.
 
 ## 1. What the notes are, and who reads them
 
@@ -49,7 +49,7 @@ them in a browser to build a structured mental model of a multi-stage recommende
 |---|---|
 | `learn/html/An-name.html` | a page, and its own source: edit it directly. There is no md file |
 | `learn/build.py` | `python3 learn/build.py` refreshes each page's navigation bars and writes `index.html` |
-| `learn/check.py` | `python3 learn/check.py --page A4 --render --shots DIR` checks a page |
+| `learn/check.py` | `python3 learn/check.py --page B4 --render --shots DIR` checks a page |
 | `learn/authoring/new-outline/An.md` | the topic list for every page, with the points each topic must cover |
 | `learn/authoring/tree-moves.md` | the old numbers of the notes mapped to the new ones |
 
@@ -186,7 +186,7 @@ CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR are head outputs, eCVR is the model 
 eCVR is the number that the auction reads. The three kinds of heads and their losses have the same
 names: the CTR head, the POST_CLICK_CVR head and the POST_IMPRESSION_CVR head. C1 no longer writes
 pCTR, pCVR or pConv, nor "click head", "CVR head" or "conv head". The old names stay in five places
-on purpose. The Terms of C1.2.1 say that Section A writes pCTR and pCVR (A1.3.6). The Source line of
+on purpose. The Terms of C1.2.1 say that Section B writes pCTR and pCVR (B1.3.6). The Source line of
 C1.2.3 says that core writes them. Three Source lines cite a core section whose title holds pCTR. C2
 names the ads score once, with the new names. CTR and CVR also stay the names of the observed rates,
 so a sentence that could mean either one says "the predicted CTR". A conversion with no click is a
