@@ -19,6 +19,23 @@
     ok('1 start card shows', /Start the interview/.test($('log').textContent));
     ok('1 composer hidden before start', !vis($('composer')));
     ok('1 status connected', /Connected/.test($('status').textContent), $('status').textContent);
+    const IVS = window.MOCK.interviewers, Q1 = window.MOCK.questions[0], VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
+    const bad = [];
+    IVS.forEach(iv => {
+      const st = iv.settings, L = iv.lines, phases = iv.plan.map(x => x.phase), sum = iv.plan.reduce((a, x) => a + x.minutes, 0);
+      if (!['rare', 'sometimes', 'often'].includes(st.interrupt)) bad.push(iv.name + ' interrupt');
+      if (!['candidate', 'balanced', 'interviewer'].includes(st.drive)) bad.push(iv.name + ' drive');
+      if (!/^\d+$/.test(st.hints_per_area)) bad.push(iv.name + ' hints_per_area');
+      if (!(Number(st.long_answer_words) > 0 && Number(st.idle_minutes) > 0)) bad.push(iv.name + ' limits');
+      if (Math.abs(sum - Number(st.length_minutes)) > 0.01) bad.push(iv.name + ' plan sums to ' + sum);
+      Q1.areas.forEach(a => { if (!phases.includes(a.name)) bad.push(iv.name + ' has no phase ' + a.name); });
+      if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || !L.open.includes('{context}')) bad.push(iv.name + ' open line');
+      if (!VOICES.includes(st.voice) || !(Number(st.voice_rate) >= 0.7 && Number(st.voice_rate) <= 1.5)) bad.push(iv.name + ' voice');
+    });
+    const sounds = IVS.map(iv => iv.settings.voice + ' ' + Number(iv.settings.voice_rate));
+    ok('1 every interviewer complete', IVS.length > 1 && !bad.length, IVS.length + ' | ' + bad.join('; '));
+    ok('1 names differ, and no two sound alike', new Set(IVS.map(iv => iv.name)).size === IVS.length && new Set(sounds).size === IVS.length, sounds.join(', '));
+    ok('1 start card counts the interviewers', $('log').textContent.includes('one of the ' + IVS.length + ' interviewers'));
     if (STOP <= 1) return out();
 
     qa('#log button').find(b => /Start the interview/.test(b.textContent)).click();
@@ -27,6 +44,7 @@
     ok('2 composer visible', vis($('composer')));
     ok('2 phase is open', nowPhase() === 'Open and clarify', nowPhase());
     ok('2 who line', /Interviewer: Morgan\. A staff ML engineer/.test($('who').textContent), $('who').textContent);
+    ok('2 voice button shown, off', vis($('voice')) && $('voice').getAttribute('aria-pressed') === 'false' && !vis($('hush')));
     if (STOP <= 2) return out();
 
     window.__replies.push('Morgan: Per impression. What else do you need?\n@@STATE\n{"phase":"Open and clarify","end":false,"diagram":"","note":"asked about bid unit"}');
@@ -140,6 +158,43 @@
     ok('6.4 unchanged board not sent again', cn.opts.images === 0 && cn.input.some(t => t.content.includes('as you described them then: Two boxes')), cn.opts.images);
     if (STOP <= 6.4) return out();
 
+    // the interviewer's voice: each reply is read aloud in the persona's voice; while it speaks, the microphone waits
+    const enter = (target = $('answer')) => target.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+    const lastLine = () => window.__tts.lines[window.__tts.lines.length - 1] || {};
+    const MV = IVS[0].settings;
+    ok('6.5 nothing spoken with the voice off', window.__tts.lines.length === 0, window.__tts.lines.length);
+    $('voice').click(); await sleep(50);
+    ok('6.5 voice on and saved, silent while the microphone is on', $('voice').getAttribute('aria-pressed') === 'true' && localStorage.getItem('mock-room-voice') === '1' && window.__tts.lines.length === 0 && window.__dict.state === 'listening', window.__tts.lines.length + ' ' + window.__dict.state);
+    window.__tts.hold = true;
+    window.__dict.say('Labels come from conversions in the attribution window.');
+    window.__replies.push('Which window, and why?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"window"}');
+    const starts0 = window.__dict.starts;
+    enter(); await sleep(700);
+    ok('6.5 reply read in the persona voice', lastLine().text === 'Which window, and why?' && lastLine().voice === MV.voice && lastLine().rate === Number(MV.voice_rate) && lastLine().language === 'en', JSON.stringify(lastLine()));
+    ok('6.5 microphone waits while the interviewer speaks', window.__dict.state === 'idle' && window.__dict.starts === starts0 && $('talk').getAttribute('aria-pressed') === 'true' && /Paused/.test($('talk').textContent) && /Morgan is speaking\. Press Enter to answer\./.test($('keys').textContent), window.__dict.state + ' | ' + $('talk').textContent + ' | ' + $('keys').textContent);
+    ok('6.5 Stop voice shown while speaking', window.__tts.state === 'speaking' && vis($('hush')), window.__tts.state);
+    if (STOP <= 6.5) return out();
+    enter(); await sleep(150);
+    ok('6.6 Enter stops the voice and listens', window.__tts.state === 'idle' && window.__tts.stops >= 1 && window.__dict.state === 'listening' && !vis($('hush')), window.__tts.state + ' ' + window.__dict.state);
+    window.__dict.say('Seven days, then a day-one split.');
+    window.__replies.push('Why split at day one?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"split"}');
+    enter(); await sleep(700);
+    $('hush').click(); await sleep(50);
+    ok('6.6 Stop voice ends the reading, the voice stays on', window.__tts.state === 'idle' && !vis($('hush')) && $('voice').getAttribute('aria-pressed') === 'true', window.__tts.state);
+    enter(); await sleep(150);
+    window.__dict.say('Because most conversions arrive on day one.');
+    window.__replies.push('Okay. What about the rest?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"day one"}');
+    enter(); await sleep(700);
+    window.__tts.viewerStop(); await sleep(50);
+    ok('6.6 the platform Stop turns the voice off for this view', $('voice').getAttribute('aria-pressed') === 'false' && localStorage.getItem('mock-room-voice') === '1' && /Press Voice to hear Morgan again/.test($('keys').textContent), $('keys').textContent);
+    const nl = window.__tts.lines.length;
+    $('voice').click(); await sleep(50);
+    ok('6.6 Voice again reads the latest words', window.__tts.lines.length === nl + 1 && lastLine().text === 'Okay. What about the rest?' && window.__tts.state === 'speaking', JSON.stringify(lastLine()));
+    window.__tts.hold = false;
+    enter(); await sleep(150);
+    ok('6.6 Enter listens again', window.__dict.state === 'listening' && window.__tts.state === 'idle', window.__dict.state);
+    await sleep(5000);                                         // the flash above clears
+
     $('talk').click(); await sleep(150);
     ok('7 talk off', window.__dict.state === 'idle' && $('talk').getAttribute('aria-pressed') === 'false' && /Ctrl\+Enter/.test($('keys').textContent), window.__dict.state);
     window.__replies.push('Okay. How do you handle late conversions?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"labels from purchases"}');
@@ -164,6 +219,7 @@
 
     window.__skew += 4.5 * 60000; await sleep(2500);
     ok('10 idle nudge', /Take your time/.test(lastText('#log .msg.clock')), lastText('#log .msg.clock'));
+    ok('10 the room\'s own line is read too', /Take your time/.test(lastLine().text) && lastLine().voice === MV.voice, JSON.stringify(lastLine()));
 
     window.__skew += 28 * 60000; await sleep(3500);
     const clocks = qa('#log .msg.clock').map(e => e.textContent).join(' | ');
@@ -180,7 +236,11 @@
     const retry = qa('#log .err button').pop();
     ok('12 retry offered', !!retry && retry.textContent === 'Retry');
     window.__replies.push('We build the ranking models for ads. Thanks, that is time.\n@@STATE\n{"phase":"Evaluation","end":true,"diagram":"","note":""}');
+    window.__tts.hold = true;
     retry.click(); await sleep(700);
+    ok('12 Stop voice still shown after the end', window.__tts.state === 'speaking' && vis($('hush')) && /Thanks, that is time/.test(lastLine().text), window.__tts.state);
+    $('hush').click(); await sleep(50);
+    window.__tts.hold = false;
     ok('12 phase stays last after time up', nowPhase() === 'Questions for Morgan', nowPhase());
     ok('12 ended by state', /The interview is over/.test($('log').textContent));
     ok('12 composer hidden after end', !vis($('composer')));
@@ -204,6 +264,22 @@
     ok('14 board restored', vis($('board')) && !$('clear').disabled && $('undo').disabled, $('clear').disabled + ' ' + $('undo').disabled);
     qa('#log button').find(b => /Show the feedback/.test(b.textContent)).click(); await sleep(200);
     ok('14 saved feedback shows', vis($('fb')) && /Calibration/.test($('fb').textContent));
+    if (STOP <= 14) return out();
+
+    // each interviewer: a new session with that one shows their name, open line, time plan, hints and voice
+    for (let k = 0; k < IVS.length; k++) {
+      const iv = IVS[k], st = iv.settings, miss = [];
+      $('fresh').click(); $('fresh').click(); await sleep(150);
+      window.__ivPick = k;
+      qa('#log button').find(b => /Start the interview/.test(b.textContent)).click(); await sleep(150);
+      const open = iv.lines.open.replace('{prompt}', Q1.prompt).replace('{context}', Q1.context), max = Number(st.hints_per_area);
+      if (!$('who').textContent.startsWith('Interviewer: ' + iv.name + '.')) miss.push('who: ' + $('who').textContent);
+      if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
+      if (qa('#phases li').length !== iv.plan.length) miss.push('phases ' + qa('#phases li').length);
+      if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
+      if (lastLine().text !== open || lastLine().voice !== st.voice || lastLine().rate !== Number(st.voice_rate)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
+      ok('15 ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + ')', !miss.length, miss.join('; '));
+    }
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
   out();
 })();

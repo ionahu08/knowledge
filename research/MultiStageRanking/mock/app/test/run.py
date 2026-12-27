@@ -2,9 +2,10 @@
   python3 mock/app/test/run.py               # prints one PASS or FAIL line per check, then any console errors
   python3 mock/app/test/run.py --shots DIR   # also saves screenshots: wide in both themes, and phone width
 stub.js is the fake window.claude: it records each call and answers with the replies drive.js queues, and
-fakes the dictation capability. drive.js plays the candidate: it answers, pastes an image, talks and ends a
-turn with Enter, draws on the board, asks for a hint, types commands, jumps the clock forward to fire the
-room's time lines, ends the session and opens the feedback.
+fakes the dictation and tts capabilities. drive.js plays the candidate: it answers, pastes an image, talks and
+ends a turn with Enter, draws on the board, turns on the interviewer's voice, asks for a hint, types commands,
+jumps the clock forward to fire the room's time lines, ends the session, opens the feedback, and then starts
+a session with each interviewer in turn. ?iv=N makes the first Start pick interviewer N (0 is the first).
 The test page is built in a temporary folder, so nothing here changes. Uses the Chrome that learn/check.py uses."""
 import pathlib, re, shutil, subprocess, sys, tempfile
 
@@ -51,12 +52,14 @@ def main():
             # stop=N ends the driver after step N; theme sets data-theme the way the viewer does
             for name, query in [("start", "?stop=1&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
                                 ("talk", "?stop=6.2&theme=light"), ("board", "?stop=6.4&theme=light"), ("board-dark", "?stop=6.4&theme=dark"),
+                                ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light")]:
                 chrome(["--window-size=1280,800", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
                        url + query + "#q01", 40000)
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
             for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
-                                      ("phone-board", "?stop=6.4&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800)]:
+                                      ("phone-board", "?stop=6.4&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800),
+                                      ("phone-voice", "?stop=6.5&theme=light", 390, 844)]:
                 wrap = work / f"wrap-{name}.html"
                 wrap.write_text(f'<!DOCTYPE html><html><body style="margin:0;background:#888"><iframe src="index.html{query}#q01" '
                                 f'style="width:{w}px;height:{h}px;border:0;display:block"></iframe></body></html>')

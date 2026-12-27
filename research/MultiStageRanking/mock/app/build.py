@@ -123,6 +123,18 @@ for iv in ivs:
         missing = [a["name"] for a in q["areas"] if a["name"] not in phases]
         if missing:
             print(f"WARNING {iv['name']}'s time plan has no phase for {q['id']} areas: {', '.join(missing)}")
+VOICES = ("buttery", "airy", "glassy", "rounded")      # the voices the tts capability offers
+heard = {}
+for iv in ivs:
+    voice, rate = iv["settings"].get("voice"), iv["settings"].get("voice_rate", "1")
+    if voice not in VOICES:
+        print(f"WARNING {iv['name']}: the setting voice is not one of {', '.join(VOICES)}, so the viewer's own voice reads it")
+    if not re.fullmatch(r"\d+(\.\d+)?", rate) or not 0.7 <= float(rate) <= 1.5:
+        print(f"WARNING {iv['name']}: the setting voice_rate is not a number from 0.7 to 1.5")
+    elif (voice, float(rate)) in heard:
+        print(f"WARNING {iv['name']} sounds like {heard[(voice, float(rate))]}: the same voice at the same pace")
+    else:
+        heard[(voice, float(rate))] = iv["name"]
 for x in qs + ivs:
     if not x["md"].isascii():
         print(f"WARNING {x['id']}: the md file has non-ASCII characters")

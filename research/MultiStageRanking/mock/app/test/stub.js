@@ -1,4 +1,4 @@
-// A fake window.claude for testing the interview room outside claude.ai.
+// A fake window.claude for testing the interview room outside claude.ai: sample, dictation and tts.
 // Date.now is shifted by window.__skew so a test can jump the clock forward.
 (() => {
   const params = new URLSearchParams(location.search);
@@ -6,6 +6,16 @@
   const realNow = Date.now.bind(Date);
   window.__skew = 0;
   Date.now = () => realNow() + window.__skew;
+  // The room picks an interviewer with Math.random. The next call after __ivPick is set picks interviewer
+  // number __ivPick (0 is the first file); ?iv=N sets it for the first Start. Every other call is random.
+  const realRandom = Math.random.bind(Math);
+  window.__ivPick = params.has('iv') ? Number(params.get('iv')) : 0;
+  Math.random = () => {
+    if (window.__ivPick == null) return realRandom();
+    const n = (window.MOCK && window.MOCK.interviewers.length) || 1, k = window.__ivPick;
+    window.__ivPick = null;
+    return (k + 0.5) / n;
+  };
   window.__calls = []; window.__json = []; window.__replies = []; window.__errs = [];
   window.addEventListener('error', e => window.__errs.push(String(e.message)));
   window.addEventListener('unhandledrejection', e => window.__errs.push('unhandled: ' + JSON.stringify(e.reason && (e.reason.message || e.reason.code || e.reason))));
@@ -65,5 +75,49 @@
       onState(f) { h.state.push(f); if (state !== 'idle') setTimeout(() => f({state}), 0); return () => {}; }
     };
   })();
-  window.claude = {use: async name => { await sleep(20); return name === 'sample' ? sample : name === 'dictation' && !params.has('nodict') ? dict : null; }};
+  // A fake tts namespace. Each reading lasts 300 ms, or until __tts.finish() while __tts.hold is true.
+  // __tts.lines records every line handed over; __tts.viewerStop() is the platform's own Stop.
+  const tts = (() => {
+    const h = [];
+    let state = 'idle', pend = [], timer = null;
+    const set = (s, reason) => { state = s; h.forEach(f => f(reason ? {state: s, reason} : {state: s})); };
+    const end = reason => {
+      clearTimeout(timer); timer = null;
+      const p = pend; pend = [];
+      if (state !== 'idle') set('idle', reason);
+      p.forEach(x => (reason === 'completed' ? x.res({playedMs: 300}) : x.rej({code: 'stopped', message: reason, reason})));
+    };
+    const play = () => { clearTimeout(timer); if (!window.__tts.hold) timer = setTimeout(() => end('completed'), 300); };
+    window.__tts = {lines: [], stops: 0, hold: false, get state() { return state; },
+      finish() { end('completed'); }, viewerStop() { end('viewer_stopped'); }};
+    function take(what, opts = {}, replace) {
+      if (window.__dict && window.__dict.state !== 'idle') return Promise.reject({code: 'busy', message: 'the microphone is on'});
+      const lines = (typeof what === 'string' ? [{text: what}] : what).map(l => ({text: l.text, voice: l.voice || opts.voice, rate: l.rate != null ? l.rate : opts.rate, language: l.language || opts.language}));
+      if (!lines.length || lines.some(l => !l.text || l.text.length > 2000)) return Promise.reject({code: 'invalid_argument', message: 'no text, or more than 2,000 characters'});
+      if (replace) end('replaced');
+      window.__tts.lines.push(...lines);
+      return new Promise((res, rej) => {
+        pend.push({res, rej});
+        if (state === 'idle') { set('starting'); setTimeout(() => { if (state === 'starting') { set('speaking'); play(); } }, 10); }
+        else if (state === 'speaking') play();          // added lines make the reading longer
+      });
+    }
+    return {
+      speak: (what, opts) => take(what, opts, true),
+      add: (what, opts) => take(what, opts, false),
+      stop() { window.__tts.stops++; end('stopped'); return Promise.resolve(); },
+      pause: async () => {}, resume: async () => {}, setRate: async () => {},
+      voices: async () => ['buttery', 'airy', 'glassy', 'rounded'],
+      active: () => state !== 'idle',
+      onState(f) { h.push(f); if (state !== 'idle') setTimeout(() => f({state}), 0); return () => {}; },
+      onLine() { return () => {}; }, onPosition() { return () => {}; }
+    };
+  })();
+  window.claude = {use: async name => {
+    await sleep(20);
+    if (name === 'sample') return sample;
+    if (name === 'dictation') return params.has('nodict') ? null : dict;
+    if (name === 'tts') return params.has('notts') ? null : tts;
+    return null;
+  }};
 })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mock design interview</title>
-<meta name="claude:search" content="A live mock interview room for ML system design questions. You answer by typing or by speaking, and draw your design on a built-in whiteboard or paste diagrams, while Claude plays the interviewer: it asks follow-up questions, keeps time and moves you on when an area runs long. A green band with a large clock tops the chat, a pink panel lists the interview phases, and written feedback comes at the end. Also called an interview simulator or a practice round.">
+<meta name="claude:search" content="A live mock interview room for ML system design questions. You answer by typing or by speaking, and draw your design on a built-in whiteboard or paste diagrams, while Claude plays one of nine interviewers, each with a style of their own, whose words can be read aloud: it asks follow-up questions, keeps time and moves you on when an area runs long. A green band with a large clock tops the chat, a pink panel lists the interview phases, and written feedback comes at the end. Also called an interview simulator or a practice round.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -37,6 +37,7 @@ header .who{font-size:14px;opacity:.92}
 #clock small{display:block;font-size:13px;font-weight:500;line-height:1.35}
 #clock.late{background:var(--pink);color:var(--pink-ink)}
 #sideBtn{display:none;border-color:var(--on-em);color:var(--on-em)}
+#hush{border-color:var(--on-em);color:var(--on-em)}
 #room{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
 #chat{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"log" "comp";min-height:0;border-right:1px solid var(--line)}
 #log,#fb{grid-area:log}#composer{grid-area:comp}#board{grid-area:board}
@@ -106,6 +107,9 @@ header .who{font-size:14px;opacity:.92}
 #talk[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
 #talk[aria-pressed=true] .dot{opacity:1}
 #boardBtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#voice[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#talk[aria-pressed=true].wait{background:var(--bg);color:var(--hot)}
+#talk[aria-pressed=true].wait .dot{animation:none;opacity:1}
 .msg img.board{max-height:150px;border:1px solid var(--line)}
 .fbboard{display:block;max-width:min(100%,720px);height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
 #board{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--card)}
@@ -153,6 +157,7 @@ header .who{font-size:14px;opacity:.92}
 <header>
  <div class="q"><div class="brand">Mock design interview</div><h1 id="qTitle">Choose a question</h1><div class="who" id="who"></div></div>
  <div id="clock">00:00<small id="clockOf">not started</small><small id="clockPhase"></small></div>
+ <button id="hush" type="button" hidden title="Stop the interviewer's voice">Stop voice</button>
  <button id="sideBtn" type="button" aria-controls="side" aria-expanded="false">Phases</button>
 </header>
 <div id="room">
@@ -184,6 +189,7 @@ header .who{font-size:14px;opacity:.92}
    <p id="heard" aria-hidden="true"></p>
    <div class="bar">
     <button type="button" id="talk" aria-pressed="false" hidden title="Speak your answer. Pauses are fine: press Enter when you finish your turn."><span class="dot"></span><span id="talkTxt">Talk</span></button>
+    <button type="button" id="voice" aria-pressed="false" hidden title="Hear the interviewer speak, in a voice and at a pace of their own. While they speak, the microphone waits: press Enter to answer.">Voice</button>
     <button type="button" id="boardBtn" aria-pressed="false" aria-controls="board">Board</button>
     <button type="button" id="attach">Add image</button>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
@@ -216,6 +222,8 @@ const GRACE = 60000;      // how far past a phase's budget the room lets an answ
 const MARK = '@@STATE';
 const KEYS = 'Ctrl+Enter or Cmd+Enter sends';
 const KEYS_MIC = 'Listening. Press Enter when you finish your turn.';
+const KEYS_TURN = 'Your turn: press Enter and speak.';
+const VOICE_KEY = 'mock-room-voice';
 const P_TYPE = 'Type your answer. Paste a diagram with Ctrl+V or Cmd+V, or drop an image here.';
 const P_TALK = 'Type your answer, or press Talk and speak. Paste a diagram with Ctrl+V or Cmd+V, or drop an image here.';
 const DEF_IMAGES = {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']};
@@ -223,6 +231,8 @@ let sample = null, limits = null, ready = null, ctl = null, busy = false, tick =
 let S = null, Q = null, IV = null, armEnd = 0, armFresh = 0;
 let pending = [];               // images waiting in the composer: {id, blob, url}
 let dict = null, dictOff = false, micState = 'idle', spoke = false, sending = false;   // talking: dictation, its state, whether the draft holds spoken words
+let talkMode = false;           // the candidate answers by voice: the microphone is on, or waits while the interviewer speaks
+let tts = null, ttsOff = false, ttsState = 'idle', ttsCalls = 0, voiceOn = (() => { try { return localStorage.getItem(VOICE_KEY) === '1'; } catch (e) { return false; } })();   // the interviewer's voice
 const blobs = new Map();        // image id -> Blob, kept for this page view only
 const urls = new Map();         // image id -> object URL for display
 const enc = new TextEncoder();
@@ -248,7 +258,12 @@ function paras(box, text) {
   String(text).split(/\n\s*\n/).forEach(p => { if (p.trim()) box.append(node('p', '', p.trim())); });
 }
 function note(text) { $('log').append(node('div', 'msg note', text)); scroll(); }
-function keysLine() { $('keys').textContent = micState !== 'idle' ? KEYS_MIC : KEYS; }
+function keysLine() {
+  const who = IV ? IV.name : 'The interviewer';
+  $('keys').textContent = micState !== 'idle' ? KEYS_MIC
+    : talkMode && dict ? (busy || sending ? who + ' is thinking.' : ttsState !== 'idle' ? who + ' is speaking. Press Enter to answer.' : KEYS_TURN)
+    : KEYS;
+}
 function flash(t) {
   const k = $('keys'); k.textContent = t; k.classList.add('flash');
   clearTimeout(flash.t); flash.t = setTimeout(() => { k.classList.remove('flash'); keysLine(); }, 5000);
@@ -272,7 +287,7 @@ function route(restored) {
   const id = (location.hash || '').slice(1);
   if (S && Q && Q.id === id) return;
   if (ctl) ctl.abort();
-  micStop();
+  micStop(); hush();
   if (S) save();
   stopTick(); boardReset();
   S = null; IV = null; Q = M.questions.find(q => q.id === id) || null;
@@ -311,8 +326,9 @@ function startCard() {
   const c = node('div', 'start');
   c.append(node('h2', '', 'Q' + Q.num + ' ' + Q.title), node('p', '', Q.context));
   const ul = node('ul');
-  ['Press Start and an interviewer is picked at random. The clock starts at once.',
+  ['Press Start and one of the ' + M.interviewers.length + ' interviewers is picked at random. Each has a style of their own. The clock starts at once.',
    'Answer by typing, or press Talk and speak. Pause to think as long as you like: nothing is sent until you press Enter. Talk works in Chrome and in the Claude desktop app.',
+   'Press Voice to hear the interviewer speak, in a voice and at a pace of their own. While the interviewer speaks, the microphone waits: press Enter to answer. Voice works where Talk does.',
    'Press Board to draw your design. Each time you send, the interviewer sees the board as it is then. You can also paste or drop diagrams as images.',
    'The interviewer asks follow-up questions, keeps time, and moves you on when an area runs long.',
    'Say or type "time?" for the clock, "hint" for a hint, "pause" to stop the clock and "end" to finish.',
@@ -421,6 +437,7 @@ function say(key, vars) {
   const m = {k: 'them', local: key, text: fill(IV.lines[key], vars), at: el(), phase: S.phase};
   S.log.push(m); S.last = el();
   $('log').append(bubble(m)); scroll();
+  speakIv(m.text);
 }
 
 function onTick() {
@@ -468,6 +485,7 @@ function rules() {
 '- Do not write the feedback in the chat. The room asks for it separately once the session ends.',
 '', '=== HOW TO SPEAK ===',
 '- Speak as ' + IV.name + ' speaks in a live interview: 1 to 4 short sentences, plain text, no markdown, no lists, no headings, and no name label in front.',
+'- Your words may be read aloud to the candidate, so write them as you would say them.',
 '- Ask one question at a time, then stop.',
 '- Do not teach, do not give the answer, and do not grade during the session.',
 '- Answer clarifying questions from the question\'s context. If the question file has no answer, give a plausible number and keep it for the rest of the session.',
@@ -565,6 +583,7 @@ function errText(e) { const c = e && e.code; return (c === 'rate_limited' && e.r
 
 async function ask() {
   if (!S || busy) return;
+  hush();                 // the candidate has the floor now, so the interviewer stops speaking
   busy = true; syncButtons();
   const b = node('div', 'msg them'), by = node('div', 'by', IV.name), body = node('div', 'thinking', IV.name + ' is thinking...');
   b.append(by, body); $('log').append(b); scroll();
@@ -588,6 +607,7 @@ async function ask() {
     const m = {k: 'them', text: said || 'Go on.', raw: text, at: el(), phase: S.phase};
     S.log.push(m); S.last = el();
     by.textContent = IV.name + ' at ' + fmt(m.at); paras(body, m.text);
+    speakIv(m.text);
     applyState(state, imgs.length ? you : null);
   } catch (e) {
     const code = e && e.code;
@@ -617,7 +637,7 @@ function applyState(st, attached) {
 function command(text) {
   const t = text.trim().toLowerCase().replace(/[.!]+$/, '');
   if (t === 'pause') {
-    micStop();
+    micStop(); hush();
     if (!S.pauseAt) S.pauseAt = Date.now();
     note('The clock is paused. Send your next answer, or press "Resume the clock", to go on.');
     syncButtons(); clockUI(); save(); return true;
@@ -662,7 +682,7 @@ function send(voiced) {
 
 function hint() {
   if (busy || sending || !S || S.ended) return;
-  if ((S.hints[S.phase] || 0) >= Number(IV.settings.hints_per_area)) { note('No hints left in this area.'); return; }
+  if ((S.hints[S.phase] || 0) >= Number(IV.settings.hints_per_area)) { note(Number(IV.settings.hints_per_area) ? 'No hints left in this area.' : IV.name + ' gives no hints.'); return; }
   if (S.pauseAt) resume();
   S.hints[S.phase] = (S.hints[S.phase] || 0) + 1;
   const m = {k: 'you', hint: true, text: '', imgs: [], at: el(), phase: S.phase, words: 0};
@@ -712,6 +732,7 @@ function feedbackPrompt(tr, withBoard) {
 
 async function feedback(again) {
   if (!S || busy) return;
+  hush();
   const box = $('fb'); box.textContent = '';
   $('log').hidden = true; box.hidden = false;
   box.append(node('h2', '', 'Feedback'));
@@ -814,7 +835,7 @@ async function copyText(text, b, where) {
 
 function freshNow() {
   if (ctl) ctl.abort();
-  micStop();
+  micStop(); hush();
   if (Q) dropSaved(Q.id);
   stopTick(); boardReset(); S = null; IV = null; pending = []; spoke = false; renderChips();
   $('answer').value = '';
@@ -860,14 +881,16 @@ const MIC_END = {
 function micErr(e) {
   const c = e && e.code;
   if (c === 'stopped') return;
+  talkMode = false; talkUI();
   if (c === 'unavailable') { dictOff = true; syncButtons(); }
   flash(MIC_ERR[c] || MIC_ERR.upstream_error);
 }
-function micStop() { if (dict && micState !== 'idle') dict.stop().catch(() => {}); }
+function micStop() { talkMode = false; if (dict && micState !== 'idle') dict.stop().catch(() => {}); talkUI(); }
 function talkUI() {
-  const on = micState !== 'idle';
-  $('talk').setAttribute('aria-pressed', String(on));
-  $('talkTxt').textContent = micState === 'starting' ? 'Starting...' : micState === 'finishing' ? 'Finishing...' : on ? 'Listening' : 'Talk';
+  const on = micState !== 'idle', wait = !on && talkMode;
+  $('talk').setAttribute('aria-pressed', String(on || wait));
+  $('talk').classList.toggle('wait', wait);
+  $('talkTxt').textContent = micState === 'starting' ? 'Starting...' : micState === 'finishing' ? 'Finishing...' : on ? 'Listening' : wait ? 'Paused' : 'Talk';
   if (!$('keys').classList.contains('flash')) keysLine();
 }
 function addSpoken(text) {
@@ -895,8 +918,42 @@ function endTurn() {
   if (!dict || micState === 'idle') { send(false); return; }
   sending = true;
   const done = dict.stop();
-  dict.start().catch(micErr);      // the same key press starts listening for the next turn, once this one has its last words
-  done.catch(() => {}).then(() => { sending = false; send(true); });
+  // With the interviewer's voice on, the microphone waits while the interviewer speaks, because the platform cannot do
+  // both; the candidate's next Enter starts it again. Without it, the same key press starts listening for the next turn.
+  if (!speaksBack()) dict.start().catch(micErr);
+  done.catch(() => {}).then(() => { sending = false; send(true); syncButtons(); });
+}
+const speaksBack = () => !!(tts && !ttsOff && voiceOn);
+// Start listening, straight from a click or key press, as the platform requires. The microphone takes over from the voice.
+function listen() {
+  if (!dict) return;
+  talkMode = true;
+  hush();
+  dict.start().catch(micErr);
+  talkUI();
+}
+
+/* ---------- the interviewer's voice: the tts capability reads the interviewer's words aloud ---------- */
+function speakIv(text) {
+  if (!tts || ttsOff || !voiceOn || !IV || !text || micState !== 'idle') return;   // the platform cannot speak while the microphone is on
+  const rate = Number(IV.settings.voice_rate);
+  ttsCalls++;      // add() queues behind a reading under way, so a clock line waits for the reply before it
+  tts.add([{text: String(text).slice(0, 2000), voice: IV.settings.voice || undefined, rate: rate >= 0.7 && rate <= 1.5 ? rate : 1, language: 'en'}])
+    .catch(ttsErr).finally(() => { ttsCalls--; });
+}
+function hush() { if (tts && (ttsState !== 'idle' || ttsCalls > 0)) tts.stop().catch(() => {}); }
+function ttsErr(e) {
+  const c = e && e.code;      // the words stay on screen whatever happens; busy, stopped and invalid_argument need no word
+  if (c === 'not_granted' || c === 'unavailable') { ttsOff = true; syncButtons(); flash('The interviewer\'s voice is off for this page. The replies stay on screen.'); }
+  else if (c === 'no_gesture') voiceNeedsPress(e.retryAfterMs > 0);
+  else if (c === 'rate_limited') flash('The interviewer\'s voice is busy just now. The replies stay on screen.');
+  else if (c !== 'busy' && c !== 'stopped' && c !== 'invalid_argument') flash('The interviewer\'s voice failed. The replies stay on screen.');
+}
+// After the platform's own Stop, or Escape, the platform speaks again only from a fresh press. So the voice turns
+// off for this view, and the Voice button is that press. The saved choice stays as it was.
+function voiceNeedsPress(later) {
+  if (voiceOn) { voiceOn = false; syncButtons(); }
+  flash(later ? 'The voice can start again in a few seconds. Then press Voice.' : 'The voice is off. Press Voice to hear ' + (IV ? IV.name : 'the interviewer') + ' again.');
 }
 
 /* ---------- the drawing board ---------- */
@@ -1192,11 +1249,12 @@ function syncButtons() {
   const on = !!(S && S.started), ended = !!(S && S.ended), fbOpen = !$('fb').hidden;
   $('composer').hidden = !on || ended || fbOpen;
   $('send').disabled = busy; $('stop').hidden = !busy || fbOpen;
+  $('hush').hidden = ttsState === 'idle';      // the voice's own Stop, in the header, so it shows after the end too
   $('pause').disabled = !on || ended;
   $('pause').textContent = on && S.pauseAt && !ended ? 'Resume the clock' : 'Pause the clock';
   const max = IV ? Number(IV.settings.hints_per_area) : 0, usedH = on ? (S.hints[S.phase] || 0) : 0;
   $('hint').disabled = !on || ended || busy || usedH >= max;
-  $('hint').textContent = on && !ended ? 'Ask for a hint (' + Math.max(0, max - usedH) + ' left here)' : 'Ask for a hint';
+  $('hint').textContent = on && !ended ? (max ? 'Ask for a hint (' + Math.max(0, max - usedH) + ' left here)' : IV.name + ' gives no hints') : 'Ask for a hint';
   $('end').disabled = !on || busy;
   if (Date.now() - armEnd > 4000) $('end').textContent = ended ? (S.fb ? 'Show the feedback' : 'Get feedback') : 'End and get feedback';
   $('copy').disabled = !on;
@@ -1208,7 +1266,10 @@ function syncButtons() {
   if (opening) fit();          // size the canvas now; the resize observer keeps it sized after that
   $('boardBtn').setAttribute('aria-pressed', String(showBoard));
   $('talk').hidden = !dict || dictOff;
+  $('voice').hidden = !tts || ttsOff;
+  $('voice').setAttribute('aria-pressed', String(voiceOn && !!tts && !ttsOff));
   $('answer').placeholder = dict && !dictOff ? P_TALK : P_TYPE;
+  talkUI();
   syncBoard();
 }
 
@@ -1216,6 +1277,7 @@ $('composer').addEventListener('submit', e => { e.preventDefault(); turn(); });
 $('send').addEventListener('click', turn);
 $('answer').addEventListener('input', onDraft);
 // Ctrl+Enter or Cmd+Enter sends from anywhere. While the microphone is on, a plain Enter ends the turn, even on the board.
+// While it waits for the candidate's turn, a plain Enter starts it.
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || e.altKey) return;
   if (!S || !S.started || S.ended || !$('fb').hidden) return;
@@ -1223,12 +1285,28 @@ document.addEventListener('keydown', e => {
   if (t && t.id === 'label') return;
   if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) && t.id !== 'answer') return;
   if (e.metaKey || e.ctrlKey) { e.preventDefault(); turn(); return; }
-  if (micState !== 'idle' && !e.shiftKey) { e.preventDefault(); endTurn(); }
+  if (e.shiftKey) return;
+  if (micState !== 'idle') { e.preventDefault(); endTurn(); return; }
+  if (talkMode && dict) {
+    e.preventDefault();
+    if (busy || sending) { flash('Wait for ' + IV.name + '\'s reply.'); return; }
+    listen();
+  }
 }, true);
 $('talk').addEventListener('click', () => {
   if (!dict) return;
-  if (micState === 'idle') dict.start().catch(micErr);      // straight from the click, as the platform requires
-  else dict.stop().catch(() => {});
+  if (micState === 'idle') { listen(); return; }      // from off, or from waiting while the interviewer spoke
+  talkMode = false; dict.stop().catch(() => {}); talkUI();
+});
+$('voice').addEventListener('click', () => {
+  if (!tts || ttsOff) return;
+  voiceOn = !voiceOn;
+  try { localStorage.setItem(VOICE_KEY, voiceOn ? '1' : '0'); } catch (e) { /* ignore */ }
+  if (!voiceOn) hush();
+  else if (S && S.started && !S.ended) {             // say the interviewer's latest words, so the voice is heard at once
+    for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].k === 'them') { speakIv(S.log[i].text); break; }
+  }
+  syncButtons();
 });
 $('answer').addEventListener('paste', e => {
   const cd = e.clipboardData; if (!cd) return;
@@ -1243,6 +1321,7 @@ comp.addEventListener('drop', e => { e.preventDefault(); comp.classList.remove('
 $('attach').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', e => { addImages([...e.target.files]); e.target.value = ''; });
 $('stop').addEventListener('click', () => { if (ctl) ctl.abort(); });
+$('hush').addEventListener('click', hush);
 $('pause').addEventListener('click', () => {
   if (!S || S.ended) return;
   if (S.pauseAt) resume(); else S.pauseAt = Date.now();
@@ -1277,7 +1356,9 @@ ready = (async () => {
   if (!dict) return;
   let live = false;
   dict.onState(({state, reason}) => {
-    micState = state; talkUI();
+    micState = state;
+    if (state === 'idle' && reason && reason !== 'stopped') talkMode = false;    // ended by something other than this page
+    talkUI();
     if (state === 'listening') live = true;
     if (state !== 'idle') return;
     $('heard').textContent = '';
@@ -1287,6 +1368,17 @@ ready = (async () => {
   });
   dict.onPartial(({text}) => { $('heard').textContent = text ? 'Hearing: ' + text : ''; });
   dict.onFinal(({text}) => addSpoken(text));
+  syncButtons();
+})();
+(async () => {
+  try { tts = window.claude && window.claude.use ? await window.claude.use('tts') : null; } catch (e) { tts = null; }
+  if (!tts) return;
+  tts.onState(({state, reason}) => {
+    ttsState = state;
+    if (state === 'idle' && (reason === 'not_granted' || reason === 'unavailable')) ttsOff = true;
+    if (state === 'idle' && reason === 'viewer_stopped' && voiceOn) voiceNeedsPress(false);
+    syncButtons();
+  });
   syncButtons();
 })();
 const hot = window.claude && window.claude.hot;
