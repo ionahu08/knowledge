@@ -2949,6 +2949,58 @@ pair scored through shared embeddings, lower latency than DCN).
   it means the attribution window ("counts conversions for 7 days", "counts the day-1 leg alone") or a
   number.
 
+- 2026-12-27. C1.2.3's clarifying question covers value campaigns, at the reader's request: Assume reads
+  "conversions, for both volume and value campaigns (see C1.2.1)", and Why ask holds a table of what the
+  campaign buys (clicks; conversions, volume; conversions, value), its value per impression and its tasks
+  (1, 3, 4). The reader proposed asking volume or value again here, assuming volume only, and counting
+  heads and legs in C1.2.3; kept instead: volume or value stays C1.2.1's Q2, the assumption stays both,
+  and C1.2.3 counts tasks, because the legs come with the delayed conversions of C1.5.1.3. The Why
+  subsection "How many tasks" repeated the new table and was dropped. C1.6.3.1 gains the reader's head
+  count: "Volume campaigns read seven of these heads. Value campaigns also read the two m heads."
+
+- 2026-12-27. Revises P36's "The material does not talk about conversions with no click", at the reader's
+  decision. C1.2.3 names them once: the box says "This design counts only click-through conversions: a click
+  on the ad, then a conversion. View-through conversions, with no click, are out of scope (assumed)." The
+  Why gains "If view-through conversions counted, how would eCVR change?", in the reader's points: add a
+  term, p(no click & conv | imp), from a separate head or model, outside the blend, whose two weights still
+  sum to 1; why add and not blend (the blend averages two estimates of one quantity; a view-through
+  conversion is a different event), with an illustrative 0.11% + 0.03%; each campaign decides whether and
+  how it counts view-through, and a discount it sets is a business weight, not a blend weight; the labels
+  are noisier and not always caused by the ad. The rest of P36 stands: the heads, the masking of a
+  conversion with no click in the POST_IMPRESSION_CVR loss, and no view-through anywhere else.
+
+- 2026-12-27. C1.2.3 box, after the view-through sentence, two notes at the reader's request: "Why left out"
+  (to keep the design small: a task with its own head or model, labels the ad did not always cause, six
+  tasks already, little interview time; production adds them for the campaigns that count view-through)
+  and "One model, also to keep it small" (production often splits the tasks across several models, such
+  as a rate model and a value model; each can still have one main head and auxiliary heads; eCVR then
+  combines their outputs). The reader's draft said "5-9 heads" and "a separate model for each task"; the
+  page says six tasks (the legs and the nine heads come later) and "several models", as C1.6.3.1 does.
+  C1.6.3.1's Why "One model, where production often runs several" gains "A split model still has several
+  heads", with a CTR head as the auxiliary example and each output calibrated on its own.
+
+- 2026-12-27. C1.2.4 Why, "The baseline the model must beat", at the reader's request: the reader read a
+  constant 1% as already perfect. It now says that 1% is right on average but cannot tell which
+  impressions get a click, and shows a model with the same 1% average that does better: 5% on 100
+  impressions with 5 clicks and 0.56% on 900 with 5 clicks, log loss 0.0508 against 0.0560 (computed).
+  Calibration checks only the average.
+
+- 2026-12-27. The C1.7 root opens with the handoff from the models, at the reader's request: "From the
+  ranker to the auction. The ranker gives the predictions per ad. The auction then turns them into one
+  value per ad, and picks and prices the winner." The plan sentence below now starts "This branch starts
+  with that one value, the total value". The reader had asked whether C1.7 should become C1.6.5; it stays
+  its own branch (P9: the request path already runs ranker, then auction; pacing and ad load are not a
+  stage of the request; the renumbering would touch about 375 references).
+
+- 2026-12-27, on the rebase onto the collaborator's 35c10a4 (C1.6.5 Focused models in production; the
+  long-dwell and hide heads auxiliary, never served). C1.2.3's "One model, also to keep it small" now names
+  the three focused models (a CTR model, a CVR model, a value model) and says eCVR combines the outputs of
+  the CTR model and the CVR model. C1.6.3.1's "A split model still has several heads" is removed, because
+  C1.6.5 now teaches it. C1.6.3.1 now says "Volume campaigns read five of these heads, the ones inside eCVR.
+  Value campaigns also read the two m heads", in place of seven and nine, since the auxiliary heads are not
+  served. The C1.7 root keeps the collaborator's list item (no P(long dwell) and P(hide)) and the new
+  handoff sentence.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
