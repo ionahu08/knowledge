@@ -3069,6 +3069,14 @@ pair scored through shared embeddings, lower latency than DCN).
   calibration" became "before and after the last correction", since the bucket layers calibrate inside
   the model and the last correction runs in serving.
 
+- 2026-12-27. C1.3.2, at the reader's note that it did not discuss the heads of volume and value
+  campaigns. The reader said 7 and 9 heads; since 35c10a4 the auction reads 5 heads for a volume campaign
+  and 7 for a value campaign, of 9 trained, and the labels do not split by bid strategy. So the label table
+  gains a "Trains" column; point 4 ends "So a row carries up to nine labels, one per head"; a paragraph
+  "The labels do not depend on the bid strategy" says that every row trains each head whose label it has,
+  and that the bid strategy changes only which heads the auction reads; the So line ends with the nine
+  labels. The not-in-core C1 count is now 139 (one row from the C1.3.1 own-schedule edit, one from this).
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
