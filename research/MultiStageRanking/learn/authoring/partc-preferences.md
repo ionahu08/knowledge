@@ -3172,6 +3172,23 @@ pair scored through shared embeddings, lower latency than DCN).
   label is the ground truth?". The join is one sentence of the box now, so it left the title and the
   question.
 
+- 2026-12-27. C1.2.3 Why, "Events that no campaign buys", gains one short bullet after "Why auxiliary
+  tasks", at the reader's request, short as P38 asks: "Why not served. No part of the score reads them: no
+  campaign buys these events, and the quality value uses the ad's real hides and reports. Serving a head
+  would add calibration, monitoring and a launch check for a number that nothing reads."
+
+- 2026-12-27. C1.3.2's point 4 rephrased in the order of the chat explanation the reader liked, kept
+  short: ground truth is what the campaign pays for; the click is a proxy the campaign does not pay for,
+  fast and dense, so it trains CTR and the shared layers, and alone it misleads (50 clicks and 1 conversion
+  would beat 10 clicks and 5, illustrative); the long-term goals are in no label, because a label records
+  one impression.
+
+- 2026-12-27. C1.3.1's point 3 opens with the label events, at the reader's note that the topic did not
+  say which events give the labels or when they happen: a table of the click, the long dwell and hide, and
+  the conversion, with who logs each and what it carries (IDs, the order value and currency, the time), and
+  "The time from the click to the conversion decides whether a conversion falls inside the window." It
+  does not point to C1.3.2's join or day-1 split, which come later. Not-in-core C1 count: 140.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
