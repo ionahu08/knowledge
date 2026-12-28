@@ -3077,6 +3077,13 @@ pair scored through shared embeddings, lower latency than DCN).
   and that the bid strategy changes only which heads the auction reads; the So line ends with the nine
   labels. The not-in-core C1 count is now 139 (one row from the C1.3.1 own-schedule edit, one from this).
 
+- 2026-12-27. C1.3.2 reordered, at the reader's request, so that the box answers its question in order:
+  which labels (1. the labels, 2. the value label, 3. the delay, with the nine labels and "The labels do
+  not depend on the bid strategy"), how they are joined (4. the label join), which is ground truth (5).
+  The Why follows: the value label, the volume campaign that reports values and the delay first, then the
+  join and attribution. The So line now leads with the nine labels and drops "trained the direct way",
+  which read like eCVR's direct path.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
