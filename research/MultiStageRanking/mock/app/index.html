@@ -321,7 +321,7 @@ function pickView() {
   c.append(node('h2', '', 'Live mock interviews'), node('p', '', 'Pick a question. Claude plays the interviewer: it asks follow-up questions, keeps time and gives feedback at the end.'));
   M.questions.forEach(q => {
     const row = node('div', 'pick');
-    row.append(node('h3', '', 'Q' + q.num + ' ' + q.title), node('p', '', q.context), btn('Open this question', 'go', () => { location.hash = q.id; }));
+    row.append(node('h3', '', 'Q' + q.num + ' ' + q.title), node('p', '', q.prompt), btn('Open this question', 'go', () => { location.hash = q.id; }));
     c.append(row);
   });
   log.append(c);
@@ -333,7 +333,7 @@ function startCard() {
   $('fb').hidden = true; $('log').hidden = false;
   const log = $('log'); log.textContent = '';
   const c = node('div', 'start');
-  c.append(node('h2', '', 'Q' + Q.num + ' ' + Q.title), node('p', '', Q.context));
+  c.append(node('h2', '', 'Q' + Q.num + ' ' + Q.title), node('p', '', Q.prompt));
   const ul = node('ul');
   ['Press Start and one of the ' + M.interviewers.length + ' interviewers is picked at random. Each has a style of their own. The clock starts at once.',
    'Answer by typing, or press Talk and speak. Pause to think as long as you like: nothing is sent until you press Enter. Talk works in Chrome and in the Claude desktop app.',
@@ -357,7 +357,7 @@ function startSession() {
   S = {v: 1, qid: Q.id, iid: IV.id, started: true, ended: false, t0: Date.now(), paused: 0, pauseAt: null,
        phase: 0, phaseAt: [0], spent: {}, log: [], notes: [], hints: {}, fired: {}, last: 0, draft: '', fb: null};
   renderRoom();
-  say('open', {prompt: Q.prompt, context: Q.context});
+  say('open', {prompt: Q.prompt});
   save();
   $('answer').focus();
 }
@@ -497,14 +497,15 @@ function rules() {
 '- Your words may be read aloud to the candidate, so write them as you would say them.',
 '- Ask one question at a time, then stop.',
 '- Do not teach, do not give the answer, and do not grade during the session.',
-'- Answer clarifying questions from the question\'s context. If the question file has no answer, give a plausible number and keep it for the rest of the session.',
+'- The prompt is ambiguous on purpose, and clearing it up is the candidate\'s job. Give only the fact that the candidate asks for, in your own words, from "What the prompt leaves open" in the question. If they ask several questions at once, answer each one. Never volunteer a fact, never list what is open, and never say that something is missing. No fact of that table goes into your own questions before the candidate has asked for it or assumed it.',
+'- If the question has no answer for what the candidate asks, give a plausible one and keep it for the rest of the session.',
 '', '=== REPLY FORMAT ===',
 'First, exactly what ' + IV.name + ' says to the candidate. Then a line with only ' + MARK + ', and on the next line one JSON object:',
 '{"phase": "<one of: ' + IV.plan.map(p => p.phase).join(' | ') + '>", "end": false, "diagram": "", "note": ""}',
 '- phase: the phase the interview is in after your message.',
 '- end: true only when the interview is over after this message.',
 '- diagram: when images are attached to the latest message, a factual description of what they show (components, arrows, labels, numbers) in under 100 words; for a picture of the board, describe the whole design on it. Otherwise "".',
-'- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming the piece of the area\'s core or the deep dive it concerns. Under 40 words.'
+'- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming the piece of the area\'s core or the deep dive it concerns, and each ambiguity of the prompt that it cleared, by a question or by an assumption said aloud. Under 50 words.'
   ].join('\n');
 }
 

@@ -30,12 +30,17 @@
       if (Math.abs(sum - Number(st.length_minutes)) > 0.01) bad.push(iv.name + ' plan sums to ' + sum);
       QS.forEach(x => x.areas.forEach(a => { if (!phases.includes(a.name)) bad.push(iv.name + ' has no phase ' + a.name + ' for ' + x.id); }));
       if (!phases.includes('Deep dives')) bad.push(iv.name + ' has no deep dives');
-      if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || !L.open.includes('{context}')) bad.push(iv.name + ' open line');
+      if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || /\{(?!prompt\})/.test(L.open)) bad.push(iv.name + ' open line');
       if (!VOICES.includes(st.voice) || !(Number(st.voice_rate) >= 0.7 && Number(st.voice_rate) <= 1.5)) bad.push(iv.name + ' voice');
     });
     const sounds = IVS.map(iv => iv.settings.voice + ' ' + Number(iv.settings.voice_rate));
     ok('1 every interviewer complete', IVS.length > 1 && !bad.length, IVS.length + ' | ' + bad.join('; '));
     ok('1 names differ, and no two sound alike', new Set(IVS.map(iv => iv.name)).size === IVS.length && new Set(sounds).size === IVS.length, sounds.join(', '));
+    // what a text gives away: every three words in a row that it shares with an answer, and not with the prompt
+    const grams = s => { const w = s.toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim().split(' '); return new Set(w.slice(2).map((_, i) => w.slice(i, i + 3).join(' '))); };
+    const leaks = (x, text) => { const seen = grams(text), own = grams(x.prompt); return x.answers.flatMap(a => [...grams(a)]).filter(g => seen.has(g) && !own.has(g)); };
+    ok('1 every question has answers to what its prompt leaves open', QS.every(x => x.answers.length >= 10 && x.answers.every(Boolean) && x.answers.every(a => x.brief.includes(a))), QS.map(x => x.answers.length).join(' '));
+    ok('1 start card shows the prompt and gives nothing away', $('log').textContent.includes(QS[0].prompt) && !leaks(QS[0], $('log').textContent).length, leaks(QS[0], $('log').textContent).join(' | '));
     ok('1 start card counts the interviewers', $('log').textContent.includes('one of the ' + IVS.length + ' interviewers'));
     if (STOP <= 1) return out();
 
@@ -55,6 +60,7 @@
     ok('3 rules turn first', c1 && c1.input[0].role === 'user' && c1.input[0].content.includes('=== THE PERSONA ==='));
     ok('3 brief used, not full md', c1 && !c1.input[0].content.includes('## Topics cited') && !c1.input[0].content.includes('## Feedback after the session') && c1.input[0].content.includes('### 5.4'));
     ok('3 brief has the cores, no reference and no status', c1 && c1.input[0].content.includes('**The core.**') && !c1.input[0].content.includes('#### Reference for a deep dive') && !c1.input[0].content.includes('**Status.**'));
+    ok('3 the interviewer gets the answers, and is told to volunteer none', c1 && c1.input[0].content.includes('**What the prompt leaves open.**') && c1.input[0].content.includes('Never volunteer a fact') && QS[0].answers.every(a => c1.input[0].content.includes(a)));
     ok('3 ends on user with clock', c1 && c1.input[c1.input.length - 1].content.includes('[Room clock]'));
     ok('3 open line passed as room note', c1 && c1.input.some(t => t.content.includes('the room said, in your voice: "Hi, I\'m Morgan')));
     ok('3 cache false, default tier', c1 && c1.opts.cache === false && c1.opts.modelTier === 'default', JSON.stringify(c1 && c1.opts));
@@ -276,9 +282,10 @@
         if (!startBtn()) { $('fresh').click(); $('fresh').click(); await sleep(150); }
         window.__ivPick = k;
         startBtn().click(); await sleep(150);
-        const open = iv.lines.open.replace('{prompt}', x.prompt).replace('{context}', x.context), max = Number(st.hints_per_area);
+        const open = iv.lines.open.replace('{prompt}', x.prompt), max = Number(st.hints_per_area);
         if (!$('who').textContent.startsWith('Interviewer: ' + iv.name + '.')) miss.push('who: ' + $('who').textContent);
         if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
+        if (leaks(x, open).length) miss.push('the opening gives away: ' + leaks(x, open).join(' | '));
         const names = qa('#phases .row span:first-child').map(e => e.textContent), mins = qa('#phases .row span:last-child').map(e => Number((e.textContent.match(/([\d.]+) min$/) || [])[1]));
         const want = ['Open and clarify', ...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
         if (names.join() !== want.join()) miss.push('phases: ' + names.join());

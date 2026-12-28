@@ -1,5 +1,5 @@
 """Build mock/app/data.js, the interview room's data, from the md files:
-  mock/questions/NN-*.md      one question each: title, prompt, context, areas and their Ask lines, the full text
+  mock/questions/NN-*.md      one question each: title, prompt, the answers to what it leaves open, areas and their Ask lines, the full text
   mock/interviewers/NN-*.md   one persona each: name, style, time plan, settings, lines, the full text
 Each also gets a "brief": the text sent with every reply during the session, without the parts
 only the feedback needs. Every brief leaves out the file's Status paragraph, its history. A question's
@@ -76,6 +76,11 @@ def table(text):
     return rows[1:]
 
 
+def rows_of_all(text):
+    """The rows of every markdown table in text, without the header rows."""
+    return [row for part in re.split(r"\n\s*\n", text) for row in table(part)]
+
+
 def need(m, what, path):
     if not m:
         sys.exit(f"{path.name}: cannot find {what}")
@@ -87,13 +92,17 @@ def question(path):
     num = re.match(r"(\d+)-", path.name).group(1)
     title = need(re.search(r"^# Q\d+: (.+)$", md, re.M), "the '# QNN: title' line", path).group(1).strip()
     prompt = need(re.search(r"^\*\*The prompt\.\*\* (.+)$", md, re.M), "the prompt line", path).group(1).strip().strip('"')
-    context = need(re.search(r"^\*\*Context the interviewer gives\.\*\* (.+)$", md, re.M), "the context line", path).group(1).strip()
+    # the prompt is ambiguous on purpose: every other fact is an answer that the interviewer gives only when asked
+    opens = need(re.search(r"^\*\*What the prompt leaves open\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S), "the '**What the prompt leaves open.**' tables", path).group(1)
+    answers = [c[1].strip().strip('"') for c in rows_of_all(opens)]
+    if len(prompt.split()) > 30 or re.search(r"\d", prompt):
+        print(f"WARNING {path.name}: the prompt is long or holds a number. Move the detail to the table of what it leaves open")
     areas = []
     for m in re.finditer(r"^## \d+\. (.+)$", md, re.M):
         end = re.compile(r"^## ", re.M).search(md, m.end())
         body = md[m.end():end.start() if end else len(md)]
         areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
-    return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "context": context,
+    return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "answers": answers,
             "areas": areas, "md": md, "brief": brief_of_question(md)}
 
 

@@ -1,23 +1,43 @@
 # Q02: Design a nearby places recommender
 
-**Status.** Draft, written 2026-12-28. The collaborator gave the problem setting and 13 dimensions that can come up. Claude put them into six areas, added four questions that the structure needs (1.2, 2.1, 2.3 and 6.3), and wrote the cores and the references, mainly from C3. The collaborator has not reviewed it yet. Two readings to confirm. The collaborator's note says that the interviewer should come up with the dimensions on their own, and this file takes that to mean the candidate. It also asks how to "present" the place database, and this file reads that as how to represent the places for the search and the models (4.1).
+**Status.** Draft, written 2026-12-28. The collaborator gave the problem setting and 13 dimensions that can come up. Claude put them into six areas, added four questions that the structure needs (1.2, 2.1, 2.3 and 6.3), and wrote the cores and the references, mainly from C3. The collaborator has not reviewed it yet. Two readings to confirm. The collaborator's note says that the interviewer should come up with the dimensions on their own, and this file takes that to mean the candidate. It also asks how to "present" the place database, and this file reads that as how to represent the places for the search and the models (4.1). Later the same day the collaborator found the prompt too precise: "it should be intrinsically ambiguous, and the candidate should be able to clear those ambiguities". So the prompt is now the first sentence of their note, and the rest of their problem statement became answers that the interviewer gives when asked.
 
-**The prompt.** "Design the ML backend of a mobile app that recommends nearby places you might be interested in visiting while you are on the go."
+**The prompt.** "Design a machine learning system to recommend nearby places you'd be interested in visiting while you are on the go."
 
-**Context the interviewer gives.** This is also known as a place recommender. The app has two modes. When you open it, it shows a list of recommended places nearby. You can also pick one of six categories, which are bars, landmarks, food, shops, coffee and hotels, and see recommended places of that category. You have a database of 100 million places with rich information about them, and you can use any signal from the device or from the user's profile. You have one month of fully logged session data, from a time when the app just showed the closest places. The system must handle 1 billion queries a day, and you may keep logging and storing everything you need.
+**What the prompt leaves open.** The prompt is ambiguous on purpose, and the interviewer says nothing else about the problem. The candidate clears each ambiguity, by a question or by an assumption said aloud. The interviewer then gives that one answer, and never says what is still open.
 
-**If the candidate asks.** The interviewer gives these facts only when asked. They are assumed, mostly as in C3, and the references use them.
+These ambiguities decide the design. A strong candidate clears most of them in the first five minutes:
 
-- When do users go? Now, within about an hour. Planning a later trip is out of scope.
-- How long is the list? 10 cards.
-- What can a user do with a card? Open it, save it or hide it. In the opened card: tap directions, call or book.
-- What did the old app log? Each list with its places in order, the location and time of the query, and every action in the session. It logged no visits, because a visit happens after the session.
-- How often do users act? Of the cards shown, 5% are opened, 0.5% are saved, and 1% get a tap on directions, a call or a booking. About 0.3% lead to a visit: an estimate, because the old app logged no visits.
-- How many places are near a user? About 3,000 within 1 km in a city center, and about 60 within 8 km in a small town.
-- How fast must it be? About 200ms at p99 on the server.
-- Is the location always known? Only with the user's consent. Some users allow it while the app is open, some also in the background, and some not at all.
-- Are there sponsored places? No.
-- Which markets? Many countries and languages.
+| What is open | The answer, when asked | What it decides |
+|---|---|---|
+| "interested in visiting": what counts as success | "People go to a place they like, and they keep using the app. How to measure that is up to you." | the goal and the labels (1.1, 2.3) |
+| "on the go": now, or a later trip | "Now, within about an hour." | the live location, and places that are open on arrival (1.2, 3.1) |
+| "nearby": how far, and how people travel | "On foot or by car. How far is up to you." | the radius, and the number of places per query (1.2, 4.1) |
+| what the user sees | "A mobile app. When you open it, it shows a list of recommended places nearby. You can also pick a category and see recommended places of that kind." If asked which ones: "Six: bars, landmarks, food, shops, coffee and hotels." | one system for two modes (1.2) |
+| how many places, and what is known about them | "We have a database of 100 million places, with rich information about them." | the stages, the place data and the search (1.2, 3.1, 4.1) |
+| the traffic | "1 billion queries a day." | the stages and their cost (1.2, 6.2) |
+| the data to learn from | "One month of fully logged session data." | the first model (2.1) |
+| how the places in that log were chosen | "The app was just showing the closest places." | what the log cannot teach (2.1, 5.1) |
+| whether more can be logged | "Yes. You can log and store everything you need." | exploration, and better labels (2.1, 2.2) |
+| what is known about the user | "You can use any signal from the device or from the user's profile." | the features, and what is personal (3.2, 3.3) |
+
+The rest are details. The candidate can ask for them, or assume them and go on:
+
+| What is open | The answer, when asked |
+|---|---|
+| the part to design | "The whole ML backend: the data, the models and how they serve. Not the app itself." |
+| the length of the list | "10 cards." |
+| what a user can do with a card | "Open it, save it or hide it. In the opened card: tap directions, call or book." |
+| what exactly was logged | "Each list with its places in order, the location and time of the query, and every action in the session. No visits, because a visit happens after the session." |
+| how often users act | "Of the cards shown, 5% are opened, 0.5% are saved, and 1% get a tap on directions, a call or a booking. We estimate that about 0.3% lead to a visit." |
+| how many places are near a user | "About 3,000 within 1 km in a city center, and about 60 within 8 km in a small town." |
+| how fast it must be | "About 200 milliseconds at p99, on the server." |
+| whether the location is always known | "Only with the user's consent. Some allow it while the app is open, some also in the background, and some not at all." |
+| new users and new places | "Yes, both, and new cities too." |
+| sponsored places | "None." |
+| countries and languages | "Many of both." |
+
+The answers about the app, the places, the traffic, the logs and the user's signals come from the collaborator's problem statement. The others are assumed, mostly as in C3, and the references use them.
 
 **The dimensions.** The collaborator listed 13 dimensions that can come up. A strong candidate raises most of them without being asked. The interviewer never reads the list out, and notes which ones came unasked. The scoring rule stays: a complete solution and 2 or 3 deep dives count, not the number of dimensions.
 
@@ -50,6 +70,7 @@
 
 **The core.** A complete answer says, in a few sentences:
 
+- The ambiguities that decide the design are cleared first, by a question or by an assumption said aloud: what counts as success, now or later, what the user sees, the scale, and the data and how it was made (see "What the prompt leaves open").
 - The goal: users go to a place they like, soon. Intent actions (directions, calls and bookings) per user per day decide. Visits are secondary, because they are late and known for some users only. Retention, hides, latency and closed places shown are guardrails (C3.2.1).
 - What the model predicts: for each place, the probability of a click, a save, an intent action and a visit. The score adds each probability x the value of its action (C3.2.2, C3.2.3).
 - The two modes share one system. A picked category is a filter before any model, and a feature of the models (1.2).
@@ -89,7 +110,7 @@ Optimize for users who go to a place they like, soon after they open the app. In
 
 ### 1.2 The two modes and the scale
 
-**Ask:** How do the two modes, the 100 million places and the 1 billion queries a day shape the system? Take me from those numbers to the stages.
+**Ask:** How do the product and the scale shape the system? Take me from the numbers to the stages.
 
 #### Reference for a deep dive
 
@@ -140,9 +161,9 @@ One funnel with one set of models serves both modes. The number of places near t
 
 ### 2.1 What the month of logs can teach
 
-**Ask:** You have one month of sessions from an app that only showed the closest places. What can you learn from that log, what can you not learn, and what do you do about it?
+**Ask:** What can you learn from the logs you have, what can you not learn, and what do you do about it?
 
-**Interviewer note.** This question is specific to this prompt. If the candidate plans to train on the log and never says that it holds only the closest places, ask about it once.
+**Interviewer note.** The answer rests on one fact: the app was just showing the closest places. Give it only when the candidate asks how the places in the log were chosen. If they plan to train on the log without asking, ask once: "What do you need to know about that log first?" If they still do not ask, say it, go on with this question, and note for the feedback that they missed it.
 
 #### Reference for a deep dive
 
@@ -362,7 +383,7 @@ Give both models the user's tastes and last actions: retrieval in its user tower
 
 ### 4.1 Representing the 100 million places
 
-**Ask:** How would you represent the 100 million places, so that each query finds a good short list near the user?
+**Ask:** How would you represent the places, so that each query finds a good short list near the user?
 
 #### Reference for a deep dive
 
@@ -619,7 +640,7 @@ Release in steps, each one cheaper than the next. Keep the previous version load
 
 ### 6.2 Making it faster
 
-**Ask:** The slowest 1% of the queries take longer than the 200ms budget. How would you make the system faster, and what does each step cost?
+**Ask:** The slowest 1% of the queries take longer than the latency budget. How would you make the system faster, and what does each step cost?
 
 **Interviewer note.** Keep this on the model and the stages. If the candidate turns to servers, caches or databases, ask what they would change in the model.
 

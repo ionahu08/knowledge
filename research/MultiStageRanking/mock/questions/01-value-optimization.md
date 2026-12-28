@@ -1,10 +1,37 @@
 # Q01: Design an ads ranking model for value optimization
 
-**Status.** Draft, written 2026-12-22 from the collaborator's notes, and kept in step with C1 since then: the value multiplier and its two legs, budget-only campaigns, eCVR with its three kinds of heads, their names, and on 2026-12-25 the blend of the click path and the direct path, with no conversion without a click. On 2026-12-24 Claude's drafted answers were removed at the collaborator's request. The collaborator then gave a tentative answer to each question, and Claude improved each one with what C1 teaches: those are the references below. The same day the collaborator set the scoring rule: a candidate is not expected to cover everything, and a complete solution with a few deep dives is what counts. So each area opens with its core, and the references are material for deep dives. Question 4.4 has a lower priority, because production does not predict the variance. Two answers changed C1 itself (preference P27): no model reads the campaign's bid strategy, and the advertiser's average order value is smoothed toward its group. The collaborator's own references are still to come (see "References" at the end).
+**Status.** Draft, written 2026-12-22 from the collaborator's notes, and kept in step with C1 since then: the value multiplier and its two legs, budget-only campaigns, eCVR with its three kinds of heads, their names, and on 2026-12-25 the blend of the click path and the direct path, with no conversion without a click. On 2026-12-24 Claude's drafted answers were removed at the collaborator's request. The collaborator then gave a tentative answer to each question, and Claude improved each one with what C1 teaches: those are the references below. The same day the collaborator set the scoring rule: a candidate is not expected to cover everything, and a complete solution with a few deep dives is what counts. So each area opens with its core, and the references are material for deep dives. Question 4.4 has a lower priority, because production does not predict the variance. Two answers changed C1 itself (preference P27): no model reads the campaign's bid strategy, and the advertiser's average order value is smoothed toward its group. On 2026-12-28 the collaborator set the rule that a prompt is ambiguous on purpose, and that the candidate clears the ambiguities. So the interviewer now gives the prompt alone, and what was the context became answers. The collaborator's own references are still to come (see "References" at the end).
 
 **The prompt.** "Design an ads ranking model for value optimization."
 
-**Context the interviewer gives.** Value optimization (VO) optimizes an advertiser's return on ad spend (ROAS). The system predicts how much a given user will spend after an ad impression. It then bids in proportion to that predicted spend.
+**What the prompt leaves open.** The prompt is ambiguous on purpose, and the interviewer says nothing else about the problem. The candidate clears each ambiguity, by a question or by an assumption said aloud. The interviewer then gives that one answer, and never says what is still open.
+
+These ambiguities decide the design. A strong candidate clears most of them in the first five minutes:
+
+| What is open | The answer, when asked | What it decides |
+|---|---|---|
+| "value optimization": whose value, and what is optimized | "The advertiser's. Value optimization, or VO, optimizes an advertiser's return on ad spend, its ROAS." | the goal (1.1, 1.3) |
+| what the prediction is used for | "The system predicts how much a given user will spend after an ad impression. It then bids in proportion to that predicted spend." | what the model predicts, and why it must be calibrated (1.1, 5.4) |
+| what an advertiser sets | "A daily budget and a bid strategy, and no bid. The platform sets the bid." | the paced bid in the value per impression (1.1) |
+| which campaigns compete | "Volume campaigns, which want the most conversions, and value campaigns, which want the most sales. They share one auction." | one score for both (1.1, 1.3) |
+| what counts as a conversion | "The action the advertiser wants, mostly a purchase, within 7 days after a click on the ad." | the labels and their windows (2.1, 2.4) |
+| where the spend comes from | "The advertiser reports each order and its value. Some reports arrive days after the click, and some have no value." | the value label (1.2, 2.2) |
+| the data to learn from | "The logs of a running ad system: every impression and click, and the reported conversions." | the training rows (2.1) |
+| the traffic | "About 1 billion ad impressions a day. 1% get a click, and 5% of the clicks convert." | how rare each label is (1.2, 2.1) |
+
+The rest are details. The candidate can ask for them, or assume them and go on:
+
+| What is open | The answer, when asked |
+|---|---|
+| the part to design | "The ranking model. The stages before it cut the ads to about 100 per request." |
+| how fast it must be | "About 100 milliseconds for those 100 ads." |
+| where the ads appear | "In a social feed, with one ad slot per request." |
+| the ad formats | "Image and short-video ads, each with a headline." |
+| how a winner pays | "Per impression, at the second price." |
+| how many ads | "5 million active ads, and 100,000 new ones a day." |
+| how many users | "50 million a day. They can opt out of personalization." |
+
+The first two answers are the collaborator's words. The others are C1's assumed answers, and the references use them (C1.2.1 to C1.2.6, C1.3.1).
 
 **How this file is laid out.** Five areas, asked in order: problem navigation, training data, features, modeling, and evaluation.
 
@@ -19,6 +46,7 @@
 
 **The core.** A complete answer says, in a few sentences:
 
+- The ambiguities that decide the design are cleared first, by a question or by an assumption said aloud: whose value, what the prediction is used for, who sets the bid, what counts as a conversion, the data, and the scale (see "What the prompt leaves open").
 - The goal: the advertiser's sales value for its budget. Platform revenue is the primary metric, advertiser value comes second, and users and the system are guardrails (C1.2.1).
 - The value per impression is paced bid x eCVR x m. eCVR comes from the conversion heads, and m = the order value / the advertiser's average order value (C1.2.3, C1.7.1).
 - Why the split: order values exist only on converted rows, which are rare, and the ratio puts every advertiser on one scale (1.1, 1.2).
