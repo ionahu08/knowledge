@@ -1429,6 +1429,23 @@ teach only those. The Note now says the reasons fall into five groups, names D (
 removes the gain) and E (the A/B test cannot see the gain) with a link to A7.8.4, and the "So" bullet
 no longer calls A7.8.2 the full list. A7.2.2 is unchanged, so it still has no forward reference.
 
+**C1, the links to Section B and three corrections (2026-12-27).** The work on C2 and C3 (P39) found these
+problems on C1, and the reader asked for them to be fixed. This entry uses the new section letters.
+- **Links to other pages.** C1 had 11 links to B1.3.6, B5.4.6, B5.8, B7.2.2, B7.2.3, B7.8.2 and B7.8.4. A
+  Section C page links to no other page (LEARNING-DESIGN.md, section 7), so C1 now says what each link led to:
+  - The Note of C1.5 names the reasons of groups D and E, and of group A, itself. So the reader who looked for
+    groups D and E still finds them. It also names survivorship bias, and says what sample vs population means.
+    A Source line cites core B7.11.
+  - C1.5.1.1 has its own example of IPW, with two ads: a plain average CTR of 1.2% where equal exposure gives
+    2%. It takes the place of "a naive 14% becomes 30%", which was worked only on the B7 page.
+  - The Terms of C1.2.1 still say that the wiki writes pCTR and pCVR (P24), with no link.
+- **C1.6.3.1.** The Why block had no closing tag since 2026-12-23, so Terms and Follow-ups were inside it. They
+  are blocks of their own again.
+- **C1.6.4.2.** The Terms, the first follow-up and the Source line still had the PFFN of P32, one matrix. They now
+  follow P34: a small FFN with two matrices and two biases, built from the user's features.
+- **The link graph.** Nine links of the text were missing from `tree-data`, and three links of `tree-data` had no
+  "see" in the text. Both now agree: 135 links.
+
 **C1.5.1.1, the biases by cause, kind and fix (2026-12-19).** The reader asked whether the four biases
 cause the gap between training and serving, or come from it. The box now starts with the cause (the
 log is written by the old model), puts the four biases in two kinds (winners only and position make the

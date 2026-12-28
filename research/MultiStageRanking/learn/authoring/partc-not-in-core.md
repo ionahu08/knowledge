@@ -9,7 +9,7 @@ says so. No claim names what a company runs internally.
 When core gains one of these claims, cite core in that topic's Source line and delete the row here.
 Listed 2026-12-11.
 
-## C1 Interview design: ads recommendation (132)
+## C1 Interview design: ads recommendation (137)
 
 C1 was renumbered on 2026-12-12, when its Baseline branch was removed, and its Problem navigation was
 reorganized the same day. On 2026-12-13 its data branch was split into Training data and labels
