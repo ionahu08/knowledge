@@ -290,10 +290,11 @@
         if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
         if (leaks(x, open).length) miss.push('the opening gives away: ' + leaks(x, open).join(' | '));
         const names = qa('#phases .row span:first-child').map(e => e.textContent), mins = qa('#phases .row span:last-child').map(e => Number((e.textContent.match(/([\d.]+) min$/) || [])[1]));
-        const want = ['Open and clarify', ...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
+        const own = x.plan.length ? [...x.plan, iv.plan[iv.plan.length - 1]] : null;      // the question's own time plan, if it sets one
+        const want = own ? own.map(p => p.phase) : ['Open and clarify', ...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
         if (names.join() !== want.join()) miss.push('phases: ' + names.join());
         if (mins.reduce((a, b) => a + b, 0) !== Number(st.length_minutes)) miss.push('minutes: ' + mins.join());
-        if (names.some((n, i) => n !== 'Deep dives' && mins[i] !== iv.plan.find(p => p.phase === n).minutes)) miss.push('a phase other than the deep dives changed: ' + mins.join());
+        if (own ? own.some((p, i) => mins[i] !== p.minutes) : names.some((n, i) => n !== 'Deep dives' && mins[i] !== iv.plan.find(p => p.phase === n).minutes)) miss.push('a phase other than the deep dives changed: ' + mins.join());
         if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
         if (lastLine().text !== open || lastLine().voice !== st.voice || lastLine().rate !== Number(st.voice_rate)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
         ok('15 ' + x.id + ' ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + '; ' + mins.join(' ') + ')', !miss.length, miss.join('; '));
@@ -322,6 +323,20 @@
       const f = window.__json[window.__json.length - 1].input, rows = qa('#fb .lv');
       ok('17 ' + x.id + ' the feedback asks for its ' + x.signals.length + ' signals', f.includes(x.md) && f.includes('"signals": [{"name": "' + x.signals[0] + '"') && f.includes('(' + x.signals.join('; ') + '), in this order'), f.slice(-400));
       ok('17 ' + x.id + ' each signal is shown', rows.length === 3 + x.signals.length && x.signals.every((n, i) => rows[3 + i].textContent.startsWith(n)) && rows[3].querySelector('.pill').className === 'pill Solid' && qa('#fb h3').some(h => h.textContent === 'Signals'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
+    }
+
+    // a question with its own time plan: the clock line gives the general part its minutes, then says to push to the focus
+    const clock = () => { const c = lastCall().input; return c[c.length - 1].content; };
+    for (const x of QS.filter(x => x.plan.length)) {
+      await start(x, 0);
+      const p = x.plan.find(p => p.general);
+      const reply = () => window.__replies.push('Go on.\n@@STATE\n{"phase":"' + p.phase + '","end":false,"diagram":"","note":""}');
+      reply(); await sendText('Let me start with the goal.');
+      reply(); await sendText('First the general system.');
+      ok('18 ' + x.id + ' the general part gets its minutes', nowPhase() === p.phase && clock().includes('gets at most ' + p.general + ' min'), clock());
+      window.__skew += (p.general + 0.5) * 60000;
+      reply(); await sendText('And one more detail.');
+      ok('18 ' + x.id + ' then the clock says to push to the focus', clock().includes('push to the focus of the question now') && !clock().includes('OVER BUDGET'), clock());
     }
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
   out();

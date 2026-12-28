@@ -1,6 +1,6 @@
 """Build mock/app/data.js, the interview room's data, from the md files:
   mock/questions/NN-*.md      one question each: title, prompt, the answers to what it leaves open, areas and their Ask lines,
-                              the signals the feedback reports (optional), the full text
+                              the signals the feedback reports (optional), its own time plan (optional), the full text
   mock/interviewers/NN-*.md   one persona each: name, style, time plan, settings, lines, the full text
 Each also gets a "brief": the text sent with every reply during the session, without the parts
 only the feedback needs. Every brief leaves out the file's Status paragraph, its history. A question's
@@ -101,13 +101,16 @@ def question(path):
     # optional: what the feedback reports beside the areas, one name per row of the table under "The signals."
     sig = re.search(r"^\*\*The signals\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S)
     signals = [r[0] for r in table(sig.group(1))] if sig else []
+    # optional: the question's own time plan, in place of the interviewer's: part, minutes, and how many of them the general part may take
+    own = re.search(r"^\*\*The time\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S)
+    plan = [{"phase": r[0], "minutes": float(r[1]), "general": float(r[2]) if r[2] else None} for r in table(own.group(1))] if own else []
     areas = []
     for m in re.finditer(r"^## \d+\. (.+)$", md, re.M):
         end = re.compile(r"^## ", re.M).search(md, m.end())
         body = md[m.end():end.start() if end else len(md)]
         areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
     return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "answers": answers,
-            "areas": areas, "signals": signals, "md": md, "brief": brief_of_question(md)}
+            "areas": areas, "signals": signals, "plan": plan, "md": md, "brief": brief_of_question(md)}
 
 
 def interviewer(path):
@@ -136,6 +139,12 @@ for iv in ivs:
         missing = [a["name"] for a in q["areas"] if a["name"] not in phases]
         if missing:
             print(f"WARNING {iv['name']}'s time plan has no phase for {q['id']} areas: {', '.join(missing)}")
+        # a question's own plan holds each area in order, and with the interviewer's last part it fills the round
+        own = [p["phase"] for p in q["plan"]]
+        if own and (own[1:] != [a["name"] for a in q["areas"]] or own[0] != iv["plan"][0]["phase"]):
+            print(f"WARNING {q['id']}: its time plan does not hold '{iv['plan'][0]['phase']}' and then each area in order")
+        if own and sum(p["minutes"] for p in q["plan"]) + iv["plan"][-1]["minutes"] != float(iv["settings"]["length_minutes"]):
+            print(f"WARNING {q['id']}: its time plan and {iv['name']}'s last part do not add up to {iv['settings']['length_minutes']} minutes")
 VOICES = ("buttery", "airy", "glassy", "rounded")      # the voices the tts capability offers
 heard = {}
 for iv in ivs:

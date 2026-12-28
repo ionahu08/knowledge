@@ -6,7 +6,7 @@ fakes the dictation and tts capabilities. drive.js plays the candidate: it answe
 ends a turn with Enter, draws on the board, turns on the interviewer's voice, asks for a hint, types commands,
 jumps the clock forward to fire the room's time lines, ends the session and opens the feedback. Then it starts
 each question with each interviewer in turn, and runs a short session of the second question, and of each
-question with its own signals, up to the feedback.
+question with its own signals, up to the feedback. For a question with its own time plan it checks the clock line.
 ?iv=N makes the first Start pick interviewer N (0 is the first).
 The test page is built in a temporary folder, so nothing here changes. Uses the Chrome that learn/check.py uses."""
 import pathlib, re, shutil, subprocess, sys, tempfile

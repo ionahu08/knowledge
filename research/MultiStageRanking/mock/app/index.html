@@ -273,6 +273,8 @@ function lastYou() { for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].k 
 
 /* the interviewer, with the time plan fitted to this question: a phase for an area that only other questions have is left out, and the deep dives get its minutes */
 function cast(iv) {
+  // a question can set its own time plan: then only the interviewer's last part, the candidate's questions, stays
+  if (Q.plan.length) return Object.assign({}, iv, {plan: [...Q.plan, iv.plan[iv.plan.length - 1]].map(p => Object.assign({}, p))});
   const own = Q.areas.map(a => a.name), any = M.questions.flatMap(q => q.areas.map(a => a.name));
   const plan = iv.plan.filter(p => own.includes(p.phase) || !any.includes(p.phase)).map(p => Object.assign({}, p));
   const sum = ps => ps.reduce((n, p) => n + p.minutes, 0), deep = plan.find(p => p.phase === 'Deep dives');
@@ -516,6 +518,9 @@ function clockText() {
   const last = S.log[S.log.length - 1];
   let s = '[Room clock] ' + fmt(t) + ' used of ' + fmt(total()) + '. Phase now: ' + P[cur].phase + ', ' + fmt(u) + ' in, budget ' + P[cur].minutes + ' min' +
           (u > b && cur < P.length - 1 ? '. OVER BUDGET: move on in this message, for the sake of time' : '') + '. Plan: ' + plan + '.';
+  const g = P[cur].general;            // the question's own plan: how long the general part of this phase may take
+  if (g) s += u >= g * 60000 ? ' The general part of this phase had ' + g + ' min, and they are over: push to the focus of the question now, if you are not there yet.'
+                             : ' The general part of this phase gets at most ' + g + ' min. Then push to the focus of the question.';
   if (t >= total()) s += ' Time is up: close the interview as your session steps say.';
   else if (total() - t <= 5 * 60000) s += ' Less than 5 minutes remain: steer to what is not covered yet.';
   const h = S.hints[cur] || 0, max = IV.settings.hints_per_area;
