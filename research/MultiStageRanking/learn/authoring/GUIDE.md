@@ -187,8 +187,9 @@ eCVR is the number that the auction reads. The three kinds of heads and their lo
 names: the CTR head, the POST_CLICK_CVR head and the POST_IMPRESSION_CVR head. C1 no longer writes
 pCTR, pCVR or pConv, nor "click head", "CVR head" or "conv head". The old names stay in five places
 on purpose. The Terms of C1.2.1 say that Section B writes pCTR and pCVR (B1.3.6). The Source line of
-C1.2.3 says that core writes them. Three Source lines cite a core section whose title holds pCTR. C2
-names the ads score once, with the new names. CTR and CVR also stay the names of the observed rates,
+C1.2.3 says that core writes them. Three Source lines cite a core section whose title holds pCTR. C2 and
+C3 use none of these names: C2 writes p_click, p_watch and P(none), and C3 writes pClick, pSave, pIntent
+and pVisit. CTR and CVR also stay the names of the observed rates,
 so a sentence that could mean either one says "the predicted CTR". A conversion with no click is a
 view-through conversion. The value per impression is the paced bid x eCVR, never
 "CTR x POST_CLICK_CVR", which names only the conversions after a click.

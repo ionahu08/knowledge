@@ -6,14 +6,15 @@ applied to. Read it before editing any Section C page.
 
 On 2026-12-27 the section letters were swapped: A1-A9 (the recommender) became B1-B9, and B1 and B2 (the ML
 fundamentals) became A1 and A2. Only the letter changed: old A5.4.2 is now B5.4.2, and old B1.6 is now A1.6.
-Entries dated before that day use the old letters.
+Entries dated before that day use the old letters. P39, and what the table says about P39, use the new ones.
 
 How to apply a preference:
 
 - Apply it to C1 first. Apply it to C2 and C3 only when the reader asks. (On 2026-12-13 the
   collaborator asked for C1's whole frame on C2 to C4: "including how things are rolled out, how to group
   things to make it easier to understand, how to separate 'what should lay out' vs what's explanation,
-  etc. just make the rest similar with C1". So P2 to P6 were applied to them that day.)
+  etc. just make the rest similar with C1". So P2 to P6 were applied to them that day. On 2026-12-27 the
+  reader asked again, for everything decided on C1 since then: P39.)
 - Follow the frame, not every word of it. Where the reader's version is wrong or incomplete, the page
   follows what is correct, and the "Corrections" list below says what changed and why. The reader asked
   for this list, so that they know what they had wrong or missed.
@@ -32,44 +33,45 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 
 | # | Preference | Set | Applied to | Pending |
 |---|---|---|---|---|
-| P1 | The baseline is two-tower + DCNv2, with no simpler ladder; since 2026-12-19 C1's upgrade splits the ranker into an InterFormer-style user tower and a DCNv2 mixed tower | 2026-12-12, 2026-12-19 | C1, C2, C3 | the new upgrade on C2 and C3, which keep Wukong, when the reader asks |
+| P1 | The baseline is two-tower + DCNv2, with no simpler ladder; since 2026-12-19 C1's upgrade splits the ranker into an InterFormer-style user tower and a DCNv2 mixed tower | 2026-12-12, 2026-12-19 | C1, C2, C3 (the InterFormer ranker is the upgrade on C2 and C3 since 2026-12-27, P39) | - |
 | P2 | The facts are grouped in the reader's order; they sit in the Scale topic, not the root | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
 | P3 | Problem navigation follows the reader's frame (six topics); since 2026-12-13 it says what, not how, and keeps what to lay out apart from the explanations | 2026-12-12, 2026-12-13 | C1, C2, C3 | - |
 | P4 | Data, labels and features follow the reader's six-part frame; since a later change the same day, in two branches (Training data and labels, then Features) | 2026-12-13 | C1, C2, C3 | - |
 | P5 | One word for what the advertiser sets: the bid, with its unit; CPC, target CPA and CPM appear only in one names note | 2026-12-13; changed by P21 on 2026-12-23 | C1 | - (C2 and C3 have no advertisers) |
 | P6 | Every topic keeps what to lay out apart from the explanations: a framed box, then closed Why, Terms and Follow-ups blocks | 2026-12-13 | C1, C2, C3 | - |
-| P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1 | C2, C3 (after the reader reviews C1) |
-| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2; C1.6.3 on 2026-12-19) | C2.5.1, C3.6.1, when the reader asks |
-| P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1 | C2 (Re-ranking and exploration comes after evaluation), when the reader asks |
-| P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16; changed by P11 on 2026-12-17 | C1 | C2, C3, when the reader asks |
-| P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1 | C2, C3, when the reader asks |
-| P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1) | C2, C3, when the reader asks |
-| P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4) | C2, C3, when the reader asks |
-| P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2) | other C1 Why blocks, C2, C3, when the reader asks |
-| P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1) | C2, C3, when the reader asks |
-| P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9) | C2, C3, when the reader asks |
-| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23; changed by P21 on 2026-12-23 and by P23 on 2026-12-24 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | C2, C3, when the reader asks |
-| P18 | The choice between the design and one alternative reads as Pros, then Cons, each a numbered list with bold leads, then a "So:" that says when to switch; not a two-column table | 2026-12-23 | C1 (C1.6.3.1) | C2, C3, when the reader asks |
-| P19 | A comparison of several models reads as a chain: each model has How, Pros and Cons, and each con names the later model that fixes it; a table sums up the chain (Model, Fixes from the model before, Leaves open); where two models fix two different cons, they are two branches, closed by "Why X over Y here" | 2026-12-23 |
+| P7 | No long paragraph: a paragraph of several points becomes a lead sentence and bold-lead bullets, with no content lost | 2026-12-14 | C1; C2 and C3 on 2026-12-27 (P39) | - |
+| P8 | A modeling topic follows the reader's model frame (overview, architecture, training, inference, evaluation), in numbered parts that each keep P6's two layers | 2026-12-15 | C1 (C1.5.1, C1.5.2; C1.6.3 on 2026-12-19); C2 (C2.6.2 to C2.6.4) and C3 (C3.7.2 to C3.7.4) on 2026-12-27 (P39) | - |
+| P9 | The branches follow the request path, and Evaluation and deployment is the last branch before the summary | 2026-12-16 | C1; C2 and C3 on 2026-12-27 (P39) | - |
+| P10 | Training data and labels has three topics: the logs, the labels, then the typical challenges and their fixes, one part per problem | 2026-12-16; changed by P11 on 2026-12-17 | C1; C2 and C3 on 2026-12-27 (P39) | - |
+| P11 | The data challenges are their own branch after Features, in four topics that follow the parts of a training row (labels, features, time, probabilities), with cold start, training-serving consistency and drift among them | 2026-12-17 | C1; C2 (C2.5) and C3 (C3.6) on 2026-12-27 (P39) | - |
+| P12 | The feature groups follow the reader's six-group template (user, item, interaction, context and time, social graph, other models), with a column for opted-out users | 2026-12-17 | C1 (C1.4.1); C2 (C2.4.1) and C3 (C3.5.1) on 2026-12-27 (P39) | - |
+| P13 | The Features branch lists the features first, then says how they are computed and prepared: groups, counters, then feature engineering by type as one topic with three parts | 2026-12-17 | C1 (C1.4); C2 (C2.4) and C3 (C3.5) on 2026-12-27 (P39) | - |
+| P14 | A long Why block is organized for memory: one section per numbered part of the box, its items in the order of the box's table, and What goes wrong in the same order | 2026-12-17 | C1 (C1.4.1, C1.4.2); C2 and C3 on 2026-12-27 (P39) | other C1 Why blocks, when the reader asks |
+| P15 | The eligibility rules are their own topic, the first of the models branch (Rules and models), because they run first on the request path | 2026-12-22 | C1 (C1.6.1); C2 (C2.6.1) and C3 (C3.7.1) on 2026-12-27 (P39) | - |
+| P16 | Evaluation and Deployment are two branches. Each model's evaluation is a part of C1.8.2, not a part of its model topic, and Deployment has three topics: monitoring (model, system, user negative feedback, business), offline retraining and online learning, staged rollout and rollback | 2026-12-22 | C1 (C1.8, C1.9); C2 (C2.8, C2.9) and C3 (C3.8, C3.9) on 2026-12-27 (P39) | - |
+| P17 | Value optimization beside conversion optimization: the value head predicts a multiplier and not dollars, conversions and value are split into a day-1 leg and a days 2-7 leg, the auction reads a paced bid, and one tree gives each ad a total value with a quality value and a subsidy; the ranker has seven masked heads on one body, and each mask goes by the head's label, never by the ad's goal. New material is integrated into the topics that exist, with no new topic or part | 2026-12-22, 2026-12-23; changed by P21 on 2026-12-23 and by P23 on 2026-12-24 | C1 (C1.2.1, C1.2.2, C1.3.1, C1.3.2, C1.4.1, C1.5.1.3, C1.6.3, C1.6.4, C1.7.1 to C1.7.4, C1.8.1, C1.8.2.2) | none: C2 and C3 have no order values |
+| P18 | The choice between the design and one alternative reads as Pros, then Cons, each a numbered list with bold leads, then a "So:" that says when to switch; not a two-column table | 2026-12-23 | C1 (C1.6.3.1); C2 (C2.6.3.1) and C3 (C3.7.3.1) on 2026-12-27 (P39) | - |
+| P19 | A comparison of several models reads as a chain: each model has How, Pros and Cons, and each con names the later model that fixes it; a table sums up the chain (Model, Fixes from the model before, Leaves open); where two models fix two different cons, they are two branches, closed by "Why X over Y here" | 2026-12-23 | C1 (C1.6.3.1); as one short table, C2 (C2.6.3.1) and C3 (C3.7.3.1) on 2026-12-27 (P39) | - |
 | P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23; changed by P38 on 2026-12-27 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
 | P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
-| P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01 | none: C2 and C3 keep one calibrator per head, because the chain is the ads design |
+| P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01; steps 1 and 2 on C2 (C2.5.4.2) and C3 (C3.6.4.2) on 2026-12-27 (P39) | none: step 3 and value calibration belong to the ads design |
 | P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day; the blend, the conversions with no click and the label of row d changed by P36 on 2026-12-25 | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
-| P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24; changed by P37 and P38 on 2026-12-27 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01 | C2 and C3 keep the inverse-frequency task weights of core: the reader did not ask for them |
-| P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds. C2 and C3 were not asked for |
+| P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24; changed by P37 and P38 on 2026-12-27 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01; C2 (C2.6.3.3) and C3 (C3.7.3.3) on 2026-12-27 (P39), with no sentence on production | - |
+| P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links); C2 and C3 on 2026-12-27 (P39) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds |
 | P27 | No model reads the campaign's bid strategy as a feature: the auction reads it, and as an input the model would learn which users each strategy's auctions won. The advertiser's average order value, which the value label and the max bid use, is smoothed toward its category's average in its market with k = 50 pseudo-orders, in place of dropping an advertiser's rows from the value label until it has 50 orders | 2026-12-24 | C1 (C1.3.2, C1.4.1, C1.5.2.1, C1.6.2.1, C1.7.2; two new links and one link reason), mock Q01 (answers 3.1 and 3.4) | none: C2 and C3 have no campaigns and no order values |
-| P28 | The InterFormer ranker's pooling block is named the summarizer. Its method keeps the name attention pooling, and it is PMA (pooling by multihead attention), shown in full: learned seeds as the queries, W_q, W_k, W_v, W_o, 4 heads. It pools each of the four lists into its own 32 rows, so 4 x 32 = 128 summary rows join the 32 user rows | 2026-12-24 | C1 (C1.6.4 and its four parts, C1.8.2.3, one link reason) | none: C2 and C3 have no such block |
-| P29 | The InterFormer ranker's optional transformer layers run within each list: an event reads the other events of its own list, never those of the other three. One layer is then about 89 million multiply-adds, against 120 million for the 400 events together | 2026-12-24 | C1 (C1.6.4 and its parts 1, 2 and 4, C1.8.2.3) | none: C2 and C3 have no such block |
+| P28 | The InterFormer ranker's pooling block is named the summarizer. Its method keeps the name attention pooling, and it is PMA (pooling by multihead attention), shown in full: learned seeds as the queries, W_q, W_k, W_v, W_o, 4 heads. It pools each of the four lists into its own 32 rows, so 4 x 32 = 128 summary rows join the 32 user rows | 2026-12-24 | C1 (C1.6.4 and its four parts, C1.8.2.3, one link reason); C2 (C2.6.4.2) and C3 (C3.7.4.2) on 2026-12-27 (P39) | - |
+| P29 | The InterFormer ranker's optional transformer layers run within each list: an event reads the other events of its own list, never those of the other three. One layer is then about 89 million multiply-adds, against 120 million for the 400 events together | 2026-12-24 | C1 (C1.6.4 and its parts 1, 2 and 4, C1.8.2.3); C2 (C2.6.4.2) and C3 (C3.7.4.2) on 2026-12-27 (P39) | - |
 | P30 | C1.7.3 opens its lay-out with the intuition of pacing from the campaign's side: it takes part in every auction, at a level that spends its daily budget by tonight, wins where its ad fits the user best and the price is low enough, and bids a bit lower when it spends too fast and a bit higher when too slow | 2026-12-24 | C1 (C1.7.3) | none |
 | P31 | C1.7.1 opens its lay-out with the steps of one request, from the refresh to the price; its example of the two bid strategies gains a third ad, X, that converts more often but has small orders, so m changes the winner, and the example shows the price | 2026-12-24 | C1 (C1.7.1) | none |
 | P32 | C1.6.4.2 writes the PFFN's weight generator in the most familiar form, as the paper's appendix does: one linear transform, W_PFFN = X_sum W, and the PFFN as W_PFFN e, a linear layer whose matrix comes from the user; no sum of outer products and no other reading; it states that W_PFFN has rank at most 8 | 2026-12-24 | C1 (C1.6.4.2) | none |
 | P33 | C1.6.4.2's Why has no section "DHEN in place of DCNv2" and no section "How it relates to the InterFormer paper"; the traces of both go with them (the summary entries, the Source clauses, the DHEN term, the core A5.7 citation) | 2026-12-24 | C1 (C1.6.4.2) | none |
-| P34 | C1.6.4.2's PFFN is a small MLP, 128 -> 64 -> 128 with ReLU, and its two matrices and two biases come from a weight generator MLP with a bottleneck of 256, whose long output vector is cut and reshaped; replaces P32's single linear transform | 2026-12-24 | C1 (C1.6.4.1-C1.6.4.4, C1.8.2.3) | none |
+| P34 | C1.6.4.2's PFFN is a small MLP, 128 -> 64 -> 128 with ReLU, and its two matrices and two biases come from a weight generator MLP with a bottleneck of 256, whose long output vector is cut and reshaped; replaces P32's single linear transform | 2026-12-24 | C1 (C1.6.4.1-C1.6.4.4, C1.8.2.3); C2 (C2.6.4.2) and C3 (C3.7.4.2) on 2026-12-27 (P39) | - |
 | P35 | the value multiplier heads are scored by normalized RMSE, the head's RMSE over the RMSE of always predicting 1.0 (every order at the advertiser's average, which a model that knows nothing about the user predicts), as the probability heads are scored by NE, the log loss over the log loss of always predicting the average rate | 2026-12-25 | C1 (C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.9.3) | none |
 | P36 | The three kinds of heads predict the conversions after a click. The eCVR of each leg = alpha x CTR x POST_CLICK_CVR + (1 - alpha) x POST_IMPRESSION_CVR: the click path and the direct path, blended to make eCVR more stable, because each path has a strength (click path: more training signal, a rare event split into two more common ones; direct path: no sample selection bias, no compounding error) and a weakness (click path: sample selection bias, errors that multiply; direct path: very sparse labels, so noisier). A row with a conversion and no click is masked in the POST_IMPRESSION_CVR loss. The material does not talk about conversions with no click. Replaces P23's nested blend and its view-through conversions | 2026-12-25 | C1 (C1.2.1, C1.2.2, C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3.1 to C1.6.3.4, C1.6.4.1, C1.7.1, C1.7.2, C1.8.1, C1.8.2.2, C1.9.1), mock Q01 | none: C2 and C3 have no advertisers and no auction |
-| P37 | Production's focused models are a topic of their own, C1.6.5, beside the design's one model: a CTR model, a CVR model (POST_CLICK_CVR and POST_IMPRESSION_CVR) and a value model, each multi-task, with main heads that are served and calibrated and auxiliary heads that are trained and never served; the seesaw as the reason; eCVR reads CTR from the CTR model and both kinds of CVR from the CVR model; MetaBalance toward each model's main head. Elsewhere only contradicting lines change. Replaces P25's two production models | 2026-12-27 | C1 (C1.6.5 new; C1.6 intro, C1.6.3.1, C1.6.3.3; Trade-offs across stages renumbered C1.6.6), mock Q01 | C2 and C3 keep their models: the reader did not ask for them |
-| P38 | The long-dwell and hide heads stay as auxiliary heads that help the main heads predict better: never served, never calibrated, no launch gate. The quality value is computed from the ad's real hides and reports, not from predictions; the page drops every sentence on the heads feeding it, and the heads get a short mention only. Revises P20 | 2026-12-27 | C1 (C1.2.3, C1.5.4.2, C1.6, C1.6.3.1 to C1.6.3.4, C1.7, C1.7.1, C1.7.4, C1.8.2.2, C1.10), mock Q01 | none: C2 and C3 have no auction |
+| P37 | Production's focused models are a topic of their own, C1.6.5, beside the design's one model: a CTR model, a CVR model (POST_CLICK_CVR and POST_IMPRESSION_CVR) and a value model, each multi-task, with main heads that are served and calibrated and auxiliary heads that are trained and never served; the seesaw as the reason; eCVR reads CTR from the CTR model and both kinds of CVR from the CVR model; MetaBalance toward each model's main head. Elsewhere only contradicting lines change. Replaces P25's two production models | 2026-12-27 | C1 (C1.6.5 new; C1.6 intro, C1.6.3.1, C1.6.3.3; Trade-offs across stages renumbered C1.6.6), mock Q01; one sentence each on C2 (C2.6.3.1) and C3 (C3.7.3.1) on 2026-12-27 (P39) | none: C2 and C3 keep one model, and have no topic on focused models |
+| P38 | The long-dwell and hide heads stay as auxiliary heads that help the main heads predict better: never served, never calibrated, no launch gate. The quality value is computed from the ad's real hides and reports, not from predictions; the page drops every sentence on the heads feeding it, and the heads get a short mention only. Revises P20 | 2026-12-27 | C1 (C1.2.3, C1.5.4.2, C1.6, C1.6.3.1 to C1.6.3.4, C1.7, C1.7.1, C1.7.4, C1.8.2.2, C1.10), mock Q01; the hide as an auxiliary head on C2 (C2.6.3) and C3 (C3.7.3) on 2026-12-27 (P39) | none: C2 and C3 have no quality value |
+| P39 | C2 and C3 follow C1's frame and the design decisions that are not about ads, each with its own problem, facts and numbers: the branches in C1's order, the DCNv2 ranker with no sequence feature, the InterFormer ranker as the upgrade in place of Wukong, MetaBalance and a grid search, calibration in two steps, the hide as an auxiliary head, no survey of papers | 2026-12-27 | C2, C3 (every branch) | - |
 
 ---
 
@@ -4491,3 +4493,117 @@ quality value and the two heads.
 **Checked.** build.py; check.py with rendering in light and dark (20 figures, 0 JS errors; the same six lint lines and
 the same tree note as the last commit); check-constants; the DCNv2 figure and the new topic looked at in screenshots;
 Q01's citations; the room's test.
+
+## P39. C2 and C3 follow C1's frame and design decisions
+
+**The reader's words (2026-12-27).** "now please update C2 and C3 by referencing C1 go go go, plesae use 2 sub-agents to
+do this."
+
+This entry uses the new section letters, and so do the tables of the same day in `tree-moves.md`.
+
+**The rule.** C2 and C3 take C1's frame and every design decision that is not about ads. Each page keeps its own problem,
+facts and numbers, names no other page, and is one full answer on its own.
+
+- **The frame (P7 to P16).** The branches run in C1's order. The data challenges are a branch of their own, the
+  eligibility rules are the first topic of Rules and models, and Evaluation and Deployment are two branches before the
+  summary. The long topics hold numbered parts, 29 on each page.
+- **The first ranker (P26)** is DCNv2 with C1's sizes: 300 numbers in, 2 low-rank cross layers of rank 75 beside a deep
+  network of 1,024 -> 512 -> 256 -> 128, and 428 numbers out. It reads no list of the user's actions.
+- **The upgrade (P1, P28, P29, P34)** is the InterFormer ranker with C1's sizes and names, in place of Wukong. Wukong is
+  one row of the table that compares the ranking models. C2's four lists are clicks, watches over 30 seconds, likes with
+  shares and rewatches, and skips. C3's are opened, intent, saved and visited.
+- **The heads.** C2 serves click, watch>30s and engagement. C3 serves click, save, intent and visit. On both, the hide is an
+  auxiliary head: it helps the shared layers, and it is never served (P38).
+- **The rows of each head.** The click head is corrected with the downsampling formula. In every other loss a kept row with no
+  click counts 1 / w times, so those heads train at the real rate, and no formula has to correct them.
+- **The task weights (P25)** come from MetaBalance and then a grid search. The pages do not say what production trains.
+- **One model.** MMoE, then PLE, when two heads conflict. One focused model per main prediction when no task weights make every
+  head good at once: one sentence, no topic (P37).
+- **Calibration (P22)** keeps its first two steps: the training correction, then one bucket layer per served number.
+- **The metrics.** Per head: log loss, NE, AUC, AUC per user or per request, and the calibration ratio. nDCG@10 for the final
+  score, and Recall@100 for retrieval.
+- **No survey (P26).** The table below lists what left.
+- **Ten items per request.** C1 shows one ad per request. C2 and C3 show 10 items, so what rests on the rows of a request was
+  derived again: the shared features and the lists are logged once per request, a request's rows stay on one side of the
+  split, the counters are cut at the request time, and the user tower runs once in training for all the kept rows of a request.
+
+**What stays C1's own,** because it is about ads: the auction, the bids and the budgets; eCVR and its two paths; the value
+multiplier, the quality value and the subsidy; step 3 of the calibration chain and value calibration; the topic on
+production's focused models.
+
+**One rule for the slot, added by Claude.** C1 passes the real position of the ad slot at serving, because the slot is
+reserved before the ranking runs. C2 and C3 rank before any slot is known, so serving gives every candidate slot 1. A served prediction
+then means "the rate if this item were shown in slot 1", and all the candidates can be compared. So:
+
+- What reads the level scores each logged row with the slot it had: the fit of the bucket layers, log loss, NE and the
+  calibration ratio.
+- What reads the order gives every row slot 1, as at serving: AUC, AUC per user or per request, and nDCG@10.
+- The served predictions in the log are for slot 1. They check serving (the logged features, scored again, must give the same
+  numbers), and they are not compared with the observed rates as they are.
+
+Bucket layers fit on slot-1 predictions would compare a slot-1 prediction with a click rate over slots 1 to 10. With
+relative rates of 1.0, 0.6 and 0.2 (illustrative), every multiplier would come out near 0.6. A bucket with too few rows, which keeps
+1.0, would then read about 1.7 times too high beside its neighbours.
+
+**The record table.** C2.3.1 and C3.4.1 take the order that C1.3.1 got the same day: the arm, the model versions, the
+features, the predictions, then who picked the item.
+
+**Choices on C2, for the reader to confirm.**
+
+1. The slot is a table with one learned number per slot and head, added to the head's raw score.
+2. The vector index is IVF_PQ with 8-byte codes: 36 GB, 1 million cells, 10 searched. The plain vectors would take 768 GB.
+3. The grid search fixes the click head's scale at 1 and tries three values for each other head: 27 runs.
+4. Retrieval's positives are weighted 0.5, 1.0 and 2.0, with at most 100 clicks per user and a half-life of 7 days.
+5. A new user's first request fills 100 slots with two-tower 10, content-based 30, popularity 60, and none from the other two.
+6. The eligibility rules run inside retrieval's 50ms, in three groups and at two speeds. A private video is a new rule.
+7. The 10 videos of a request count the ad slot, as on the old page. If ads are logged elsewhere, 200 million rows a day
+   become 180 million.
+8. When a user takes two actions on one video, the engagement class is the rarer one.
+
+**Choices on C3, for the reader to confirm.**
+
+1. The save button and the intent buttons sit inside the opened card, and a visit counts only after an opened card. A user who
+   went without opening the card gives a missing visit label, not a 0.
+2. The 0.3% visit rate is measured on users who allow background location, so 1.2 million visits a day is an upper bound.
+3. Every request with a radius gets an exact scan, up to 20,000 places. An ANN index serves only a search with no radius,
+   such as a whole country.
+4. The places a user hid and the filter the user picked are eligibility rules.
+5. The list of visited places is location data, with its own privacy rule.
+6. Retrieval counts a click as 0.2 of an intent action, and adds 32 negatives from the same area.
+7. The ranker retrains daily.
+
+**Corrections to the old pages.**
+
+| Page | Old | Now |
+|---|---|---|
+| C2.2.3 | 96% of plays have no engagement | per impression, 99.66%, because the ranker scores impressions |
+| C2.5.4.1 | a 5% sample, and then w = 0.093 | one step: w = 0.093 keeps 34 million rows a day |
+| C2.7.2 | the MMR example at alpha 0.5; 10 of 50 is about 10 billion subsets | alpha 0.6, which the design runs; 9 of 50, because one slot is the ad's, about 2.5 billion |
+| C2.6.5 | the recall ceiling at 60%; pre-ranking ends at 300 | 65%, the recall that this design reaches; it ends at 100, because 300 videos take the ranker about 150ms |
+| C2.8.1 | the base-rate log loss 0.0980, at 2% | 0.0227, at the real 0.34% |
+| C3.4.2 | every head trains on all impressions | the visit head leaves out the rows with no visit label |
+| C3.7.5 | the wide radius is 32 km | 8 km in a big city, by the page's own radius rule |
+| C3.7.2.4 | an index is rebuilt at each retrain | the place vectors are computed again; an exact scan needs no index |
+
+**What left the pages, and where the wiki teaches it.**
+
+| Left | Core |
+|---|---|
+| Wukong as the upgrade: the scaling laws, sparse against dense scaling, its layer | B5.7 |
+| Platt scaling, isotonic regression, the reliability diagram | B7.5 |
+| the inverse-frequency task weights 2.0, 3.3 and 50.0, and the other weighting methods | B5.4 |
+| target attention (DIN) and a transformer over one list, as separate upgrades | B3.4 |
+| MIND, ComiRec, ColBERT, TDM, Deep Retrieval, TIGER and COLD | B4.9 |
+| the 5% sample of the log | B2.1 |
+| a hide as a negative with a larger weight | B2.2 |
+| the old network sizes: 6 cross layers at rank 32 on C2, a 512-256-128 deep network on C3 | B5.3 |
+| the comparison of the blend with an ads score | B1.2 |
+
+**Applied (2026-12-27).** Every branch of C2 and C3. `partc-not-in-core.md` (C2 from 4 rows to 52, C3 from 29 to 65),
+`tree-moves.md`, LEARNING-DESIGN.md section 7, GUIDE.md and CLAUDE.md. Two sub-agents wrote the pages, one each. Claude
+then read every box and every explanation, computed the derived numbers again, and made the edits on the slot rule.
+
+**Checked.** build.py; check.py with rendering in light and dark (C2: 7 figures, C3: 8 figures, 0 JS errors); check-constants;
+every figure looked at; every cited core module and section title exists; the old pages read against the new ones for
+lost content; the room's test. C2 grew from about 24,700 words to 54,300, and C3 from 24,700 to 56,400. The aim was
+40,000 to 50,000. C1 has 119,000.

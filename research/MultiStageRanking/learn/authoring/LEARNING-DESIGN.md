@@ -239,14 +239,14 @@ Rules R1 to R10 apply, with these additions.
 question, the words used on every branch, the job in one sentence and a 45-minute time plan; the numbers
 are asked for in Problem navigation. Then come Problem navigation (six topics: Business objectives, Model
 objective, the step that turns the predictions into the final score, Scale, Latency budget and stages, and
-Other constraints; each question with the answer to assume if the interviewer leaves it open), Training
-data and labels, Features, Modeling, Evaluation and deployment (in C1, since 2026-12-22: Rules and
-models, then Evaluation and Deployment as two branches), and one branch that only this problem
-needs (Auction and pacing in C1, Re-ranking and exploration in C2, Geographic retrieval in C3). A branch
-that a later branch uses comes first (R3): Geographic retrieval is C3.3, before the data branch. C1's
-auction branch comes last, so the two heads that only it needs, P(hide) and the order value, are
-introduced there and not in Modeling. The last module is
-Connections and summary, as on every page.
+Other constraints; each question with the answer to assume if the interviewer leaves it open; on C1, since
+2026-12-26, the scoring step, Ad auction, comes before Model objective), Training data and labels, Features,
+Data challenges and their fixes, Rules and models, the branch that only this problem needs (Auction and
+pacing in C1; Blend, re-ranking and exploration in C2), Evaluation, and Deployment. A branch that a later
+branch uses comes first (R3): C3's own branch, Geographic retrieval, is C3.3, before the data branch. The
+order follows the path of a request, and then the launch (P9, P11, P15 and P16 in `partc-preferences.md`).
+C1 has it since 2026-12-22, and C2 and C3 since 2026-12-27 (P39). The last module is Connections and
+summary, as on every page.
 
 **The assumed facts are grouped, and they sit in Problem navigation.** The groups come in this order
 (set by the reader on 2026-12-12): Items (active count, new per day), Users (total or monthly active, daily
@@ -270,7 +270,9 @@ from (collection, labels, the split and the problems in the data), and C1.4 Feat
 read (groups, encoding, cold start, training-serving consistency). The six parts stay, in their order within
 each branch, so C1 has the same branches as C2 to C4 again. Later on 2026-12-13 the collaborator asked for
 C1's whole frame on C2 to C4 ("just make the rest similar with C1"), so P2 to P6 now hold on every
-page; P5 applies to C1, the one page with advertisers since C4 was merged into it.
+page; P5 applies to C1, the one page with advertisers since C4 was merged into it. On 2026-12-27 the reader
+asked for the same again, for everything decided on C1 since then, so the three pages share one frame and one
+set of design decisions. P39 says what C2 and C3 took over, and what stays C1's own because it is about ads.
 
 **Problem navigation says what, not how.** Set by the collaborator on 2026-12-13 (the change under P3 in
 `partc-preferences.md`). Problem navigation finds out what the problem is and what the model predicts:
@@ -278,11 +280,11 @@ the goals and their metrics, the predicted events and the number of tasks, the a
 scoring step, the scale, the latency budget with the stages it forces, and the other constraints. How to
 build the system is technical detail for the later branches: the loss, the heads, the model of each
 stage, the index and the serving. A definition that Problem navigation held moves to the first later
-topic that needs it; nothing is deleted. On C1, the two-tower model and the ANN index are defined in
-C1.4.1, the cross in C1.4.4, the head in C1.3.3, log loss and AUC in C1.3.5, and DCNv2 at the opening of
-C1.5. C2 and C3 took the rule the same day. On C2: two-tower and ANN in C2.4.1, the head in C2.3.2, log
-loss and AUC in C2.3.3, DCNv2 at the opening of C2.5. On C3: two-tower and ANN in C3.3.1, the head in
-C3.4.2, log loss and AUC in C3.4.4, DCNv2 at the opening of C3.6.
+topic that needs it; nothing is deleted. C2 and C3 took the rule the same day. With the numbers of
+2026-12-27, the definitions sit here. On C1: two-tower and the ANN index in C1.4.1, the head in C1.2.3, log
+loss and AUC in C1.5.3.1, DCNv2 at the opening of C1.6. On C2: two-tower and ANN in C2.4.1, the head in
+C2.3.2, log loss in C2.5.3.1, AUC in C2.5.1.1, DCNv2 at the opening of C2.6. On C3: two-tower and ANN in
+C3.3.1, the head in C3.4.2, log loss in C3.6.3.1, AUC in C3.6.1.1, DCNv2 at the opening of C3.7.
 
 **Every topic has two layers.** Set by the collaborator on 2026-12-13 (P6 in `partc-preferences.md`), so
 that what to say is kept apart from what explains it: the reader keeps the big picture, and skips what
@@ -316,7 +318,9 @@ h2. The styles are in `assets/style.css`, under the comment "Section C Problem n
 
 **A long topic may have numbered parts.** Set by the reader on 2026-12-15 (P8 in `partc-preferences.md`),
 first for C1.5.1, then for C1.5.2, which absorbed the topics on the ranker's heads and losses. A modeling topic runs in the order the model is built and used: Overview,
-Architecture, Training, Inference, Evaluation. The parts are not tree nodes, because a tree page has one
+Architecture, Training, Inference. Since 2026-12-22 its evaluation is a part of the topic Evaluating each
+model, in the Evaluation branch (P16). C2 and C3 have parts in the same places as C1 since 2026-12-27 (P39).
+The parts are not tree nodes, because a tree page has one
 level of topics under a branch: each part is an `<h4>` inside the topic, numbered like C1.5.1.1, with
 the id `pC1-5-1-1`. The topic keeps its title, question and tree-data entry (C1.5.2's question was widened when the two
 topics were folded into it), and opens with a numbered
@@ -329,10 +333,10 @@ because the page as a whole is already the full solution). The end-to-end pass i
 time plan: state the objective and the stages, then walk the topics marked "In every answer" once, a
 minute or two each, and go deep after that. What a Baseline branch held goes to the first topic that
 needs it: the objective and the stages to Problem navigation, the training row and its labels to the
-first data topic, the models to the opening of Modeling, the metric definitions to the first topic that
-scores a model, and the upgrade path to the Modeling topic on scaling the ranker. Every page follows
-this rule. The stages topic names the stages without the models, and the metrics are defined in each
-page's data split (C1.3.5, C2.3.3, C3.4.4).
+first data topic, the models to the opening of Rules and models, the metric definitions to the first topic
+that scores a model, and the upgrade path to the topic on the InterFormer ranker. Every page follows
+this rule. The stages topic names the stages without the models, and the metrics are defined in the data
+challenges (the part Data leakage: C1.5.3.1, C2.5.3.1, C3.6.3.1).
 
 **Two lines in every topic.** After the question box, "When to raise it." says In every answer, If time
 allows, or If the interviewer asks. "In every answer" marks the topics of the first pass, nine to thirteen
@@ -340,16 +344,17 @@ per page. Before the Source line, "Interviewer follow-ups" asks two or three que
 a closed details block. On every page the follow-ups are the Follow-ups block of the two layers
 (above), with each question next to its answer.
 
-**Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and Wukong is the path
-for scaling the ranker on C2 and C3. No popularity, rule or logistic regression step comes before them (set by the
-reader on 2026-12-12). The Modeling branch names the models and the upgrade path, which replaces DCNv2
-with Wukong or InterFormer, one part at a time, each shipped only if it wins an A/B test. On C1, since
-2026-12-19, the upgrade, "The InterFormer ranker" (C1.6.4), splits the ranker into two towers. A user tower, after InterFormer, reads the
-user's sequence features (four event lists), steered by the user's other features, and gives one user embedding per request. A mixed tower
-joins that embedding with each ad's item and interaction features and crosses them in DCNv2
-(partc-preferences.md, P1 and P8). Since 2026-12-24 C1's DCNv2 ranker is the baseline and reads no sequence
-feature. The InterFormer ranker is the upgrade that adds the sequence features, and the mean of a list's
-tokens (C1.4.3.4) is the one simple method it is compared with (P26). Any definition
+**Model defaults.** Retrieval starts with a two-tower model, ranking with DCNv2, and the InterFormer ranker
+is the upgrade of the ranker on every page: C1.6.4 since 2026-12-19, C2.6.4 and C3.7.4 since 2026-12-27.
+Wukong, the upgrade before it, is one row of the table that compares the ranking models. No popularity, rule
+or logistic regression step comes before the defaults (set by the reader on 2026-12-12). The branch Rules and
+models names the models and the upgrade. The ranker then changes alone, with retrieval, the features and the
+labels kept fixed, and the new ranker ships only if it wins an A/B test. It has two towers. A user tower, after InterFormer, reads the user's
+sequence features (four event lists), steered by the user's other features, and gives one user embedding per
+request. A mixed tower joins that embedding with each item's own and interaction features and crosses them in
+DCNv2 (partc-preferences.md, P1 and P8). The DCNv2 ranker is the baseline and reads no sequence feature. The
+InterFormer ranker adds the sequence features, and the mean of a list's tokens (C1.4.3.4, C2.4.3.4, C3.5.3.4)
+is the one simple method it is compared with (P26). Any definition
 that an old ladder topic held, such as the smoothed CTR, moves to the first topic that uses it. Wide &
 Deep is left out of Section C on purpose; the B5 page teaches it.
 

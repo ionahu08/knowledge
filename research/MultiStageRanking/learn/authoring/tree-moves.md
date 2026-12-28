@@ -7,7 +7,7 @@ number, for example in git history or in an old link.
 
 On 2026-12-27 the section letters were swapped: A1-A9 (the recommender) became B1-B9, and B1 and B2 (the ML
 fundamentals) became A1 and A2. Only the letter changed: old A5.4.2 is now B5.4.2, and old B1.6 is now A1.6.
-Every table below was written before that day, so it uses the old letters.
+The tables below use the old letters, except the two of that day that end the parts on C2 and on C3: they use the new ones.
 
 Core keeps its own numbers. The Source lines of the pages, the outline in `new-outline/` and
 `overview.html` use core's numbers, so they did not change. qa/, review/ and weakness/ use the older
@@ -1130,6 +1130,74 @@ is `arr-C2-2-5`.
 | C2.4.5 | Training-serving consistency | C2.4.7 | Training-serving consistency (with the request path) |
 | C2.5 to C2.8 | Modeling, Evaluation and deployment, Re-ranking and exploration, Connections and summary | C2.5 to C2.8 | unchanged numbers and titles; DCNv2 and the heads are now defined at the C2.5 opening |
 
+### C2 brought up to C1's design (2026-12-27)
+
+At the reader's request ("now please update C2 and C3 by referencing C1"), C2 took C1's frame and design
+decisions of that date (preferences P1, P7 to P16, P18, P19, P25, P26, P28, P29 and P34). The data challenges are
+a branch of their own, the rules come before the models, the long topics have numbered parts, the InterFormer
+ranker took the place of Wukong as the upgrade, and Evaluation and Deployment are two branches at the end. The last
+column says where the rest of a topic's content went and what left the page; a row with no old number is new.
+The three old figures keep their ids, although `viz-C2-8-graph` now sits in C2.10. Four figures are new:
+`viz-C2-6-2-2-arch`, `viz-C2-6-3-2-arch`, `viz-C2-6-4-2-user-tower` and `viz-C2-6-4-2-mixed-tower`, with the arrow markers
+`arr-C2-6-2-2`, `arr-C2-6-3-2`, `arr-C2-6-4-2-u` and `arr-C2-6-4-2-m`.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C2.1 | The prompt | C2.1 | The prompt (the time plan names the new branches) |
+| C2.2 | Problem navigation | C2.2 | Problem navigation |
+| C2.2.1 | Business objectives | C2.2.1 | Business objectives |
+| C2.2.2 | Model objective | C2.2.2 | Model objective (adds a hide, as an auxiliary task) |
+| C2.2.3 | Value blend | C2.2.3 | Value blend (the comparison with an ads score left; core B1.2) |
+| C2.2.4 | Scale | C2.2.4 | Scale |
+| C2.2.5 | Latency budget and stages | C2.2.5, C2.6.1 | Latency budget and stages; the list of filter rules to C2.6.1 Eligibility rules, the stage and its count stay |
+| C2.2.6 | Other constraints | C2.2.6 | Other constraints (adds the users who opted out of personalization) |
+| C2.3 | Training data and labels | C2.3 | Training data and labels |
+| C2.3.1 | Impression logs and the collection window | C2.3.1, C2.3.2, C2.4.2, C2.5.1.3, C2.5.4.1, C2.9.1, C2.9.2 | Impression logs and the collection window; the label join, duplicates and bots to C2.3.2, the counters and the two stores to C2.4.2, the wait for late labels to C2.5.1.3, stratifying by creator to C2.5.4.1, the event volumes to C2.9.1, the retraining rhythm to C2.9.2; the 5% sample left |
+| C2.3.2 | Rows, labels and the real goal | C2.3.2, C2.3.1, C2.9.1 | Labels and the label join; the row to C2.3.1, the clickbait alarm to C2.9.1 |
+| C2.3.3 | Data split and leakage | C2.5.3.1 | Data leakage |
+| C2.3.4 | Imbalance and calibration | C2.5.4.1, C2.5.4.2 | Imbalanced labels: negative downsampling; calibration to C2.5.4.2; the task weights 2.0, 3.3 and 50.0 left (core B5.4; C2.6.3.3 has the new ones), and so did Platt scaling, isotonic regression and the reliability diagram (core B7.5) |
+| C2.3.5 | Biases in logged data | C2.5.1.1 | Biases in logged data and exploration |
+| C2.4 | Features | C2.4 | Features |
+| C2.4.1 | Feature groups | C2.4.1, C2.4.3.4 | Feature groups, now six groups; the list of the user's recent actions to C2.4.3.4; target attention and the transformer over the list left (core B3.4) |
+| C2.4.2 | Counters and freshness | C2.4.2 | Keeping serving features real-time |
+| C2.4.3 | Categorical features: one-hot and embeddings | C2.4.3.1 | Categorical features |
+| C2.4.4 | Numeric features: scaling, buckets and missing values | C2.4.3.2 | Numeric features |
+| C2.4.5 | Text, image, video and audio: pretrained encoders | C2.4.3.3, C2.8.2.1 | Text, image, video and audio; what to measure to C2.8.2.1 |
+| C2.4.6 | Cold start | C2.5.2.1, C2.6.2.5, C2.8.2.1 | Cold start; the table of the sources to C2.6.2.5, recall by segment to C2.8.2.1 |
+| C2.4.7 | Training-serving consistency | C2.5.2.2, C2.6.3.4, C2.9.3 | Training-serving consistency; the request path to C2.6.3.4, the comparison in shadow mode to C2.9.3 |
+| C2.5 | Modeling | C2.6 | Rules and models |
+| C2.5.1 | Two-tower retrieval and sources | C2.6.2, C2.6.2.1, C2.6.2.2, C2.6.2.3, C2.6.2.4, C2.6.2.5, C2.8.2.1, C2.9.2 | Two-tower retrieval, in five parts: Overview, Architecture, Training, Inference, Additional retrieval sources; recall by segment also to C2.8.2.1, the retraining cycle to C2.9.2 |
+| C2.5.2 | The DCNv2 ranker | C2.6.3, C2.6.3.1, C2.6.3.2, C2.6.3.3, C2.6.3.4 | The DCNv2 ranker, in four parts: Overview, Architecture, Training, Inference; 6 cross layers at rank 32 became 2 at rank 75 |
+| C2.5.3 | Multi-task heads | C2.6.3.1, C2.6.3.2, C2.6.3.3 | merged into the parts of The DCNv2 ranker: the heads and the choice of one model, the shapes, the losses and the task weights |
+| C2.5.4 | Blend weights | C2.7.1, C2.8.3 | Blend weights; the four-arm test to C2.8.3 |
+| C2.5.5 | Upgrading the ranker to Wukong | C2.6.4, C2.6.4.1, C2.6.4.2, C2.6.4.3, C2.6.4.4 | The InterFormer ranker, in four parts; when to upgrade and the three rules to C2.6.4.1; Wukong stays as one row of a table in C2.6.3.1 (core B5.7) |
+| C2.5.6 | Retrieval beyond two-tower | C2.6.5, C2.6.2.3 | Trade-offs across stages; the logQ correction and mined hard negatives to C2.6.2.3; MIND, ComiRec, ColBERT, TDM, Deep Retrieval, TIGER and COLD left (core B4.9) |
+| C2.6 | Evaluation and deployment | C2.8, C2.9 | two branches: Evaluation, then Deployment |
+| C2.6.1 | Offline metrics and their limits | C2.8.1, C2.5.3.2, C2.8.2.1, C2.8.3 | Offline and online metrics; the drift checks to C2.5.3.2, the metrics per segment to C2.8.2.1, the change that touches 5% of the traffic to C2.8.3 |
+| C2.6.2 | A/B test design | C2.8.3, C2.8.1 | A/B test design; the metric tiers and their limits to C2.8.1 |
+| C2.6.3 | Staged rollout and rollback | C2.9.3, C2.9.1 | Staged rollout and rollback; the alerts to C2.9.1 |
+| C2.7 | Re-ranking and exploration | C2.7 | Blend, re-ranking and exploration |
+| C2.7.1 | Diversity with MMR | C2.7.2, C2.8.3 | Diversity with MMR; the A/B test of alpha to C2.8.3 |
+| C2.7.2 | Creator exposure and freshness | C2.7.3, C2.8.3 | Creator exposure and freshness; the test design for creators to C2.8.3 |
+| C2.7.3 | Exploration slots | C2.7.4, C2.8.3 | Exploration slots; the long-term holdback to C2.8.3 |
+| C2.8 | Connections and summary | C2.10 | Connections and summary |
+| - | - | C2.4.3 | Feature engineering by type (holds four parts, one per type of feature) |
+| - | - | C2.5 | Data challenges and their fixes (new branch: the four ways in which the training data differs from what serving meets) |
+| - | - | C2.5.1 | Labels: missing and late (holds three parts) |
+| - | - | C2.5.1.2 | Sample selection bias (new, from core B1.2) |
+| - | - | C2.5.2 | Features: new users and videos, and skew (holds two parts) |
+| - | - | C2.5.3 | Time: later days and drift (holds two parts) |
+| - | - | C2.5.3.2 | Drift (new, from core B2.5 and the drift checks of old C2.6.1) |
+| - | - | C2.5.4 | Probabilities: downsampling and calibration (holds two parts) |
+| - | - | C2.6.1 | Eligibility rules (new, from the filter rules of old C2.2.5 and core B1.3) |
+| - | - | C2.8.2 | Evaluating each model (holds three parts, one per model) |
+| - | - | C2.8.2.1 | Two-tower retrieval (from old C2.4.5, C2.4.6 and C2.5.1, and core B4.10) |
+| - | - | C2.8.2.2 | The DCNv2 ranker (new, from core B5.6) |
+| - | - | C2.8.2.3 | The InterFormer ranker (new, for the upgrade) |
+| - | - | C2.9 | Deployment (new branch, from old C2.6.3) |
+| - | - | C2.9.1 | Monitoring (from the alerts of old C2.6.3, the clickbait alarm of old C2.3.2 and core B8.7) |
+| - | - | C2.9.2 | Offline retraining and online learning (from the retraining rhythm of old C2.3.1 and C2.5.1, and core B8.5) |
+
 ## C3 Interview design: nearby places (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C3.3) was removed at the collaborator's request.
@@ -1221,6 +1289,63 @@ figure `viz-C3-2-3-funnel` is now `viz-C3-2-5-funnel`, and its arrow marker `arr
 | C3.6, C3.6.n | Modeling | C3.6, C3.6.n | Modeling (DCNv2 is now defined at the opening) |
 | C3.7, C3.7.n | Evaluation and deployment | C3.7, C3.7.n | Evaluation and deployment |
 | C3.8 | Connections and summary | C3.8 | Connections and summary |
+
+### C3 C1's frame and design applied (2026-12-27)
+
+At the reader's request C3 took C1's current frame and design decisions: the data challenges are a branch of
+their own (C3.6), Modeling is now Rules and models (C3.7) with the eligibility rules first, and Evaluation (C3.8)
+and Deployment (C3.9) are two branches. Nine topics are numbered into 29 parts (h4 headings, with ids such as
+`pC3-7-3-1`). The upgrade of the ranker is the InterFormer ranker in place of Wukong. Geographic retrieval stays C3.3,
+before the data branch (R3). The figures `viz-C3-map`, `viz-C3-2-5-funnel`, `viz-C3-3-1-cells` and `viz-C3-8-graph` keep their ids;
+`viz-C3-7-2-2-arch`, `viz-C3-7-3-2-arch`, `viz-C3-7-4-2-user-tower` and `viz-C3-7-4-2-mixed-tower` are new. `partc-preferences.md`
+lists what left the page.
+
+| Old | Old title | New | New title |
+|---|---|---|---|
+| C3.1 | The prompt | C3.1 | The prompt (eight branches in place of six; the time plan follows them) |
+| C3.2, C3.2.1 to C3.2.4 | Problem navigation | the same | the same titles (C3.2.2 gained the hide as an auxiliary task; C3.2.3 says that its formula shows two of the four terms) |
+| C3.2.5 | Latency budget and stages | C3.2.5, C3.7.1 | the budget, the stages and their counts stay; the eligibility rules are taught in C3.7.1 Eligibility rules |
+| C3.2.6 | Other constraints | C3.2.6, C3.7.1 | the constraints stay; how each hard rule runs is in C3.7.1 |
+| C3.3, C3.3.1 to C3.3.4 | Geographic retrieval | the same | the same titles (C3.3.1: an exact scan inside a radius, an ANN index only without one) |
+| C3.4 | Training data and labels | C3.4 | Training data and labels (three topics) |
+| C3.4.1 | Impression logs and the collection window | C3.4.1 | Impression logs and the collection window |
+| C3.4.2 | Training rows and proxy labels | C3.4.2 | Labels and the label join |
+| C3.4.3 | Delayed and noisy visit labels | C3.4.2 | Labels and the label join (consent, detection, attribution, joining) |
+| C3.4.3 | Delayed and noisy visit labels | C3.6.1.3 | Delayed and noisy visits (the delay, the noise); "why not visits as the primary metric" is in C3.8.1 |
+| C3.4.4 | Data split and leakage | C3.6.3.1 | Data leakage; "why AUC alone is not enough" is in C3.8.1 |
+| C3.4.5 | Imbalance, sampling and calibration | C3.6.4.1 | Imbalanced labels: negative downsampling |
+| C3.4.5 | Imbalance, sampling and calibration | C3.6.4.2 | Calibration (two steps: the training correction, then the bucket layer) |
+| C3.4.6 | Biases in logged data and exploration | C3.6.1.1 | Biases in logged data and exploration; exposure as a monitor is in C3.9.1 |
+| C3.4.7 | Location privacy and consent | C3.4.3 | Location privacy and consent (with the list of visited places as location data) |
+| C3.5 | Features | C3.5 | Features (three topics) |
+| C3.5.1 | Feature groups | C3.5.1 | Feature groups (one table of six groups) |
+| C3.5.1 | Feature groups | C3.5.2 | Keeping serving features real-time (its counters and its smoothed rating) |
+| C3.5.2 | Categorical features: one-hot and embeddings | C3.5.3.1 | Categorical features |
+| C3.5.3 | Numeric features: scaling, buckets and missing values | C3.5.3.2 | Numeric features |
+| C3.5.4 | Photos and reviews: pretrained encoders | C3.5.3.3 | Photos and reviews |
+| - | - | C3.5.3, C3.5.3.4 | Feature engineering by type (new, the topic of the four parts); Sequence features (new) |
+| C3.5.5 | Freshness of place data | C3.5.2 | Keeping serving features real-time |
+| C3.5.6 | Cold start | C3.6.2.1 | Cold start |
+| C3.5.7 | Training-serving consistency | C3.6.2.2 | Training-serving consistency; shadow mode as a check for skew is in C3.9.3 |
+| - | - | C3.6 | Data challenges and their fixes (new branch: C3.6.1 Labels, C3.6.2 Features, C3.6.3 Time, C3.6.4 Probabilities) |
+| - | - | C3.6.1.2 | Sample selection bias (new: the click step and the consent step) |
+| - | - | C3.6.3.2 | Drift (new) |
+| C3.6 | Modeling | C3.7 | Rules and models |
+| - | - | C3.7.1 | Eligibility rules (from old C3.2.5, C3.2.6 and C3.3) |
+| C3.6.1 | Two-tower retrieval with location | C3.7.2, C3.7.2.1 to C3.7.2.5 | Two-tower retrieval: Overview, Architecture, Training, Inference, Additional retrieval sources |
+| C3.6.2 | DCNv2 ranker with multi-task heads | C3.7.3, C3.7.3.1 to C3.7.3.4 | The DCNv2 ranker: Overview, Architecture, Training, Inference |
+| C3.6.3 | Multi-stage trade-offs | C3.7.5 | Trade-offs across stages |
+| C3.6.4 | Upgrading the ranker to Wukong | C3.7.4, C3.7.4.1 to C3.7.4.4 | The InterFormer ranker: Overview, Architecture, Training, Inference (the rules of the upgrade stay; Wukong is one row of the table of models in C3.7.3.1) |
+| C3.7 | Evaluation and deployment | C3.8, C3.9 | Evaluation; Deployment |
+| C3.7.1 | Offline evaluation with location-aware splits | C3.6.3.1 | Data leakage (the split, the held-out cities, the candidates as serving saw them) |
+| C3.7.1 | Offline evaluation with location-aware splits | C3.8.1 | Offline and online metrics (the metrics per stage, AUC per request, the segments, the two references) |
+| C3.7.2 | Online metrics and the A/B test | C3.8.1 | Offline and online metrics (the tiers of online metrics) |
+| C3.7.2 | Online metrics and the A/B test | C3.8.3 | A/B test design (the split unit, the duration, interference) |
+| - | - | C3.8.2, C3.8.2.1 to C3.8.2.3 | Evaluating each model (new; one part per model) |
+| C3.7.3 | Staged rollout, guardrails and rollback | C3.9.3 | Staged rollout and rollback |
+| C3.7.3 | Staged rollout, guardrails and rollback | C3.9.1 | Monitoring (the guardrails as checks after the launch, in four groups) |
+| - | - | C3.9.2 | Offline retraining and online learning (new; the retrains of old C3.4.1, C3.5.5 and C3.6.1) |
+| C3.8 | Connections and summary | C3.10 | Connections and summary |
 
 ## C4 Interview design: ranking for value (Section C)
 

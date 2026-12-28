@@ -192,22 +192,77 @@ removed. `tree-moves.md` maps the old numbers to the new ones.
 | C1.9.3 | a max bid entered in the platform's table as $500 instead of $50 (illustrative) |
 | C1.9.3 | prices computed in shadow mode |
 
-## C2 Interview design: short-video recommendation (4)
+## C2 Interview design: short-video recommendation (52)
 
-C2 was renumbered on 2026-12-12, when its Baseline branch was removed, and again on 2026-12-13, when it
-took C1's frame; `tree-moves.md` maps the old numbers to the new ones.
+C2 was renumbered on 2026-12-12, when its Baseline branch was removed, on 2026-12-13, when it took C1's
+frame, and on 2026-12-27, when it took C1's frame and decisions of that date: the data challenges as their
+own branch, rules before models, the DCNv2 ranker with no list, the InterFormer ranker in place of Wukong, and
+Evaluation and Deployment as two branches. `tree-moves.md` maps the old numbers to the new ones. The 52
+rows hold the 74 claims that the topics' Source lines mark; a claim that several topics use is one row.
 
 | Topic | Claim |
 |---|---|
 | C2.1 | the 45-minute time plan for the session: 0-5 clarify; 5-20 one pass, end to end, through the topics marked "In every answer"; 20-38 deep dives; 38-45 evaluation, rollout and rollback |
 | C2.2.2 | a full-screen autoplay feed has no click, so the first label becomes a skip or a short-watch threshold chosen by the product team |
-| C2.4.5 | a pretrained audio encoder gives one vector per clip for music and sound (core B3.5 covers text, images and video frames) |
-| C2.6.2 | the A/B engagement rate (3.2%, core B7.8) and the label rate (0.34% of impressions, core B1.2 and B5.4) are different metrics, so 3.2% is compared across arms only |
+| C2.2.2, C2.3.2, C2.6.3.1, C2.6.3.2 | a hide (a hide, a report or a "not interested" tap) as the label of an auxiliary head: 1 output that helps the shared layers learn, never served, never calibrated, with no launch gate (core B2.2 has a hide as a large negative weight, or as a head that the blend subtracts; B5.4 has auxiliary heads as a tier of task weights) |
+| C2.3.1, C2.4.3.4, C2.6.4.3 | what a request's 10 rows share (the user's features, the list of recent actions, the context) logged once per request, as it was when the request arrived, and joined to the rows by the request ID; the four lists logged as event IDs, about 10 bytes per event, so 400 events take 4,000 bytes and 20 million requests a day take 80 GB, against 800 GB if copied into each row (core B2.1 has a feature snapshot per impression) |
+| C2.3.1 | the experiment arm, and the served predictions with the score, as fields of the impression record (core B2.1 has the request, the slot, the model version, the source, P(shown) and the feature snapshot) |
+| C2.3.1 | raw feature values logged before scaling or bucketing, so that a retrain can compute new constants from the same values |
+| C2.3.2 | one engagement class per impression: when a user likes a video and then shares it, a fixed rule picks the class, such as the rarer action (assumed) |
+| C2.4.1 | the feature groups as one table of six (user, item, interaction, context and time, social graph, other models), with how fast each part changes, which model may read it, and whether a user who opted out of personalization gets it (core B3.1 has the groups in two tables; B1.1 has opted-out users) |
+| C2.4.1 | the video's duration against the length the user usually watches, as a user x video feature |
+| C2.4.1, C2.6.2.4 | an item tower that reads only features that change slowly, such as the content and the 7-day counts, because a stored vector keeps the values of its last embedding; the minute-level counts go to the ranker |
+| C2.4.2, C2.5.2.1 | the creator's own click rate as the prior of a new video's smoothed click rate, so a new video starts at its creator's rate (core B3.1 smooths toward the product's rate or a category's) |
+| C2.4.2, C2.5.3.1 | the request time as the cutoff for all 10 rows of a request: a count recomputed as of slot 5's own view time holds the click on slot 1, which serving had not seen (core B2.6 has features as of each row's time) |
+| C2.4.3.1 | the count of impressions per video ID: 200 million a day for 30 days is 6 billion, or 2 per video over 3 billion videos, so most video IDs read the OOV row, and the creator, the category and the content tell those videos apart |
+| C2.4.3.3 | a pretrained audio encoder gives one vector per clip for music and sound (core B3.5 covers text, images and video frames) |
+| C2.4.3.4 | an action token joins the video's ID row end to end with a row for the action type and a row for the time since the action: 64 + 4 + 4 = 72 numbers |
+| C2.4.3.4 | skips, the videos shown and not clicked, as events of the user's list |
+| C2.4.3.4, C2.6.4.1 | a separate list per type of action, because in one list of 50 actions a daily user has about 46 skips and 4 clicks, and the rare actions are pushed out; in the upgrade, four lists of at most 100 events: clicks (1.7 a day), watches over 30 seconds (1 a day), likes, shares and rewatches (one every 15 days) and skips with the few hides (18 a day). The rates follow from 20 impressions a day and the page's label rates; the split is illustrative |
+| C2.4.3.4 | repeats of one video merged into one token, with the count as one more input, so that they do not push other actions out of a list of fixed length |
+| C2.4.3.4 | the list length set by a test of a few lengths, such as 25, 50 and 100, below the limit that the latency sets; the shortest length after which the gain stops is kept |
+| C2.5.1.2 | the example of two kinds of videos: S1, from followed creators, is 25% of the impressions and 65% of the clicked rows, and S2 is the rest, so a head trained on the clicked rows learns mostly from S1 (illustrative) |
+| C2.5.1.2 | the count of rows where p_watch is above p_click, as a check: a watch needs a click, so a large share of such rows on the held-out days means that one of the two heads is at the wrong level (core B1.2 has P(watch>30s) <= P(click)) |
+| C2.5.1.3 | no split of a label into an early and a late part by its delay, because the longest wait is one day and a split would need one more head and one more calibration per part (core B2.1 and B8.5 have the 24-hour wait for all the ranker's labels) |
+| C2.5.2.1 | the impressions that 100 clicks need, against the daily total: about 1,176 per new video at 8.5%, so 118 million a day for 100,000 new videos, 59% of all impressions; so exploration chooses which videos to try, and content carries most of them (core B4.8 has the 100 clicks) |
+| C2.5.3.1 | one request's 10 rows, with one user, one moment and one list, on both sides of a random split, as a second reason to split by time (core B2.6 has the time split) |
+| C2.5.3.2 | the short-video example of each kind of drift: 100,000 new videos a day (input drift), a dance trend that ends (concept drift), and a holiday that takes the click rate from 8.5% to 10% on most videos (base-rate drift, illustrative) (core B2.5 has the kinds, the checks and the responses) |
+| C2.5.3.2 | when each problem that looks like drift first shows: leakage at launch, training-serving skew from launch or suddenly after a pipeline change, a broken label job suddenly, the feedback loop slowly across retrains, and drift gradually after launch (core B2.5 has the look-alikes of drift and their fixes, and B8.7 the label volume) |
+| C2.5.4.1, C2.6.3.3 | the watch, engagement and hide losses count each kept row with no click 1 / w = 10.8 times, so these heads train at the real rate; the reason is that downsampling the rows with no click multiplies their odds by a factor that differs per video (9.3 and 5.7 for the two videos of the example, illustrative), so no single formula corrects them (core B2.3 has the formula for the label that is downsampled) |
+| C2.5.4.1 | w chosen by the validation loss: lower it down to the value at which the validation loss rises |
+| C2.5.4.2, C2.6.3.4, C2.9.2 | the bucket layer: predictions grouped into buckets by value, one multiplier per bucket, actual events / the sum of the predictions, capped to 0.5 to 2.0, with 1.0 for a bucket of fewer than 10,000 rows (assumed); one layer for each of the three numbers that the blend reads, p_click, p_watch and 1 - P(none); fit on held-out days at the real rate, and again with every model version. The four buckets of the example are illustrative (core B7.5 has the reliability diagram, which compares predicted and observed per bucket) |
+| C2.5.4.2 | the bucket layers fit on predictions that use the slot each row had, so a multiplier compares a prediction with what happened in that slot; serving gives every video slot 1, so a served prediction is the rate in slot 1 (core B2.4 has the slot as a training input that is fixed at serving) |
+| C2.6.1 | the eligibility rules in three groups, one for each side: the creator, the platform and the user; a video that its creator made private as a rule (core B1.3 has the filters by what they depend on) |
+| C2.6.1 | the two speeds of the rules: region, language and age rating change rarely, so they are stored in the index and applied inside the search; deletion, moderation, blocks, hides and watched videos can change at any moment, so every request checks them (core B1.3 has the three placements of a filter) |
+| C2.6.2.4 | two ways to raise ANN recall when searching more cells is not enough: 16-byte codes, 48 GB of codes and 12 GB of IDs, or the plain vectors split over at least 12 machines of 64 GB for 768 GB (core B4.6 has 8-byte codes and the sizing rule) |
+| C2.6.2.5 | the quotas of a new user's first request: two-tower 10, content-based 30, popularity 60, item-CF 0 and social 0, moving to 35 / 25 / 15 / 15 / 10 as actions arrive (illustrative) |
+| C2.6.2.5 | the two-tower list fills the slots that removed duplicates free, up to 100 unique videos (core B4.7 has the merge by quota) |
+| C2.6.3.1 | the first ranker, DCNv2, as a baseline that reads no list of the user's actions, so the user's past enters it as counts and rates only (core B1.4 has a working baseline first) |
+| C2.6.3.1 | when no task weights make every head good at once, one focused model per main prediction, which keeps the other heads as auxiliary heads (core B5.2 has MMoE and PLE for heads that conflict) |
+| C2.6.3.2 | the slot as a small table with one learned number per slot and head, added to the head's raw score in training, for the engagement head to the score of none; serving reads the row of slot 1 for every video (core B2.4 has the slot in a small separate part of the model whose output is added) |
+| C2.6.3.3 | MetaBalance (He et al. 2022) in five steps: a running average of each head's gradient size on the shared layers, a target size picked at random among the three served heads at each step, raw = target size / the head's size, applied = 1 + 0.3 x (raw - 1), and the gradient times applied |
+| C2.6.3.3 | a grid search after it, of one fixed scale per head: the click head's scale fixed at 1 and three values for each other head, 27 runs (assumed), scored on held-out days by the normalized entropy of the served heads and the nDCG@10 of the blend; the kept run has the best nDCG@10 with no served head worse |
+| C2.6.3.3 | a mask per head for a lost label: when the app closed before it sent the watch time, the row's mask is 0 for the watch head, and the other heads still train on it; each loss is averaged over its own rows (core B2.1 has the lost event) |
+| C2.6.4.1, C2.6.4.2 | the upgrade of the ranker split into two towers, after InterFormer (Zeng et al. 2024). The user tower, once per request: linear compression of 32 user rows into 8, a weight generator (an MLP with a bottleneck of 256) that gives the weights of a personalized FFN of 128 -> 64 -> 128, the summarizer, and a DCNv2 of 2 cross layers that gives one user embedding of 128 numbers. The mixed tower, once per video: the user embedding in x_0, 8 cross layers of rank 75 and the same heads. The sizes are assumed or illustrative (core B3.4 has InterFormer only as a fusion design, marked "check against the paper") |
+| C2.6.4.1 | the tests before the upgrade: the mean of each list's tokens joined to x_0, then lists of 25, 50 and 100 events; a falling log loss on the validation days shows that the lists hold signal and that the full size is worth its cost |
+| C2.6.4.2 | the summarizer as attention pooling in the form of PMA (pooling by multihead attention, Lee et al. 2019): 32 learned seeds per list as the queries, the list's events as the keys and the values, W_q, W_k, W_v and W_o, 4 heads of 32 numbers, the padding masked, so 4 x 32 = 128 summary rows; the 4 heads and the 32 seeds are assumed |
+| C2.6.4.2 | optional transformer layers within each list: an event reads the other 99 events of its own list and never those of another list |
+| C2.6.4.3 | the two towers trained end to end on the ranker's losses, in batches built by request, so that a request's kept rows share one run of the user tower; about 84% of the requests keep a row, about 2.0 rows each, so one row costs about 28 million multiply-adds, about 26 times the DCNv2 ranker's |
+| C2.6.4.4 | the user tower run once per request, beside retrieval; the work per request, 53 million multiply-adds for the user tower and 136 million for the mixed tower's 100 passes, 189 million in all against 109 million for the DCNv2 ranker; 8 cross layers in about 8ms, scaled from core's 2 layers in 2ms |
+| C2.8.1 | the A/B engagement rate (3.2%, core B7.8) and the label rate (0.34% of impressions, core B1.2 and B5.4) are different metrics, so 3.2% is compared across arms only |
+| C2.8.2.2 | each head scored on the rows that its mask keeps; what reads the level (log loss, NE, the calibration ratio) uses the slot each row had, and what reads the order (AUC, GAUC, nDCG@10) uses slot 1 for every row (core B5.2 has the metrics per head, with 1 - P(none) for the engagement head) |
+| C2.8.2.3 | the ablations of the upgrade, each against the full model: the user tower's reading of the lists against the mean of each list's tokens, the PFFN against a plain FFN, 32 seeds per list against 1 and 8, 0 transformer layers against 1, and 8 cross layers against 2 in the mixed tower |
+| C2.8.2.3 | the check that the served user embedding equals the one computed again from the logged lists |
+| C2.9.1 | the checks after launch in four groups: model health, system health, user response and the catalog (core B8.7 has system, model-health and latency checks; B7.8 has the exposure measures) |
 
-## C3 Interview design: nearby places (29)
+## C3 Interview design: nearby places (65)
 
-C3 was renumbered on 2026-12-12, when its Baseline branch was removed, and again on 2026-12-13, when it
-took C1's frame; `tree-moves.md` maps the old numbers to the new ones.
+C3 was renumbered on 2026-12-12, when its Baseline branch was removed, on 2026-12-13, when it took C1's frame,
+and on 2026-12-27, when it took C1's current frame and design: the data challenges became the branch C3.6, Modeling
+became C3.7 Rules and models, and Evaluation and Deployment became C3.8 and C3.9. `tree-moves.md` maps the old
+numbers to the new ones. The 29 rows of 2026-12-13 are here with their new numbers; the row on consenting users is
+now part of the row on C3.6.1.2, and the row on the visit loss is part of the row on the missing visit label. The other rows
+came with C1's design decisions, or are places examples of them.
 
 Core B6.8 (location-based recommendation) holds the base of this page: geohash and S2 cells, the radius,
 distance in the score, place features, visit labels with consent, and coarse location. Core B7.9 holds
@@ -215,32 +270,68 @@ randomizing by geography and switchback tests. The claims below are the ones cor
 
 | Topic | Claim |
 |---|---|
-| C3.1 | the 45-minute time plan for the session: the clarifying questions to minute 5, one pass through the topics marked "In every answer" to minute 20, then deep dives, then evaluation and the launch; in the pass, one sentence each on closed places and location privacy |
+| C3.1 | the 45-minute time plan for the session: the clarifying questions to minute 5, one pass through the topics marked "In every answer" to minute 20, then deep dives to minute 38, then evaluation, the A/B test and the rollout; in the pass, one sentence each on closed places and location privacy |
 | C3.2.1, C3.3.4 | "Going now, or planning a later visit?" as a clarifying question; planning mode uses a chosen area and time in place of the live location and "open now" |
 | C3.3.1 | a cell size near the radius keeps both costs small: few cell reads, and few places read and then dropped; S2 offers cells of several sizes |
+| C3.3.1, C3.7.2.4 | an exact scan of the places inside the radius in place of an ANN index (3,000 places take 192,000 multiply-adds, 20,000 take 1.28 million; 1 billion a second is illustrative); an ANN index only for a search with no tight radius; the place vectors stored by cell |
 | C3.3.2 | the radius starts from a value set by the travel mode, doubles until enough eligible places pass the filters, and stops at a cap (1 km and 8 km starts, a target of 50, caps of 4 km and 32 km, assumed) |
 | C3.3.2 | a place's rank within its own area, and distance divided by the start radius, as features that work in dense and sparse areas |
 | C3.3.3 | travel time from a routing service is closer to what the user experiences than straight-line distance; it costs more, so it is computed only for the top few dozen places |
 | C3.3.3 | the decay curve 1 / (1 + distance / 1 km) (an assumed example) |
-| C3.3.4 | "open at arrival": in "now" mode a place must be open at now plus the travel time |
+| C3.3.4, C3.7.1 | "open at arrival": in "now" mode a place must be open at now plus the travel time |
 | C3.3.4 | hour and day features use the place's local time zone; a server-time hour shifts every hour feature |
 | C3.3.4 | opening hours are a weekly schedule plus dated exceptions; unknown hours are not treated as open |
-| C3.4.3 | visit detection: the phone stays within some distance of the place for a minimum time; both thresholds are tuned on visits that users confirm |
-| C3.4.3 | a visit is credited to an impression of that place within a window before it (24 hours, assumed) |
-| C3.4.3 | noise in visit labels: location error among tall buildings, places that share a building, people who wait next to a place |
-| C3.4.3 | users who allow background location may differ from the others, so the visit head's calibration is checked per segment |
-| C3.4.4 | place-table leaks: ratings, review counts or "closed" flags read from today's table |
-| C3.4.4, C3.7.1 | before a launch in new markets, test on whole cities left out of training |
-| C3.4.7 | three consent levels (none; precise while the app is open; background) and what each allows |
-| C3.4.7 | home and work areas are sensitive: stored as coarse cells, and only for users who consent |
-| C3.4.7 | one model with a "precise location off" flag, or a separate model on coarse inputs, and when each fits |
+| C3.4.1 | the record of an impression also holds the request's location consent, the experiment arm, and the served predictions and score |
+| C3.4.1 | what the 10 rows of a request share (the user's features, the lists, the context, the coarse cell, the consent) is stored once per request |
+| C3.4.1 | the model artifact also holds the downsampling rate and the calibration multipliers; the log holds the raw values, before scaling or bucketing |
+| C3.4.1 | the label windows: a few minutes for click, save and hide, 1 hour for intent, 24 hours for a visit (assumed) |
+| C3.4.2 | visit detection: the phone stays within some distance of the place for a minimum time; both thresholds are tuned on visits that users confirm |
+| C3.4.2 | a visit is credited to the impression of that place whose card the user opened, within 24 hours before the visit (assumed); with two opened cards of the place, the last one gets it |
+| C3.4.2, C3.6.1.2, C3.7.3.3 | the visit label is missing, and not 0, for users who do not allow background location, and for a visit with no opened card; a mask leaves these rows out of the visit loss |
+| C3.4.2, C3.7.3.1 | hides as an auxiliary head: trained with the other heads, never served and never calibrated |
+| C3.4.3 | three consent levels (none; precise while the app is open; background) and what each allows |
+| C3.4.3 | home and work areas are sensitive: stored as coarse cells, and only for users who consent |
+| C3.4.3 | the list of places a user visited is location data: read and kept only while the user allows background location, and deleted when the user withdraws |
+| C3.4.3 | one model with a "precise location off" flag, or a separate model on coarse inputs, and when each fits |
 | C3.5.1 | weather as a context feature where available, with a missing flag elsewhere |
-| C3.5.4 | photo vectors and review vectors are averaged per place, separately |
-| C3.5.5 | signals that a place changed: owner updates, user reports, activity that falls to zero against its usual level; confirm before removing a place |
-| C3.5.5 | a place that moves keeps its ID vector and history; its cell, coordinates and area features change |
-| C3.5.7 | place examples of training-serving skew: km in training and miles at serving, server hour against local hour, travel time recomputed on a new road map |
-| C3.6.1 | negatives from the same area: batches built from one region, or random places from the user's area |
-| C3.6.2 | rows without background consent have no visit label, so they add no visit loss |
-| C3.7.2 | crowding at places as a source of interference between the arms of an A/B test |
-| C3.7.3 | the canary and the ramp go region by region, starting with regions that differ in density, time zone and language |
-| C3.7.3 | catalog data such as opening hours needs its own rollback; a model rollback does not undo it |
+| C3.5.1 | a quality score of a place's photos and a score for suspicious reviews; the times a place was shown to the user in 7 days; the place's price level against the user's usual one |
+| C3.5.1 | category affinity in two forms: all the shares for the user tower, and the share of the candidate's category for the ranker |
+| C3.5.2 | signals that a place changed: owner updates, user reports, activity that falls to zero against its usual level; confirm before removing a place |
+| C3.5.2 | a place that moves keeps its ID vector and history; its cell, coordinates and area features change |
+| C3.5.2 | a feature added later has no logged values: compute it from the event log, with only the events strictly before each request |
+| C3.5.3.3 | photo vectors and review vectors are averaged per place, separately |
+| C3.5.3.4 | an action token: the place's ID row joined end to end with a row for the kind of action and a row for the time bucket (64 + 4 + 4 = 72 numbers; the 8 buckets are assumed) |
+| C3.5.3.4, C3.7.4.1 | one list per kind of action, so that opened cards do not push out the rare visits (74, 15, 7 and 4 of a user's last 100 actions) |
+| C3.5.3.4, C3.7.4.2 | a learned empty vector or row for a list with no action; repeated actions on one place merged into one token, with their count |
+| C3.6.1.2 | consent as a second selection of the visit head's rows: users who allow background location may differ from the others, so its calibration is checked per segment, and the click and intent rates of the two groups are compared |
+| C3.6.1.3 | noise in visit labels: location error among tall buildings, places that share a building, people who wait next to a place; a visit that two places could claim is dropped |
+| C3.6.2.2 | place examples of training-serving skew: km in training and miles at serving, server hour against local hour, travel time recomputed on a new road map |
+| C3.6.3.1 | place-table leaks: ratings, review counts or "closed" flags read from today's table |
+| C3.6.3.1 | before a launch in new markets, test on whole cities left out of training |
+| C3.6.3.1 | the 10 rows of one request stay on one side of the split |
+| C3.6.3.2 | a places example for each kind of drift: tourists in summer, terraces in the first warm week, a week of storms, with their illustrative numbers |
+| C3.6.4.1 | downsampling the rows with no click changes the odds of the save, intent, visit and hide heads by a factor that depends on the place's click rate, so no single formula corrects them |
+| C3.6.4.1, C3.7.3.3 | the save, intent, visit and hide losses count each kept row with no click 1 / w = 19 times, which brings back the real mix of rows |
+| C3.6.4.2 | the bucket layer: one multiplier per bucket of a served head's predictions, what happened over what was predicted, capped between 0.5 and 2.0, and 1.0 for a bucket with too few rows; fit on held-out days at the real rate, with the slot each row had |
+| C3.6.4.2, C3.9.2 | the bucket layers are fit again for every model version, and between retrains when the base rate drifts |
+| C3.7.1 | the eligibility rules run at two speeds: slow rules stored with the cached list of places per cell, fast rules on every request, and all of them again on the merged list |
+| C3.7.1 | the places a user hid, and the filter the user picked, as eligibility rules |
+| C3.7.2.3 | negatives from the same area: batches built from one region, or random places from the user's area |
+| C3.7.2.3 | a click as a positive for retrieval at a lower weight than an intent action (0.2, illustrative) |
+| C3.7.2.5 | the quotas of the retrieval sources by what the request has (illustrative); item-based neighbours must lie in the radius |
+| C3.7.3.1 | one focused model per main prediction, with the other heads as auxiliary heads, when no task weights make every head good at once |
+| C3.7.3.2 | the slot as a table of one number per slot and per head, added to the head's logit outside the two networks |
+| C3.7.3.3 | the task weights: MetaBalance (He et al. 2022) with r = 0.3 and a target picked at random among the served heads, then a grid search over one fixed scale per head, scored by the NE of the served heads and nDCG@10 of the final score |
+| C3.7.4.1 | the ranker with a user tower and a mixed tower, after InterFormer (Zeng et al. 2024): the lists read once per request, steered by the user's other features, and one user embedding crossed with each place's features in a DCNv2 |
+| C3.7.4.1 | the test before the upgrade: join the mean of each list's tokens to x_0, and see whether the NE goes down on the validation days |
+| C3.7.4.2 | the parts of the user tower: the linear compression, the personalized FFN with its weight generator, optional transformer layers within each list, and the summarizer, which pools each list by PMA (Lee et al. 2019); the sizes are illustrative |
+| C3.7.4.3 | the lists stored once per request as IDs (about 10 bytes per action), a request's rows in one batch, and the cost per training row, with independent cards assumed |
+| C3.7.4.4 | the user tower runs beside the geo filter and retrieval, and its deadline is the start of ranking (70ms in a city center, 35ms in a small town); the work per request; the latency of 8 cross layers scaled from core's profile |
+| C3.8.2.1 | Recall@100 is measured only on the requests that use retrieval, because a request that skips it has a recall of 1 |
+| C3.8.2.2 | each head is scored only on the rows that its mask keeps; what reads the level (log loss, NE, the calibration ratio) uses the slot each row had, and what reads the order (AUC, nDCG@10) uses slot 1 for every row; the example of a phone update that stops the visit detection |
+| C3.8.2.3 | one ablation per part of the two towers, the split by history length and by consent, and the check that the served user embedding equals the one computed offline from the logged lists |
+| C3.8.3 | crowding at places as a source of interference between the arms of an A/B test |
+| C3.9.1 | the monitors in four groups (model health, system health, user negative feedback, business and catalog), every check read per region |
+| C3.9.1 | the share of shown places that were closed, the coverage of open places per area and the cost of the exploration slots as monitors |
+| C3.9.3 | the canary and the ramp go region by region, starting with regions that differ in density, time zone and language |
+| C3.9.3 | catalog data such as opening hours needs its own rollback; a model rollback does not undo it |
