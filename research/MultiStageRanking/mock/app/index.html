@@ -271,6 +271,15 @@ function flash(t) {
 function imageLimits() { return limits ? (limits.images || null) : (sample ? null : DEF_IMAGES); }
 function lastYou() { for (let i = S.log.length - 1; i >= 0; i--) if (S.log[i].k === 'you') return S.log[i]; return null; }
 
+/* the interviewer, with the time plan fitted to this question: a phase for an area that only other questions have is left out, and the deep dives get its minutes */
+function cast(iv) {
+  const own = Q.areas.map(a => a.name), any = M.questions.flatMap(q => q.areas.map(a => a.name));
+  const plan = iv.plan.filter(p => own.includes(p.phase) || !any.includes(p.phase)).map(p => Object.assign({}, p));
+  const sum = ps => ps.reduce((n, p) => n + p.minutes, 0), deep = plan.find(p => p.phase === 'Deep dives');
+  if (deep) deep.minutes += sum(iv.plan) - sum(plan);
+  return Object.assign({}, iv, {plan});
+}
+
 /* ---------- saving: one session per question, in this browser ---------- */
 const KEY = q => 'mock-room-v1-' + q;
 function save() {
@@ -297,7 +306,7 @@ function route(restored) {
   const fromStore = !s;
   if (!s) s = loadSaved(id);
   if (s && s.started && M.interviewers.some(i => i.id === s.iid)) {
-    S = s; IV = M.interviewers.find(i => i.id === s.iid);
+    S = s; IV = cast(M.interviewers.find(i => i.id === s.iid));
     if (fromStore && S.t0 && !S.pauseAt && !S.ended) S.pauseAt = S.savedAt || Date.now();   // frozen since it was last saved
     renderRoom();
   } else startCard();
@@ -344,7 +353,7 @@ function startCard() {
 
 function startSession() {
   if (!M.interviewers.length) return;
-  IV = M.interviewers[Math.floor(Math.random() * M.interviewers.length)];
+  IV = cast(M.interviewers[Math.floor(Math.random() * M.interviewers.length)]);
   S = {v: 1, qid: Q.id, iid: IV.id, started: true, ended: false, t0: Date.now(), paused: 0, pauseAt: null,
        phase: 0, phaseAt: [0], spent: {}, log: [], notes: [], hints: {}, fired: {}, last: 0, draft: '', fb: null};
   renderRoom();

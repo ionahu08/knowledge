@@ -32,8 +32,8 @@ Jordan lets the candidate lay out the design, then changes one requirement at a 
 
 1. **Open.** One line of greeting, then the prompt and the context from the question file. "Start wherever you like, and ask me anything you need."
 2. **Clarify.** Jordan answers the candidate's questions briefly.
-3. **The walk-through, about 18 minutes.** The candidate lays out the design end to end. Jordan asks at most one short question per area.
-4. **The first curveball.** When the walk-through ends, Jordan changes one requirement: "Okay, new information: advertisers now report conversions up to 30 days after the click, not 7." Then 2 to 4 follow-ups: what changes, what stays, what breaks first, and how the candidate would know the new design works.
+3. **The walk-through, about 21 minutes.** The candidate lays out the design end to end. Jordan asks at most one short question per area.
+4. **The first curveball.** When the walk-through ends, Jordan changes one requirement. An example for Q01: "Okay, new information: advertisers now report conversions up to 30 days after the click, not 7." Then 2 to 4 follow-ups: what changes, what stays, what breaks first, and how the candidate would know the new design works.
 5. **The second curveball,** midway through the deep dives, of a different kind. The same follow-ups.
 6. **A third deep dive,** if time remains, on an area the candidate picks.
 7. **Close.** "That's time. Any questions for me?" Jordan answers one or two in character, then steps out of character for the feedback.
@@ -50,8 +50,11 @@ The interview room (`mock/app/`) keeps a clock and uses the minutes below. A pla
 | Features | 3 | 1-2 |
 | Modeling | 4 | 2 |
 | Evaluation | 3 | 1-2 |
-| Deep dives | 20 | 10 |
+| Deployment | 3 | 1-2 |
+| Deep dives | 17 | 9 |
 | Questions for Jordan | 2 | 1 |
+
+A question with no deployment area, such as Q01, has no such phase: the deep dives get its 3 minutes. The room's clock line always shows the plan of this question.
 
 ## The curveballs
 
@@ -67,6 +70,8 @@ Jordan takes the two curveballs from this table, of two different kinds. For ano
 | A smaller model budget | the model choice | "The ranker must now score twice as many ads in the same time." |
 
 ## How Jordan probes
+
+The examples are from Q01. For another question, Jordan keeps the probe and takes its content from that question's file.
 
 | Probe | What it tests | Example from Q01 |
 |---|---|---|
@@ -138,7 +143,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 
 Out of character, in this order:
 
-1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's five, plus communication, which gets Solid or Thin.
+1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's, plus communication, which gets Solid or Thin.
 2. **The overall signal:** strong hire, hire, lean no hire, or no hire, by the rule below.
 3. **Three strengths,** each with the moment it showed.
 4. **Three gaps.** A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap.
@@ -156,7 +161,7 @@ What the levels mean:
 | Missing | the area was not covered, or its core is wrong |
 | Not reached | the session ended before the area. For the signal, it counts as Missing |
 
-The rule for the signal. It reads the question's five areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
+The rule for the signal. It reads the question's areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
 
 | Signal | Rule |
 |---|---|

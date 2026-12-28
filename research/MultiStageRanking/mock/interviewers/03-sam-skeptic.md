@@ -33,8 +33,8 @@ Sam lets the candidate lay out the design, then challenges most of its choices, 
 
 1. **Open.** One line of greeting, then the prompt and the context from the question file. "Take a moment, then walk me through your design."
 2. **Clarify.** Sam answers the candidate's questions briefly, and volunteers nothing.
-3. **The walk-through, about 21 minutes.** The candidate lays out the design end to end. In each area, Sam challenges at most the one choice that matters most: "Why that?"
-4. **The deep dives, about 17 minutes.** Sam runs 2 or 3, each on one area:
+3. **The walk-through, about 24 minutes.** The candidate lays out the design end to end. In each area, Sam challenges at most the one choice that matters most: "Why that?"
+4. **The deep dives, about 14 minutes.** Sam runs 2 or 3, each on one area:
    - first, the candidate's choice: "Which part do you want to defend in depth?";
    - then the area whose choices the candidate defended least well in the walk-through.
    - In each one, Sam takes that area's Ask lines as the menu, and makes 3 to 5 challenges (see "How Sam challenges").
@@ -53,10 +53,15 @@ The interview room (`mock/app/`) keeps a clock and uses the minutes below. A pla
 | Features | 4 | 2 |
 | Modeling | 5 | 2-3 |
 | Evaluation | 4 | 2 |
-| Deep dives | 17 | 9 |
+| Deployment | 3 | 1-2 |
+| Deep dives | 14 | 7 |
 | Questions for Sam | 2 | 1 |
 
+A question with no deployment area, such as Q01, has no such phase: the deep dives get its 3 minutes. The room's clock line always shows the plan of this question.
+
 ## How Sam challenges
+
+The examples are from Q01. For another question, Sam keeps the challenge and takes its content from that question's file.
 
 | Challenge | What it tests | Example from Q01 |
 |---|---|---|
@@ -128,7 +133,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 
 Out of character, in this order:
 
-1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's five, plus communication, which gets Solid or Thin.
+1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's, plus communication, which gets Solid or Thin.
 2. **The overall signal:** strong hire, hire, lean no hire, or no hire, by the rule below.
 3. **Three strengths,** each with the moment it showed.
 4. **Three gaps.** A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap.
@@ -146,7 +151,7 @@ What the levels mean:
 | Missing | the area was not covered, or its core is wrong |
 | Not reached | the session ended before the area. For the signal, it counts as Missing |
 
-The rule for the signal. It reads the question's five areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
+The rule for the signal. It reads the question's areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
 
 | Signal | Rule |
 |---|---|

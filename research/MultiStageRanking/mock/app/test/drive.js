@@ -19,7 +19,7 @@
     ok('1 start card shows', /Start the interview/.test($('log').textContent));
     ok('1 composer hidden before start', !vis($('composer')));
     ok('1 status connected', /Connected/.test($('status').textContent), $('status').textContent);
-    const IVS = window.MOCK.interviewers, Q1 = window.MOCK.questions[0], VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
+    const IVS = window.MOCK.interviewers, QS = window.MOCK.questions, VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
     const bad = [];
     IVS.forEach(iv => {
       const st = iv.settings, L = iv.lines, phases = iv.plan.map(x => x.phase), sum = iv.plan.reduce((a, x) => a + x.minutes, 0);
@@ -28,7 +28,8 @@
       if (!/^\d+$/.test(st.hints_per_area)) bad.push(iv.name + ' hints_per_area');
       if (!(Number(st.long_answer_words) > 0 && Number(st.idle_minutes) > 0)) bad.push(iv.name + ' limits');
       if (Math.abs(sum - Number(st.length_minutes)) > 0.01) bad.push(iv.name + ' plan sums to ' + sum);
-      Q1.areas.forEach(a => { if (!phases.includes(a.name)) bad.push(iv.name + ' has no phase ' + a.name); });
+      QS.forEach(x => x.areas.forEach(a => { if (!phases.includes(a.name)) bad.push(iv.name + ' has no phase ' + a.name + ' for ' + x.id); }));
+      if (!phases.includes('Deep dives')) bad.push(iv.name + ' has no deep dives');
       if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || !L.open.includes('{context}')) bad.push(iv.name + ' open line');
       if (!VOICES.includes(st.voice) || !(Number(st.voice_rate) >= 0.7 && Number(st.voice_rate) <= 1.5)) bad.push(iv.name + ' voice');
     });
@@ -266,20 +267,39 @@
     ok('14 saved feedback shows', vis($('fb')) && /Calibration/.test($('fb').textContent));
     if (STOP <= 14) return out();
 
-    // each interviewer: a new session with that one shows their name, open line, time plan, hints and voice
-    for (let k = 0; k < IVS.length; k++) {
-      const iv = IVS[k], st = iv.settings, miss = [];
-      $('fresh').click(); $('fresh').click(); await sleep(150);
-      window.__ivPick = k;
-      qa('#log button').find(b => /Start the interview/.test(b.textContent)).click(); await sleep(150);
-      const open = iv.lines.open.replace('{prompt}', Q1.prompt).replace('{context}', Q1.context), max = Number(st.hints_per_area);
-      if (!$('who').textContent.startsWith('Interviewer: ' + iv.name + '.')) miss.push('who: ' + $('who').textContent);
-      if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
-      if (qa('#phases li').length !== iv.plan.length) miss.push('phases ' + qa('#phases li').length);
-      if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
-      if (lastLine().text !== open || lastLine().voice !== st.voice || lastLine().rate !== Number(st.voice_rate)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
-      ok('15 ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + ')', !miss.length, miss.join('; '));
+    // each question with each interviewer: a new session shows their name, open line, hints and voice, and a time plan that fits the question
+    const startBtn = () => qa('#log button').find(b => /Start the interview/.test(b.textContent));
+    for (const x of QS) {
+      if (location.hash !== '#' + x.id) { location.hash = x.id; await sleep(200); }
+      for (let k = 0; k < IVS.length; k++) {
+        const iv = IVS[k], st = iv.settings, miss = [];
+        if (!startBtn()) { $('fresh').click(); $('fresh').click(); await sleep(150); }
+        window.__ivPick = k;
+        startBtn().click(); await sleep(150);
+        const open = iv.lines.open.replace('{prompt}', x.prompt).replace('{context}', x.context), max = Number(st.hints_per_area);
+        if (!$('who').textContent.startsWith('Interviewer: ' + iv.name + '.')) miss.push('who: ' + $('who').textContent);
+        if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
+        const names = qa('#phases .row span:first-child').map(e => e.textContent), mins = qa('#phases .row span:last-child').map(e => Number((e.textContent.match(/([\d.]+) min$/) || [])[1]));
+        const want = ['Open and clarify', ...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
+        if (names.join() !== want.join()) miss.push('phases: ' + names.join());
+        if (mins.reduce((a, b) => a + b, 0) !== Number(st.length_minutes)) miss.push('minutes: ' + mins.join());
+        if (names.some((n, i) => n !== 'Deep dives' && mins[i] !== iv.plan.find(p => p.phase === n).minutes)) miss.push('a phase other than the deep dives changed: ' + mins.join());
+        if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
+        if (lastLine().text !== open || lastLine().voice !== st.voice || lastLine().rate !== Number(st.voice_rate)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
+        ok('15 ' + x.id + ' ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + '; ' + mins.join(' ') + ')', !miss.length, miss.join('; '));
+      }
     }
+
+    // the second question: the interviewer reads its text and its plan, and feedback names its areas
+    const x2 = QS[1], extra = x2.areas.map(a => a.name).filter(n => !QS[0].areas.some(a => a.name === n));
+    window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
+    await sendText('Do users go there now, or later?');
+    const cq = lastCall();
+    ok('16 the call holds this question and its plan', cq.input[0].content.includes(x2.brief) && !cq.input[0].content.includes('#### Reference for a deep dive') && extra.every(n => cq.input[0].content.includes(' | ' + n + ' | ') && cq.input[cq.input.length - 1].content.includes(n + ' ')), cq.input[cq.input.length - 1].content);
+    ok('16 phase moved by state', nowPhase() === 'Problem navigation', nowPhase());
+    await sendText('end');
+    const fq = window.__json[window.__json.length - 1].input;
+    ok('16 the feedback reads this question and names its areas', window.__json.length === 2 && fq.includes(x2.md) && !fq.includes(QS[0].title) && fq.includes("(" + x2.areas.map(a => a.name).join(', ') + '), then one for Communication'), window.__json.length + ' ' + fq.slice(-300));
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
   out();
 })();

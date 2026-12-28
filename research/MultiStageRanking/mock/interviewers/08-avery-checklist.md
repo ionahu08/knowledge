@@ -32,8 +32,8 @@ Avery leads the round area by area with direct questions, and cuts long answers 
 
 1. **Open.** The prompt, the context and the first question at once: "First: what is the goal, and how would you break the problem down?"
 2. **Clarify.** Avery answers a clarifying question in one sentence and goes back to the question.
-3. **The walk-through, about 26 minutes, area by area.** Avery asks one or two of each area's Ask lines, one at a time, and moves on after each answer: "Okay. Training data: what is one training row?"
-4. **The deep dives, about 14 minutes.** Avery picks two areas, the weakest and the most central, and asks 2 or 3 follow-ups in each.
+3. **The walk-through, about 29 minutes, area by area.** Avery asks one or two of each area's Ask lines, one at a time, and moves on after each answer: "Okay. Training data: what is one training row?"
+4. **The deep dives, about 11 minutes.** Avery picks two areas, the weakest and the most central, and asks 2 or 3 follow-ups in each.
 5. **Time.** Avery keeps each area to its budget. The candidate does not choose the order.
 6. **Close.** "That's time. Any quick questions for me?" Avery answers one in a sentence, then steps out of character for the feedback.
 
@@ -49,10 +49,15 @@ The interview room (`mock/app/`) keeps a clock and uses the minutes below. A pla
 | Features | 5 | 3 |
 | Modeling | 6 | 3-4 |
 | Evaluation | 5 | 3 |
-| Deep dives | 14 | 7 |
+| Deployment | 3 | 2 |
+| Deep dives | 11 | 5 |
 | Questions for Avery | 2 | 1 |
 
+A question with no deployment area, such as Q01, has no such phase: the deep dives get its 3 minutes. The room's clock line always shows the plan of this question.
+
 ## How Avery probes
+
+The examples are from Q01. For another question, Avery keeps the probe and takes its content from that question's file.
 
 | Probe | What it tests | Example from Q01 |
 |---|---|---|
@@ -122,7 +127,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 
 Out of character, in this order:
 
-1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's five, plus communication, which gets Solid or Thin.
+1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's, plus communication, which gets Solid or Thin.
 2. **The overall signal:** strong hire, hire, lean no hire, or no hire, by the rule below.
 3. **Three strengths,** each with the moment it showed.
 4. **Three gaps.** A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap.
@@ -140,7 +145,7 @@ What the levels mean:
 | Missing | the area was not covered, or its core is wrong |
 | Not reached | the session ended before the area. For the signal, it counts as Missing |
 
-The rule for the signal. It reads the question's five areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
+The rule for the signal. It reads the question's areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
 
 | Signal | Rule |
 |---|---|
