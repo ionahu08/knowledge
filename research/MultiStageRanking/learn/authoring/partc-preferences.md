@@ -3145,6 +3145,33 @@ pair scored through shared embeddings, lower latency than DCN).
   reads "It arrives within minutes, and 20 times as often as a conversion", in place of "so it is the faster
   proxy", which compared it with nothing.
 
+- 2026-12-27. C1.3.2: point 3, the delay of each conversion, is merged into "Two heads from one label"
+  under the label table, at the reader's request, with the reason in two sentences: a 7-day label is final
+  only after 7 days, so the newest rows it can train on are a week old; the day-1 label is final after 1
+  day and holds about 60% of the conversions (assumed in C1.3.1), so most conversions reach the model 6
+  days sooner. "The labels do not depend on the bid strategy" follows it. The join and ground truth are now
+  points 3 and 4, the Trains column says "(see below)", and the Why's "Why the delay is stored" comes first.
+
+- 2026-12-27. C1.3.2's "Two heads from one label" now says "So the six labels of the table train nine heads:
+  click, long dwell and hide train one head each, and the conversion after the impression, the conversion
+  after the click and the value multiplier train two each", at the reader's request. The reader wrote "5
+  labels"; the table has six.
+
+- 2026-12-27. C1.3.2's point 3, the label join, is one sentence, at the reader's request, since the join's
+  mechanics do not change the design: "After each label's window closes, a left join on the request ID and
+  the ad ID attaches the click and conversion events to the impressions, once duplicates and invalid traffic
+  are removed." "Where the conversions come from" moved into the Why's "The label join, step by step" as
+  its first step.
+
+- 2026-12-27. C1.3.2's point 4, ground truth and proxies, at the reader's request: the ground truth says
+  why (the campaign pays for the conversion, see C1.2.3), and the proxy says how the click is used (it
+  trains CTR and gives the shared layers more signal) and what goes wrong with clicks alone.
+
+- 2026-12-27. C1.3.2 renamed "Labels and the heads they train", at the reader's request, with the question
+  "Which labels does each impression carry, when is each one missing, which heads do they train, and which
+  label is the ground truth?". The join is one sentence of the box now, so it left the title and the
+  question.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader

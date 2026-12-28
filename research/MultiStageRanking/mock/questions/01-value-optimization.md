@@ -824,7 +824,7 @@ Every topic that a core or a reference cites, with its title on the page.
 | C1.2.3 | Model objective |
 | C1.2.4 | Scale |
 | C1.3.1 | Impression logs and the collection window |
-| C1.3.2 | Labels and the label join |
+| C1.3.2 | Labels and the heads they train |
 | C1.4.1 | Feature groups |
 | C1.4.2 | Keeping serving features real-time |
 | C1.4.3.1 | Feature engineering by type: Categorical features: one-hot and embeddings |
