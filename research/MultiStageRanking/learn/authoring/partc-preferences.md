@@ -3137,6 +3137,14 @@ pair scored through shared embeddings, lower latency than DCN).
   request: missing on kinds a, b and d; on kind c "the ratio, such as 200 / 80 = 2.5; missing with no
   reported value" (the $200 order and the $80 average of the Why's worked value label).
 
+- 2026-12-27. C1.3.2, three small fixes at the reader's request. "Every campaign buys conversions, so the
+  platform sees the conversions of every ad" moved from between the two tables of point 1 to point 4, as
+  "Where the conversions come from". The Terms define "converted row" as a row of kind c, a click followed
+  by a conversion, because kind d is now named as a conversion with no click and about 10 places on the page
+  say "converted rows" for kind c; the So line says "converted rows (kind c)". Point 5's proxy sentence
+  reads "It arrives within minutes, and 20 times as often as a conversion", in place of "so it is the faster
+  proxy", which compared it with nothing.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
