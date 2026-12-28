@@ -3189,6 +3189,12 @@ pair scored through shared embeddings, lower latency than DCN).
   "The time from the click to the conversion decides whether a conversion falls inside the window." It
   does not point to C1.3.2's join or day-1 split, which come later. Not-in-core C1 count: 140.
 
+- 2026-12-27. C1.4.1's Follow-ups gain a second question, at the reader's request: "The user has a top-10
+  list of topics, each with an interest score. How does it reach the user tower, and how does it reach the
+  ranker?", answered as a count per category is in the Why (an interest-weighted mean of topic embeddings,
+  empty slots skipped; the ad's topic score, or 0, in the ranker). A follow-up, so the Why does not repeat
+  the mechanism (P14). Six questions became seven.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
