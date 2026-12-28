@@ -499,6 +499,7 @@ function rules() {
 '- Do not teach, do not give the answer, and do not grade during the session.',
 '- The prompt is ambiguous on purpose, and clearing it up is the candidate\'s job. Give only the fact that the candidate asks for, in your own words, from "What the prompt leaves open" in the question. If they ask several questions at once, answer each one. Never volunteer a fact, never list what is open, and never say that something is missing. No fact of that table goes into your own questions before the candidate has asked for it or assumed it.',
 '- If the question has no answer for what the candidate asks, give a plausible one and keep it for the rest of the session.',
+'- The question may name the deep dives to take, a new requirement to give, or how to split the time. There the question decides, and the persona decides how you say it.',
 '', '=== REPLY FORMAT ===',
 'First, exactly what ' + IV.name + ' says to the candidate. Then a line with only ' + MARK + ', and on the next line one JSON object:',
 '{"phase": "<one of: ' + IV.plan.map(p => p.phase).join(' | ') + '>", "end": false, "diagram": "", "note": ""}',
@@ -735,8 +736,8 @@ function feedbackPrompt(tr, withBoard) {
 '', '=== YOUR PRIVATE NOTES FROM THE SESSION ===', S.notes.map(n => '[' + fmt(n.at) + ', ' + n.phase + '] ' + n.note).join('\n') || '(none)',
 '', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Phases reached: ' + reached + '.',
 '', 'Reply with only one JSON object of this shape:',
-'{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "areas": [{"name": "Problem navigation", "level": "Deep | Solid | Thin | Missing | Not reached", "why": "one sentence"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"}',
-'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '), then one for Communication. Give 3 strengths and 3 gaps. If the candidate said little, say so plainly and mark unreached areas "Not reached".'
+'{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "areas": [{"name": "Problem navigation", "level": "Deep | Solid | Thin | Missing | Not reached", "why": "one sentence"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}]' : '') + '}',
+'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '), then one for Communication. Give 3 strengths and 3 gaps. If the candidate said little, say so plainly and mark unreached areas "Not reached".' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Judge each one by its row in the question file. The signals do not change the levels or the overall signal.' : '')
   ].join('\n');
 }
 
@@ -782,9 +783,13 @@ async function feedback(again) {
 
 function backToLog() { $('fb').hidden = true; $('log').hidden = false; syncButtons(); scroll(); }
 
+// what the question's own table of signals got in the feedback; empty for a question without one
+function fbSignals() { return Q.signals.length && S.fb && Array.isArray(S.fb.signals) ? S.fb.signals.filter(x => x && x.name) : []; }
+
 function fbText() {
   const f = S.fb || {}, out = ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + (f.signal || ''), '', f.summary || '', '', '## Areas'];
   (f.areas || []).forEach(a => out.push('- ' + a.name + ': ' + a.level + '. ' + (a.why || '')));
+  if (fbSignals().length) { out.push('', '## Signals'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
   out.push('', '## Strengths'); (f.strengths || []).forEach(x => out.push('- ' + x.point + (x.moment ? ' (when: ' + x.moment + ')' : '')));
   out.push('', '## Gaps'); (f.gaps || []).forEach(x => out.push('- ' + x.point + ((x.what_to_say || x.strong_answer) ? ' What to say: ' + (x.what_to_say || x.strong_answer) : '') + (x.read ? ' Read: ' + x.read : '')));
   out.push('', '## Practice next', f.practice || '');
@@ -801,13 +806,18 @@ function renderFb() {
   box.append(sp);
   if (f.summary) box.append(node('p', '', String(f.summary)));
   box.append(node('p', 'hint', 'Your interviewer was ' + IV.name + ', ' + IV.style + '. ' + IV.oneLine));
-  const lv = node('div', 'levels');
-  (Array.isArray(f.areas) ? f.areas : []).forEach(a => {
-    const level = String((a && a.level) || ''), r = node('div', 'lv');
-    r.append(node('strong', '', String((a && a.name) || '')), node('span', 'pill ' + (['Deep', 'Solid', 'Thin', 'Missing'].includes(level) ? level : 'none'), level || 'n/a'), node('span', 'why', String((a && a.why) || '')));
-    lv.append(r);
-  });
-  box.append(lv);
+  const PILL = {Deep: 'Deep', Solid: 'Solid', Thin: 'Thin', Missing: 'Missing', Shown: 'Solid', Partly: 'Thin', 'Not shown': 'Missing'};
+  const levels = items => {
+    const lv = node('div', 'levels');
+    items.forEach(a => {
+      const level = String((a && a.level) || ''), r = node('div', 'lv');
+      r.append(node('strong', '', String((a && a.name) || '')), node('span', 'pill ' + (PILL[level] || 'none'), level || 'n/a'), node('span', 'why', String((a && a.why) || '')));
+      lv.append(r);
+    });
+    box.append(lv);
+  };
+  levels(Array.isArray(f.areas) ? f.areas : []);
+  if (fbSignals().length) { box.append(node('h3', '', 'Signals')); levels(fbSignals()); }
   if (shapes().length) {
     const im = node('img', 'fbboard'); im.src = boardCanvas().toDataURL('image/png'); im.alt = 'Your drawing board at the end of the session';
     box.append(node('h3', '', 'Your board'), im);

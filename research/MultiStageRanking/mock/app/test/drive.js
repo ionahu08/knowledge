@@ -275,13 +275,16 @@
 
     // each question with each interviewer: a new session shows their name, open line, hints and voice, and a time plan that fits the question
     const startBtn = () => qa('#log button').find(b => /Start the interview/.test(b.textContent));
-    for (const x of QS) {
+    const start = async (x, k) => {
       if (location.hash !== '#' + x.id) { location.hash = x.id; await sleep(200); }
+      if (!startBtn()) { $('fresh').click(); $('fresh').click(); await sleep(150); }
+      window.__ivPick = k;
+      startBtn().click(); await sleep(150);
+    };
+    for (const x of QS) {
       for (let k = 0; k < IVS.length; k++) {
         const iv = IVS[k], st = iv.settings, miss = [];
-        if (!startBtn()) { $('fresh').click(); $('fresh').click(); await sleep(150); }
-        window.__ivPick = k;
-        startBtn().click(); await sleep(150);
+        await start(x, k);
         const open = iv.lines.open.replace('{prompt}', x.prompt), max = Number(st.hints_per_area);
         if (!$('who').textContent.startsWith('Interviewer: ' + iv.name + '.')) miss.push('who: ' + $('who').textContent);
         if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
@@ -299,6 +302,7 @@
 
     // the second question: the interviewer reads its text and its plan, and feedback names its areas
     const x2 = QS[1], extra = x2.areas.map(a => a.name).filter(n => !QS[0].areas.some(a => a.name === n));
+    await start(x2, 8);
     window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
     await sendText('Do users go there now, or later?');
     const cq = lastCall();
@@ -306,7 +310,19 @@
     ok('16 phase moved by state', nowPhase() === 'Problem navigation', nowPhase());
     await sendText('end');
     const fq = window.__json[window.__json.length - 1].input;
+    ok('16 no signals in the feedback of a question without them', !x2.signals.length && !fq.includes('"signals"') && !/Signals/.test($('fb').textContent), fq.slice(-300));
     ok('16 the feedback reads this question and names its areas', window.__json.length === 2 && fq.includes(x2.md) && !fq.includes(QS[0].title) && fq.includes("(" + x2.areas.map(a => a.name).join(', ') + '), then one for Communication'), window.__json.length + ' ' + fq.slice(-300));
+
+    // a question with its own signals: the feedback asks for one entry per signal, shows each one, and copies them
+    for (const x of QS.filter(x => x.signals.length)) {
+      await start(x, 0);
+      window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
+      await sendText('Let me start with the goal.');
+      await sendText('end');
+      const f = window.__json[window.__json.length - 1].input, rows = qa('#fb .lv');
+      ok('17 ' + x.id + ' the feedback asks for its ' + x.signals.length + ' signals', f.includes(x.md) && f.includes('"signals": [{"name": "' + x.signals[0] + '"') && f.includes('(' + x.signals.join('; ') + '), in this order'), f.slice(-400));
+      ok('17 ' + x.id + ' each signal is shown', rows.length === 3 + x.signals.length && x.signals.every((n, i) => rows[3 + i].textContent.startsWith(n)) && rows[3].querySelector('.pill').className === 'pill Solid' && qa('#fb h3').some(h => h.textContent === 'Signals'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
+    }
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
   out();
 })();

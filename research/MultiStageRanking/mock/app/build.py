@@ -1,5 +1,6 @@
 """Build mock/app/data.js, the interview room's data, from the md files:
-  mock/questions/NN-*.md      one question each: title, prompt, the answers to what it leaves open, areas and their Ask lines, the full text
+  mock/questions/NN-*.md      one question each: title, prompt, the answers to what it leaves open, areas and their Ask lines,
+                              the signals the feedback reports (optional), the full text
   mock/interviewers/NN-*.md   one persona each: name, style, time plan, settings, lines, the full text
 Each also gets a "brief": the text sent with every reply during the session, without the parts
 only the feedback needs. Every brief leaves out the file's Status paragraph, its history. A question's
@@ -97,13 +98,16 @@ def question(path):
     answers = [c[1].strip().strip('"') for c in rows_of_all(opens)]
     if len(prompt.split()) > 30 or re.search(r"\d", prompt):
         print(f"WARNING {path.name}: the prompt is long or holds a number. Move the detail to the table of what it leaves open")
+    # optional: what the feedback reports beside the areas, one name per row of the table under "The signals."
+    sig = re.search(r"^\*\*The signals\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S)
+    signals = [r[0] for r in table(sig.group(1))] if sig else []
     areas = []
     for m in re.finditer(r"^## \d+\. (.+)$", md, re.M):
         end = re.compile(r"^## ", re.M).search(md, m.end())
         body = md[m.end():end.start() if end else len(md)]
         areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
     return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "answers": answers,
-            "areas": areas, "md": md, "brief": brief_of_question(md)}
+            "areas": areas, "signals": signals, "md": md, "brief": brief_of_question(md)}
 
 
 def interviewer(path):

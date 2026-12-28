@@ -42,7 +42,10 @@
   sample.json = async (input, opts = {}) => {
     window.__json.push({input, opts: {modelTier: opts.modelTier, cache: opts.cache, images: opts.images ? opts.images.length : 0}});
     await sleep(100);
-    return {signal: 'hire', summary: 'Solid design. Thin on evaluation.',
+    // the feedback of a question with its own signals holds one entry per signal, named as in the request
+    const sig = /one entry for each of the question's signals \((.*?)\), in this order/.exec(input);
+    const signals = sig ? {signals: sig[1].split('; ').map((name, i) => ({name, level: ['Shown', 'Partly', 'Not shown'][i % 3], why: 'At 0' + (i + 1) + ':00.'}))} : {};
+    return {...signals, signal: 'hire', summary: 'Solid design. Thin on evaluation.',
       areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}, {name: 'Communication', level: 'Solid', why: 'Clear but long.'}],
       strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills.'};
   };

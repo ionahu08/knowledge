@@ -5,7 +5,8 @@ stub.js is the fake window.claude: it records each call and answers with the rep
 fakes the dictation and tts capabilities. drive.js plays the candidate: it answers, pastes an image, talks and
 ends a turn with Enter, draws on the board, turns on the interviewer's voice, asks for a hint, types commands,
 jumps the clock forward to fire the room's time lines, ends the session and opens the feedback. Then it starts
-each question with each interviewer in turn, and runs a short session of the second question up to its feedback.
+each question with each interviewer in turn, and runs a short session of the second question, and of each
+question with its own signals, up to the feedback.
 ?iv=N makes the first Start pick interviewer N (0 is the first).
 The test page is built in a temporary folder, so nothing here changes. Uses the Chrome that learn/check.py uses."""
 import pathlib, re, shutil, subprocess, sys, tempfile
@@ -38,7 +39,7 @@ def main():
         shutil.copy(APP / "data.js", work / "data.js")
         url = (work / "index.html").as_uri()
 
-        r = chrome(["--enable-logging=stderr", "--v=0", "--dump-dom", "--window-size=1280,800"], url + "#q01", 60000)
+        r = chrome(["--enable-logging=stderr", "--v=0", "--dump-dom", "--window-size=1280,800"], url + "#q01", 120000)
         m = re.search(r'<pre id="__out">(.*?)</pre>', r.stdout, re.S)
         out = html_text(m.group(1)) if m else "NO OUTPUT: the driver did not finish"
         print(out)
@@ -55,9 +56,10 @@ def main():
                                 ("talk", "?stop=6.2&theme=light"), ("board", "?stop=6.4&theme=light"), ("board-dark", "?stop=6.4&theme=dark"),
                                 ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light"),
-                                ("start-q02", "?stop=1&theme=light"), ("open-q02", "?stop=2&theme=light")]:
+                                ("start-q02", "?stop=1&theme=light"), ("open-q02", "?stop=2&theme=light"),
+                                ("signals", "?stop=17&theme=light"), ("signals-dark", "?stop=17&theme=dark")]:
                 chrome(["--window-size=1280,800", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
-                       url + query + ("#q02" if name.endswith("-q02") else "#q01"), 40000)
+                       url + query + ("#q02" if name.endswith("-q02") else "#q01"), 120000 if name.startswith("signals") else 40000)
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
             for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
                                       ("phone-board", "?stop=6.4&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800),
