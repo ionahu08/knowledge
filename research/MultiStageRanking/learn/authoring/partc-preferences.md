@@ -3045,6 +3045,30 @@ pair scored through shared embeddings, lower latency than DCN).
   It replaces "every other amount that the auction used". The max bid and the pacing multiplier are not
   named, because C1.7 teaches them.
 
+- 2026-12-27. C1.3.1, the record table, "What it cost": the field cell is now four bullets, at the reader's
+  request: The formula (the bid strategy), The amounts (every number in that formula that is not a
+  prediction: the paced bid, the quality value and the subsidy), The score (the eCPM, the total value times
+  1,000), The price (the price charged). The reader's note on "every other amount" is left out, because
+  the table no longer uses that phrase.
+
+- 2026-12-27. C1.3.1, at the reader's question whether model versions should also cover embedding table
+  versions, pretrained model versions and constants such as missing-value defaults: the constants and the
+  embedding tables trained with the model are already covered, because the model artifact stores them per
+  version. An input with its own schedule is not. The record table's row now reads "model versions, and
+  the version of each input that updates on its own schedule, such as the pretrained encoder of the ad's
+  images", and the constants bullet ends with "Inputs with their own schedule. A pretrained encoder, or an
+  embedding table refreshed apart from the model, can change while the model version stays the same. So the
+  record logs its version too."
+
+- 2026-12-27. C1.3.1 Why, "Why the record holds more than the labels", in the reader's order: 1. the
+  features the model read (a value computed later is a different value); 2. three more jobs, each with its
+  own fields: correcting bias (slot position; P(shown) and the exploration flag), checking calibration (the
+  prediction before and after the last correction), replaying past auctions (the bid strategy, the paced
+  bid, the eCPM and the price); 3. log them at serving. The reader's draft said training serves the three
+  jobs; only bias correction is part of training, so the page says "three more jobs". "Before and after
+  calibration" became "before and after the last correction", since the bucket layers calibrate inside
+  the model and the last correction runs in serving.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
