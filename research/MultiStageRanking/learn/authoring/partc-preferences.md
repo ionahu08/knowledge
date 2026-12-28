@@ -3084,6 +3084,59 @@ pair scored through shared embeddings, lower latency than DCN).
   join and attribution. The So line now leads with the nine labels and drops "trained the direct way",
   which read like eCVR's direct path.
 
+- 2026-12-27. C1.3.2, under the label table, at the reader's question why the labels are not per leg:
+  "Two heads from one label. Point 3 splits each conversion label and the value label at day 1. So each of
+  them trains two heads: one on the part within 1 day of the click, and one on the part on days 2 to 7."
+  The table stays one row per event, because the four kinds of rows and the value label rules are written
+  for the 7-day labels.
+
+- 2026-12-27. The label "Conversion" (per impression: a click and then a conversion) is now "Conversion
+  after the impression", at the reader's request, beside "Conversion after the click", so the two labels
+  read like their heads, POST_IMPRESSION_CVR and POST_CLICK_CVR. Renamed where that one label is meant: the
+  C1.3.2 label table and the table of the four kinds of rows, its So line, example, join step, follow-ups,
+  What goes wrong and Source; C1.2.3's Terms table ("conversion of the impression"); tree-data; C1.6.3.3
+  ("The label of the conversion after the impression"). Where both labels are meant, the page says "both
+  conversion labels" (C1.3.2's attribution example, C1.4.2's example) or keeps the plural "conversion
+  labels".
+
+- 2026-12-27. C1.3.2's label table: each Value cell is three bullets, at the reader's request: 1 when, 0
+  when, missing when (the value multiplier: a ratio, never 0, missing when). A paragraph under the table
+  defines Missing as a loss mask, so the "Missing" and "A 0 needs a closed window" bullets under the four
+  kinds of rows are gone; the table now says both. The reason for masking kind d is revised: its label is
+  uncertain, because the logs may have missed a click, such as one on another device; a 1 would count a
+  conversion with no click; the rows are few, so the mask changes the rate very little. The old reason, "a 0
+  would count a buyer as a negative", was Claude's reading (not-in-core says so) and did not hold: the head's
+  event is a click and then a conversion, which did not happen. The follow-up and What goes wrong follow:
+  the failure is now a kind-d row labeled 1. The mask itself, the collaborator's rule of 2026-12-25, stays.
+
+- 2026-12-27. Revises P36's mask, at the reader's decision: a row with a conversion and no click (kind d)
+  is now a 0 for the conversion after the impression, and the POST_IMPRESSION_CVR losses count it. The
+  reader's argument: POST_IMPRESSION_CVR = P(click & conversion | impression) is defined over every
+  impression, and on a kind-d row the click did not happen. Claude agreed and added two points: CTR counts
+  the row as a non-click, so a mask makes the direct path estimate a different rate from the click path
+  (CTR x POST_CLICK_CVR), though the page says both paths estimate one rate; and the mask's reason given on
+  the page earlier the same day (a click the logs missed) does not hold, because the CTR label would then
+  be wrong too and CTR still counts the row. The difference in the rate is small (1,000 / 1,000,000 = 0.100%
+  against 1,000 / 999,700 = 0.1003%, illustrative), and eCVR's last correction would absorb it. P36 records
+  the collaborator's words "we also mask out rows that is with conversion but no click (we tried to use all
+  the impression data)", which may be a result from practice; the reader means to ask the collaborator what
+  got worse with all impressions. Changed: C1.3.2 (label table, the four kinds, the kind-d paragraph, the
+  So line, the follow-up, What goes wrong now also names the mask, Source), tree-data, C1.5.1.2, C1.6.3.2,
+  C1.6.3.3 (loss table, kinds table, the batch example's row 7, the masks figure, Source). The POST_CLICK_CVR
+  and value multiplier heads still mask the row. The 1 / w weight now reads "each kept row with no click"
+  (11 places), because a kept kind-d row is a non-click that downsampling kept like any other.
+
+- 2026-12-27. C1.3.2 label table, value multiplier, Missing: "when no click was followed by a conversion
+  (kinds a, b and d, below), when the order has no reported value, or when its value fails the filters".
+  The reader asked whether it should say "no conversion after the click or impression". Not added: the two
+  conversion labels mark one event, a click and then a conversion, and "or impression" would read as
+  including kind d, whose order the value heads leave out, because eCVR counts only conversions after a
+  click and m must describe those orders.
+
+- 2026-12-27. C1.3.2, the table of the four kinds of rows gains a "Value multiplier" column, at the reader's
+  request: missing on kinds a, b and d; on kind c "the ratio, such as 200 / 80 = 2.5; missing with no
+  reported value" (the $200 order and the $80 average of the Why's worked value label).
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
