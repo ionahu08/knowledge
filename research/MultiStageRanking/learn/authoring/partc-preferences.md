@@ -72,6 +72,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P37 | Production's focused models are a topic of their own, C1.6.5, beside the design's one model: a CTR model, a CVR model (POST_CLICK_CVR and POST_IMPRESSION_CVR) and a value model, each multi-task, with main heads that are served and calibrated and auxiliary heads that are trained and never served; the seesaw as the reason; eCVR reads CTR from the CTR model and both kinds of CVR from the CVR model; MetaBalance toward each model's main head. Elsewhere only contradicting lines change. Replaces P25's two production models | 2026-12-27 | C1 (C1.6.5 new; C1.6 intro, C1.6.3.1, C1.6.3.3; Trade-offs across stages renumbered C1.6.6), mock Q01; one sentence each on C2 (C2.6.3.1) and C3 (C3.7.3.1) on 2026-12-27 (P39) | none: C2 and C3 keep one model, and have no topic on focused models |
 | P38 | The long-dwell and hide heads stay as auxiliary heads that help the main heads predict better: never served, never calibrated, no launch gate. The quality value is computed from the ad's real hides and reports, not from predictions; the page drops every sentence on the heads feeding it, and the heads get a short mention only. Revises P20 | 2026-12-27 | C1 (C1.2.3, C1.5.4.2, C1.6, C1.6.3.1 to C1.6.3.4, C1.7, C1.7.1, C1.7.4, C1.8.2.2, C1.10), mock Q01; the hide as an auxiliary head on C2 (C2.6.3) and C3 (C3.7.3) on 2026-12-27 (P39) | none: C2 and C3 have no quality value |
 | P39 | C2 and C3 follow C1's frame and the design decisions that are not about ads, each with its own problem, facts and numbers: the branches in C1's order, the DCNv2 ranker with no sequence feature, the InterFormer ranker as the upgrade in place of Wukong, MetaBalance and a grid search, calibration in two steps, the hide as an auxiliary head, no survey of papers | 2026-12-27 | C2, C3 (every branch) | - |
+| P40 | Training-serving consistency has two ways to get a training value, and one rule for preprocessing. Skew has one cause: training computes a value a second time. A value that serving logged is never computed again. A value that was not logged is recomputed as of the impression's time, with the code that serving runs, from the events that had arrived by then. The log holds raw values, and the constants ship with the model | 2026-12-28 | C1 (C1.5.2.2 rewritten; C1.4.2; the parts table of C1.5.2; two lines of C1.3.1), mock Q05 | C2 (C2.5.2.2) and C3 (C3.6.2.2), when the reader asks |
 
 ---
 
@@ -4782,3 +4783,57 @@ then read every box and every explanation, computed the derived numbers again, a
 every figure looked at; every cited core module and section title exists; the old pages read against the new ones for
 lost content; the room's test. C2 grew from about 24,700 words to 54,300, and C3 from 24,700 to 56,400. The aim was
 40,000 to 50,000. C1 has 119,000.
+
+## P40. Training-serving consistency: two ways to get a training value, and one rule for preprocessing
+
+**The reader's words (2026-12-28).** "For C1.5.2.2 Training-serving consistency, there are 4 points, but I feel like
+they are overlapping with each other. my simplification is actuallly, try to use one pipeline to compute all features at
+log time -> this will gaurantee no two implementation issue, no freshness issue. if need add new feature, then we need to
+log timestamp and compute it strictly based on time. then preprocessing difference is that for exsiting feature, just use
+waht's logged and computed at log time, if new, then use time stamp to process it carefully. so finaly it's just 2 ways of
+mitigation right? think about it". Claude agreed, proposed the version below and asked whether to write it. The reader
+said "rewrite commit and push".
+
+**The rule.**
+
+- Skew has one cause: training computes a value a second time. Three of the old topic's four causes were three ways
+  that the second computation differs: other code, data of another age, later events.
+- Two ways to get the training value. If serving logged it, training reads the raw value that the ranker read and never
+  computes it again. If serving did not log it, training takes the value as of the impression's time, from the offline
+  store or recomputed from the stored events.
+- One rule for preprocessing, the old fourth cause: the log holds raw values, and the ID vocabulary, the scaling
+  constants, the bucket boundaries and the missing-value defaults ship with the model.
+- The daily check of coverage and distribution stays, because logging does not help when an upstream job breaks later.
+
+**Corrections to the reader's version.**
+
+- Preprocessing is not read from the log, even for an existing feature. The constants can change at every retrain. With a
+  daily retrain and a 30-day window, one training set would mix the constants of about 30 models. C1.3.1 already logged
+  raw values, so that a retrain can compute new constants.
+- "Existing or new" became "logged or not logged". A changed definition has no valid logged value either. Neither has an
+  ad that was not shown in the request, and retrieval needs such ads for its negatives.
+
+**What Claude added or assumed, for the reader to confirm.**
+
+- The recompute is cut by the time each event arrived, and its windows use the time the event happened. The old rule of
+  C1.4.2 cut by the time the event happened, so it counted a click that the ranker could not have read. The offline store
+  keeps the time of each write, so a value read as of the impression carries serving's lag.
+- The recompute runs the code that serving runs, and it is checked: the new feature is logged for some days before any
+  model reads it, and the two values of those days are compared row by row.
+- A feature whose definition changed gets a new version, and it counts as a new feature.
+- C1.3.1 said that a field that serving did not log cannot be recovered later, as a label or as a feature. It now says
+  that the field is lost as a label, and that a feature can at best be recomputed from old events.
+- The follow-ups went from five to four. "Coverage fell from 99% to 60%" moved into Why, and "How do you detect skew after
+  a launch?" into the last answer. New: recompute the history of a new feature, or wait until the log holds it. "Why does a
+  feature store prevent skew?" became "What is the feature store still for?".
+
+**Applied (2026-12-28).** C1: C1.5.2.2 rewritten; the parts table of C1.5.2; C1.4.2 (the pipeline, part 4 of the box, the
+store table, the three sources, the lag, the recompute, the Terms, the Source); two lines of C1.3.1; the link C1.3.1 ->
+C1.5.2 is new, and C1.4.2 -> C1.5.2 has a longer reason. `partc-not-in-core.md` (C1 from 140 rows to 142). `mock/`: Q05's
+answer 3.2. The entry of 2026-12-20 on the four causes describes the old version. C2.5.2.2 and C3.6.2.2 keep their tables
+of causes until the reader asks. Core B2.6 keeps its table of four causes too.
+
+**Checked.** The numbers of the topic recomputed (ln 100 = 4.6, log10 100 = 2.0); build.py; check.py with rendering (20
+figures, 0 JS errors, the same six lint lines as the last commit); check-constants; the topic, the parts table and the
+changed part of C1.4.2 looked at in screenshots, in light and dark and at phone width; Q05's citations; the room's test.
+The box went from four rows to two, and the explanations from 776 words to 681.
