@@ -3204,6 +3204,12 @@ pair scored through shared embeddings, lower latency than DCN).
   meaning), since C1 is no literature review (P26); (4) C1.5.1.3's four follow-ups, which each repeated the
   box or the Why (P14), became one: "Why split at 1 day?"; (5) its 60% marked assumed.
 
+- 2026-12-28. C1.5.1.2's point 3 writes the blend in probabilities, at the reader's request, in C1.2.3's
+  notation: "eCVR = alpha x p(click | imp) x p(conv | click) + (1 - alpha) x p(click & conv | imp)",
+  then which term is the click path and which the direct path, with their heads.
+- 2026-12-28: C1.5.3.1 leakage table, Labels row: "so the last training rows collect labels during the test days" replaced by a concrete case: "So if the test started on day 22, a day-21 click could take its label from a conversion on day 24, a test day." The reader asked for an added example of the training labels leaking a test-day feature, such as "clicks in the last 7 days"; that feature is computed before its row's time, so it does not leak, and the example shows the label itself as the test-day event instead.
+- 2026-12-28: C1.5.3.1 point 3, Detect leakage: the one long paragraph became three bullets in order, at the reader's request ("too hard to understand"): the sign (an offline gain that is too large), the suspect (one feature far stronger than the rest: permutation importance, then an ablation), and the proof (its training values differ from the values that serving logged for the same rows).
+- 2026-12-28: C1.9.1 gained catalog coverage, the second share of C1.5.1.1's exposure tracking, which was missing there: in the Business bullet ("the share of eligible ads that get any impression (catalog coverage)") and in the alert table row ("Share of impressions to new ads and new advertisers, and catalog coverage": they fall across retrains). Found when the reader asked whether every detection check of C1.5 is in C1.9.1; the others were. C1.9.1's Source line now cites core B8.5 (catalog coverage tracked over time).
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
