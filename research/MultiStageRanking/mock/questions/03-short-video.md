@@ -684,10 +684,10 @@ Predict each signal with its own head on shared layers, so that the frequent sig
 6. **When two signals conflict** (C2.6.3.1, B5.4.5). A video that provokes gets many comments and many skips. The gradients of the comment head and the long-watch head then have opposite signs, so each step helps one and hurts the other.
    - Detect it: train each head alone once. A head that is worse in the shared model loses from the sharing. Or measure the angle between the gradients of two heads.
    - Fix it, in this order: new weights; several small expert networks with one gate per head (MMoE); experts that belong to one head (PLE).
-7. **What production often does** (C1.6.5, C2.6.3.1). When no weights make every head good at once, use one focused model per main prediction: one for the watch, and one for the actions. Each keeps the other heads as auxiliary heads. The cost is two passes per video, and two models to train and release.
+7. **What production often does** (C1.6.3.5, C2.6.3.1). When no weights make every head good at once, use one focused model per main prediction: one for the watch, and one for the actions. Each keeps the other heads as auxiliary heads. The cost is two passes per video, and two models to train and release.
 8. **What goes wrong:**
    - One label for "any action". When the number falls, nobody can tell which action changed.
-   - An auxiliary head is served. It was tuned to help the others, and it is not calibrated (C1.6.5).
+   - An auxiliary head is served. It was tuned to help the others, and it is not calibrated (C1.6.3.5).
 
 **Not in C2:** seven yes-or-no heads, the text of the comments, and the scales per group. C2 puts like, share and rewatch into one head with four classes, and it has no comment.
 
@@ -1169,7 +1169,7 @@ Every topic that a core or a reference cites, with its title on the page.
 
 | Topic | Title |
 |---|---|
-| C1.6.5 | Focused models in production |
+| C1.6.3.5 | The DCNv2 ranker: Focused models in production |
 | C2.2.1 | Business objectives |
 | C2.2.2 | Model objective |
 | C2.2.3 | Value blend |

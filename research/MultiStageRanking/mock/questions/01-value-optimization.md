@@ -90,7 +90,7 @@ Why split instead of predicting the value directly:
 
 The cost:
 
-- **More parts.** C1 keeps one model with nine heads. Production often runs three focused models: a CTR model, a CVR model and a value model (C1.6.5; see 4.3).
+- **More parts.** C1 keeps one model with nine heads. Production often runs three focused models: a CTR model, a CVR model and a value model (C1.6.3.5; see 4.3).
 - **The windows must agree.** eCVR and m of one leg use the same window. So each leg has its own POST_CLICK_CVR, POST_IMPRESSION_CVR and value multiplier heads (C1.5.1.3).
 - **Errors multiply:**
   - An eCVR 10% high and an m 10% high give a value 1.1 x 1.1 = 1.21, so 21% high.
@@ -522,7 +522,7 @@ Advertisers differ in size and in how they sell. Where an advertiser has history
 
 **The core.** A complete answer says, in a few sentences:
 
-- A multi-task ranker: the DCNv2 ranker as the baseline, with a shared body and one head per prediction. Production often splits it into three focused models: a CTR model, a CVR model and a value model (C1.6.5).
+- A multi-task ranker: the DCNv2 ranker as the baseline, with a shared body and one head per prediction. Production often splits it into three focused models: a CTR model, a CVR model and a value model (C1.6.3.5).
 - The value head trains with Huber on log m, on converted rows only, and its output is corrected to the mean (C1.6.3.3, C1.6.3.4).
 - Calibration of every served head on live traffic, m included, because the auction multiplies each prediction by money (C1.5.4.2).
 
@@ -615,33 +615,33 @@ The value heads train with Huber on the log of the clipped multiplier, on conver
 
 #### Reference for a deep dive
 
-Use three focused models, each multi-task: a CTR model, a CVR model and a value model. Each has a shared body, main heads that are served and calibrated, and auxiliary heads that only help the shared layers learn (C1.6.5).
+Use three focused models, each multi-task: a CTR model, a CVR model and a value model. Each has a shared body, main heads that are served and calibrated, and auxiliary heads that only help the shared layers learn (C1.6.3.5).
 
-1. **Why split** (C1.6.5, C1.6.3.1).
+1. **Why split** (C1.6.3.5, C1.6.3.1).
    - The seesaw: the heads of one model share its layers, so a change that helps one head can hurt another. No set of task weights makes every head its best at once.
    - C1's rule: start with one body. Split a head off when it still loses to its single-task model even with MMoE or PLE, or when it needs its own retraining pace or its own release.
    - In one model, every head retrains on one schedule and ships in one release. A change aimed at the value heads still needs all nine heads checked before it ships.
-2. **What each model holds** (C1.6.5).
+2. **What each model holds** (C1.6.3.5).
    - **The CTR model:** main head CTR; auxiliary heads long dwell and hide.
    - **The CVR model:** main heads POST_CLICK_CVR and POST_IMPRESSION_CVR, one of each per leg; auxiliary heads CTR, long dwell and hide.
    - **The value model:** main heads the value multiplier, one per leg; auxiliary heads CTR, both kinds of CVR, long dwell and hide.
    - Each model stays multi-task, because the auxiliary heads give the shared layers denser signals. The CVR and value models borrow from the click labels: 10 million a day, against 500,000 conversions and at most 500,000 value rows (C1.2.4). An auxiliary head may be less accurate, because it is never served.
-3. **What serving reads** (C1.6.5, C1.2.3).
+3. **What serving reads** (C1.6.3.5, C1.2.3).
    - eCVR takes CTR from the CTR model and both kinds of CVR from the CVR model. m comes from the value model.
    - The auxiliary copies, such as the CTR head of the CVR model, are never served: their task weights were set to help the main heads, and they are not calibrated.
-4. **How each model balances its heads: MetaBalance toward the main head** (C1.6.3.3, C1.6.5). The auxiliary heads only help, so their gradients should not be larger than the main head's. The sizes differ by loss (Huber on a log, BCE) and by label rate, and they change during training. So the scales are computed again at every step:
+4. **How each model balances its heads: MetaBalance toward the main head** (C1.6.3.3, C1.6.3.5). The auxiliary heads only help, so their gradients should not be larger than the main head's. The sizes differ by loss (Huber on a log, BCE) and by label rate, and they change during training. So the scales are computed again at every step:
    1. Measure each head's gradient size on the shared layers, as a running average.
    2. Take the main head's size as the target. With several main heads, such as one per leg, pick one of them at random at each step.
    3. raw = target size / this head's size.
    4. Relax it with r = 0.3: applied = 1 + 0.3 x (raw - 1).
 
    An auxiliary head at 4 times the target goes to 3.1 times. With r = 1, every head would get the target's size. With r = 0, nothing would change.
-5. **The coupling between the models** (C1.2.3, C1.5.1.3, C1.5.4.2, C1.6.5).
+5. **The coupling between the models** (C1.2.3, C1.5.1.3, C1.5.4.2, C1.6.3.5).
    - The value per impression is paced bid x eCVR x m, summed over the two legs. eCVR reads the CTR model and the CVR model, and m reads the value model.
    - A value release changes only m, so the volume campaigns do not move.
    - A CTR or CVR release changes eCVR, and with it the value of every campaign. So after either, check eCVR's calibration ratio per segment, and the value calibration ratio too (C1.8.1). The new model needs its own calibrators, and those of the other two models stay.
    - The models must split the legs at the same point. The day-1 eCVR multiplies the day-1 m, and the days 2-7 eCVR multiplies the days 2-7 m.
-6. **What three models cost** (C1.6.3.1, C1.6.5).
+6. **What three models cost** (C1.6.3.1, C1.6.3.5).
    - One model gives all nine predictions in one forward pass per ad, within the ranker's 1 ms per ad. It needs one training job, one registry entry and one set of monitors.
    - Three models need three of each: about three times the compute, and each trains its own auxiliary heads. They can run side by side, so the latency grows less.
    - The value model is needed only for ads of value campaigns, because the auction never reads a multiplier for a volume campaign's ads (C1.3.2).
@@ -884,8 +884,8 @@ Every topic that a core or a reference cites, with its title on the page.
 | C1.6.3.2 | The DCNv2 ranker: Architecture |
 | C1.6.3.3 | The DCNv2 ranker: Training |
 | C1.6.3.4 | The DCNv2 ranker: Inference |
+| C1.6.3.5 | The DCNv2 ranker: Focused models in production |
 | C1.6.4.1 | The InterFormer ranker: Overview |
-| C1.6.5 | Focused models in production |
 | C1.7.1 | Ranking and pricing |
 | C1.7.2 | Value optimization and the value multiplier |
 | C1.7.3 | Budget pacing |

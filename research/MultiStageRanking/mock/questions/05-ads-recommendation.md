@@ -170,7 +170,7 @@ Turn each ad into dollars per impression: what one conversion is worth to the ca
 Use four stages: rules, retrieval, ranking and the auction. Each one does more work on fewer ads, because the ranking model needs about 1ms per ad.
 
 1. **The traffic** (C1.2.4). 50 million users x 20 requests = 1 billion requests a day, with one ad each. That is about 11,600 a second, and about 35,000 at the peak (3 times the average, assumed). It brings 10 million clicks and 500,000 conversions a day.
-2. **The stages** (C1.2.5, C1.6.6):
+2. **The stages** (C1.2.5, C1.6.5):
 
    | Stage | Ads in and out | What runs | Time |
    |---|---|---|---|
@@ -575,7 +575,7 @@ Use one DCNv2 with one head per prediction. The heads share a body, so the many 
 
    Seven heads, each one linear layer on the 428 numbers. Store purchases add two more (2.5).
 3. **Why one body** (C1.6.3.1). There are 20 clicks for each conversion. Through the shared layers, the conversion heads also learn from the clicks.
-4. **What production often does** (C1.6.5). It runs two focused models: one for CTR, and one for the conversion rates. Each keeps the other heads as auxiliary heads. The reason: heads that share layers can hurt each other, and a focused model is tuned for its own predictions only.
+4. **What production often does** (C1.6.3.5). It runs two focused models: one for CTR, and one for the conversion rates. Each keeps the other heads as auxiliary heads. The reason: heads that share layers can hurt each other, and a focused model is tuned for its own predictions only.
 5. **The upgrade: the InterFormer ranker** (C1.6.4.1, C1.6.4.4). The first model reads no list of recent actions. The upgrade adds a user tower that reads four lists of 100 events: ad clicks, conversions, likes and views.
    - It runs once per request and gives one vector for all 100 ads. So a request costs 189 million multiply-adds in place of 109 million.
    - Its limit: it reads no ad, so the history is not weighted for each ad.
@@ -859,10 +859,10 @@ Every topic that a core or a reference cites, with its title on the page.
 | C1.6.3.2 | The DCNv2 ranker: Architecture |
 | C1.6.3.3 | The DCNv2 ranker: Training |
 | C1.6.3.4 | The DCNv2 ranker: Inference |
+| C1.6.3.5 | The DCNv2 ranker: Focused models in production |
 | C1.6.4.1 | The InterFormer ranker: Overview |
 | C1.6.4.4 | The InterFormer ranker: Inference |
-| C1.6.5 | Focused models in production |
-| C1.6.6 | Trade-offs across stages |
+| C1.6.5 | Trade-offs across stages |
 | C1.7.1 | Ranking and pricing |
 | C1.7.2 | Value optimization and the value multiplier |
 | C1.7.3 | Budget pacing |

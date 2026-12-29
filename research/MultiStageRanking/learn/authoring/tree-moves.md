@@ -1041,6 +1041,27 @@ heads became auxiliary heads (preference P38), with no change of numbers.
 | - | Focused models in production (new) | C1.6.5 |
 | C1.6.5 | Trade-offs across stages | C1.6.6 |
 
+### C1 Focused models inside the DCNv2 ranker (2026-12-29)
+
+At the reader's request (say first that production runs separate models, then that the design discusses one),
+Focused models in production became part 5 of C1.6.3 The DCNv2 ranker: C1.6.3.5, after Inference and before
+the InterFormer ranker. Its anchor is now `#pC1-6-3-5`. Its tree-data node was removed, and its three tree links
+were folded into the links from C1.2.3, C1.2.4 and C1.5.4 to C1.6.3. Trade-offs across stages moved back from
+C1.6.6 to C1.6.5, with its anchor (`#sC1-6-6` is now `#sC1-6-5`) and its tree-data node and link. C1.6.3.1 now
+opens with the frame, one model here and three in production. The question files Q01, Q03 and Q05 follow.
+
+| Old | Title | New |
+|---|---|---|
+| C1.6.5 | Focused models in production | C1.6.3.5 |
+| C1.6.6 | Trade-offs across stages | C1.6.5 |
+
+### C1 Further upgrades, a new part of the InterFormer ranker (2026-12-29)
+
+At the reader's request (a short word on MMoE, DHEN and Wukong after InterFormer, with the details in the Why),
+C1.6.4 The InterFormer ranker gained part 5, C1.6.4.5 Further upgrades (`#pC1-6-4-5`). The detailed DHEN and
+Wukong paragraphs, with the paper numbers, moved there from part d of C1.6.3.1's Why, which keeps one line for
+each. No topic was renumbered, and tree-data did not change.
+
 ## C2 Interview design: short-video recommendation (Section C)
 
 Renumbered on 2026-12-12, when the Baseline branch (old C2.3) was removed at the collaborator's request.
