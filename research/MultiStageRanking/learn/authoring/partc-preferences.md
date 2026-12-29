@@ -3195,6 +3195,14 @@ pair scored through shared embeddings, lower latency than DCN).
   empty slots skipped; the ad's topic score, or 0, in the ranker). A follow-up, so the Why does not repeat
   the mechanism (P14). Six questions became seven.
 
+- 2026-12-28. C1.5.1 reviewed at the reader's request, five changes: (1) the C1.5.1 table blends "the two
+  paths" into eCVR, not "the two heads", and a recent 0 makes "the conversion heads" too low, not
+  POST_CLICK_CVR alone (C1.3.2's What goes wrong had the same slip, fixed too); (2) C1.5.1.2's last
+  follow-up says why a cost per conversion above the bid leads to the check: eCVR is too high somewhere;
+  (3) C1.5.1.2's names of the two selection biases cut to three sentences (no ESAM, survey, MNAR or third
+  meaning), since C1 is no literature review (P26); (4) C1.5.1.3's four follow-ups, which each repeated the
+  box or the Why (P14), became one: "Why split at 1 day?"; (5) its 60% marked assumed.
+
 ## P20. The quality value and the subsidy: their purpose, and one example each
 
 **The reader's words (2026-12-23).** Asked for Claude's understanding of the two terms, the reader
