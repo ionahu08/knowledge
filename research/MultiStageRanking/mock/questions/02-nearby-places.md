@@ -39,7 +39,7 @@ The rest are details. The candidate can ask for them, or assume them and go on:
 
 The answers about the app, the places, the traffic, the logs and the user's signals come from the collaborator's problem statement. The others are assumed, mostly as in C3, and the references use them.
 
-**The dimensions.** The collaborator listed 13 dimensions that can come up. A strong candidate raises most of them without being asked. The interviewer never reads the list out, and notes which ones came unasked. The scoring rule stays: a complete solution and 2 or 3 deep dives count, not the number of dimensions.
+**The dimensions.** The collaborator listed 13 dimensions that can come up. A strong candidate raises most of them without being asked. The interviewer never reads the list out, and notes which ones came unasked. The scoring rule stays: a complete solution and 2 deep dives count, not the number of dimensions.
 
 | Dimension | Question |
 |---|---|
@@ -61,7 +61,7 @@ The answers about the app, the places, the traffic, the logs and the user's sign
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C3 topic that teaches each point, and a line on what C3 does not hold.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which is every area's core, and on 2 or 3 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which is every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C3.7.2 names a topic of RecSys Lab (open `learn/html/index.html`). C3 is the design page for nearby places, and this file rests mainly on it. A number that starts with B names a topic of the recommender system wiki. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.

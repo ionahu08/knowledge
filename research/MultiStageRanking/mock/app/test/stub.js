@@ -24,7 +24,7 @@
   async function sample(input, opts = {}) {
     if (!Array.isArray(input) || input[0].role !== 'user' || input[input.length - 1].role !== 'user') throw {code: 'invalid_request', message: 'turns must start and end on user'};
     window.__calls.push({input, opts: {cache: opts.cache, modelTier: opts.modelTier, images: opts.images ? opts.images.length : 0}});
-    const r = window.__replies.shift() || 'Okay. Go on.\n@@STATE\n{"phase":"Open and clarify","end":false,"diagram":"","note":"default"}';
+    const r = window.__replies.shift() || 'Okay. Go on.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":"default"}';
     if (typeof r === 'object' && r.error) { await sleep(50); throw r.error; }
     await sleep(100);
     if (opts.signal && opts.signal.aborted) throw {code: 'cancelled', message: 'aborted'};

@@ -29,7 +29,8 @@
       if (!(Number(st.long_answer_words) > 0 && Number(st.idle_minutes) > 0)) bad.push(iv.name + ' limits');
       if (Math.abs(sum - Number(st.length_minutes)) > 0.01) bad.push(iv.name + ' plan sums to ' + sum);
       QS.forEach(x => x.areas.forEach(a => { if (!phases.includes(a.name)) bad.push(iv.name + ' has no phase ' + a.name + ' for ' + x.id); }));
-      if (!phases.includes('Deep dives')) bad.push(iv.name + ' has no deep dives');
+      if ((iv.plan.find(x => x.phase === 'Deep dives') || {}).minutes !== 10) bad.push(iv.name + ' does not have 10 minutes of deep dives');
+      if (phases[0] !== QS[0].areas[0].name) bad.push(iv.name + ' does not start with ' + QS[0].areas[0].name);
       if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || /\{(?!prompt\})/.test(L.open)) bad.push(iv.name + ' open line');
       if (!VOICES.includes(st.voice) || !(Number(st.voice_rate) >= 0.7 && Number(st.voice_rate) <= 1.5)) bad.push(iv.name + ' voice');
     });
@@ -48,12 +49,12 @@
     await sleep(200);
     ok('2 open line shown', /Hi, I'm Morgan/.test(lastText('#log .msg.them')), lastText('#log .msg.them'));
     ok('2 composer visible', vis($('composer')));
-    ok('2 phase is open', nowPhase() === 'Open and clarify', nowPhase());
+    ok('2 the first phase is problem navigation', nowPhase() === 'Problem navigation', nowPhase());
     ok('2 who line', /Interviewer: Morgan\. A staff ML engineer/.test($('who').textContent), $('who').textContent);
     ok('2 voice button shown, off', vis($('voice')) && $('voice').getAttribute('aria-pressed') === 'false' && !vis($('hush')));
     if (STOP <= 2) return out();
 
-    window.__replies.push('Morgan: Per impression. What else do you need?\n@@STATE\n{"phase":"Open and clarify","end":false,"diagram":"","note":"asked about bid unit"}');
+    window.__replies.push('Morgan: Per impression. What else do you need?\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":"asked about bid unit"}');
     await sendText('Is the bid per impression or per click?');
     const c1 = window.__calls[0];
     ok('3 one call made', window.__calls.length === 1, window.__calls.length);
@@ -70,15 +71,15 @@
 
     window.__replies.push('Okay. Why factor it that way?\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":"factored bid"}');
     await sendText('I would factor the bid into pCTR x pCVR x order value over the ROAS target.');
-    ok('4 phase moved by state', nowPhase() === 'Problem navigation', nowPhase());
+    ok('4 clarifying and the first answer share one phase', nowPhase() === 'Problem navigation' && !qa('#phases li.done').length, nowPhase());
     const c2 = window.__calls[1];
     ok('4 assistant turn carries raw state', c2 && c2.input.some(t => t.role === 'assistant' && t.content.includes('@@STATE')));
 
-    window.__skew += 8.2 * 60000;
+    window.__skew += 9.2 * 60000;
     await sleep(2500);
     ok('5 area_over line', /For the sake of time, let's move on to training data\./.test(lastText('#log .msg.clock')), lastText('#log .msg.clock'));
     ok('5 phase advanced', nowPhase() === 'Training data', nowPhase());
-    ok('5 done phase marked', qa('#phases li.done').length === 2, qa('#phases li.done').length);
+    ok('5 done phase marked', qa('#phases li.done').length === 1, qa('#phases li.done').length);
     if (STOP <= 5) return out();
 
     const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
@@ -291,10 +292,12 @@
         if (leaks(x, open).length) miss.push('the opening gives away: ' + leaks(x, open).join(' | '));
         const names = qa('#phases .row span:first-child').map(e => e.textContent), mins = qa('#phases .row span:last-child').map(e => Number((e.textContent.match(/([\d.]+) min$/) || [])[1]));
         const own = x.plan.length ? [...x.plan, iv.plan[iv.plan.length - 1]] : null;      // the question's own time plan, if it sets one
-        const want = own ? own.map(p => p.phase) : ['Open and clarify', ...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
+        const want = own ? own.map(p => p.phase) : [...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
         if (names.join() !== want.join()) miss.push('phases: ' + names.join());
         if (mins.reduce((a, b) => a + b, 0) !== Number(st.length_minutes)) miss.push('minutes: ' + mins.join());
-        if (own ? own.some((p, i) => mins[i] !== p.minutes) : names.some((n, i) => n !== 'Deep dives' && mins[i] !== iv.plan.find(p => p.phase === n).minutes)) miss.push('a phase other than the deep dives changed: ' + mins.join());
+        // the minutes of an area that this question lacks go to its areas after the first one; every other phase keeps its own
+        const set = n => iv.plan.find(p => p.phase === n).minutes, later = x.areas.slice(1).map(a => a.name);
+        if (own ? own.some((p, i) => mins[i] !== p.minutes) : names.some((n, i) => (later.includes(n) ? mins[i] < set(n) : mins[i] !== set(n)))) miss.push('the wrong phase changed: ' + mins.join());
         if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
         if (lastLine().text !== open || lastLine().voice !== st.voice || lastLine().rate !== Number(st.voice_rate)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
         ok('15 ' + x.id + ' ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + '; ' + mins.join(' ') + ')', !miss.length, miss.join('; '));
@@ -304,11 +307,11 @@
     // the second question: the interviewer reads its text and its plan, and feedback names its areas
     const x2 = QS[1], extra = x2.areas.map(a => a.name).filter(n => !QS[0].areas.some(a => a.name === n));
     await start(x2, 8);
-    window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
+    window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":""}');
     await sendText('Do users go there now, or later?');
     const cq = lastCall();
     ok('16 the call holds this question and its plan', cq.input[0].content.includes(x2.brief) && !cq.input[0].content.includes('#### Reference for a deep dive') && extra.every(n => cq.input[0].content.includes(' | ' + n + ' | ') && cq.input[cq.input.length - 1].content.includes(n + ' ')), cq.input[cq.input.length - 1].content);
-    ok('16 phase moved by state', nowPhase() === 'Problem navigation', nowPhase());
+    ok('16 phase moved by state', nowPhase() === 'Training data' && qa('#phases li.done').length === 1, nowPhase());
     await sendText('end');
     const fq = window.__json[window.__json.length - 1].input;
     ok('16 no signals in the feedback of a question without them', !x2.signals.length && !fq.includes('"signals"') && !/Signals/.test($('fb').textContent), fq.slice(-300));
@@ -337,6 +340,20 @@
       window.__skew += (p.general + 0.5) * 60000;
       reply(); await sendText('And one more detail.');
       ok('18 ' + x.id + ' then the clock says to push to the focus', clock().includes('push to the focus of the question now') && !clock().includes('OVER BUDGET'), clock());
+    }
+
+    // a session saved when the opening was a phase of its own: it opens again, and each phase keeps its time and its hints
+    for (const [what, phase, spent, want] of [['in its features', 3, {0: 240000, 1: 180000, 2: 300000}, 'Features'], ['at its end', 8, {0: 240000, 1: 180000, 2: 300000, 3: 60000}, 'Questions for Morgan']]) {
+      await start(QS[1], 0);
+      location.hash = 'questions'; await sleep(200);
+      const key = 'mock-room-v1-' + QS[1].id, old = JSON.parse(localStorage.getItem(key));
+      delete old.phases;
+      const phaseAt = []; phaseAt[phase] = 720000;
+      Object.assign(old, {phase, spent, phaseAt, hints: {0: 1, 2: 1}, fired: {over2: 1}, t0: Date.now() - 780000, paused: 0, pauseAt: Date.now()});
+      localStorage.setItem(key, JSON.stringify(old));
+      location.hash = QS[1].id; await sleep(300);
+      const rows = qa('#phases .row').map(e => e.textContent), s = JSON.parse(localStorage.getItem(key));
+      ok('19 an older session opens ' + what, nowPhase() === want && rows.length === 8 && /^Problem navigation07:00 of 8 min$/.test(rows[0]) && /^Training data05:00 of /.test(rows[1]) && $('clock').textContent.startsWith('13:0'), nowPhase() + ' | ' + rows.join(' | ') + ' | ' + $('clock').textContent + ' | ' + JSON.stringify(s).slice(0, 80));
     }
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
   out();

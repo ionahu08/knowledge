@@ -41,7 +41,7 @@ The rest are details. The candidate can ask for them, or assume them and go on:
 
 The collaborator's note gives the 30 minutes, the interactions in the app, both kinds of reaction, the ranking model as the example, and the goals for new videos. The other answers are assumed, most of them as in Q03, and the references use them.
 
-**The time.** This question tests how a candidate adapts a standard system to a real problem. So responsiveness gets about 25 minutes, and the general system 13. The deep dives are the responsiveness parts inside the areas. There is no separate part for deep dives at the end, and the candidate does not choose them. The interviewer pushes:
+**The time.** This question tests how a candidate adapts a standard system to a real problem. So responsiveness gets about 25 minutes. The other 18 hold the opening and the candidate's questions, about 5, and the general system, 13. This question has no separate deep dives at the end: the depth is in the responsiveness part of each area. The interviewer pushes:
 
 - In each area the general question comes first and stays short. A missing detail of the general system goes into the notes, and it gets no follow-up.
 - The interviewer goes on with the sentence in the table when the general minutes are used up, even in the middle of a list. The same holds as soon as the candidate has given the core of the general part.
@@ -51,15 +51,14 @@ The collaborator's note gives the 30 minutes, the interactions in the app, both 
 
 | Part | Minutes | General, at most | Then the interviewer says |
 |---|---|---|---|
-| Open and clarify | 5 | | |
-| Problem navigation | 8 | 4 | "Good. Now make the system react to what the user did a minute ago. What changes, stage by stage?" |
+| Problem navigation | 13 | 9 | "Good. Now make the system react to what the user did a minute ago. What changes, stage by stage?" |
 | Training data | 7 | 3 | "A user does something now. When does a served model have weights that learned from it?" |
 | Features | 7 | 2 | "Now the last few minutes. Describe the list of recent actions exactly, field by field." |
 | Modeling | 10 | 3 | "How does the ranking model read these recent actions? Take me through it step by step." |
 | Evaluation | 4 | 1 | "How do you show that the new system reacts better, and that users gain from it?" |
 | Deployment | 2 | 0 | |
 
-An area counts as Deep only when its responsiveness part held under follow-ups. An area whose general part is right and whose responsiveness part is missing is Thin.
+An area counts as Deep only when its responsiveness part held under follow-ups. An area whose general part is right and whose responsiveness part is missing is Thin. Here the interviewer goes deep in every area, and not only twice. So the signal needs one more Deep area than the interviewer's table says: 3 for a strong hire, and 2 for a hire.
 
 **The dimensions.** The collaborator listed the points below. The interviewer never reads the list out, and notes which ones came unasked.
 

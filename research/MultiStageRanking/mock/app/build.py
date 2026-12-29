@@ -141,8 +141,8 @@ for iv in ivs:
             print(f"WARNING {iv['name']}'s time plan has no phase for {q['id']} areas: {', '.join(missing)}")
         # a question's own plan holds each area in order, and with the interviewer's last part it fills the round
         own = [p["phase"] for p in q["plan"]]
-        if own and (own[1:] != [a["name"] for a in q["areas"]] or own[0] != iv["plan"][0]["phase"]):
-            print(f"WARNING {q['id']}: its time plan does not hold '{iv['plan'][0]['phase']}' and then each area in order")
+        if own and own != [a["name"] for a in q["areas"]]:
+            print(f"WARNING {q['id']}: its time plan does not hold each area in order")
         if own and sum(p["minutes"] for p in q["plan"]) + iv["plan"][-1]["minutes"] != float(iv["settings"]["length_minutes"]):
             print(f"WARNING {q['id']}: its time plan and {iv['name']}'s last part do not add up to {iv['settings']['length_minutes']} minutes")
 VOICES = ("buttery", "airy", "glassy", "rounded")      # the voices the tts capability offers
