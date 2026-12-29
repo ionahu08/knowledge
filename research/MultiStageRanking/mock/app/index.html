@@ -55,9 +55,13 @@ header .who{font-size:14px;opacity:.92}
 .err{margin-top:8px;font-size:14px;font-weight:700}
 .err button{margin-left:8px;min-height:36px}
 .thinking{color:var(--soft);font-style:italic}
-#composer{border-top:1px solid var(--line);padding:10px max(16px,3vw) 12px;display:grid;gap:8px}
+#composer{position:relative;border-top:1px solid var(--line);padding:14px max(16px,3vw) 12px;display:grid;gap:8px}
+#grip{position:absolute;z-index:1;top:-13px;left:0;right:0;height:26px;display:grid;place-items:center;cursor:ns-resize;touch-action:none}
+#grip::before{content:"";width:52px;height:6px;border-radius:3px;background:var(--soft);box-shadow:0 0 0 4px var(--bg)}
+#grip:hover::before,#grip.on::before{background:var(--em)}
+#grip:focus-visible{outline:none}#grip:focus-visible::before{background:var(--em);outline:3px solid var(--em-deep);outline-offset:3px}
 #composer.drop{background:var(--card)}
-#answer{width:100%;min-height:88px;max-height:40vh;resize:vertical;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+#answer{width:100%;min-height:88px;resize:none;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
 #answer:focus{border-color:var(--em)}
 #chips{display:flex;flex-wrap:wrap;gap:8px}
 #chips:empty{display:none}
@@ -184,6 +188,7 @@ header .who{font-size:14px;opacity:.92}
   </section>
   <div id="log" aria-live="polite"></div>
   <form id="composer" hidden>
+   <div id="grip" role="separator" aria-orientation="horizontal" aria-controls="answer" aria-label="Height of the typing box" tabindex="0" title="Drag up to make the typing box taller. Double-click for the normal height."></div>
    <div id="chips"></div>
    <textarea id="answer" aria-label="Your answer" placeholder="Type your answer. Paste a diagram with Ctrl+V or Cmd+V, or drop an image here."></textarea>
    <p id="heard" aria-hidden="true"></p>
@@ -1300,6 +1305,47 @@ const themeMO = new MutationObserver(render); themeMO.observe(document.documentE
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'); if (darkMQ.addEventListener) darkMQ.addEventListener('change', render);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 
+/* ---------- the height of the typing box ---------- */
+// The bar above the box sets it: drag the bar, or press the arrow keys on it. A double-click gives the normal height back.
+// The browser remembers the height. A small window shows less of it, so that the conversation stays in view.
+const BOX_KEY = 'mock-room-box', grip = $('grip');
+let boxDrag = null, boxH = (() => { try { return Number(localStorage.getItem(BOX_KEY)) || 0; } catch (e) { return 0; } })();   // 0 is the normal height
+function boxRange() {
+  const a = $('answer'), low = parseFloat(getComputedStyle(a).minHeight), rest = $('composer').offsetHeight - a.offsetHeight;
+  const stacked = !$('board').hidden && $('board').offsetWidth === $('chat').clientWidth;      // the board lies above the conversation
+  return [low, Math.max(low, Math.floor($('chat').clientHeight - rest - (stacked ? 320 : 120)))];
+}
+function fitBox() {
+  if ($('composer').hidden) return;
+  const a = $('answer'), was = a.offsetHeight, [low, high] = boxRange(), l = $('log'), atEnd = l.scrollHeight - l.scrollTop - l.clientHeight < 160;
+  a.style.height = boxH ? Math.min(high, Math.max(low, boxH)) + 'px' : '';
+  if (atEnd && a.offsetHeight !== was) l.scrollTop = l.scrollHeight;
+  for (const [k, v] of [['min', low], ['max', high], ['now', a.offsetHeight]]) grip.setAttribute('aria-value' + k, Math.round(v));
+}
+function setBox(h) { const [low, high] = boxRange(); boxH = h && Math.round(Math.min(high, Math.max(low, h))); fitBox(); }
+function keepBox() { try { if (boxH) localStorage.setItem(BOX_KEY, String(boxH)); else localStorage.removeItem(BOX_KEY); } catch (e) { /* storage may be missing */ } }
+grip.addEventListener('mousedown', e => e.preventDefault());      // the cursor stays in the typing box
+grip.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  boxDrag = {id: e.pointerId, y: e.clientY, h: $('answer').offsetHeight};
+  try { grip.setPointerCapture(e.pointerId); } catch (x) { /* a pointer the browser does not track */ }
+  grip.classList.add('on');
+});
+grip.addEventListener('pointermove', e => {
+  if (!boxDrag || e.pointerId !== boxDrag.id) return;
+  if (boxDrag.moved || Math.abs(e.clientY - boxDrag.y) > 2) { boxDrag.moved = true; setBox(boxDrag.h + boxDrag.y - e.clientY); }
+});
+const dropBox = () => { if (boxDrag && boxDrag.moved) keepBox(); boxDrag = null; grip.classList.remove('on'); };
+grip.addEventListener('pointerup', dropBox);
+grip.addEventListener('pointercancel', dropBox);
+grip.addEventListener('dblclick', () => { setBox(0); keepBox(); });
+grip.addEventListener('keydown', e => {
+  const [low, high] = boxRange(), h = $('answer').offsetHeight, to = {ArrowUp: h + 24, ArrowDown: h - 24, Home: low, End: high}[e.key];
+  if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault(); setBox(to); keepBox();
+});
+const boxRO = new ResizeObserver(fitBox); boxRO.observe($('chat'));
+
 /* ---------- buttons ---------- */
 function syncButtons() {
   const on = !!(S && S.started), ended = !!(S && S.ended), fbOpen = !$('fb').hidden;
@@ -1319,6 +1365,7 @@ function syncButtons() {
   $('attach').hidden = !imageLimits();
   const showBoard = on && !!S.boardOn && !fbOpen, opening = showBoard && $('board').hidden;
   $('board').hidden = !showBoard; $('app').classList.toggle('boardOn', showBoard);
+  fitBox();
   if (opening) fit();          // size the canvas now; the resize observer keeps it sized after that
   $('boardBtn').setAttribute('aria-pressed', String(showBoard));
   $('talk').hidden = !dict || dictOff;

@@ -52,7 +52,7 @@ def main():
             shots = pathlib.Path(sys.argv[sys.argv.index("--shots") + 1]).resolve()
             shots.mkdir(parents=True, exist_ok=True)
             # stop=N ends the driver after step N; theme sets data-theme the way the viewer does
-            for name, query in [("start", "?stop=1&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
+            for name, query in [("start", "?stop=1&theme=light"), ("box", "?stop=3.5&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
                                 ("talk", "?stop=6.2&theme=light"), ("board", "?stop=6.4&theme=light"), ("board-dark", "?stop=6.4&theme=dark"),
                                 ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light"),
@@ -62,7 +62,7 @@ def main():
                 chrome([f"--window-size=1280,{2000 if name.startswith('signals') else 800}", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
                        url + query + ("#q02" if name.endswith("-q02") else "#q01"), 120000 if name.startswith("signals") else 40000)
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
-            for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
+            for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-box", "?stop=3.5&theme=dark", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
                                       ("phone-board", "?stop=6.4&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800),
                                       ("phone-voice", "?stop=6.5&theme=light", 390, 844)]:
                 wrap = work / f"wrap-{name}.html"

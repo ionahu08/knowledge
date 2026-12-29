@@ -69,6 +69,34 @@
     ok('3 mid-stream hides partial marker', window.__mid !== undefined && !/@/.test(window.__mid), window.__mid);
     if (STOP <= 3) return out();
 
+    // the bar above the typing box sets its height; the browser remembers it; the conversation stays in view
+    const box = $('answer'), grip = $('grip'), tall = () => box.offsetHeight, kept = () => localStorage.getItem('mock-room-box'), normal = tall();
+    const pull = async dy => {
+      const r = grip.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const ev = (type, cy) => grip.dispatchEvent(new PointerEvent(type, {pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: cy, bubbles: true, cancelable: true}));
+      ev('pointerdown', y); ev('pointermove', y + dy / 2); ev('pointermove', y + dy); ev('pointerup', y + dy); await sleep(60);
+    };
+    const inView = () => { const l = $('log'), c = $('composer').getBoundingClientRect(); return l.clientHeight >= 119 && l.scrollHeight - l.scrollTop - l.clientHeight < 2 && c.bottom <= innerHeight + 1; };
+    const look35 = () => normal + ' -> ' + tall() + ', kept ' + kept() + ', log ' + $('log').clientHeight + ', composer ends at ' + Math.round($('composer').getBoundingClientRect().bottom) + ' of ' + innerHeight;
+    await pull(-150);
+    ok('3.5 dragging the bar up makes the typing box taller', vis(grip) && tall() === normal + 150 && kept() === String(tall()) && inView(), look35());
+    await pull(-3000); const most = tall();
+    ok('3.5 it stops where the conversation still shows', most > normal + 150 && inView(), look35());
+    await pull(3000);
+    ok('3.5 dragging down stops at the smallest height', tall() === 88 && inView(), look35());
+    const press = async key => { grip.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true})); await sleep(40); };
+    await press('ArrowUp'); const one = tall(); await press('End'); const end = tall(); await press('ArrowDown');
+    ok('3.5 the arrow keys and End work on the bar', one === 88 + 24 && end === most && tall() === most - 24 && Number(grip.getAttribute('aria-valuenow')) === tall(), [one, end, tall(), most, grip.getAttribute('aria-valuenow')].join(' '));
+    $('boardBtn').click(); await sleep(150); const beside = tall(), fits = $('log').clientHeight >= 119; $('boardBtn').click(); await sleep(150);
+    ok('3.5 it fits beside the board, and keeps its height after', fits && tall() === most - 24, beside + ', ' + look35());
+    grip.dispatchEvent(new MouseEvent('dblclick', {bubbles: true})); await sleep(40);
+    ok('3.5 a double-click gives the normal height back', tall() === normal && kept() === null, look35());
+    if (STOP <= 3.5) {
+      await pull(-190);
+      type(Array.from({length: 11}, (_, i) => 'Line ' + (i + 1) + '. I would factor the bid into the click rate, the conversion rate and the order value.').join('\n'));
+      return out();
+    }
+
     window.__replies.push('Okay. Why factor it that way?\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":"factored bid"}');
     await sendText('I would factor the bid into pCTR x pCVR x order value over the ROAS target.');
     ok('4 clarifying and the first answer share one phase', nowPhase() === 'Problem navigation' && !qa('#phases li.done').length, nowPhase());
