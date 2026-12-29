@@ -488,14 +488,14 @@ Counts must be fresh, because the weights of the model learn about the last hour
    | What goes wrong | The result | Prevention |
    |---|---|---|
    | a count is computed again later | it holds the row's own click, so the offline result looks too good | train on the logged value |
-   | training and serving compute a feature in two ways | two windows, two values | one definition for both |
+   | training computes a feature with other code than serving | two windows, two values | train on the logged value |
    | a map from ID to row is built again | IDs read the rows of other IDs, and no error appears | the maps and constants ship with the model |
 
-5. **A feature that is new** has no logged values. Compute it as of the time of each impression, from earlier events only.
-6. **Store purchases as a feature** (2.5). A sale from Friday that arrived on Saturday was not there for Friday's requests. So use the time of arrival.
+5. **A feature that is new** has no logged values (C1.4.2, C1.5.2.2). Compute it as of the time of each impression, with the code that serving runs, from the events that had arrived by then. Log it from now on, so only the earlier days need this.
+6. **Store purchases as a feature** (2.5). The time of arrival decides here too. A sale from Friday that arrived on Saturday was not there for Friday's requests.
 7. **The check** (C1.5.2.2). Every day, compare the served and the training values per feature: how often it is present, and how it is distributed.
 
-**Not in C1:** point 6.
+**Not in C1:** store purchases as a feature, in point 6.
 
 ### 3.3 New ads
 
