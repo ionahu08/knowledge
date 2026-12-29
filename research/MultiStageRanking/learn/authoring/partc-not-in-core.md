@@ -197,7 +197,7 @@ removed. `tree-moves.md` maps the old numbers to the new ones.
 | C1.9.3 | a max bid entered in the platform's table as $500 instead of $50 (illustrative) |
 | C1.9.3 | prices computed in shadow mode |
 
-## C2 Interview design: short-video recommendation (52)
+## C2 Interview design: short-video recommendation (54)
 
 C2 was renumbered on 2026-12-12, when its Baseline branch was removed, on 2026-12-13, when it took C1's
 frame, and on 2026-12-27, when it took C1's frame and decisions of that date: the data challenges as their
@@ -212,13 +212,14 @@ rows hold the 74 claims that the topics' Source lines mark; a claim that several
 | C2.2.2, C2.3.2, C2.6.3.1, C2.6.3.2 | a hide (a hide, a report or a "not interested" tap) as the label of an auxiliary head: 1 output that helps the shared layers learn, never served, never calibrated, with no launch gate (core B2.2 has a hide as a large negative weight, or as a head that the blend subtracts; B5.4 has auxiliary heads as a tier of task weights) |
 | C2.3.1, C2.4.3.4, C2.6.4.3 | what a request's 10 rows share (the user's features, the list of recent actions, the context) logged once per request, as it was when the request arrived, and joined to the rows by the request ID; the four lists logged as event IDs, about 10 bytes per event, so 400 events take 4,000 bytes and 20 million requests a day take 80 GB, against 800 GB if copied into each row (core B2.1 has a feature snapshot per impression) |
 | C2.3.1 | the experiment arm, and the served predictions with the score, as fields of the impression record (core B2.1 has the request, the slot, the model version, the source, P(shown) and the feature snapshot) |
-| C2.3.1 | raw feature values logged before scaling or bucketing, so that a retrain can compute new constants from the same values |
+| C2.3.1 | raw feature values logged before scaling or bucketing, so that a retrain can compute new constants from the same values (C2.5.2.2 adds why: with a retrain every 12 hours and a 30-day window, a log of processed values would mix the constants of about 60 models) |
 | C2.3.2 | one engagement class per impression: when a user likes a video and then shares it, a fixed rule picks the class, such as the rarer action (assumed) |
 | C2.4.1 | the feature groups as one table of six (user, item, interaction, context and time, social graph, other models), with how fast each part changes, which model may read it, and whether a user who opted out of personalization gets it (core B3.1 has the groups in two tables; B1.1 has opted-out users) |
 | C2.4.1 | the video's duration against the length the user usually watches, as a user x video feature |
 | C2.4.1, C2.6.2.4 | an item tower that reads only features that change slowly, such as the content and the 7-day counts, because a stored vector keeps the values of its last embedding; the minute-level counts go to the ranker |
 | C2.4.2, C2.5.2.1 | the creator's own click rate as the prior of a new video's smoothed click rate, so a new video starts at its creator's rate (core B3.1 smooths toward the product's rate or a category's) |
 | C2.4.2, C2.5.3.1 | the request time as the cutoff for all 10 rows of a request: a count recomputed as of slot 5's own view time holds the click on slot 1, which serving had not seen (core B2.6 has features as of each row's time) |
+| C2.4.2, C2.5.2.2 | a feature with no logged value is recomputed from the event log with a cut by the time each event arrived, while its windows use the time the event happened; the offline store keeps the time of each write (as C1.4.2; core B2.6 has point-in-time correctness, and B2.1 windows by event time). Until 2026-12-28 the page said only "strictly before the request" |
 | C2.4.3.1 | the count of impressions per video ID: 200 million a day for 30 days is 6 billion, or 2 per video over 3 billion videos, so most video IDs read the OOV row, and the creator, the category and the content tell those videos apart |
 | C2.4.3.3 | a pretrained audio encoder gives one vector per clip for music and sound (core B3.5 covers text, images and video frames) |
 | C2.4.3.4 | an action token joins the video's ID row end to end with a row for the action type and a row for the time since the action: 64 + 4 + 4 = 72 numbers |
@@ -230,6 +231,7 @@ rows hold the 74 claims that the topics' Source lines mark; a claim that several
 | C2.5.1.2 | the count of rows where p_watch is above p_click, as a check: a watch needs a click, so a large share of such rows on the held-out days means that one of the two heads is at the wrong level (core B1.2 has P(watch>30s) <= P(click)) |
 | C2.5.1.3 | no split of a label into an early and a late part by its delay, because the longest wait is one day and a split would need one more head and one more calibration per part (core B2.1 and B8.5 have the 24-hour wait for all the ranker's labels) |
 | C2.5.2.1 | the impressions that 100 clicks need, against the daily total: about 1,176 per new video at 8.5%, so 118 million a day for 100,000 new videos, 59% of all impressions; so exploration chooses which videos to try, and content carries most of them (core B4.8 has the 100 clicks) |
+| C2.5.2.2 | a changed definition gets a new version and counts as a new feature; a new feature is logged for some days before any model reads it, and its recompute is compared with those logged values row by row; the counts of a video that was not shown, which retrieval needs for its random negatives, are read as of the row's time (as C1.5.2.2, P40) |
 | C2.5.3.1 | one request's 10 rows, with one user, one moment and one list, on both sides of a random split, as a second reason to split by time (core B2.6 has the time split) |
 | C2.5.3.2 | the short-video example of each kind of drift: 100,000 new videos a day (input drift), a dance trend that ends (concept drift), and a holiday that takes the click rate from 8.5% to 10% on most videos (base-rate drift, illustrative) (core B2.5 has the kinds, the checks and the responses) |
 | C2.5.3.2 | when each problem that looks like drift first shows: leakage at launch, training-serving skew from launch or suddenly after a pipeline change, a broken label job suddenly, the feedback loop slowly across retrains, and drift gradually after launch (core B2.5 has the look-alikes of drift and their fixes, and B8.7 the label volume) |
@@ -260,7 +262,7 @@ rows hold the 74 claims that the topics' Source lines mark; a claim that several
 | C2.8.2.3 | the check that the served user embedding equals the one computed again from the logged lists |
 | C2.9.1 | the checks after launch in four groups: model health, system health, user response and the catalog (core B8.7 has system, model-health and latency checks; B7.8 has the exposure measures) |
 
-## C3 Interview design: nearby places (65)
+## C3 Interview design: nearby places (66)
 
 C3 was renumbered on 2026-12-12, when its Baseline branch was removed, on 2026-12-13, when it took C1's frame,
 and on 2026-12-27, when it took C1's current frame and design: the data challenges became the branch C3.6, Modeling
@@ -303,7 +305,7 @@ randomizing by geography and switchback tests. The claims below are the ones cor
 | C3.5.1 | category affinity in two forms: all the shares for the user tower, and the share of the candidate's category for the ranker |
 | C3.5.2 | signals that a place changed: owner updates, user reports, activity that falls to zero against its usual level; confirm before removing a place |
 | C3.5.2 | a place that moves keeps its ID vector and history; its cell, coordinates and area features change |
-| C3.5.2 | a feature added later has no logged values: compute it from the event log, with only the events strictly before each request |
+| C3.5.2, C3.6.2.2 | a feature with no logged value is recomputed from the event log with a cut by the time each event arrived, while its windows use the time the event happened; travel time also needs the road map of that day (as C1.4.2). Until 2026-12-28 the page said only "strictly before the request" |
 | C3.5.3.3 | photo vectors and review vectors are averaged per place, separately |
 | C3.5.3.4 | an action token: the place's ID row joined end to end with a row for the kind of action and a row for the time bucket (64 + 4 + 4 = 72 numbers; the 8 buckets are assumed) |
 | C3.5.3.4, C3.7.4.1 | one list per kind of action, so that opened cards do not push out the rare visits (74, 15, 7 and 4 of a user's last 100 actions) |
@@ -311,6 +313,7 @@ randomizing by geography and switchback tests. The claims below are the ones cor
 | C3.6.1.2 | consent as a second selection of the visit head's rows: users who allow background location may differ from the others, so its calibration is checked per segment, and the click and intent rates of the two groups are compared |
 | C3.6.1.3 | noise in visit labels: location error among tall buildings, places that share a building, people who wait next to a place; a visit that two places could claim is dropped |
 | C3.6.2.2 | place examples of training-serving skew: km in training and miles at serving, server hour against local hour, travel time recomputed on a new road map |
+| C3.6.2.2 | a changed definition as a new version of the feature; a recompute compared row by row with the logged values of the same days; the counts of a place that was not shown, which retrieval needs for its negatives, read as of the row's time (as C1.5.2.2, P40) |
 | C3.6.3.1 | place-table leaks: ratings, review counts or "closed" flags read from today's table |
 | C3.6.3.1 | before a launch in new markets, test on whole cities left out of training |
 | C3.6.3.1 | the 10 rows of one request stay on one side of the split |

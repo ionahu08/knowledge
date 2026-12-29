@@ -72,7 +72,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P37 | Production's focused models are a topic of their own, C1.6.5, beside the design's one model: a CTR model, a CVR model (POST_CLICK_CVR and POST_IMPRESSION_CVR) and a value model, each multi-task, with main heads that are served and calibrated and auxiliary heads that are trained and never served; the seesaw as the reason; eCVR reads CTR from the CTR model and both kinds of CVR from the CVR model; MetaBalance toward each model's main head. Elsewhere only contradicting lines change. Replaces P25's two production models | 2026-12-27 | C1 (C1.6.5 new; C1.6 intro, C1.6.3.1, C1.6.3.3; Trade-offs across stages renumbered C1.6.6), mock Q01; one sentence each on C2 (C2.6.3.1) and C3 (C3.7.3.1) on 2026-12-27 (P39) | none: C2 and C3 keep one model, and have no topic on focused models |
 | P38 | The long-dwell and hide heads stay as auxiliary heads that help the main heads predict better: never served, never calibrated, no launch gate. The quality value is computed from the ad's real hides and reports, not from predictions; the page drops every sentence on the heads feeding it, and the heads get a short mention only. Revises P20 | 2026-12-27 | C1 (C1.2.3, C1.5.4.2, C1.6, C1.6.3.1 to C1.6.3.4, C1.7, C1.7.1, C1.7.4, C1.8.2.2, C1.10), mock Q01; the hide as an auxiliary head on C2 (C2.6.3) and C3 (C3.7.3) on 2026-12-27 (P39) | none: C2 and C3 have no quality value |
 | P39 | C2 and C3 follow C1's frame and the design decisions that are not about ads, each with its own problem, facts and numbers: the branches in C1's order, the DCNv2 ranker with no sequence feature, the InterFormer ranker as the upgrade in place of Wukong, MetaBalance and a grid search, calibration in two steps, the hide as an auxiliary head, no survey of papers | 2026-12-27 | C2, C3 (every branch) | - |
-| P40 | Training-serving consistency has two ways to get a training value, and one rule for preprocessing. Skew has one cause: training computes a value a second time. A value that serving logged is never computed again. A value that was not logged is recomputed as of the impression's time, with the code that serving runs, from the events that had arrived by then. The log holds raw values, and the constants ship with the model | 2026-12-28 | C1 (C1.5.2.2 rewritten; C1.4.2; the parts table of C1.5.2; two lines of C1.3.1), mock Q05 | C2 (C2.5.2.2) and C3 (C3.6.2.2), when the reader asks |
+| P40 | Training-serving consistency has two ways to get a training value, and one rule for preprocessing. Skew has one cause: training computes a value a second time. A value that serving logged is never computed again. A value that was not logged is recomputed as of the impression's time (on C2 and C3, the request's time), with the code that serving runs, from the events that had arrived by then. The log holds raw values, and the constants ship with the model | 2026-12-28 | C1 (C1.5.2.2 rewritten; C1.4.2; the parts table of C1.5.2; two lines of C1.3.1), C2 (C2.5.2.2 rewritten; C2.4.2; the parts table of C2.5.2), C3 (C3.6.2.2 rewritten; C3.5.2; the parts table of C3.6.2; two lines of C3.4.1), mock Q02 to Q05 | - |
 
 ---
 
@@ -4830,10 +4830,28 @@ said "rewrite commit and push".
 **Applied (2026-12-28).** C1: C1.5.2.2 rewritten; the parts table of C1.5.2; C1.4.2 (the pipeline, part 4 of the box, the
 store table, the three sources, the lag, the recompute, the Terms, the Source); two lines of C1.3.1; the link C1.3.1 ->
 C1.5.2 is new, and C1.4.2 -> C1.5.2 has a longer reason. `partc-not-in-core.md` (C1 from 140 rows to 142). `mock/`: Q05's
-answer 3.2. The entry of 2026-12-20 on the four causes describes the old version. C2.5.2.2 and C3.6.2.2 keep their tables
-of causes until the reader asks. Core B2.6 keeps its table of four causes too.
+answer 3.2. The entry of 2026-12-20 on the four causes describes the old version. C2 and C3 followed later the same day
+(below). Core B2.6 keeps its table of four causes.
 
 **Checked.** The numbers of the topic recomputed (ln 100 = 4.6, log10 100 = 2.0); build.py; check.py with rendering (20
 figures, 0 JS errors, the same six lint lines as the last commit); check-constants; the topic, the parts table and the
 changed part of C1.4.2 looked at in screenshots, in light and dark and at phone width; Q05's citations; the room's test.
 The box went from four rows to two, and the explanations from 776 words to 681.
+
+**Applied to C2 and C3 (2026-12-28).** Claude offered the same change for C2 and C3, and the reader said "yes update and
+commit and push". C2.5.2.2 and C3.6.2.2 now have the four parts of C1.5.2.2, with examples about videos and places. What
+differs from C1:
+
+- The cut is the time of the request, because all 10 items of a request read their features before any of them is shown.
+- C3's list of six causes is gone. The units, the time zone, the cached location and the road map are now examples of the
+  three differences. The coarse location of a user without consent is a follow-up: training reads the coarse value from
+  the log.
+- C3 also says that logging does not correct a wrong value: with a cached location, the logged distance is wrong too.
+- C2 keeps its question on what a model version must include, and C3 its question on travel time.
+- The explanations are shorter than C1's, because other topics of the same page already teach the log and the constants.
+
+Also changed: C2.4.2 and C3.5.2 (the exception for a value that was not logged, the two times of an event, the offline
+store, the event log); two lines of C3.4.1; the parts tables of C2.5.2 and C3.6.2; the new link C3.4.1 -> C3.6.2 and the
+reasons of four other links; `partc-not-in-core.md` (C2 from 52 rows to 54, C3 from 65 to 66); and in `mock/` the answers on
+skew in Q02 and Q03, and Q04's 2.2 and 3.3. Checked with build.py, check.py with rendering (7 and 8 figures, 0 JS errors, no
+new lint lines), check-constants, the room's test, and screenshots in light, in dark and at phone width.
