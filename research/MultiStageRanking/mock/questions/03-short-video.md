@@ -871,7 +871,7 @@ First protect the users: stop the test when a limit is crossed, and keep its log
 3. **Different inputs at serving: training-serving skew** (C2.5.2.2):
    - Two programs compute one feature. Training reads a nightly count, and serving reads a live counter. For a video that rises today, the two differ by all of today's views.
    - In this app: the next list is requested before the user reaches the end. The request does not hold the last swipes. A training job that builds the lists later does hold them.
-   - The fix: log the values that serving read, and train on them. Use one definition per feature. Ship the scaling constants and the maps from ID to row with the model.
+   - The fix: log the values that serving read, and train on them. A value that was not logged is computed as of the request, with the code that serving runs. The scaling constants and the maps from ID to row ship with the model.
    - Training again does not help, because the new model learns from the same wrong values.
 4. **Leakage** (C2.5.3.1). The training data holds something that serving will not have:
    - A random split. In C2's example it gave an AUC of 0.92 offline, and 0.65 in production.

@@ -580,7 +580,7 @@ Compare the loss on the training rows with the loss on held-out requests from th
    | Problem | How to tell | Fix |
    |---|---|---|
    | leakage | the offline test is too good, and online is lower from the first day | feature values as of the row's time; a gap before the test days |
-   | training-serving skew | the served values differ from the training values of the same rows | one feature definition; train on the logged values |
+   | training-serving skew | the served values differ from the training values of the same rows | train on the logged values; the constants ship with the model |
    | drift | good at launch, and worse over time | retrain on recent days |
    | feedback loop | the coverage of places falls from retrain to retrain | exploration slots |
 

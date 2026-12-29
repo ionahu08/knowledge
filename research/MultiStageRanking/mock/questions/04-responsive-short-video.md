@@ -279,22 +279,22 @@ The ranker learns from what users were shown: a view with the action is a positi
 
 Log the features when the ranker reads them, and join the labels to that log later. Then training cannot get other values than serving had.
 
-1. **Two ways to join** (C2.3.1, C2.4.2, B2.6.4):
+1. **Two ways to join** (C2.3.1, C2.4.2, C2.5.2.2, B2.6.4):
 
    | | Log at serving, then join the labels | Look the features up later |
    |---|---|---|
    | How | each view stores the values that the ranker read | each view stores IDs and a time, and a job looks up each feature as of that time |
-   | The same as serving | yes, because it is the same value | only if both sides compute and time the feature in the same way |
+   | The same as serving | yes, because it is the same value | only with the code that serving runs, and only with the events that had arrived by then |
    | Good for | everything, above all features that change by the second | a new feature, which no log holds yet |
    | Costs | the storage of all values | a history of every feature, with times |
 
 2. **The steps** (C2.3.2). Take each view. Join its actions by request ID and video ID, and keep the views without actions, because they are the negatives. Remove duplicates and bots. Close the row when the joining window ends (2.3).
 3. **Once per request.** The 10 views of a list share the user's part, so it is stored once (C2.3.1).
 4. **Why it matters more here.** The list of recent actions changes about every 15 seconds. An error of a few seconds changes which actions are in it (3.3).
-5. **How to enforce it** (C2.5.2.2). One definition per feature for both sides. The scaling constants and the maps from ID to row ship with the model. Every day, score a sample of logged requests again offline: the scores must equal the ones that serving gave.
+5. **How to enforce it** (C2.5.2.2). Train on the logged value, and compute only what no log holds. The scaling constants and the maps from ID to row ship with the model. Every day, score a sample of logged requests again offline: the scores must equal the ones that serving gave.
 6. **What goes wrong.** A count is computed again at training time. It then holds the row's own like, and the offline result looks too good (C2.4.2).
 
-**Not in C2:** the two ways side by side.
+**Not in C2:** the costs of the two ways, and point 4.
 
 ### 2.3 Responsiveness: from an action to a model that learned from it
 
@@ -452,13 +452,13 @@ The user's list holds an action about 3 seconds after it happened. That is too l
 2. **The last action is always missing.** The app asks for the next list when the 7th video starts. At that same moment the user has just left the 6th video. So the stream cannot have this action yet. The fix: the app puts its last few actions into the request, and serving joins them with the list and removes duplicates.
 3. **The same list in training:**
    - Log the list as the ranker read it, once per request. 100 entries of about 15 bytes are 1,500 bytes, or 7.5 TB a day for 5 billion requests.
-   - A list built later from the log of all actions is different. That log holds the time of each action, and not the time when serving received it. So the built list also holds the actions that serving was still missing. The model learns to use an entry that is absent at serving, and it looks better offline than it is.
-   - The first version has no logged lists yet. Build them with the time of arrival, or log for some days before training.
+   - A list built later is different when it takes each action by the time it happened. It then also holds the actions that serving was still missing. The model learns to use an entry that is absent at serving, and it looks better offline than it is.
+   - The first version has no logged lists yet. Build them with the time each action arrived (C2.4.2, C2.5.2.2), or log for some days before training.
 4. **How to check it.** Every day, score logged requests again offline and compare with the served scores (C2.5.2.2). Also compare the actions in the request with the list: an action older than 10 seconds must be in both. And watch the share of empty lists among active users.
 5. **When the stream is late.** No error appears, and the lists only get older (C2.4.2). The actions in the request still arrive. In training, some rows lose their newest entries on purpose, so the model also works without them (4.4).
 6. **A new value needs no training.** The next request reads it, and the same weights give another score. This is why features react in seconds, and weights in minutes (1.3).
 
-**Not in C2:** the actions sent with the request, and the time of arrival.
+**Not in C2:** the actions sent with the request.
 
 ## 4. Modeling
 
