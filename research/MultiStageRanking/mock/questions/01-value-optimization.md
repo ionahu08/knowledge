@@ -33,11 +33,21 @@ The rest are details. The candidate can ask for them, or assume them and go on:
 
 The first two answers are the collaborator's words. The others are C1's assumed answers, and the references use them (C1.2.1 to C1.2.6, C1.3.1).
 
+**The red flags.** Every question reports the same five (see `what-to-look-for.md`). This table says what each one looks like here, and what the interviewer asks once when it shows. The last row is the requirement that changes in every round.
+
+| Red flag | In this question | The interviewer asks once |
+|---|---|---|
+| Over-engineering | predicts the whole distribution of the order value, or builds one model per kind of advertiser, before a conversion part and a value part work | "What does your simplest version get wrong?" |
+| Ignores data quality and bias | trains on the order values as they are reported: missing values, several currencies and a few huge orders stay in | "What could be wrong with a reported order value?" |
+| Ignores latency and scale | never says how few conversions the value part learns from, or what the model costs per request | "How many rows does the value part see in a day?" |
+| Weak grasp of evaluation | judges the value by its order alone, although the bid multiplies the number | "Say every predicted value is 20% too high. Which of your numbers shows it?" |
+| Cannot adapt the design | keeps the old window, or starts again. A good answer adds a part for the later days, which trains only once it is final. The parts for the first days, the features and the auction stay | "New information: advertisers now report conversions up to 30 days after the click. What changes, and what stays?" |
+
 **How this file is laid out.** Five areas, asked in order: problem navigation, training data, features, modeling, and evaluation.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C1 topic that teaches each point, and a line on what C1 does not hold.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which is every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C1.7.2 names a topic of the learning notes (open `learn/html/index.html`). C1 is the ads design page. "C1.4.1, group 1c" names group 1, part c of the feature table in C1.4.1. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.

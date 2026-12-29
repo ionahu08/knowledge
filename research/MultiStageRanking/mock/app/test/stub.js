@@ -45,8 +45,12 @@
     // the feedback of a question with its own signals holds one entry per signal, named as in the request
     const sig = /one entry for each of the question's signals \((.*?)\), in this order/.exec(input);
     const signals = sig ? {signals: sig[1].split('; ').map((name, i) => ({name, level: ['Shown', 'Partly', 'Not shown'][i % 3], why: 'At 0' + (i + 1) + ':00.'}))} : {};
-    return {...signals, signal: 'hire', summary: 'Solid design. Thin on evaluation.',
-      areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}, {name: 'Communication', level: 'Solid', why: 'Clear but long.'}],
+    // every question reports the success indicators, one entry each, and only the red flags that showed: one here, or none when the test says so
+    const names = re => { const m = re.exec(input); return m ? m[1].split('; ') : []; };
+    const indicators = names(/one entry for each success indicator \((.*?)\), in this order/).map((name, i) => ({name, level: ['Shown', 'Partly', 'Not shown'][i % 3], why: 'At 1' + i + ':00.'}));
+    const red_flags = window.__noflags ? [] : names(/an entry only for a red flag \((.*?)\) that the transcript shows/).slice(3, 4).map(name => ({name, moment: 'At 31:00', instead: 'Check the calibration too.'}));
+    return {...signals, indicators, red_flags, time: 'The full design stood at 33:00.', signal: 'hire', summary: 'Solid design. Thin on evaluation.',
+      areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}],
       strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills.'};
   };
   sample.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']}});

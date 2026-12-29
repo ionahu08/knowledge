@@ -94,12 +94,22 @@ An area counts as Deep only when its responsiveness part held under follow-ups. 
 | Describes the real-time features exactly | names the fields of one entry, the time since the action, the length of the list, and how training gets the same list | says "use the recent history" |
 | Changes the model for it | goes from one action to the prediction: time, action, IDs, attention by candidate, and what it costs | names a transformer, and cannot say what goes in and what comes out |
 
+**The red flags.** Every question reports the same five (see `what-to-look-for.md`). This table says what each one looks like here, and what the interviewer asks once when it shows. The last row is the requirement that changes in every round.
+
+| Red flag | In this question | The interviewer asks once |
+|---|---|---|
+| Over-engineering | starts with training after every action, before the ranker reads the recent actions as a feature | "What would you launch first, and why?" |
+| Ignores data quality and bias | trains on fresh rows with no word on the actions that come later, or on a list of actions that holds more than serving had | "What is missing from these fresh rows?" |
+| Ignores latency and scale | runs attention over a long history for every video, with no word on its time | "What does this add to the time of one request?" |
+| Weak grasp of evaluation | shows a lower loss, and nothing that says whether the system reacts | "How would you show that it reacts?" |
+| Cannot adapt the design | keeps the plan for long sessions, or starts again. A good answer reacts inside the first list, by ranking the rest of it again after a strong action, and lets the earlier sessions count more at the start. The structure of the model stays | "New information: half of the sessions now end after 5 videos. What changes, and what stays?" |
+
 **How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each question's title says which part it belongs to: the general system, or responsiveness.
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C2 topic that teaches each point, and a line on what C2 does not hold. The references of the general questions are short on purpose.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which is every area's core, and on the responsiveness parts that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on the responsiveness parts that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C2.6.2 names a topic of RecSys Lab (open `learn/html/index.html`). C2 is the design page for short videos, and this file rests mainly on it. A number that starts with B names a topic of the recommender system wiki. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.

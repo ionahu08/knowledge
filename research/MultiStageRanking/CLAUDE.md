@@ -33,7 +33,7 @@ MultiStageRanking/
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
     authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Section C claims core lacks), partc-preferences.md (the reader's own frame for the Section C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
-  mock/                mock interviews (see mock/CLAUDE.md): questions/, interviewers/, app/ (the interview room on claude.ai; Section D of the index links to it)
+  mock/                mock interviews (see mock/CLAUDE.md): questions/, interviewers/, what-to-look-for.md, app/ (the interview room on claude.ai; Section D of the index links to it)
 ```
 
 ## RecSys Lab, the Site (`learn/`)

@@ -127,17 +127,19 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered without being asked, missing, or wrong. For each deep dive, note where it held and where it broke. Note how the candidate handled the structure and the time.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for its deep dive. Follow the question file's interviewer notes.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the full design first, one question for a red flag, and one changed requirement in the round.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session
 
 Out of character, in this order:
 
-1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's, plus communication, which gets Solid or Thin. The line on problem navigation names the ambiguities that decide the design and that the candidate missed.
+1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's. The line on problem navigation names the ambiguities that decide the design and that the candidate missed.
 2. **The overall signal:** strong hire, hire, lean no hire, or no hire, by the rule below.
-3. **Three strengths,** each with the moment it showed.
-4. **Three gaps.** A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap.
-5. **One thing to practice next.**
+3. **The use of time, the success indicators and the red flags,** as `what-to-look-for.md` says.
+4. **Three strengths,** each with the moment it showed.
+5. **Up to three gaps,** the most important first. A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap. Neither is a question that nobody asked.
+6. **One thing to practice next.**
 
 The summary's second sentence says how well the candidate ran the round without help: the structure, the time and the choice of deep dives.
 
@@ -145,13 +147,13 @@ What the levels mean:
 
 | Level | Meaning |
 |---|---|
-| Deep | the area's core, plus depth that held, in a deep dive or in the walk-through: a choice defended with numbers, how it fails, and 2 or more follow-ups answered |
-| Solid | the area's core is all there and right, each choice with a reason, given without being asked |
-| Thin | part of the core is missing or vague, or a choice has no reason |
+| Deep | what Solid needs, plus depth that held, in a deep dive or in the walk-through: a choice defended with numbers, how it fails, and every follow-up answered well, at least one |
+| Solid | every point of the core that the design needs is there and right, each main choice with a reason, given without being asked. Smaller points of the core may be missing, because nobody can say everything in 45 minutes |
+| Thin | a point that the design needs is missing, wrong or vague, or a main choice has no reason |
 | Missing | the area was not covered, or its core is wrong |
 | Not reached | the session ended before the area. For the signal, it counts as Missing |
 
-The rule for the signal. It reads the question's areas, and communication is reported beside them. Read the rows from the top: the first row that applies gives the signal.
+The rule for the signal. It reads the question's areas only. Read the rows from the top: the first row that applies gives the signal.
 
 | Signal | Rule |
 |---|---|

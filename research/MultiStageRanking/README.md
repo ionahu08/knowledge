@@ -17,7 +17,7 @@ A personal learning repository on multi-stage ranking systems (retrieval -> rank
 | `weakness/` | Concepts that needed re-teaching |
 | `trajectory.md` | How to teach this learner |
 | `learn/` | The site, RecSys Lab: lesson pages derived from core, one tree page for each of A1, A2, B1-B9 and C1-C3 (C1-C3 are interview designs): `html/` (the pages, kept as HTML with no md source and edited directly, plus the index), `build.py`, `check.py`, `authoring/` (tree-page design, old -> new numbers, Section C claims that core lacks, the 2026-12-12 audit, writing guide, outline, index script) |
-| `mock/` | Mock system design interviews: `questions/` (one question each), `interviewers/` (one persona each) and `app/`, the interview room on claude.ai where Claude plays the interviewer. Section D of the index links to it. Read `mock/CLAUDE.md` |
+| `mock/` | Mock system design interviews: `questions/` (one question each), `interviewers/` (one persona each), `what-to-look-for.md` (what holds for all of them) and `app/`, the interview room on claude.ai where Claude plays the interviewer. Section D of the index links to it. Read `mock/CLAUDE.md` |
 | `papers/` | Reference papers (PDF) and paper notes |
 | `check-constants.py` | Guard for numbers that appear in more than one file |
 

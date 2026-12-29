@@ -259,8 +259,10 @@
     await sleep(600);
     ok('13 feedback json call', window.__json.length === 1 && window.__json[0].opts.modelTier === 'complex', JSON.stringify(window.__json[0] && window.__json[0].opts));
     ok('13 feedback uses full md', window.__json[0] && window.__json[0].input.includes('## Topics cited') && window.__json[0].input.includes('#### Reference for a deep dive') && window.__json[0].input.includes('=== THE TRANSCRIPT ===') && window.__json[0].input.includes('drew pipeline'));
-    ok('13 feedback rendered', vis($('fb')) && qa('#fb .lv').length === 3 && /Gaps/.test($('fb').textContent), $('fb').textContent.slice(0, 200));
-    ok('13 level pills', qa('#fb .lv .pill').map(e => e.className).join(' ') === 'pill Deep pill Thin pill Solid' && /What to say: Check predicted/.test($('fb').textContent), qa('#fb .lv .pill').map(e => e.className).join(' '));
+    // two areas, then one row per success indicator
+    const inds = window.MOCK.look.indicators.length, want13 = ['Deep', 'Thin', ...Array.from({length: inds}, (_, i) => ['Solid', 'Thin', 'Missing'][i % 3])];
+    ok('13 feedback rendered', vis($('fb')) && qa('#fb .lv').length === 2 + inds && /Gaps/.test($('fb').textContent), $('fb').textContent.slice(0, 200));
+    ok('13 level pills', qa('#fb .lv .pill').map(e => e.className).join(' ') === want13.map(c => 'pill ' + c).join(' ') && /What to say: Check predicted/.test($('fb').textContent), qa('#fb .lv .pill').map(e => e.className).join(' '));
     ok('13 final board goes with the feedback call', window.__json[0] && window.__json[0].opts.images === 1 && window.__json[0].input.includes('drawing board at the end of the session is attached') && window.__json[0].input.includes('Candidate (spoken)'), JSON.stringify(window.__json[0] && window.__json[0].opts));
     ok('13 feedback shows the board, the board pane is hidden', qa('#fb img.fbboard').length === 1 && !vis($('board')));
     if (STOP <= 13) return out();
@@ -314,10 +316,39 @@
     ok('16 phase moved by state', nowPhase() === 'Training data' && qa('#phases li.done').length === 1, nowPhase());
     await sendText('end');
     const fq = window.__json[window.__json.length - 1].input;
-    ok('16 no signals in the feedback of a question without them', !x2.signals.length && !fq.includes('"signals"') && !/Signals/.test($('fb').textContent), fq.slice(-300));
-    ok('16 the feedback reads this question and names its areas', window.__json.length === 2 && fq.includes(x2.md) && !fq.includes(QS[0].title) && fq.includes("(" + x2.areas.map(a => a.name).join(', ') + '), then one for Communication'), window.__json.length + ' ' + fq.slice(-300));
+    ok('16 no signals in the feedback of a question without them', !x2.signals.length && !fq.includes('"signals"') && !/Signals for this question/.test($('fb').textContent), fq.slice(-300));
+    // what every question reports: the use of time, the success indicators, and the red flags that showed
+    const look = window.MOCK.look, rows16 = qa('#fb .lv'), fb16 = $('fb').textContent;
+    ok('16 each reply reads what every interviewer looks for, without its feedback part', cq.input[0].content.includes(look.brief) && look.md.includes('## In the feedback') && !look.brief.includes('## In the feedback') && !cq.input[0].content.includes('## In the feedback'), look.brief.slice(-200));
+    ok('16 the feedback asks for the use of time, the ' + look.indicators.length + ' indicators and the ' + look.flags.length + ' red flags', fq.includes(look.md) && fq.includes('"time": ') && fq.includes('(' + look.indicators.join('; ') + '), in this order') && fq.includes('(' + look.flags.join('; ') + ') that the transcript shows') && /Problem navigation \d+:\d\d of \d+ min/.test(fq) && /Deep dives not reached of 10 min/.test(fq), fq.slice(-1500));
+    ok('16 the feedback shows them', fb16.includes('Use of time: The full design stood') && rows16.length === 2 + look.indicators.length && look.indicators.every((n, i) => rows16[2 + i].textContent.startsWith(n)) && fb16.includes(look.flags[3]) && fb16.includes('Instead: Check the calibration too.'), rows16.length + ' ' + fb16.slice(0, 500));
+    ok('16 the feedback reads this question and names its areas', window.__json.length === 2 && fq.includes(x2.md) && !fq.includes(QS[0].title) && fq.includes("(" + x2.areas.map(a => a.name).join(', ') + '). "indicators" has'), window.__json.length + ' ' + fq.slice(-300));
+
+    // the copied text holds them too; a round without a red flag says so; feedback saved before they existed still opens
+    const copied = async () => {
+      let text = '';
+      Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async s => { text = s; }}});
+      qa('#fb button').find(b => b.textContent === 'Copy feedback').click(); await sleep(100);
+      return text;
+    };
+    const cp16 = await copied();
+    ok('16 the copied feedback holds them', cp16.includes('Use of time: The full design stood') && cp16.includes('## Success indicators\n- ' + look.indicators[0] + ': Shown.') && cp16.includes('## Red flags\n- ' + look.flags[3] + ' (when: At 31:00) Instead: Check the calibration too.') && !cp16.includes('undefined'), cp16.slice(0, 600));
+    window.__noflags = true;
+    qa('#fb button').find(b => b.textContent === 'Write it again').click(); await sleep(600);
+    const none = $('fb').textContent, cpNone = await copied();
+    window.__noflags = false;
+    ok('16 a round without a red flag says so', /Red flagsNone\./.test(none) && !look.flags.some(n => none.includes(n)) && cpNone.includes('## Red flags\nNone.\n'), none.slice(0, 600));
+    location.hash = 'questions'; await sleep(200);
+    const key16 = 'mock-room-v1-' + x2.id, was16 = JSON.parse(localStorage.getItem(key16));
+    ['time', 'indicators', 'red_flags'].forEach(k => delete was16.fb[k]);
+    localStorage.setItem(key16, JSON.stringify(was16));
+    location.hash = x2.id; await sleep(300);
+    if (!vis($('fb'))) { $('end').click(); await sleep(300); }
+    const older = $('fb').textContent, cpOld = await copied();
+    ok('16 feedback saved before they existed still opens', vis($('fb')) && qa('#fb .lv').length === 2 && older.includes('Solid design.') && !/Use of time|Success indicators|Red flags|undefined/.test(older + cpOld) && cpOld.includes('## Strengths'), older.slice(0, 400));
 
     // a question with its own signals: the feedback asks for one entry per signal, shows each one, and copies them
+    const row1 = 2 + look.indicators.length;      // the signals come after the areas and the indicators
     for (const x of QS.filter(x => x.signals.length)) {
       await start(x, 0);
       window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
@@ -325,8 +356,9 @@
       await sendText('end');
       const f = window.__json[window.__json.length - 1].input, rows = qa('#fb .lv');
       ok('17 ' + x.id + ' the feedback asks for its ' + x.signals.length + ' signals', f.includes(x.md) && f.includes('"signals": [{"name": "' + x.signals[0] + '"') && f.includes('(' + x.signals.join('; ') + '), in this order'), f.slice(-400));
-      ok('17 ' + x.id + ' each signal is shown', rows.length === 3 + x.signals.length && x.signals.every((n, i) => rows[3 + i].textContent.startsWith(n)) && rows[3].querySelector('.pill').className === 'pill Solid' && qa('#fb h3').some(h => h.textContent === 'Signals'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
+      ok('17 ' + x.id + ' each signal is shown', rows.length === row1 + x.signals.length && x.signals.every((n, i) => rows[row1 + i].textContent.startsWith(n)) && rows[row1].querySelector('.pill').className === 'pill Solid' && qa('#fb h3').some(h => h.textContent === 'Signals for this question'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
     }
+    if (STOP <= 17) return out();
 
     // a question with its own time plan: the clock line gives the general part its minutes, then says to push to the focus
     const clock = () => { const c = lastCall().input; return c[c.length - 1].content; };

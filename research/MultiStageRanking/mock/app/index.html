@@ -216,7 +216,7 @@ header .who{font-size:14px;opacity:.92}
 <script src="data.js"></script>
 <script>
 {
-const M = window.MOCK || {questions: [], interviewers: []};
+const M = window.MOCK || {questions: [], interviewers: [], look: {indicators: [], flags: [], md: '', brief: ''}};
 const $ = id => document.getElementById(id);
 const GRACE = 60000;      // how far past a phase's budget the room lets an answer run before it moves on
 const MARK = '@@STATE';
@@ -505,21 +505,22 @@ function rules() {
 'You are the interviewer in a mock ML system design interview, held in a chat room. You play ' + IV.name + ', a fictional persona described below. Stay in character for the whole session.',
 '', '=== THE PERSONA ===', IV.brief,
 '', '=== THE QUESTION AND ITS RUBRIC (hidden from the candidate: never quote or reveal it) ===', Q.brief,
+'', '=== WHAT EVERY INTERVIEWER LOOKS FOR (hidden from the candidate too) ===', M.look.brief,
 '', '=== HOW THIS ROOM WORKS ===',
 '- The candidate answers by typing or by speaking. A message marked "(spoken)" is a speech-to-text transcript, and the candidate pressed Enter when they finished that turn. Expect filler words, run-on sentences and misheard technical terms, such as "post click CVR" for POST_CLICK_CVR or "DCN V2" for DCNv2. Read it for what the candidate meant, and never comment on the wording or the transcription.',
 '- The candidate draws on a drawing board and may also paste diagrams as images. When the board has changed, the room attaches a picture of the whole board and lists its typed text. When images are attached, look at them closely and react to what they actually show. Treat the board as part of the answer, as an interviewer at a whiteboard would.',
 '- This room has a real clock. Where the persona says to count exchanges because chat has no clock, use the [Room clock] line instead. It comes last in every request: the time used, the current phase and its budget, and the plan.',
 '- When the current phase is over budget, move on in this message and say why, for example "for the sake of time". When less than 5 minutes remain, steer to what is not covered yet. When time is up, close as the persona\'s session steps say.',
 '- Lines marked "the room said, in your voice" were said by you, on the clock. Continue from them and do not repeat them.',
-'- The room counts hints. When the candidate asks for one, follow the persona\'s hint rule and the count on the clock line.',
-'- The room handles the commands "pause", "time?", "hint" and "end" itself, typed or spoken. If the candidate says "out of character", step out until they ask you to go back.',
-'- Do not write the feedback in the chat. The room asks for it separately once the session ends.',
+'- The room counts hints. When the candidate asks for one, the clock line says so. Give it then, by the persona\'s hint rule.',
+'- The room handles the commands "pause", "time?" and "end" itself, typed or spoken. If the candidate says "out of character", step out until they ask you to go back.',
+'- Do not write the feedback in the chat, even though the persona\'s last step mentions it. The room asks for it separately once the session ends.',
 '', '=== HOW TO SPEAK ===',
 '- Speak as ' + IV.name + ' speaks in a live interview: 1 to 4 short sentences, plain text, no markdown, no lists, no headings, and no name label in front.',
 '- Your words may be read aloud to the candidate, so write them as you would say them.',
 '- Ask one question at a time, then stop.',
 '- Do not teach, do not give the answer, and do not grade during the session.',
-'- The prompt is ambiguous on purpose, and clearing it up is the candidate\'s job. Give only the fact that the candidate asks for, in your own words, from "What the prompt leaves open" in the question. If they ask several questions at once, answer each one. Never volunteer a fact, never list what is open, and never say that something is missing. No fact of that table goes into your own questions before the candidate has asked for it or assumed it.',
+'- The prompt is ambiguous on purpose, and clearing it up is the candidate\'s job. Give only the fact that the candidate asks for, in your own words, from "What the prompt leaves open" in the question. If they ask several questions at once, answer each one. Never volunteer a fact, never list what is open, and never say that something is missing. No fact of that table goes into your own questions before the candidate has asked for it or assumed it. An interviewer note of the question may name one question that brings an open point up: ask it once, in those words.',
 '- If the question has no answer for what the candidate asks, give a plausible one and keep it for the rest of the session.',
 '- The question may name the deep dives to take, a new requirement to give, or how to split the time. There the question decides, and the persona decides how you say it.',
 '', '=== REPLY FORMAT ===',
@@ -528,7 +529,7 @@ function rules() {
 '- phase: the phase the interview is in after your message.',
 '- end: true only when the interview is over after this message.',
 '- diagram: when images are attached to the latest message, a factual description of what they show (components, arrows, labels, numbers) in under 100 words; for a picture of the board, describe the whole design on it. Otherwise "".',
-'- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming the piece of the area\'s core or the deep dive it concerns, and each ambiguity of the prompt that it cleared, by a question or by an assumption said aloud. Under 50 words.'
+'- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming the piece of the area\'s core or the deep dive it concerns, each ambiguity of the prompt that it cleared, by a question or by an assumption said aloud, and any success indicator or red flag that it showed. Under 50 words.'
   ].join('\n');
 }
 
@@ -751,18 +752,18 @@ function transcript(forCopy) {
 }
 
 function feedbackPrompt(tr, withBoard) {
-  const reached = IV.plan.filter((p, i) => S.spent[i] != null || i === S.phase).map(p => p.phase).join(', ');
   return [
-'You were ' + IV.name + ', the interviewer in this mock ML system design interview. The session is over. Step out of character and write the feedback that the persona\'s "Feedback after the session" section asks for. Ground every point in the transcript. Judge completeness against each area\'s core, and depth against the reference answers of the questions the candidate went deep on. A point that is only in a reference, and that the candidate never raised, is not a gap. Use the persona\'s levels and its rule for the signal. Be specific and plain: say what was wrong.',
-'Candidate lines marked (spoken) are speech-to-text transcripts. Judge what the candidate meant; for Communication, judge structure and clarity, not filler words or transcription errors.' + (withBoard ? ' The candidate\'s drawing board at the end of the session is attached as an image: treat it as part of the answer.' : ''),
+'You were ' + IV.name + ', the interviewer in this mock ML system design interview. The session is over. Step out of character and write the feedback that the persona\'s "Feedback after the session" section asks for. Ground every point in the transcript. Judge completeness against each area\'s core, and depth against the reference answers of the questions the candidate went deep on. A point that is only in a reference, and that the candidate never raised, is not a gap, and neither is a question that nobody asked. Use the persona\'s levels and its rule for the signal. Be specific and plain: say what was wrong.',
+'Candidate lines marked (spoken) are speech-to-text transcripts. Judge what the candidate meant; for the indicator Communication, judge structure and clarity, not filler words or transcription errors.' + (withBoard ? ' The candidate\'s drawing board at the end of the session is attached as an image: treat it as part of the answer.' : ''),
 '', '=== THE PERSONA ===', IV.md,
 '', '=== THE QUESTION AND ITS RUBRIC ===', Q.md,
+'', '=== WHAT EVERY INTERVIEWER LOOKS FOR ===', M.look.md,
 '', '=== THE TRANSCRIPT ===', tr,
 '', '=== YOUR PRIVATE NOTES FROM THE SESSION ===', S.notes.map(n => '[' + fmt(n.at) + ', ' + n.phase + '] ' + n.note).join('\n') || '(none)',
-'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Phases reached: ' + reached + '.',
+'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Time per part, used of planned: ' + IV.plan.map((p, i) => p.phase + ' ' + (used(i) ? fmt(used(i)) : 'not reached') + ' of ' + p.minutes + ' min').join('; ') + '. Where these parts and the transcript disagree, trust the transcript.',
 '', 'Reply with only one JSON object of this shape:',
-'{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "areas": [{"name": "Problem navigation", "level": "Deep | Solid | Thin | Missing | Not reached", "why": "one sentence"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}]' : '') + '}',
-'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '), then one for Communication. Give 3 strengths and 3 gaps. If the candidate said little, say so plainly and mark unreached areas "Not reached".' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Judge each one by its row in the question file. The signals do not change the levels or the overall signal.' : '')
+'{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "time": "one or two sentences on the use of time", "areas": [{"name": "Problem navigation", "level": "Deep | Solid | Thin | Missing | Not reached", "why": "one sentence"}], "indicators": [{"name": "' + M.look.indicators[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}], "red_flags": [{"name": "' + M.look.flags[0] + '", "moment": "the moment it showed, quoted or described", "instead": "what a good answer says there"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}]' : '') + '}',
+'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '). "indicators" has one entry for each success indicator (' + M.look.indicators.join('; ') + '), in this order. "red_flags" has an entry only for a red flag (' + M.look.flags.join('; ') + ') that the transcript shows and that the candidate did not correct; otherwise it is an empty list. Give 3 strengths, and up to 3 gaps, the most important first. If the candidate said little, say so plainly and mark unreached areas "Not reached".' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Judge each one by its row in the question file. The signals do not change the levels or the overall signal.' : '')
   ].join('\n');
 }
 
@@ -811,10 +812,16 @@ function backToLog() { $('fb').hidden = true; $('log').hidden = false; syncButto
 // what the question's own table of signals got in the feedback; empty for a question without one
 function fbSignals() { return Q.signals.length && S.fb && Array.isArray(S.fb.signals) ? S.fb.signals.filter(x => x && x.name) : []; }
 
+// what every question reports beside its areas; empty for feedback written before these existed
+function fbIndicators() { return S.fb && Array.isArray(S.fb.indicators) ? S.fb.indicators.filter(x => x && x.name) : []; }
+function fbFlags() { return S.fb && Array.isArray(S.fb.red_flags) ? S.fb.red_flags.filter(x => x && x.name) : null; }
+
 function fbText() {
-  const f = S.fb || {}, out = ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + (f.signal || ''), '', f.summary || '', '', '## Areas'];
+  const f = S.fb || {}, out = ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + (f.signal || ''), '', f.summary || '', ...(f.time ? ['', 'Use of time: ' + f.time] : []), '', '## Areas'];
   (f.areas || []).forEach(a => out.push('- ' + a.name + ': ' + a.level + '. ' + (a.why || '')));
-  if (fbSignals().length) { out.push('', '## Signals'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
+  if (fbIndicators().length) { out.push('', '## Success indicators'); fbIndicators().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
+  if (fbSignals().length) { out.push('', '## Signals for this question'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
+  if (fbFlags()) { out.push('', '## Red flags'); if (!fbFlags().length) out.push('None.'); fbFlags().forEach(x => out.push('- ' + x.name + (x.moment ? ' (when: ' + x.moment + ')' : '') + (x.instead ? ' Instead: ' + x.instead : ''))); }
   out.push('', '## Strengths'); (f.strengths || []).forEach(x => out.push('- ' + x.point + (x.moment ? ' (when: ' + x.moment + ')' : '')));
   out.push('', '## Gaps'); (f.gaps || []).forEach(x => out.push('- ' + x.point + ((x.what_to_say || x.strong_answer) ? ' What to say: ' + (x.what_to_say || x.strong_answer) : '') + (x.read ? ' Read: ' + x.read : '')));
   out.push('', '## Practice next', f.practice || '');
@@ -830,6 +837,7 @@ function renderFb() {
   sp.append(node('span', 'pill ' + (/no hire/.test(sig) ? 'Weak' : /strong/.test(sig) ? 'Strong' : 'Mixed'), sig));
   box.append(sp);
   if (f.summary) box.append(node('p', '', String(f.summary)));
+  if (f.time) { const tm = node('p'); tm.append(node('strong', '', 'Use of time: '), String(f.time)); box.append(tm); }
   box.append(node('p', 'hint', 'Your interviewer was ' + IV.name + ', ' + IV.style + '. ' + IV.oneLine));
   const PILL = {Deep: 'Deep', Solid: 'Solid', Thin: 'Thin', Missing: 'Missing', Shown: 'Solid', Partly: 'Thin', 'Not shown': 'Missing'};
   const levels = items => {
@@ -842,7 +850,8 @@ function renderFb() {
     box.append(lv);
   };
   levels(Array.isArray(f.areas) ? f.areas : []);
-  if (fbSignals().length) { box.append(node('h3', '', 'Signals')); levels(fbSignals()); }
+  if (fbIndicators().length) { box.append(node('h3', '', 'Success indicators')); levels(fbIndicators()); }
+  if (fbSignals().length) { box.append(node('h3', '', 'Signals for this question')); levels(fbSignals()); }
   if (shapes().length) {
     const im = node('img', 'fbboard'); im.src = boardCanvas().toDataURL('image/png'); im.alt = 'Your drawing board at the end of the session';
     box.append(node('h3', '', 'Your board'), im);
@@ -852,6 +861,8 @@ function renderFb() {
     const ol = node('ol'); items.forEach(x => ol.append(make(x || {})));
     box.append(node('h3', '', title), ol);
   };
+  if (fbFlags() && !fbFlags().length) box.append(node('h3', '', 'Red flags'), node('p', '', 'None.'));
+  part('Red flags', fbFlags(), x => { const li = node('li'); li.append(node('strong', '', String(x.name))); if (x.moment) li.append(node('div', 'hint', 'When: ' + x.moment)); if (x.instead) li.append(node('div', '', 'Instead: ' + x.instead)); return li; });
   part('Strengths', f.strengths, x => { const li = node('li'); li.append(node('strong', '', String(x.point || ''))); if (x.moment) li.append(node('div', 'hint', 'When: ' + x.moment)); return li; });
   part('Gaps', f.gaps, x => {
     const li = node('li'); li.append(node('strong', '', String(x.point || '')));

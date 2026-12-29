@@ -57,11 +57,21 @@ The answers about the app, the places, the traffic, the logs and the user's sign
 | how to make the system faster | 6.2 |
 | how to make it personal | 3.3 |
 
+**The red flags.** Every question reports the same five (see `what-to-look-for.md`). This table says what each one looks like here, and what the interviewer asks once when it shows. The last row is the requirement that changes in every round.
+
+| Red flag | In this question | The interviewer asks once |
+|---|---|---|
+| Over-engineering | builds a graph network over all places, or reads months of actions per user, before a first model beats the list of popular places nearby. One month of logs cannot train it | "What would you launch first, and what does it miss?" |
+| Ignores data quality and bias | trains on the month of logs as if people had chosen among all places, or counts an unknown visit as no visit | "What can this data not teach your model?" |
+| Ignores latency and scale | scores every place in the database, or adds a model with no word on its time | "How many places does each stage score for one query?" |
+| Weak grasp of evaluation | trusts an offline gain on a log that holds only the closest places | "How far do you trust that result, and why?" |
+| Cannot adapt the design | keeps the phone's location as the center, or starts again. A good answer takes the place and the time from the plan: the places around the destination, the opening hours of that day, and a visit label that comes a week later. The stages and the models stay | "New requirement: people can also plan a visit for next weekend. What changes, and what stays?" |
+
 **How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C3 topic that teaches each point, and a line on what C3 does not hold.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which is every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C3.7.2 names a topic of RecSys Lab (open `learn/html/index.html`). C3 is the design page for nearby places, and this file rests mainly on it. A number that starts with B names a topic of the recommender system wiki. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.

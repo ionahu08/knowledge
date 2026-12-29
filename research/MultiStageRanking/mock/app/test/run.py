@@ -58,7 +58,8 @@ def main():
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light"),
                                 ("start-q02", "?stop=1&theme=light"), ("open-q02", "?stop=2&theme=light"),
                                 ("signals", "?stop=17&theme=light"), ("signals-dark", "?stop=17&theme=dark")]:
-                chrome(["--window-size=1280,800", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
+                # the signals shot is tall, so that it shows the whole feedback, down to the red flags
+                chrome([f"--window-size=1280,{2000 if name.startswith('signals') else 800}", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
                        url + query + ("#q02" if name.endswith("-q02") else "#q01"), 120000 if name.startswith("signals") else 40000)
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
             for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
