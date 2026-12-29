@@ -94,8 +94,9 @@ The cost:
 - **The windows must agree.** eCVR and m of one leg use the same window. So each leg has its own POST_CLICK_CVR, POST_IMPRESSION_CVR and value multiplier heads (C1.5.1.3).
 - **Errors multiply:**
   - An eCVR 10% high and an m 10% high give a value 1.1 x 1.1 = 1.21, so 21% high.
-  - Factors that are each calibrated can still give a wrong product. In a segment where CTR and POST_CLICK_CVR are each 10% too high, the click path of eCVR is 21% too high (C1.5.4.2).
-  - So the calibration is a chain: each head first, then eCVR. Then value calibration matches the sum of eCVR x m to the value that advertisers report (C1.5.4.2).
+  - The same happens inside eCVR. When CTR and POST_CLICK_CVR are each 10% too high, the click path is 21% too high (C1.5.4.2).
+  - So every served head is calibrated on live traffic, m with the same steps as the conversion heads. eCVR is then computed from the calibrated heads (C1.5.4.2).
+  - A watchdog compares predicted and actual per surface and event: the clicks, the conversions and the value (C1.5.4.2).
   - A multiplier head trained on the log of the value predicts below the mean. Without the correction to the mean, every value of that campaign is 40% too low (C1.6.3.4).
 
 **Not in C1:** the direct formulation itself, and the losses it would need for a target that is mostly 0. The 99.95% is computed from C1's numbers.
@@ -227,7 +228,7 @@ Four tools: downsampling, more value labels, helper heads on a shared body, and 
    - **Clip the ratio** to a range, such as 0.05 to 20, so one very large order cannot make up most of the loss (C1.3.2). A clipped row keeps its order, and its effect is capped.
    - **Train on log(m),** and the head's exp undoes the log at serving (C1.6.3.3). The error becomes relative: a 2x miss costs the same on a large order and on a small one. The log also keeps each row's loss on the scale of the POST_CLICK_CVR losses, so the task-weight balance has less to correct.
    - **Use Huber on the log:** squared for small errors, linear for large ones (C1.6.3.3). The details are in 4.2.
-   - **Correct the bias to the mean** (C1.6.3.3, C1.6.3.4). A fit on the log predicts below the mean: for multipliers 0.2 and 1.8, sqrt(0.2 x 1.8) = 0.6 against a mean of 1, so 40% low. The correction is 1 / 0.6 = 1.67, applied after the head with the calibration steps. Without it, every value of that campaign is 40% too low, so it wins fewer auctions.
+   - **Correct the bias to the mean** (C1.6.3.3, C1.6.3.4). A fit on the log predicts below the mean: for multipliers 0.2 and 1.8, sqrt(0.2 x 1.8) = 0.6 against a mean of 1, so 40% low. The correction is 1 / 0.6 = 1.67, applied after the head. Without it, every value of that campaign is 40% too low, so it wins fewer auctions.
 
 **Not in C1:** a cap at a percentile, and other custom losses, such as quantile, Tweedie or zero-inflated lognormal. The word heteroskedasticity is not in C1 either. Here it means that the spread of the order values differs between advertisers, which the ratio and the log reduce. The 1,000,000 factor is computed from C1's range of $5 to $5,000.
 
@@ -509,7 +510,7 @@ Advertisers differ in size and in how they sell. Where an advertiser has history
    - **Features within groups:** the advertiser's CVR / its category's CVR, and its average order value / its group's.
 6. **Scale in the checks** (C1.5.2.1, C1.6.3.4, C1.8.1).
    - If a few large advertisers give most rows, the model fits them best.
-   - So check the multiplier's calibration per advertiser segment, and correct it per leg and per segment. Report new advertisers as a segment of their own.
+   - So check the multiplier's calibration per advertiser segment, and correct it per leg and per segment. Report new advertisers as a group of their own.
 
 **Not in C1:**
 
@@ -523,7 +524,7 @@ Advertisers differ in size and in how they sell. Where an advertiser has history
 
 - A multi-task ranker: the DCNv2 ranker as the baseline, with a shared body and one head per prediction. Production often splits it into three focused models: a CTR model, a CVR model and a value model (C1.6.5).
 - The value head trains with Huber on log m, on converted rows only, and its output is corrected to the mean (C1.6.3.3, C1.6.3.4).
-- Calibration, because the auction multiplies each prediction by money (C1.5.4.2).
+- Calibration of every served head on live traffic, m included, because the auction multiplies each prediction by money (C1.5.4.2).
 
 ### 4.1 The model, sparsity and skew
 
@@ -542,7 +543,7 @@ A deep multi-task network: the DCNv2 ranker as the baseline, then the InterForme
      - The user tower runs once per request. It turns the 32 user rows and the four lists of 100 events into one user embedding of 128 numbers.
      - The mixed tower runs once per ad: a DCNv2 with 8 cross layers. Its input is the user embedding joined with the ad's item, interaction and context features, 300 numbers.
      - Nine heads: CTR; POST_CLICK_CVR, POST_IMPRESSION_CVR and the value multiplier, one of each per leg; and two auxiliary heads, long dwell and hide, which are never served (C1.6.3.3).
-     - The calibration layers and the blend give the outputs that the auction reads (C1.5.4.2).
+     - Serving calibrates each served head and blends the rates into eCVR. The auction reads eCVR and m (C1.5.4.2).
    - **The value heads** predict the log of the multiplier, and exp undoes the log at serving (C1.6.3.3).
 2. **Sparsity** (details in 2.1).
    - The value heads share the body with heads that have far more labels: 10 million clicks a day, against at most 500,000 value rows (C1.2.4, C1.6.3.1).
@@ -638,7 +639,7 @@ Use three focused models, each multi-task: a CTR model, a CVR model and a value 
 5. **The coupling between the models** (C1.2.3, C1.5.1.3, C1.5.4.2, C1.6.5).
    - The value per impression is paced bid x eCVR x m, summed over the two legs. eCVR reads the CTR model and the CVR model, and m reads the value model.
    - A value release changes only m, so the volume campaigns do not move.
-   - A CTR or CVR release changes eCVR, and with it the value of every campaign. So after either, check eCVR's calibration ratio per segment, and the value calibration ratio too (C1.8.1). The segment correction on eCVR starts again for the new pair of models.
+   - A CTR or CVR release changes eCVR, and with it the value of every campaign. So after either, check eCVR's calibration ratio per segment, and the value calibration ratio too (C1.8.1). The new model needs its own calibrators, and those of the other two models stay.
    - The models must split the legs at the same point. The day-1 eCVR multiplies the day-1 m, and the days 2-7 eCVR multiplies the days 2-7 m.
 6. **What three models cost** (C1.6.3.1, C1.6.5).
    - One model gives all nine predictions in one forward pass per ad, within the ranker's 1 ms per ad. It needs one training job, one registry entry and one set of monitors.
@@ -735,8 +736,8 @@ Validate in four steps: robust metrics on the clipped label, several time folds 
    - **By the prediction, for calibration.** Make ten groups by predicted multiplier. In each, compare the mean predicted multiplier with the mean observed one (C1.8.1).
    - **By the observed order, to see the tail.** The largest orders also hold noise that no feature predicts, so a good prediction of the mean sits below them. Their ratio is not expected to be 1. Use this group to see how much of the tail the model captures.
 4. **Segments.** An overall number hides a broken segment (C1.8.2.1), and calibration can be right in total but wrong in every segment (C1.5.4.2).
-   - the conversion event, such as a purchase or an app install (C1.5.4.2);
-   - the surface, which is where the ad is shown: the feed, a search page, another app (C1.5.4.2);
+   - the type of conversion, such as a web purchase or an app install (C1.5.4.2);
+   - the surface, which is the app platform: the iOS app, the Android app or the web (C1.5.4.2);
    - the attribution window: a 1-day campaign reads the day-1 leg alone, so report each leg (C1.5.1.3);
    - the advertiser's size (see 3.4), and the advertiser segment (C1.8.1);
    - new users, new ads and new advertisers (C1.5.2.1);
@@ -786,7 +787,7 @@ Run a user-split test with split budgets for two weeks, and read three groups of
      - It shares advertisers' budgets. The launched users' extra spend uses budget the holdout would have used. That makes the revenue difference too large.
 5. **Bias and instability during the test.**
    - **Calibration per arm.**
-     - The new model, on its share of traffic, is its own segment, so it gets its own segment correction (C1.5.4.2).
+     - The new model has its own calibrators, because a calibrator is learned on the outputs of one model (C1.5.4.2).
      - Check that the calibration ratio is near 1 in both arms, for eCVR and for the value (C1.8.1). Otherwise the treatment arm can win auctions with predictions that are too high, and the test credits the model for them.
    - **Pacing.** Compare each arm's share of budget spent. If it differs between the arms, part of the revenue gap comes from pacing.
    - **Shared signals bias the other way.** An ad's click counters are computed from both arms, which makes the measured effect too small (C1.8.3).
@@ -805,9 +806,13 @@ Run a user-split test with split budgets for two weeks, and read three groups of
 Watch four things: the level (bias), the error and the spread (variance), the inputs (coverage and drift), and the segments over time. Then watch the business numbers.
 
 1. **Bias: the level, as labels arrive** (C1.9.1).
-   - **The calibration ratio** of eCVR and of each head, per hour and per segment. Alert when it moves away from 1.0 while AUC is stable.
-   - **The value calibration ratio** per segment, and the multiplier's mean predicted / mean observed per advertiser segment (C1.8.1). Alert when either stays far from 1.0, which points to the value heads or the reported order values.
-   - **The size of each segment correction.** The correction brings each segment's ratio back near 1, so after it the ratio always looks fine (C1.5.4.2). A correction that stays far from 1.0 shows a problem in the data or in the model.
+   - **The live calibration of m** (C1.5.4.2). It takes the same steps as the conversion heads:
+     - Opted-in users: a linear regression on the predicted m, the surface and the type of conversion, refit every 30 minutes. Its label is the reported multiplier.
+     - Opted-out users: the reported value / the predicted value, per type of conversion, refit every hour. For example, 600 / 720 = 0.83, so an m of 1.5 becomes 1.25.
+     - A watchdog then compares the predicted value with the reported one. It ignores 10%, and its correction is capped at 20%.
+   - **The calibration ratio** of eCVR and of each head, per hour, surface and event. Alert when it is more than 20% away from 1.0 while AUC is stable: the watchdog is then at its cap (C1.5.4.2).
+   - **The value calibration ratio** per surface and event, and the multiplier's mean predicted / mean observed per advertiser segment (C1.8.1). Alert when either stays far from 1.0, which points to the value heads or the reported order values.
+   - **The watchdog's corrections.** A correction brings the ratio back near 1, so after it the ratio looks fine (C1.5.4.2). One that stays on for days shows a problem in the data or in the model.
    - **When each can be read:** clicks daily, the day-1 legs after 1 day, and the days 2-7 legs once their windows close.
    - **The early alarm:**
      - Predicted 7-day conversions / conversions seen in the first day should be 0.05 / 0.03 = 1.67.
@@ -830,7 +835,7 @@ Watch four things: the level (bias), the error and the spread (variance), the in
      - Accuracy falls while the inputs are stable: concept drift. Retrain on recent data.
      - The level moves, as in a holiday sale: base-rate drift. Correct the level from the live logs.
 5. **Segments over time.**
-   - New users, new ads and new advertisers are named segments (C1.9.1). Add the advertiser segments (C1.8.1), region and device (C1.5.3.2), and the advertiser's size (see 3.4).
+   - New users, new ads and new advertisers are read on their own (C1.9.1). Add the advertiser segments (C1.8.1), region and device (C1.5.3.2), and the advertiser's size (see 3.4).
    - Track the share of impressions to new ads and new advertisers across retrains. If it falls, the feedback loop is giving them fewer impressions with each retrain (C1.9.1).
 6. **Business** (C1.8.1, C1.9.1).
    - The spend rate against each campaign's plan, and the return on ad spend of value campaigns.

@@ -263,7 +263,7 @@ Only for ads that won the auction and then got a click. So the training rows dif
    | two heads on all impressions (ESMM) | train CTR, and the product CTR x POST_CLICK_CVR | POST_CLICK_CVR learns only through the product |
    | weights | a clicked row counts 1 / CTR | large weights where the CTR is small, so the result is noisy |
 
-4. **The choice here** (C1.5.1.2). Keep the POST_CLICK_CVR head, where 5 in 100 rows are positive. Add a POST_IMPRESSION_CVR head on every impression. Then blend the two paths. In the example, the other ads come out 2 times too high in place of 3. A smaller weight on the click path helps further, and the calibration sets the level (4.4).
+4. **The choice here** (C1.5.1.2). Keep the POST_CLICK_CVR head, where 5 in 100 rows are positive. Add a POST_IMPRESSION_CVR head on every impression. Then blend the two paths. In the example, the other ads come out 2 times too high in place of 3. A smaller weight on the click path helps further, and each head is calibrated before the blend (4.4).
 5. **A quick check** (C1.5.1.2). POST_IMPRESSION_CVR / CTR must be close to POST_CLICK_CVR. In the example it says 1% against 3%, so the click path is wrong for these ads.
 6. **The position** (C1.5.1.1). An ad early in the session gets more clicks. So the slot is a feature in training, and serving passes the real slot.
 7. **What goes wrong.** Rows without a click get a 0 for "conversion after the click". The head then predicts "clicked and converted". Multiplied by CTR, the click counts twice, and every value is too low.
@@ -526,7 +526,7 @@ Borrow from what is known: its content, similar ads and its advertiser. Then giv
 - Retrieval: the rules first, then a two-tower model that learned from clicks, a search among the stored ad vectors, and a few other sources with fixed shares (4.1, C1.6.2.1).
 - Ranking: one DCNv2 with several heads: CTR, POST_CLICK_CVR and POST_IMPRESSION_CVR, the last two for day 1 and for days 2 to 7 (4.2, C1.6.3.2).
 - The loss: one cross-entropy per head, only on the rows where its label exists and is final. Most rows without a click are dropped at random (4.3, C1.6.3.3).
-- Calibration in three steps: undo the dropped rows, correct each head by ranges of its prediction, then correct eCVR per segment from the live logs (4.4, C1.5.4.2).
+- Calibration in three steps: undo the dropped rows, calibrate each head on live traffic, and correct a drift per surface and event. eCVR is computed from the calibrated heads (4.4, C1.5.4.2).
 - The auction: the highest paced bid x eCVR wins and pays the value of the runner-up. The pacer moves the bid, so that the budget lasts the day (4.5, C1.7.1, C1.7.3).
 
 ### 4.1 Retrieval
@@ -619,26 +619,30 @@ Keep every click and few of the other rows. Give each head a cross-entropy on th
 
 #### Reference for a deep dive
 
-Correct the predictions in three steps, from the known error to the changing one. Then compare predicted and observed conversions per segment, all the time.
+Undo the dropped rows, calibrate each head on live traffic, and compute eCVR from the calibrated heads. Then a watchdog corrects what still drifts.
 
 1. **What an error costs** (C1.5.4.2). In the auction of 1.2, let E's eCVR be 1.5 times too high. E is then worth $0.0135, so it wins and pays $0.012 per impression. With its true rate, that is $80 per conversion against a bid of $60. And F loses an impression that it should win.
-2. **The three steps** (C1.5.4.2):
+2. **Step 1: undo the dropped rows** (C1.5.4.1, C1.5.4.2). Only the CTR head needs the formula, w x p / (w x p + 1 - p) with w = 0.0101. An output of 0.647 becomes 1.82%. The other heads need no formula: their rows are all kept, or their loss already counts the dropped rows (4.3).
+3. **Step 2: calibrate each head on live traffic** (C1.5.4.2).
 
-   | Step | What it corrects | Learned from | How often |
+   | Users | Calibrator | Learned from | Refit |
    |---|---|---|---|
-   | 1. the dropped rows, for CTR | the level: 50% in training goes back to 1% | nothing: the share w = 0.0101 is known | every training |
-   | 2. ranges, for each head | what is left at each level: observed / predicted per range, kept between 0.5 and 2 | held-out days at the real rates | every model version |
-   | 3. segments, for eCVR | changes since the training, and the error of one segment | the live logs | about every hour |
+   | opted in | a logistic regression per head: it reads the predicted rate, the surface and the segment | each prediction with its real click or conversion | every 30 minutes |
+   | opted out | one factor per segment: actual / predicted, for example 1,000 / 800 = 1.25 | two totals per segment | every hour |
 
-   - Step 1 is w x p / (w x p + 1 - p): an output of 0.647 becomes 1.82%. In its range the factor is 1.10, so step 2 gives 2.00%.
-   - Between steps 2 and 3, the model blends the heads into eCVR.
-3. **Why step 3 corrects eCVR, and not the heads** (C1.5.4.2). The auction reads eCVR. Two heads that are each 10% too high make the click path 21% too high.
-4. **Why per segment** (C1.5.4.2). A segment is one place, one kind of conversion and one model. Purchases are predicted at 600 and observed at 480. App installs are predicted at 400 and observed at 520. The total is right, 1,000 of 1,000, and both segments are wrong.
-5. **What the pacer repairs, and what not** (C1.7.3). An error on a whole campaign is gone within hours, because its bid moves. An error that differs between impressions stays: in C1's example, $18 per conversion in place of $14.
-6. **With store purchases** (2.5). Their part of eCVR gets its own segments, because its labels come later and are incomplete. The division by the link rate comes after that.
-7. **What goes wrong** (C1.5.4.2). The ranges are fitted on rows whose window is still open. Late conversions count as zeros, and every factor comes out too low.
+   - A surface is an app platform, such as the iOS app, the Android app or the web. A segment is the type of conversion, such as an app install or a web purchase.
+   - Only final labels count: a click after minutes, a conversion after 1 day or 7 days.
+4. **Then compute eCVR** (C1.2.3, C1.5.4.2). 2%, 6% and 0.1% give 0.11%. eCVR has no calibrator of its own, so a wrong eCVR can be traced to one head.
+5. **Step 3: a watchdog for drift** (C1.5.4.2). For each surface and event, it compares predicted / actual. An event is a click, or a conversion of one segment.
+   - Within 10% is normal. Between 10% and 20% off, it divides the prediction by the ratio. Further off, the correction is capped at 20%, and a person looks for the cause.
+   - Why the cap: if half of the conversions stop arriving, the ratio reads 2.0. A full correction would halve every eCVR.
+   - It also finds small errors that multiply. Two heads that are each 10% too high make the click path 21% too high.
+6. **Why the calibrator reads the segment** (C1.5.4.2). Web purchases are predicted at 600 and observed at 480. App installs are predicted at 400 and observed at 520. The total is right, 1,000 of 1,000, and both segments are wrong.
+7. **What the pacer repairs, and what not** (C1.7.3). An error on a whole campaign is gone within hours, because its bid moves. An error that differs between impressions stays: in C1's example, $18 per conversion in place of $14.
+8. **With store purchases** (2.5). The two store heads get their own calibrators, because their labels come later and are incomplete. The division by the link rate comes after that.
+9. **What goes wrong** (C1.5.4.2). The calibrators learn from rows whose window is still open. Late conversions count as zeros, and every rate comes out too low.
 
-**Not in C1:** point 6.
+**Not in C1:** point 8.
 
 ### 4.5 The auction and the budget
 
@@ -745,7 +749,7 @@ Split the users and also split every budget. Then read the advertisers' numbers 
 
 - Each part changes as fast as its data allows: counters and bids within minutes, retrieval every 6 to 12 hours, the ranker every day (6.1, C1.9.2).
 - A new model goes from offline checks to shadow mode, to 1% of the traffic, to the A/B test, to everybody (6.2, C1.9.3).
-- Once it is live, watch predicted / observed conversions per segment, the reported conversions per advertiser, and the features. Also watch the hides, the latency, and the spend against the plan (6.2, C1.9.1).
+- Once it is live, watch predicted / observed conversions per surface and event, the reported conversions per advertiser, and the features. Also watch the hides, the latency, and the spend against the plan (6.2, C1.9.1).
 - The model, its calibration and its features go back together, within minutes (6.2, C1.9.3).
 
 ### 6.1 How often each part changes
@@ -762,15 +766,15 @@ Update each part as fast as its inputs change, and no faster than its labels arr
    |---|---|---|
    | counters and lists of actions | seconds to minutes | they carry what happened in the last hour |
    | the bid of each campaign | every few minutes | the spend must follow the plan |
-   | the correction per segment (4.4, step 3) | about every hour | rates change between two trainings |
+   | the calibrators (4.4, step 2) | every 30 minutes; every hour for opted-out users | rates change between two trainings |
    | the ID tables of the ranker | for example every hour | new ads get a row of their own |
    | the two-tower model and its index | every 6 to 12 hours | clicks are complete within minutes |
    | the ranker | every day | the labels of day 1 are final after one day |
    | the store part | every day | the files come once a day (2.5) |
 
-2. **What changes in the world** (C1.5.3.2). New ads change the inputs: train on newer data. A product goes out of season, so the same features now predict fewer conversions: train on newer data, and count recent rows more. A holiday raises all conversion rates: the correction per segment follows, with no training.
+2. **What changes in the world** (C1.5.3.2). New ads change the inputs: train on newer data. A product goes out of season, so the same features now predict fewer conversions: train on newer data, and count recent rows more. A holiday raises all conversion rates: the calibrators follow, and the model needs no training.
 3. **Training all the time** (C1.9.2). It can pay for CTR, because clicks come within minutes. For conversions it gains less, because their labels are late.
-4. **What goes wrong** (C1.9.2). The new model starts with the ranges of the old one (4.4, step 2). They were fitted to other outputs, so every price is wrong.
+4. **What goes wrong** (C1.9.2). The new model starts with the calibrators of the old one (4.4, step 2). They were learned on other outputs, so every price is wrong.
 
 **Not in C1:** the row for the store part.
 
@@ -796,7 +800,7 @@ Launch in steps that each find another kind of error. After the launch, watch th
 
    | Number | Alert when |
    |---|---|
-   | predicted / observed eCVR per segment: the day-1 part after 1 day, the whole after 7 | outside 0.95 to 1.05 |
+   | predicted / observed eCVR per surface and event: the day-1 part after 1 day, the whole after 7 | outside 0.8 to 1.2, where the correction is capped (4.4) |
    | conversions per click, per advertiser | half of the same weekday last week |
    | the share of rows in which each feature is present | it falls by 2 points |
    | hides and reports per 1,000 ads | 10% above last week |
@@ -807,7 +811,7 @@ Launch in steps that each find another kind of error. After the launch, watch th
    - The clicks go on, so its rows look like clicks without a purchase. After a day they are zeros in the day-1 label.
    - The next model scores its ads lower, and they lose auctions. Its budget stays unspent.
    - The alert on conversions per click fires on the same day. The fix: treat this advertiser's conversion labels as missing from noon on, until the reports are back. A missing file from a store is the same case (2.5).
-4. **The way back** (C1.9.3). A switch sends the traffic to the last version, in about 2 minutes. The model, its corrections and its feature definitions switch together.
+4. **The way back** (C1.9.3). A switch sends the traffic to the last version, in about 2 minutes. The model, its calibrators and its feature definitions switch together.
 5. **A slow ranker** (C1.6.3.4). When it does not answer in time, the auction uses the paced bid x the smoothed conversion rate of the ad.
 6. **What goes wrong.** The team watches the revenue only. Other ads win the auctions that this advertiser loses, so the revenue stays about the same for days.
 
