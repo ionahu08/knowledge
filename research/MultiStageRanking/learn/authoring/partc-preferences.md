@@ -54,8 +54,8 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P19 | A comparison of several models reads as a chain: each model has How, Pros and Cons, and each con names the later model that fixes it; a table sums up the chain (Model, Fixes from the model before, Leaves open); where two models fix two different cons, they are two branches, closed by "Why X over Y here" | 2026-12-23 | C1 (C1.6.3.1); as one short table, C2 (C2.6.3.1) and C3 (C3.7.3.1) on 2026-12-27 (P39) | - |
 | P20 | The quality value and the subsidy are side terms: the page gives their purpose and what usually happens, never how they are computed. The quality value is how good the ad is for the user (0 for most ads, below 0 for a few bad ones); the subsidy boosts a category of ads, never one advertiser, and can be below 0; one example each shows the ad with the highest value per impression losing | 2026-12-23; changed by P38 on 2026-12-27 | C1 (C1.2.2, C1.7.1, C1.7.3, C1.7.4) | none: C2 and C3 have no auction |
 | P21 | Campaigns set only a daily budget and a bid strategy, highest volume or highest value, and the platform sets the bid: paced bid = max bid x pacing multiplier. A value campaign's max bid is its average order value / a tiny return R; a volume campaign's comes from a table; the pacer sets the level; the return and the cost per conversion show up later, as metrics. Bids that advertisers set, billing per click, click and reach campaigns, and goals for the cost or the return are left out | 2026-12-23 | C1 (every branch; mostly C1.2.1, C1.2.3, C1.5.4.2 and C1.7.1 to C1.7.3), mock Q01 | none: C2 and C3 have no auction |
-| P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24 | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01; steps 1 and 2 on C2 (C2.5.4.2) and C3 (C3.6.4.2) on 2026-12-27 (P39) | none: step 3 and value calibration belong to the ads design |
-| P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day; the blend, the conversions with no click and the label of row d changed by P36 on 2026-12-25 | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
+| P22 | Calibration is a chain of three steps on a network output trained with log loss on downsampled rows: a training correction that undoes the downsampling (every training run), a bucket layer with one capped multiplier per bucket of predictions (every model version), then a segment correction that serving learns from the live logs per surface x event x model, with a logistic regression curve for opted-in users and one multiplier for opted-out users. Each step multiplies the output of the step before it, is learned on that output, and is faster, more local and more specific. The five causes, Platt against isotonic and the reliability-diagram part are dropped | 2026-12-23; changed by P23 on 2026-12-24; replaced by P41 on 2026-12-29 on C1 and in mock/ | C1 (C1.5.4.2; its words in C1.3.1, C1.5.3, C1.5.4, C1.6.3, C1.6.4, C1.8, C1.9), mock Q01; steps 1 and 2 on C2 (C2.5.4.2) and C3 (C3.6.4.2) on 2026-12-27 (P39) | none: step 3 and value calibration belong to the ads design |
+| P23 | The conversion path has three kinds of heads: CTR = P(click given an impression), CVR = P(conversion given a click) and conv = P(conversion given an impression), which also counts a conversion with no click (view-through). A row has three labels (click, conv, conv after click), the CTR and conv heads train on every row, and the CVR head on the clicked rows. The auction reads eCVR, the estimated conversion rate of one impression: a 50/50 blend of the CVR head with conv / CTR, times CTR, then mixed with conv by alpha. The value of an ad is paced bid x eCVR, calibration runs on eCVR, and value campaigns get one more correction, value calibration | 2026-12-24; the names changed by P24 the same day; the blend, the conversions with no click and the label of row d changed by P36 on 2026-12-25; the calibration of eCVR and value calibration changed by P41 on 2026-12-29 | C1 (C1.2.1 to C1.2.4, C1.3.1, C1.3.2, C1.5.1.2, C1.5.1.3, C1.5.4.1, C1.5.4.2, C1.6.3, C1.6.4, C1.7.1 to C1.7.3, C1.8.1, C1.8.2.2, C1.8.2.3, C1.9.1, C1.10), mock Q01 | none: C2 and C3 have no advertisers and no auction |
 | P24 | One name for each of the three predictions on the conversion path, and for its head: CTR = P(click given an impression), POST_CLICK_CVR = P(conversion given a click) and POST_IMPRESSION_CVR = P(conversion given an impression). The pages no longer write pCTR, pCVR or pConv, nor click head, CVR head or conv head. eCVR keeps its name. CTR and CVR also stay the names of the observed rates, so a sentence that could mean either one says "the predicted CTR" | 2026-12-24 | C1 (every topic that names a head or its output, five figures, nine link reasons), one sentence of C2.2.3, mock Q01 and Morgan's example probe | none in Section C: C2 and C3 keep "the click head" for their own click task. Section A (A1, A8), the overview and core keep pCTR and pCVR: the reader did not ask for them |
 | P25 | The task weights part says what production does, then what this design does. Production trains two models: a rate model (the CTR head and the conversion heads) with one fixed task weight per head from a grid search on held-out data, and a value model with MetaBalance toward its main head. This design keeps nine heads in one model: MetaBalance on all nine, with a served head picked at random as the target, then a grid search of a fixed scale around that result. The part gives no survey of weighting methods | 2026-12-24; changed by P37 and P38 on 2026-12-27 | C1 (C1.6.3.3 parts c and e; one sentence each in C1.2.3, C1.5.4.1, C1.6.3.1 and C1.6.3.4, two in C1.8.2.2, one link reason), mock Q01; C2 (C2.6.3.3) and C3 (C3.7.3.3) on 2026-12-27 (P39), with no sentence on production | - |
 | P26 | On C1 the DCNv2 ranker is a baseline that reads no sequence feature, and the InterFormer ranker is the upgrade that adds the sequence features. C1 gives one full solution for sequence features, the InterFormer ranker, and one simple method to compare it with, the mean of the tokens. TransAct, PinnerFormer, SIM and the other papers' methods are not discussed. Section A gets only what core holds | 2026-12-24 | C1 (C1.4.3.4 cut to the list and the mean; C1.6 and its question; C1.6.2.2, C1.6.3.1, C1.6.3.2, C1.6.4.1 to C1.6.4.4, C1.8.2.3; one row each in C1.4.3, C1.5.3.2 and C1.9.2; C1.10; four links); C2 and C3 on 2026-12-27 (P39) | Section A was not edited: A3.6 and A5.8.4 already teach what core holds |
@@ -73,6 +73,7 @@ merge; `tree-moves.md` maps each C4 topic to its place in C1.
 | P38 | The long-dwell and hide heads stay as auxiliary heads that help the main heads predict better: never served, never calibrated, no launch gate. The quality value is computed from the ad's real hides and reports, not from predictions; the page drops every sentence on the heads feeding it, and the heads get a short mention only. Revises P20 | 2026-12-27 | C1 (C1.2.3, C1.5.4.2, C1.6, C1.6.3.1 to C1.6.3.4, C1.7, C1.7.1, C1.7.4, C1.8.2.2, C1.10), mock Q01; the hide as an auxiliary head on C2 (C2.6.3) and C3 (C3.7.3) on 2026-12-27 (P39) | none: C2 and C3 have no quality value |
 | P39 | C2 and C3 follow C1's frame and the design decisions that are not about ads, each with its own problem, facts and numbers: the branches in C1's order, the DCNv2 ranker with no sequence feature, the InterFormer ranker as the upgrade in place of Wukong, MetaBalance and a grid search, calibration in two steps, the hide as an auxiliary head, no survey of papers | 2026-12-27 | C2, C3 (every branch) | - |
 | P40 | Training-serving consistency has two ways to get a training value, and one rule for preprocessing. Skew has one cause: training computes a value a second time. A value that serving logged is never computed again. A value that was not logged is recomputed as of the impression's time (on C2 and C3, the request's time), with the code that serving runs, from the events that had arrived by then. The log holds raw values, and the constants ship with the model | 2026-12-28 | C1 (C1.5.2.2 rewritten; C1.4.2; the parts table of C1.5.2; two lines of C1.3.1), C2 (C2.5.2.2 rewritten; C2.4.2; the parts table of C2.5.2), C3 (C3.6.2.2 rewritten; C3.5.2; the parts table of C3.6.2; two lines of C3.4.1), mock Q02 to Q05 | - |
+| P41 | Calibration has three steps, and the value multiplier takes the same ones. Step 1 undoes the negative downsampling or the class weight, with no derivation in the calibration topic. Step 2 calibrates each head on live traffic: opted-in users get a logistic calibrator on the predicted p, the surface and the segment, refit every 30 minutes; opted-out users get actual / predicted per segment, refit every hour. eCVR is then computed from the calibrated heads and is not calibrated itself. Step 3 is a watchdog on predicted / actual per surface and event: 10% off is normal, and its correction is capped at 20%. A surface is an app platform, and a segment is a type of conversion. Replaces P22, and the calibration of eCVR in P23 | 2026-12-29 | C1 (C1.5.4.2 rewritten; its words in C1.2.3, C1.3.1, C1.5.1.2, C1.5.2.1, C1.5.4, C1.6.3 to C1.6.5, C1.7.1, C1.7.3, C1.8 to C1.10), mock Q01 and Q05 | C2 and C3, when the reader asks: they keep the two steps of P39 |
 
 ---
 
@@ -3395,6 +3396,8 @@ click (the advertiser will pay some money per click), pay by conversion, you cou
 
 ## P22. Calibration as a chain of three steps
 
+**Replaced by P41 (2026-12-29)** on C1 and in the mock questions. C2 and C3 keep steps 1 and 2 of this chain.
+
 **The reader's words (2026-12-23, spelling corrected).** "let's work on calibration, right now it's too
 general. I will write down a specific series of actions to do calibration properly. network output
 trained on downsampled data use log loss (log loss is for probability) -> step 1 undo downsampling ->
@@ -3491,6 +3494,9 @@ step its own row in one table.
   reader's term for where an ad is shown.
 
 ## P23. Three kinds of heads, eCVR and value calibration
+
+**Changed by P41 (2026-12-29).** Each head is calibrated, and eCVR is computed from the calibrated heads. The value
+multiplier takes the same steps as the conversion heads.
 
 **The reader's words (2026-12-24, spelling corrected).** "okokok after some investigation, let's update
 the following too. 1. for modeling, there are 3 heads. click (CTR) - P(click | impression), conv|click
@@ -4862,3 +4868,62 @@ store, the event log); two lines of C3.4.1; the parts tables of C2.5.2 and C3.6.
 reasons of four other links; `partc-not-in-core.md` (C2 from 52 rows to 54, C3 from 65 to 66); and in `mock/` the answers on
 skew in Q02 and Q03, and Q04's 2.2 and 3.3. Checked with build.py, check.py with rendering (7 and 8 figures, 0 JS errors, no
 new lint lines), check-constants, the room's test, and screenshots in light, in dark and at phone width.
+
+## P41. Calibration in three steps, and the value multiplier takes the same ones
+
+**The reader's words (2026-12-29).** "okok let's switch attention to calibration. I'm gonna simplify step of
+calibration. 1. the first step is undo the subsampling/weight for negative sample. No need to derive the equation here.
+2. the second step is during live traffic, opt-in traffice: use a logistic calibrator, taking the predicted p from the
+model with surface and segment features as input, and label is the real click or conversion, refit every 30min. opt out
+traffic, use actual / predicted total click or conversion per segmetn , refit every 1 hour (slower). finally combine the
+heads to compute eCVR, eCVR is not calibrated, but computed after the above calibration per head. 3. step 3 watchdog for
+calibration drift. for each surface and event, compute predicted / actual. +-10% is ignored and considered as normal,
+beyond +-20% is capped. surface is different app platforms, and segment is different conversion type for example, like app
+install, web purchase, etc. we wnat to simplfy the calibratoin to this to make things easier. please go ahead an make the
+change". Then, on the value multiplier: "value calibration need to be kept", "you just follow the procedue I mentioned
+above to discuss the value calibration.", "It should be the same as CVR", "at least a lot similar".
+
+**The rule.**
+
+- Step 1: undo the negative downsampling, or a class weight. The topic names the formula and gives one number. The
+  derivation stays in C1.5.4.1.
+- Step 2: calibrate each head on live traffic. Opted-in users: one logistic calibrator per head. It reads the predicted
+  p, the surface and the segment, its label is the real click or conversion, and it is refit every 30 minutes. Opted-out
+  users: actual / predicted per segment, refit every hour.
+- Then eCVR is computed from the calibrated heads. It has no calibrator of its own.
+- Step 3: a watchdog compares predicted / actual for each surface and event. 10% off is normal, and the correction is
+  capped at 20%.
+- The value multiplier takes the same steps. There is nothing to undo, and its label is the reported multiplier.
+- A surface is an app platform. A segment is a type of conversion, such as an app install or a web purchase.
+
+**What it replaces.** P22's bucket layer (one multiplier per range of the prediction, capped at 0.5 to 2.0), P22's segment
+correction on eCVR, and the names of the levels between the steps (network output, model output, final eCVR). P23's
+calibration of eCVR, and its value calibration as one last correction. The correction to the mean of the value multiplier
+heads (1 / 0.6 = 1.67) stays: it is part of the model (C1.6.3.3, C1.6.3.4), and not a calibration step.
+
+**What Claude read into it or added, for the reader to confirm.**
+
+- "Beyond +-20% is capped": from 10% to 20% the watchdog divides the prediction by the whole ratio. Beyond 20% it divides
+  by 1.20, or by 0.80 when the prediction is too low, and a person gets an alert. The alert is Claude's addition.
+- "Different app platforms": the page's examples are the iOS app, the Android app and the web.
+- An event is a click, or a conversion of one segment. For the value multiplier, the watchdog compares the predicted value
+  with the reported value.
+- Only final labels count. So a refit every 30 minutes reads clicks that are minutes old, and conversions that are 1 day
+  old (day-1 leg) or 7 days old (days 2-7 leg).
+- The calibrator of the value multiplier is a linear regression, because the multiplier is not a probability. For
+  opted-out users its factor is the reported value / the sum of eCVR x m.
+- A new model version gets its own first calibrators, fit before the launch on held-out days. The live refits replace them.
+- Why opted-out users get one factor per segment (assumed, as in P22): the platform cannot always link an outcome to its
+  impression, so only totals are known.
+
+**Applied (2026-12-29).** C1: C1.5.4.2 rewritten, with its second figure redrawn (one impression through the steps, one
+column per head) and the first one unchanged; the lines that rested on the old chain in C1.2.3, C1.3.1, C1.5.1.2, C1.5.2.1,
+C1.5.4, C1.6.3.1 to C1.6.3.4, C1.6.4.1 to C1.6.4.3, C1.6.5, C1.7.1, C1.7.3, C1.8.1, C1.8.2.1, C1.8.2.2, C1.9 to C1.9.3 and
+C1.10; 14 link reasons of the map. `partc-not-in-core.md`: five rows replaced and four reworded, still 143 for C1. `mock/`:
+Q01 (1.1, 2.2, 3.4, 4.1, 4.3, 5.2, 5.3, 5.4 and the core of modeling) and Q05 (4.4 rewritten; 2.2, 6.1, 6.2 and two cores).
+Not applied to C2 and C3: they keep a training correction and a bucket layer (P39), until the reader asks.
+
+**Checked.** Every number of the topic recomputed (1.82%, 2.0%, 0.11%, 0.83 and 1.25, $80, $18.75, 21%); a search of C1 and
+the mock questions for the old terms; build.py; check.py on every page, and with rendering on C1 (20 figures, 0 JS errors);
+check-constants; the topic looked at in screenshots, in light and dark and at phone width; the citations of Q01 and Q05;
+the room's test. The topic went from about 5,100 words to 2,600.
