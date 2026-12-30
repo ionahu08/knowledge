@@ -1,7 +1,8 @@
 """Build mock/app/data.js, the interview room's data, from the md files:
   mock/questions/NN-*.md      one question each: title, prompt, the answers to what it leaves open, areas and their Ask lines,
-                              the signals the feedback reports (optional), its own time plan (optional), the full text
-  mock/interviewers/NN-*.md   one persona each: name, style, time plan, settings, lines, the full text
+                              the signals the feedback reports (optional), its own time plan (optional), the deep dives that every round
+                              of it has (optional), the full text
+  mock/interviewers/NN-*.md   one persona each: name, style, time plan, where they go deep and for how long, settings, lines, the full text
   mock/what-to-look-for.md    what holds for every question: a good round, the success indicators, the red flags
 Each also gets a "brief": the text sent with every reply during the session, without the parts
 only the feedback needs. Every brief leaves out the file's Status paragraph, its history. A question's
@@ -84,6 +85,18 @@ def rows_of_all(text):
     return [row for part in re.split(r"\n\s*\n", text) for row in table(part)]
 
 
+def dives(rows, path):
+    """The deep dives a table names: where each one may fall, and its minutes. The columns are a topic or a number, the areas and the
+    minutes. No area means any area, and 0 minutes means the rest: what the rows before it leave of the round."""
+    out = []
+    for topic, where, minutes in rows:
+        m = need(re.fullmatch(r"(\d+)(?:-(\d+))?|the rest", minutes), f"the minutes of a deep dive in '{minutes}': 5, 3-5 or the rest", path)
+        low = int(m.group(1) or 0)
+        out.append({"where": [] if where == "any area" else [a.strip() for a in where.split(",")], "min": low, "max": int(m.group(2) or low),
+                    **({} if topic.isdigit() else {"what": topic})})
+    return out
+
+
 def need(m, what, path):
     if not m:
         sys.exit(f"{path.name}: cannot find {what}")
@@ -106,6 +119,9 @@ def question(path):
     # optional: the question's own time plan, in place of the interviewer's: part, minutes, and how many of them the general part may take
     own = re.search(r"^\*\*The time\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S)
     plan = [{"phase": r[0], "minutes": float(r[1]), "general": float(r[2]) if r[2] else None} for r in table(own.group(1))] if own else []
+    # optional: deep dives that every round of this question has, before those of the interviewer
+    must = re.search(r"^\*\*The deep dives\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S)
+    deep = dives(table(must.group(1)), path) if must else []
     red = re.search(r"^\*\*The red flags\.\*\*(.*?)(?=^\*\*|^## )", md, re.M | re.S)
     flags = table(red.group(1)) if red else []
     areas = []
@@ -114,7 +130,7 @@ def question(path):
         body = md[m.end():end.start() if end else len(md)]
         areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
     return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "answers": answers,
-            "areas": areas, "signals": signals, "flags": flags, "plan": plan, "md": md, "brief": brief_of_question(md)}
+            "areas": areas, "signals": signals, "flags": flags, "plan": plan, "deep": deep, "md": md, "brief": brief_of_question(md)}
 
 
 def interviewer(path):
@@ -132,7 +148,7 @@ def interviewer(path):
     need(plan, "the time plan table under '### Time'", path)
     return {"id": path.stem.split("-", 1)[1], "num": num, "name": name, "style": style,
             "role": who[0] if who else "", "oneLine": block(md, "The style in one line"),
-            "plan": plan, "settings": settings, "lines": lines, "md": md, "brief": drop(no_status(md), IV_FEEDBACK_ONLY)}
+            "plan": plan, "deep": dives(table(block(md, "Deep dives", 3)), path), "settings": settings, "lines": lines, "md": md, "brief": drop(no_status(md), IV_FEEDBACK_ONLY)}
 
 
 def look(path):
@@ -151,8 +167,18 @@ for q in qs:
     # each question says what every red flag looks like there, and what the interviewer asks once
     if [r[0] for r in q["flags"]] != both["flags"] or not all(len(r) == 3 and r[1] and r[2] for r in q["flags"]):
         print(f"WARNING {q['id']}: the table under 'The red flags.' does not hold {', '.join(both['flags'])}, in this order, with three columns each")
+LEAST = 3                      # minutes of the shortest deep dive, as in index.html
+every_area = {a["name"] for q in qs for a in q["areas"][1:]}
 for iv in ivs:
     phases = {p["phase"] for p in iv["plan"]}
+    length = float(iv["settings"]["length_minutes"])
+    free = length - sum(p["minutes"] for p in iv["plan"])
+    # an interviewer goes deep inside the areas, in the minutes that the plan leaves free, or after the design, in a part of the plan
+    inside, after = iv["deep"], "Deep dives" in phases
+    if bool(inside) == after or (after and free != 0):
+        print(f"WARNING {iv['name']}: either the time plan has a part 'Deep dives' and fills the round, or there is a table under '### Deep dives'")
+    if inside and (inside[-1]["min"] or not all(d["min"] >= LEAST for d in inside[:-1]) or sum(d["min"] for d in inside) + LEAST > free or not set(sum((d["where"] for d in inside), [])) <= every_area):
+        print(f"WARNING {iv['name']}: the deep dives need areas that a question has and at least {LEAST} minutes each, the last one the rest, within the {free:g} minutes that the time plan leaves")
     for q in qs:
         missing = [a["name"] for a in q["areas"] if a["name"] not in phases]
         if missing:
@@ -161,8 +187,12 @@ for iv in ivs:
         own = [p["phase"] for p in q["plan"]]
         if own and own != [a["name"] for a in q["areas"]]:
             print(f"WARNING {q['id']}: its time plan does not hold each area in order")
-        if own and sum(p["minutes"] for p in q["plan"]) + iv["plan"][-1]["minutes"] != float(iv["settings"]["length_minutes"]):
-            print(f"WARNING {q['id']}: its time plan and {iv['name']}'s last part do not add up to {iv['settings']['length_minutes']} minutes")
+        spare = length - sum(p["minutes"] for p in q["plan"]) - iv["plan"][-1]["minutes"]
+        if own and spare and not LEAST <= spare <= 10:
+            print(f"WARNING {q['id']}: its time plan and {iv['name']}'s last part leave {spare:g} minutes. They go to one area, so leave none, or {LEAST} to 10")
+        fixed = sum(d["min"] for d in q["deep"])
+        if inside and fixed and not (free == fixed or free - fixed >= LEAST) or not all(d["min"] == d["max"] and len(d["where"]) == 1 and set(d["where"]) <= {a["name"] for a in q["areas"][1:]} for d in q["deep"]):
+            print(f"WARNING {q['id']}: each deep dive of its own needs one area of the question and a number of minutes, and has to leave {iv['name']} none or at least {LEAST}")
 VOICES = ("buttery", "airy", "glassy", "rounded")      # the voices the tts capability offers a page
 LATER = ("mellow",)                                    # a Claude voice that a page does not get yet
 heard = {}

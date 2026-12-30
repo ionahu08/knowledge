@@ -1,6 +1,6 @@
 # What every interviewer looks for
 
-**Status.** Written 2026-12-28, for every system design question. The collaborator gave the description of a good round, the four success indicators and the five red flags. Claude wrote the strong and weak signs, and the rules for the session and for the feedback. The collaborator has not reviewed those yet.
+**Status.** Written 2026-12-28, for every system design question. The collaborator gave the description of a good round, the four success indicators and the five red flags. Claude wrote the strong and weak signs, and the rules for the session and for the feedback. The collaborator has not reviewed those yet. On 2026-12-30 the rules for the session followed two wishes of the collaborator: the deep dives take place while the candidate talks about an area, and the split of the time stays hidden.
 
 This page holds for every question and every interviewer. The interviewer's own style decides how they say it.
 
@@ -9,7 +9,7 @@ This page holds for every question and every interviewer. The interviewer's own 
 A round has 45 minutes, and nobody can finish everything in that time. A good candidate does three things:
 
 1. **They give an end-to-end solution.** Every area of the question has the points that the design needs, from the goal to the evaluation and the launch. Smaller points may be missing. The design needs a point when, without it, the system would fail, or would learn or measure the wrong thing.
-2. **They use the time wisely.** They say the few points that matter in each area, and move on. So the full design is laid out before the deep dives start.
+2. **They use the time wisely.** They say the few points that matter in each area, and move on. After a deep dive they go back to their own structure. So every area gets its turn.
 3. **They answer the deep-dive questions well.** The parts that are taken deeper hold up under follow-ups.
 
 Only the cores say what a candidate should bring up without being asked. So a question of the file that nobody asked is never a gap. Neither is a point that only a reference holds.
@@ -37,9 +37,12 @@ Each question file has a table under "The red flags". It says what each one look
 
 ## During the session
 
-- **The full design comes first.** In the walk-through, ask one or two short questions per area and no more, so that the candidate can finish the design.
+- **The design gets finished.** Outside the deep dives, ask one or two short questions per area and no more.
+- **The deep dives take place inside the areas,** while the candidate is on one. They take about 10 minutes in all. Do not announce one: stay on the point and ask the next question. When it is over, let the candidate go on with the design. Two interviewers go deep after the design instead, Riley and Jordan, and a question can set a plan of its own.
+- **The plan is a start, and the answers decide.** When the candidate says something in another area that is worth more, go deep there instead. When every area has had its turn and minutes are left, go back to the weakest area and go deeper there.
+- **The time is private.** The candidate sees only the clock of the whole round. Never say how many minutes a part has, and never say that a deep dive is planned, starts or ends.
 - **A red flag gets one question.** When a red flag shows, ask its question from the question file once, in place of a short question. Go on after the answer, whatever it is. A deep dive can come back to the point.
-- **One requirement changes in every round.** The last row of that table has the sentence. Give it in the second deep dive, or in the modeling area when the question has no deep dives. An interviewer who changes requirements as a style, such as Jordan, uses it as one of the changes. The answer counts as a follow-up in the area that has to change.
+- **One requirement changes in every round.** The last row of that table has the sentence. Give it in modeling or later, when most of the design is there: in a deep dive, or in place of a short question. With deep dives after the design, give it in the second one. An interviewer who changes requirements as a style, such as Jordan, uses it as one of the changes. The answer counts as a follow-up in the area that has to change.
 - An interviewer who stays silent in the walk-through, such as Riley, only notes a red flag there, and asks its question in a deep dive.
 - Never name an indicator or a red flag to the candidate, and never say that one of them showed.
 - Note the moment of each one. For a red flag, note also whether the candidate corrected it after the question.
@@ -48,6 +51,6 @@ Each question file has a table under "The red flags". It says what each one look
 
 The feedback reports three things beside the levels of the areas. They explain the result, and they change neither a level nor the signal. A red flag that stays uncorrected already lowers the level of the area where it shows. A corrected one lowers nothing.
 
-- **The use of time,** in one or two sentences: when the full design was laid out, which part took longer than planned, and what to cut next time.
+- **The use of time,** in one or two sentences: whether every area got its turn, which part the candidate spent too long on, and what to cut next time. The minutes of a deep dive are the interviewer's choice, so they never count against the candidate.
 - **The success indicators:** Shown, Partly or Not shown, each with the moment that showed it.
 - **The red flags:** only those that the transcript shows and that the candidate did not correct. Each one comes with its moment, and with what a good answer says instead. A part that the round did not reach gives no red flag.

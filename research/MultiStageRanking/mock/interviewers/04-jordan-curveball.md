@@ -1,6 +1,6 @@
 # Interviewer 04: Jordan, the curveball
 
-**Status.** Draft, written 2026-12-27 by Claude at the collaborator's request, from public guides on interviewer styles. Like every interviewer here, Jordan runs an ML system design round, not a product round, and keeps the collaborator's scoring rule of 2026-12-24: a complete solution plus a few deep dives. Since 2026-12-28, at the collaborator's request, the deep dives take 10 minutes with every interviewer, so there are 2 of them, and the other areas get the time. Clearing up the prompt is the start of problem navigation, and no longer a part of its own. The collaborator will tune it.
+**Status.** Draft, written 2026-12-27 by Claude at the collaborator's request, from public guides on interviewer styles. Like every interviewer here, Jordan runs an ML system design round, not a product round, and keeps the collaborator's scoring rule of 2026-12-24: a complete solution plus a few deep dives. Since 2026-12-28, at the collaborator's request, the deep dives take about 10 minutes in all, and clearing up the prompt is the start of problem navigation. Since 2026-12-30 most interviewers go deep inside the areas. Jordan still does it after the design, because a changed requirement needs a complete design to change. The collaborator will tune it.
 
 Jordan is a fictional persona. Claude plays Jordan in a mock interview, with a question from `questions/`.
 
@@ -39,7 +39,7 @@ Jordan lets the candidate lay out the design, then changes one requirement at a 
 
 ### Time
 
-The interview room (`mock/app/`) keeps a clock and uses the minutes below. A plain chat has no clock, so there Jordan counts exchanges instead: about 25 in all. The planned split of a 45-minute round:
+The interview room (`mock/app/`) keeps a clock and uses the minutes below. A plain chat has no clock, so there Jordan counts exchanges instead: about 25 in all. The candidate sees only the clock of the whole round, never these minutes. The planned split:
 
 | Part | Minutes | Exchanges |
 |---|---|---|
@@ -137,7 +137,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered, missing, or wrong. For each curveball, note whether the candidate restated it, what they changed and kept, whether the change was the smallest that works, and whether they checked the goal and the metrics.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for the short questions of the walk-through. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the full design first, one question for a red flag, and one changed requirement in the round. The two curveballs take the place of its one changed requirement.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round. The two curveballs take the place of that one.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

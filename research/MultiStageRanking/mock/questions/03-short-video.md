@@ -39,7 +39,7 @@ The rest are details. The candidate can ask for them, or assume them and go on:
 
 The answers about the scope, the value model and the three places come from the collaborator's note, and so do the orders of magnitude. The exact numbers and the other answers are assumed, mostly as in C2, and the references use them.
 
-**The dimensions.** The collaborator listed the points below. A strong candidate raises most of them without being asked. The interviewer never reads the list out, and notes which ones came unasked. The scoring rule stays: a complete solution and 2 deep dives count, not the number of dimensions.
+**The dimensions.** The collaborator listed the points below. A strong candidate raises most of them without being asked. The interviewer never reads the list out, and notes which ones came unasked. The scoring rule stays: a complete solution and the deep dives count, not the number of dimensions.
 
 | Dimension | Question |
 |---|---|
@@ -69,7 +69,7 @@ The answers about the scope, the value model and the three places come from the 
 | deep dive 3: a model that is too complex | 6.2 |
 | fresh data and stable models | 6.4 |
 
-**The deep dives.** There are 2, about 5 minutes each. The candidate chooses the first one. When the candidate has no preference, take one of the collaborator's four: 3.3, 4.3, 5.3 or 6.2. The interviewer's one opens with a new requirement from the table below, and then goes into the question that it leads to. The collaborator's follow-up points are a menu for both deep dives, and for the short questions of the walk-through: 2.3, 2.4, 3.3, 3.4, 4.5, 5.3 to 5.6 and 6.4. A round reaches only a few of them. The others are no gap.
+**The deep dives.** They take place inside the areas. Where one falls on an area with a deep dive of the collaborator, take that one: 3.3 in features, 4.3 in modeling, 5.3 in evaluation, and 6.2 in deployment. In training data, take 2.3 or 2.4. When a candidate may choose and has no preference, take one of the four. The collaborator's follow-up points are a menu for the deep dives and for the short questions: 2.3, 2.4, 3.3, 3.4, 4.5, 5.3 to 5.6 and 6.4. A round reaches only a few of them. The others are no gap.
 
 **The signals.** The collaborator wants a candidate who has a good picture of the whole system and goes into the ML design of each area. These four signals show it. The collaborator's fifth one, explaining the trade-offs, is now a success indicator that every question reports (see `what-to-look-for.md`). The feedback reports each one, with the moment that showed it. They explain the levels of the areas, and they do not replace them.
 
@@ -80,7 +80,7 @@ The answers about the scope, the value model and the three places come from the 
 | Goes deep | reaches the steps, the numbers and what goes wrong, in at least 2 parts | repeats the name of a method when asked how it works |
 | Adjusts to a new requirement | says what changes and what stays, and changes the smallest part that works | starts the whole design again, or defends the old one |
 
-**The new requirements.** For the last signal, and for the last row of the red flags. After the walk-through, the interviewer gives one of these in one sentence, and watches what the candidate changes. An interviewer who changes requirements as a style, such as Jordan, takes them from here. The other two columns are for the interviewer's eyes only.
+**The new requirements.** For the last signal, and for the last row of the red flags. In modeling or later, the interviewer gives one of these in one sentence, and watches what the candidate changes. An interviewer who changes requirements as a style, such as Jordan, takes them from here. The other two columns are for the interviewer's eyes only.
 
 | The interviewer says | A good answer changes | What stays |
 |---|---|---|
@@ -105,7 +105,7 @@ The answers about the scope, the value model and the three places come from the 
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C2 topic that teaches each point, and a line on what C2 does not hold.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C2.6.2 names a topic of RecSys Lab (open `learn/html/index.html`). C2 is the design page for short videos, and this file rests mainly on it. A number that starts with B names a topic of the recommender system wiki. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.

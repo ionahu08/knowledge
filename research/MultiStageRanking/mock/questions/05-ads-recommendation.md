@@ -54,7 +54,15 @@ The answers about conversions that all count the same, and most answers about th
 - When the candidate starts on order values, on the return on ad spend, or on brand campaigns, the interviewer says once: "Let's leave that out."
 - The line on problem navigation in the feedback says whether the scope came unasked. A candidate who leaves order values out loses nothing.
 
-**The deep dives.** There are 2, in about 10 minutes. The first one is omnichannel: purchases in a store after an ad in the app (2.4, then 2.5). It is the collaborator's deep dive, and it takes place in every session. Start it with the Ask line of 2.4, while at least 8 minutes of the round are left, and give it about 6. An interviewer who changes requirements as a style, such as Jordan, gives it as the first change. The candidate chooses the second one, for the minutes that are left. When the candidate has no preference, take the labels that exist only after a click (2.2), the late conversions (2.3), or calibration (4.4).
+**The deep dives.** One of them takes place in every session: omnichannel, purchases in a store after an ad in the app. It is the collaborator's deep dive. The room reads this table:
+
+| Deep dive | Where | Minutes |
+|---|---|---|
+| omnichannel: 2.4, then 2.5 | Training data | 6 |
+
+- Start it with the Ask line of 2.4, when the candidate has given the main points of training data.
+- An interviewer who goes deep after the design, such as Riley, starts with it there. An interviewer who changes requirements as a style, such as Jordan, gives it as the first change.
+- The other deep dive gets the minutes that are left, about 4. When a candidate may choose it and has no preference, take the labels that exist only after a click (2.2), the late conversions (2.3), or calibration (4.4).
 
 **The red flags.** Every question reports the same five (see `what-to-look-for.md`). This table says what each one looks like here, and what the interviewer asks once when it shows. The last row is the requirement that changes in every round.
 
@@ -64,13 +72,13 @@ The answers about conversions that all count the same, and most answers about th
 | Ignores data quality and bias | counts a conversion that has not arrived yet as a 0, or learns the rate after a click from the clicks alone, with no word on the other impressions | "When is a 0 in your labels really a 0?" |
 | Ignores latency and scale | runs the ranking model on thousands of ads, or gives no stage a time | "How many ads can this model score in its time?" |
 | Weak grasp of evaluation | checks the order only, although the prediction sets the price, or lets both groups of the test spend the same budgets | "What could make this result wrong?" |
-| Cannot adapt the design | treats a store purchase like an online one, or builds a second system for stores. A good answer adds the link from the sale to the ad and the new labels. The stages, the features and the auction stay | the first deep dive is the change: the Ask line of 2.4 |
+| Cannot adapt the design | treats a store purchase like an online one, or builds a second system for stores. A good answer adds the link from the sale to the ad and the new labels. The stages, the features and the auction stay | the deep dive on stores is the change: the Ask line of 2.4 |
 
 **How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C1 topic that teaches each point, and a line on what C1 does not hold.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C1.6.3 names a topic of RecSys Lab (open `learn/html/index.html`). C1 is the ads design page. It covers two kinds of campaigns, highest volume and highest value, and this file uses only the first. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.

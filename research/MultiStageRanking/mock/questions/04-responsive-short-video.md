@@ -41,7 +41,7 @@ The rest are details. The candidate can ask for them, or assume them and go on:
 
 The collaborator's note gives the 30 minutes, the interactions in the app, both kinds of reaction, the ranking model as the example, and the goals for new videos. The other answers are assumed, most of them as in Q03, and the references use them.
 
-**The time.** This question tests how a candidate adapts a standard system to a real problem. So responsiveness gets about 25 minutes. The other 18 hold the opening and the candidate's questions, about 5, and the general system, 13. This question has no separate deep dives at the end: the depth is in the responsiveness part of each area. The interviewer pushes:
+**The time.** This question tests how a candidate adapts a standard system to a real problem. So responsiveness gets about 25 minutes. The other 18 hold the opening and the candidate's questions, about 5, and the general system, 13. This question has no separate deep dives: the depth is in the responsiveness part of each area. The table below holds 39 minutes, and the interviewer's last part 2. The other 4 go to the responsiveness part of one area. The room draws it at the start, from the areas where the interviewer likes to go deep. The candidate never sees these minutes. The interviewer pushes:
 
 - In each area the general question comes first and stays short. A missing detail of the general system goes into the notes, and it gets no follow-up.
 - The interviewer goes on with the sentence in the table when the general minutes are used up, even in the middle of a list. The same holds as soon as the candidate has given the core of the general part.
@@ -51,10 +51,10 @@ The collaborator's note gives the 30 minutes, the interactions in the app, both 
 
 | Part | Minutes | General, at most | Then the interviewer says |
 |---|---|---|---|
-| Problem navigation | 13 | 9 | "Good. Now make the system react to what the user did a minute ago. What changes, stage by stage?" |
-| Training data | 7 | 3 | "A user does something now. When does a served model have weights that learned from it?" |
-| Features | 7 | 2 | "Now the last few minutes. Describe the list of recent actions exactly, field by field." |
-| Modeling | 10 | 3 | "How does the ranking model read these recent actions? Take me through it step by step." |
+| Problem navigation | 12 | 9 | "Good. Now make the system react to what the user did a minute ago. What changes, stage by stage?" |
+| Training data | 6 | 3 | "A user does something now. When does a served model have weights that learned from it?" |
+| Features | 6 | 2 | "Now the last few minutes. Describe the list of recent actions exactly, field by field." |
+| Modeling | 9 | 3 | "How does the ranking model read these recent actions? Take me through it step by step." |
 | Evaluation | 4 | 1 | "How do you show that the new system reacts better, and that users gain from it?" |
 | Deployment | 2 | 0 | |
 

@@ -58,9 +58,10 @@
       if (!['candidate', 'balanced', 'interviewer'].includes(st.drive)) bad.push(iv.name + ' drive');
       if (!/^\d+$/.test(st.hints_per_area)) bad.push(iv.name + ' hints_per_area');
       if (!(Number(st.long_answer_words) > 0 && Number(st.idle_minutes) > 0)) bad.push(iv.name + ' limits');
-      if (Math.abs(sum - Number(st.length_minutes)) > 0.01) bad.push(iv.name + ' plan sums to ' + sum);
+      // 10 minutes of deep dives: drawn inside the areas, or a part of the plan after the design
+      const apart = (iv.plan.find(x => x.phase === 'Deep dives') || {}).minutes || 0;
+      if (Number(st.length_minutes) - sum !== (iv.deep.length ? 10 : 0) || apart !== (iv.deep.length ? 0 : 10)) bad.push(iv.name + ' plan sums to ' + sum + ', with ' + apart + ' for deep dives after the design');
       QS.forEach(x => x.areas.forEach(a => { if (!phases.includes(a.name)) bad.push(iv.name + ' has no phase ' + a.name + ' for ' + x.id); }));
-      if ((iv.plan.find(x => x.phase === 'Deep dives') || {}).minutes !== 10) bad.push(iv.name + ' does not have 10 minutes of deep dives');
       if (phases[0] !== QS[0].areas[0].name) bad.push(iv.name + ' does not start with ' + QS[0].areas[0].name);
       if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || /\{(?!prompt\})/.test(L.open)) bad.push(iv.name + ' open line');
       const vs = st.voice.split(', ');       // a voice of the computer has a capital letter; mellow is a Claude voice that pages do not get yet
@@ -77,11 +78,13 @@
     ok('1 start card counts the interviewers', $('log').textContent.includes('one of the ' + IVS.length + ' interviewers'));
     if (STOP <= 1) return out();
 
+    window.__rolls = [0.1, 0.5, 0.5, 0, 0.9];      // Morgan's deep dives: training data 4, modeling 3, evaluation 3
     qa('#log button').find(b => /Start the interview/.test(b.textContent)).click();
     await sleep(200);
     ok('2 open line shown', /Hi, I'm Morgan/.test(lastText('#log .msg.them')), lastText('#log .msg.them'));
     ok('2 composer visible', vis($('composer')));
     ok('2 the first phase is problem navigation', nowPhase() === 'Problem navigation', nowPhase());
+    ok('2 the candidate sees the clock of the whole round and the names of the parts, and no other time', $('sideBtn').textContent === 'Phases' && $('clockOf').textContent.includes('45:00') && $('clockPhase').textContent === 'Problem navigation' && qa('#phases li').map(e => e.textContent).join() === [...QS[0].areas.map(a => a.name), 'Questions for Morgan'].join(), $('clockPhase').textContent + ' | ' + $('phases').textContent);
     ok('2 who line', /Interviewer: Morgan\. A staff ML engineer/.test($('who').textContent), $('who').textContent);
     ok('2 nothing to log yet', vis($('toLog')) && $('toLog').disabled && $('toLog').textContent === 'Save to the log', $('toLog').textContent);
     ok('2 voice button shown, off', vis($('voice')) && $('voice').getAttribute('aria-pressed') === 'false' && !vis($('hush')));
@@ -453,7 +456,7 @@
 
     const n = window.__calls.length;
     type('time?'); $('send').click(); await sleep(100);
-    ok('9 time? answered locally', window.__calls.length === n && /Time used: /.test(lastText('#log .msg.note')), lastText('#log .msg.note'));
+    ok('9 time? answered locally, with the time of the whole round only', window.__calls.length === n && /Time used: \d\d:\d\d of 45:00\.$/.test(lastText('#log .msg.note')), lastText('#log .msg.note'));
     type('pause'); $('send').click(); await sleep(100);
     ok('9 pause pauses', /Resume the clock/.test($('pause').textContent) && /paused/.test($('clockOf').textContent), $('clockOf').textContent);
     $('pause').click(); await sleep(100);
@@ -466,7 +469,7 @@
     window.__skew += 28 * 60000; await sleep(3500);
     const clocks = qa('#log .msg.clock').map(e => e.textContent).join(' | ');
     ok('11 area over to features', /move on to features/.test(clocks), clocks);
-    ok('11 five left line', /five minutes left\. Let's use them on features, modeling, evaluation and deep dives\./.test(clocks), clocks);
+    ok('11 five left line', /five minutes left\. Let's use them on features, modeling and evaluation\./.test(clocks), clocks);
     ok('11 clock marked late', $('clock').classList.contains('late'));
 
     window.__skew += 5 * 60000; await sleep(2500);
@@ -483,7 +486,10 @@
     ok('12 Stop voice still shown after the end', window.__tts.state === 'speaking' && vis($('hush')) && /Thanks, that is time/.test(lastLine().text), window.__tts.state);
     $('hush').click(); await sleep(50);
     window.__tts.hold = false;
-    ok('12 phase stays last after time up', nowPhase() === 'Questions for Morgan', nowPhase());
+    ok('12 phase stays last after time up', saved().phase === saved().phases.length - 1 && saved().notes.every(n => n.phase !== 'Evaluation'), saved().phase);
+    // once the interview is over, the panel says where the time went
+    const went12 = qa('#phases li').map(e => e.textContent).join(' | ');
+    ok('12 the panel then shows where the time went', $('phasesTitle').textContent === 'Where the time went' && $('sideBtn').textContent === 'Time' && /^Problem navigation09:\d\d \| Training data3\d:\d\d \| Features\d\d:\d\d \| Modelingnot reached \| Evaluationnot reached \| Questions for Morgan\d\d:\d\d$/.test(went12) && !qa('#phases .now, #phases .done').length, went12);
     ok('12 ended by state', /The interview is over/.test($('log').textContent));
     ok('12 composer hidden after end', !vis($('composer')));
     ok('12 last turns valid', window.__calls.every(c => c.input[0].role === 'user' && c.input[c.input.length - 1].role === 'user'));
@@ -499,7 +505,7 @@
     $('toLog').click(); const midLog = $('toLog').disabled; await sleep(60);
     const f12 = F[0] || {filename: '', data: ''}, d12 = f12.data ? dataOf(f12) : {};
     ok('12 the file is saved straight from the click, and named after the session', F.length === 1 && midLog && window.__down.fromClick.join() === 'true,true' && f12.filename === 'mock-' + localLog(t0Log) + '-q01-morgan.md' && sideNow() === 'false | Save to the log again | Saved as ' + f12.filename + ' in your downloads. To add it to mock/logs, tell Claude Code: "collect the mock logs".', f12.filename + ' ' + sideNow());
-    ok('12 a log without feedback says so', f12.data.startsWith('# Mock interview: Q01 ' + QS[0].title + '\n') && f12.data.includes('- Interviewer: Morgan, the depth prober\n- Signal: no feedback\n') && f12.data.includes('## Feedback\n\nNo feedback was written for this session.\n') && d12.signal === '', f12.data.slice(0, 400));
+    ok('12 a log without feedback says so', f12.data.startsWith('# Mock interview: Q01 ' + QS[0].title + '\n') && f12.data.includes('- Interviewer: Morgan, the all-rounder\n- Signal: no feedback\n') && f12.data.includes('## Feedback\n\nNo feedback was written for this session.\n') && d12.signal === '', f12.data.slice(0, 400));
     const said12 = saved().log.filter(m => !m.hint && m.text).map(m => m.text), miss12 = said12.filter(t => !f12.data.includes(t));
     ok('12 the log holds every word that was said, with its time', said12.length > 20 && !miss12.length && /\n\[00:00\] Morgan: Hi, I'm Morgan/.test(f12.data) && /\n\[\d\d:\d\d\] Candidate \(spoken\): Seven days, then a day-one split\./.test(f12.data) && /Morgan \(on the clock\): /.test(f12.data), said12.length + ' | ' + miss12.join(' / '));
     ok('12 the log holds the notes of the interviewer and the time per part', saved().notes.filter(n => n.note).every(n => f12.data.includes(', ' + n.phase + '] ' + n.note)) && /## Time per part\n\n- Problem navigation \d\d:\d\d of 8 min\n/.test(f12.data), f12.data.slice(-600, -300));
@@ -547,10 +553,10 @@
 
     // each question with each interviewer: a new session shows their name, open line, hints and voice, and a time plan that fits the question
     const startBtn = () => qa('#log button').find(b => /Start the interview/.test(b.textContent));
-    const start = async (x, k) => {
+    const start = async (x, k, rolls) => {      // rolls fixes the deep dives that the room draws
       if (location.hash !== '#' + x.id) { location.hash = x.id; await sleep(200); }
       if (!startBtn()) { $('fresh').click(); $('fresh').click(); await sleep(150); }
-      window.__ivPick = k;
+      window.__ivPick = k; window.__rolls = rolls || [];
       startBtn().click(); await sleep(150);
     };
     for (const x of QS) {
@@ -561,20 +567,32 @@
         if (!$('who').textContent.startsWith('Interviewer: ' + iv.name + '.')) miss.push('who: ' + $('who').textContent);
         if (!lastText('#log .msg.them').includes(open)) miss.push('open line');
         if (leaks(x, open).length) miss.push('the opening gives away: ' + leaks(x, open).join(' | '));
-        const names = qa('#phases .row span:first-child').map(e => e.textContent), mins = qa('#phases .row span:last-child').map(e => Number((e.textContent.match(/([\d.]+) min$/) || [])[1]));
+        const names = qa('#phases li').map(e => e.textContent), dives = JSON.parse(localStorage.getItem('mock-room-v1-' + x.id)).deep, line = window.clockText();
         const own = x.plan.length ? [...x.plan, iv.plan[iv.plan.length - 1]] : null;      // the question's own time plan, if it sets one
-        const want = own ? own.map(p => p.phase) : [...x.areas.map(a => a.name), 'Deep dives', 'Questions for ' + iv.name];
+        const want = own ? own.map(p => p.phase) : [...x.areas.map(a => a.name), ...(iv.deep.length ? [] : ['Deep dives']), 'Questions for ' + iv.name];
         if (names.join() !== want.join()) miss.push('phases: ' + names.join());
-        if (mins.reduce((a, b) => a + b, 0) !== Number(st.length_minutes)) miss.push('minutes: ' + mins.join());
-        // the minutes of an area that this question lacks go to its areas after the first one; every other phase keeps its own
-        const set = n => iv.plan.find(p => p.phase === n).minutes, later = x.areas.slice(1).map(a => a.name);
-        if (own ? own.some((p, i) => mins[i] !== p.minutes) : names.some((n, i) => (later.includes(n) ? mins[i] < set(n) : mins[i] !== set(n)))) miss.push('the wrong phase changed: ' + mins.join());
+        // the minutes of each part are only in the clock line that Claude reads
+        const after = (/ After it: ([^.]*)\./.exec(line) || ['', ''])[1].split('; ').map(s => /^(.*), about (\d+) min$/.exec(s) || []), mins = [Number((/It can take about (\d+) min more\./.exec(line) || [])[1]), ...after.map(m => Number(m[2]))];
+        if (names.slice(1).join() !== after.map(m => m[1]).join() || mins.reduce((a, b) => a + b, 0) !== Number(st.length_minutes)) miss.push('minutes: ' + line);
+        // without the deep dives: the minutes of an area that this question lacks go to its areas after the first one; every other part keeps its own
+        const set = n => iv.plan.find(p => p.phase === n).minutes, later = x.areas.slice(1).map(a => a.name), plain = names.map((n, i) => mins[i] - dives.filter(d => d.phase === n).reduce((a, d) => a + d.minutes, 0));
+        if (own ? own.some((p, i) => plain[i] !== p.minutes) : names.some((n, i) => (later.includes(n) ? plain[i] < set(n) : plain[i] !== set(n)))) miss.push('the wrong phase changed: ' + plain.join());
+        // the deep dives: those of the question first, then where the persona's file allows them, never two in one area
+        const from = own ? 4 : iv.deep.length ? 10 : 0, rows = [...x.deep, ...iv.deep, {where: []}], sum = dives.reduce((a, d) => a + d.minutes, 0), at = d => rows.findIndex(r => r.where.join() === d.where.join() && r.what === d.what);
+        if (sum !== from || dives.some(d => d.minutes < 3 || !later.includes(d.phase) || at(d) < 0 || (d.where.length && !d.where.includes(d.phase))) || new Set(dives.map(d => d.phase)).size !== dives.length
+            || (!own && iv.deep.length && x.deep.some((d, i) => dives[i].what !== d.what || dives[i].phase !== d.where[0] || dives[i].minutes !== d.min))) miss.push('deep dives: ' + JSON.stringify(dives));
+        if (dives.filter(d => !own).some(d => !line.includes(d.phase + ', about ' + d.minutes + ' min' + (d.what ? ' (' + d.what + ')' : '')))) miss.push('the clock line lacks a deep dive: ' + line);
         if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
         const mine = st.voice.split(', ').find(v => VOICES.includes(v) || window.__own.list.some(o => o.name === v));
         if (lastLine().text !== open || lastLine().voice !== mine || lastLine().rate !== Number(st.voice_rate) || !!lastLine().own !== !VOICES.includes(mine)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
         ok('15 ' + x.id + ' ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + '; ' + mins.join(' ') + ')', !miss.length, miss.join('; '));
       }
     }
+    // the split of the time is drawn at each start, and a specialist's own area is in every draw
+    const splits = async (k, n) => { const a = []; for (let i = 0; i < n; i++) { await start(QS[1], k); a.push(JSON.parse(localStorage.getItem('mock-room-v1-' + QS[1].id)).deep.map(d => d.phase + ' ' + d.minutes).join(' + ')); } return a; };
+    const morgan15 = await splits(0, 12), quinn15 = await splits(4, 6), taylor15 = await splits(5, 6);
+    ok('15 the split of the time changes from round to round', new Set(morgan15).size > 3, morgan15.join(' | '));
+    ok('15 Quinn always goes deep on training data, and Taylor on modeling, for at least 5 minutes', quinn15.every(s => /^Training data [567]\b/.test(s)) && taylor15.every(s => /^Modeling [567]\b/.test(s)), quinn15.join(' | ') + ' || ' + taylor15.join(' | '));
 
     // the second question: the interviewer reads its text and its plan, and feedback names its areas
     const x2 = QS[1], extra = x2.areas.map(a => a.name).filter(n => !QS[0].areas.some(a => a.name === n));
@@ -582,7 +600,7 @@
     window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":""}');
     await sendText('Do users go there now, or later?');
     const cq = lastCall();
-    ok('16 the call holds this question and its plan', cq.input[0].content.includes(x2.brief) && !cq.input[0].content.includes('#### Reference for a deep dive') && extra.every(n => cq.input[0].content.includes(' | ' + n + ' | ') && cq.input[cq.input.length - 1].content.includes(n + ' ')), cq.input[cq.input.length - 1].content);
+    ok('16 the call holds this question and its plan', cq.input[0].content.includes(x2.brief) && !cq.input[0].content.includes('#### Reference for a deep dive') && extra.every(n => cq.input[0].content.includes(' | ' + n + ' | ') && cq.input[cq.input.length - 1].content.includes('; ' + n + ', about ')), cq.input[cq.input.length - 1].content);
     ok('16 phase moved by state', nowPhase() === 'Training data' && qa('#phases li.done').length === 1, nowPhase());
     await sendText('end');
     const fq = window.__json[window.__json.length - 1].input;
@@ -590,7 +608,7 @@
     // what every question reports: the use of time, the success indicators, and the red flags that showed
     const look = window.MOCK.look, rows16 = qa('#fb .lv'), fb16 = $('fb').textContent;
     ok('16 each reply reads what every interviewer looks for, without its feedback part', cq.input[0].content.includes(look.brief) && look.md.includes('## In the feedback') && !look.brief.includes('## In the feedback') && !cq.input[0].content.includes('## In the feedback'), look.brief.slice(-200));
-    ok('16 the feedback asks for the use of time, the ' + look.indicators.length + ' indicators and the ' + look.flags.length + ' red flags', fq.includes(look.md) && fq.includes('"time": ') && fq.includes('(' + look.indicators.join('; ') + '), in this order') && fq.includes('(' + look.flags.join('; ') + ') that the transcript shows') && /Problem navigation \d+:\d\d of \d+ min/.test(fq) && /Deep dives not reached of 10 min/.test(fq), fq.slice(-1500));
+    ok('16 the feedback asks for the use of time, the ' + look.indicators.length + ' indicators and the ' + look.flags.length + ' red flags', fq.includes(look.md) && fq.includes('"time": ') && fq.includes('(' + look.indicators.join('; ') + '), in this order') && fq.includes('(' + look.flags.join('; ') + ') that the transcript shows') && /Problem navigation \d+:\d\d of 8 min;/.test(fq) && /not reached of \d+ min, and its deep dive of \d+ min did not start/.test(fq) && fq.includes('The candidate saw only the clock of the whole round. The deep dives were your choice'), fq.slice(-1500));
     ok('16 the feedback shows them', fb16.includes('Use of time: The full design stood') && rows16.length === 2 + look.indicators.length && look.indicators.every((n, i) => rows16[2 + i].textContent.startsWith(n)) && fb16.includes(look.flags[3]) && fb16.includes('Instead: Check the calibration too.'), rows16.length + ' ' + fb16.slice(0, 500));
     ok('16 the feedback reads this question and names its areas', window.__json.length === 2 && fq.includes(x2.md) && !fq.includes(QS[0].title) && fq.includes("(" + x2.areas.map(a => a.name).join(', ') + '). "indicators" has'), window.__json.length + ' ' + fq.slice(-300));
 
@@ -655,21 +673,125 @@
       ok('18 ' + x.id + ' the general part gets its minutes', nowPhase() === p.phase && clock().includes('gets at most ' + p.general + ' min'), clock());
       window.__skew += (p.general + 0.5) * 60000;
       reply(); await sendText('And one more detail.');
-      ok('18 ' + x.id + ' then the clock says to push to the focus', clock().includes('push to the focus of the question now') && !clock().includes('OVER BUDGET'), clock());
+      ok('18 ' + x.id + ' then the clock says to push to the focus', clock().includes('push to the focus of the question now') && !/OVER TIME|deep dive/i.test(clock()), clock());
     }
 
-    // a session saved when the opening was a phase of its own: it opens again, and each phase keeps its time and its hints
-    for (const [what, phase, spent, want] of [['in its features', 3, {0: 240000, 1: 180000, 2: 300000}, 'Features'], ['at its end', 8, {0: 240000, 1: 180000, 2: 300000, 3: 60000}, 'Questions for Morgan']]) {
-      await start(QS[1], 0);
-      location.hash = 'questions'; await sleep(200);
-      const key = 'mock-room-v1-' + QS[1].id, old = JSON.parse(localStorage.getItem(key));
-      delete old.phases;
-      const phaseAt = []; phaseAt[phase] = 720000;
-      Object.assign(old, {phase, spent, phaseAt, hints: {0: 1, 2: 1}, fired: {over2: 1}, t0: Date.now() - 780000, paused: 0, pauseAt: Date.now()});
-      localStorage.setItem(key, JSON.stringify(old));
-      location.hash = QS[1].id; await sleep(300);
-      const rows = qa('#phases .row').map(e => e.textContent), s = JSON.parse(localStorage.getItem(key));
-      ok('19 an older session opens ' + what, nowPhase() === want && rows.length === 8 && /^Problem navigation07:00 of 8 min$/.test(rows[0]) && /^Training data05:00 of /.test(rows[1]) && $('clock').textContent.startsWith('13:0'), nowPhase() + ' | ' + rows.join(' | ') + ' | ' + $('clock').textContent + ' | ' + JSON.stringify(s).slice(0, 80));
+    {
+    // sessions saved under an older plan open again: each part keeps its time and its hints, and a finished session keeps the parts it had
+    const x19 = QS[1], key19 = 'mock-room-v1-' + x19.id, M19 = 60000, parts19 = [...x19.areas.map(a => a.name), 'Deep dives', 'Questions for Morgan'], went = () => qa('#phases .row').map(e => e.textContent);
+    const older19 = async set => {
+      await start(x19, 0); location.hash = 'questions'; await sleep(200);
+      const old = JSON.parse(localStorage.getItem(key19)); delete old.phases; delete old.deep;
+      const min = Object.values(set.spent).reduce((a, b) => a + b, 0), phaseAt = []; phaseAt[set.phase] = min * M19;
+      Object.assign(old, {hints: {0: 1, 2: 1}, fired: {over2: 1}, phaseAt, t0: Date.now() - (min + 1) * M19, paused: 0, pauseAt: Date.now()}, set, {spent: Object.fromEntries(Object.entries(set.spent).map(([i, m]) => [i, m * M19]))});
+      localStorage.setItem(key19, JSON.stringify(old)); location.hash = x19.id; await sleep(300);
+      const at = nowPhase(); if (!set.ended) { type('end'); $('send').click(); await sleep(600); }
+      return [at, $('phasesTitle').textContent, ...went()].join(' | ');
+    };
+    // the opening was a phase of its own once, before problem navigation
+    const a19 = await older19({phase: 3, spent: {0: 4, 1: 3, 2: 5}}), b19 = await older19({phase: 8, spent: {0: 4, 1: 3, 2: 5, 3: 1}});
+    ok('19 an older session opens in its features', /^Features \| Where the time went \| Problem navigation07:00 \| Training data05:00 \| Features01:0\d \| Modelingnot reached \|/.test(a19), a19);
+    ok('19 an older session opens at its end', /^Questions for Morgan \| Where the time went \| Problem navigation07:00 \| Training data05:00 \| Features01:00 \| .*Questions for Morgan01:0\d$/.test(b19), b19);
+    // the deep dives were a phase of their own with every interviewer until 2026-12-30: their time goes to the last area
+    const spent19 = {0: 8, 1: 5, 2: 5, 3: 7, 4: 5, 5: 3}, c19 = await older19({phases: parts19, phase: 6, spent: spent19}), saved19 = JSON.parse(localStorage.getItem(key19));
+    ok('19 an older session opens in its deep dives', /^Deployment \| Where the time went \| Problem navigation08:00 \| .*Evaluation05:00 \| Deployment04:0\d \| Questions for Morgannot reached$/.test(c19) && saved19.deep.length > 1 && saved19.deep.reduce((a, d) => a + d.minutes, 0) === 10, c19 + ' ' + JSON.stringify(saved19.deep));
+    const d19 = await older19({phases: parts19, phase: 7, ended: true, spent: {...spent19, 6: 10}}), n19 = F.length; $('toLog').click(); await sleep(60); const log19 = (F[n19] || {data: ''}).data; F.length = n19;
+    ok('19 a finished older session keeps its parts, also in its log', /^ \| Where the time went \| Problem navigation08:00 \| .*Deployment03:00 \| Deep dives10:00 \| Questions for Morgan01:0\d$/.test(d19) && log19.includes('\n- Deployment 03:00\n- Deep dives 10:00\n- Questions for Morgan 01:0'), d19 + ' ' + log19.slice(log19.indexOf('## Time per part'), log19.indexOf('## Transcript')));
+
+    // the deep dives take place inside the areas, and only the interviewer knows about them. Taylor's draw here: modeling 6, evaluation 4
+    const by = name => IVS.findIndex(iv => iv.name === name), min5 = m => { window.__skew += m * 60000; }, line5 = () => window.clockText(), deep5 = x => JSON.parse(localStorage.getItem('mock-room-v1-' + x.id)).deep;
+    const turn = async (t, phase, deep) => { window.__replies.push('Go on.\n@@STATE\n' + JSON.stringify({phase, deep: !!deep, end: false, diagram: '', note: ''})); await sendText(t, 450); };
+    const hidden = () => !/deep dive|\d+ min\b/i.test(document.body.innerText), leak5 = () => (/.{0,60}(deep dive|\d+ min\b).{0,60}/i.exec(document.body.innerText) || [''])[0];
+    await start(QS[1], by('Taylor'), [0, 0.5, 0.5]);
+    await turn('What is the goal?', 'Problem navigation'); const c5a = lastCall().input, rules5 = c5a[0].content;
+    ok('21 the clock line names the deep dives of the round', /Deep dives still to come: Modeling, about 6 min; Evaluation, about 4 min\./.test(c5a[c5a.length - 1].content), c5a[c5a.length - 1].content);
+    ok('21 the rules keep the time private, and say how to go deep inside an area', /Never say how many minutes a phase has, and never say that a deep dive is planned, starts or ends/.test(rules5) && /- You go deep inside an area, while the candidate is on it/.test(rules5) && /"deep": false, "end": false/.test(rules5) && /\n- deep: true when your message asks a question of a deep dive/.test(rules5), rules5.slice(-3000, -2000));
+    min5(7.8); await turn('Now the data.', 'Training data'); const none5 = line5();
+    ok('21 an area without a deep dive gets short questions', / No deep dive falls in this area: ask one or two short questions at most\./.test(none5), none5);
+    min5(4.8); await turn('The features.', 'Features'); min5(3.8); await turn('The model.', 'Modeling'); min5(3); const falls5 = line5();
+    ok('21 the area of a deep dive says when to start it', / A deep dive falls in this area: about 6 min\. Start it when the candidate has given the main points of the area\./.test(falls5), falls5);
+    min5(5); const now5 = line5(); min5(-5);
+    ok('21 and after the minutes of the area itself, to start it now', / A deep dive falls in this area: about [56] min\. Start it in this message\./.test(now5), now5);
+    await turn('Two towers, then a ranker.', 'Modeling', true); min5(4); await turn('Cross entropy.', 'Modeling', true); const run5 = line5();
+    ok('21 the clock line counts the running deep dive', / The deep dive of this area has taken 04:0\d of about 6 min\./.test(run5) && !/End it/.test(run5), run5);
+    min5(2.5); await sleep(1300); const over5 = line5();
+    ok('21 the room does not cut a deep dive short, and the clock line says when it is over', nowPhase() === 'Modeling' && / has taken 06:3\d of about 6 min\. End it in this message: let the candidate go on with the design\./.test(over5) && !/OVER TIME/.test(over5), nowPhase() + ' ' + over5);
+    await turn('Because the label is rare.', 'Modeling'); const done5 = line5();
+    ok('21 after it, short questions again', / The deep dive of this area is over: ask one or two short questions at most\./.test(done5) && /Deep dives still to come: Evaluation, about 4 min\./.test(done5), done5);
+    ok('21 the candidate sees none of it', hidden(), leak5());
+    min5(1); await turn('Next, the evaluation.', 'Evaluation'); min5(4); await turn('An A/B test.', 'Evaluation', true); min5(3.5); await turn('For two weeks.', 'Evaluation'); await turn('The launch.', 'Deployment'); const last5 = line5();
+    ok('21 when every area had its turn, the rest of the time goes to the weakest one', / Every other area has had its turn\. When this one is done and minutes are left, go back to the weakest area and go deeper there\./.test(last5) && !/still to come/.test(last5), last5);
+    ok('21 and still the candidate sees none of it', hidden(), leak5());
+    await sendText('end'); const f5 = window.__json[window.__json.length - 1].input, rows5 = qa('#phases li').map(e => e.textContent).join(' | '), time5 = f5.slice(f5.indexOf('=== TIME ==='), f5.indexOf('Reply with only one JSON'));
+    ok('21 the panel shows them after the end', /Modeling1\d:\d\dwith a deep dive of 06:3\d \| Evaluation07:3\dwith a deep dive of 03:3\d \| Deployment00:0\d/.test(rows5), rows5);
+    ok('21 the feedback knows how long they took', /; Modeling 1\d:\d\d of 14 min, with a deep dive of 06:3\d \(planned: 6 min\); Evaluation 07:3\d of 9 min, with a deep dive of 03:3\d \(planned: 4 min\); Deployment 00:0\d of 3 min; /.test(time5), time5);
+    if (STOP <= 21) return out();
+
+    // the interviewer decides: a deep dive in another area takes the minutes of the next one that may be there. Morgan's draw here: deployment 4, evaluation 3, modeling 3
+    const items = () => deep5(QS[1]).map(d => d.phase + ' ' + d.minutes + (d.gone ? ' gone' : '')).join(', ');
+    await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); const drawn5 = items();
+    await turn('The data first.', 'Training data', true); const moved5 = items(), at5 = line5();
+    ok('21 a deep dive in another area takes the minutes of one to come', drawn5 === 'Deployment 4, Evaluation 3, Modeling 3' && moved5 === 'Training data 4, Evaluation 3, Modeling 3' && / has taken 00:0\d of about 4 min\./.test(at5) && /; Deployment, about 3 min; /.test(at5), drawn5 + ' -> ' + moved5 + ' ' + at5);
+    // one that did not start moves to an area that is still to come; when its area used the minutes, it is gone, and the record says so
+    await turn('The model.', 'Modeling'); min5(1); window.__rolls = [0]; await turn('Before that, the features.', 'Features'); const left5 = items();
+    ok('21 one that did not start moves on when the area is left early', left5 === 'Training data 4, Evaluation 3, Features 3', left5);
+    min5(7.5); await turn('And the evaluation.', 'Evaluation'); const gone5 = items(), l5 = line5(); await sendText('end'); const g5 = window.__json[window.__json.length - 1].input;
+    ok('21 one whose minutes are used is gone, and the feedback knows it', gone5 === 'Training data 4, Evaluation 3, Features 3 gone' && !/still to come/.test(l5) && /; Features 07:3\d of 8 min, and its deep dive of 3 min did not start; /.test(g5), gone5 + ' ' + l5);
+    // a specialist's own area keeps its minutes when they go deep elsewhere. Quinn's draw here: training data 6, evaluation 4
+    await start(QS[1], by('Quinn'), [0, 0.5, 0.9]); await turn('The model.', 'Modeling', true); min5(2); await turn('A ranker.', 'Modeling'); const extra5 = items(); await sendText('end'); const e5 = window.__json[window.__json.length - 1].input;
+    ok('21 a deep dive outside the areas of a specialist takes no minutes from them', extra5 === 'Training data 6, Evaluation 4, Modeling 0' && /; Modeling 02:0\d of 6 min, with a deep dive of 02:0\d; /.test(e5), extra5 + ' ' + e5.slice(e5.indexOf('=== TIME ==='), e5.indexOf('=== TIME ===') + 500));
+    // the deep dive of a question stays in its area until it has taken place
+    const x5 = QS.find(x => x.deep.length), what5 = x5.deep[0].what;
+    await start(x5, by('Taylor')); await turn('The data.', 'Training data'); const own5 = line5(); min5(2); await turn('The features.', 'Features'); const back5 = line5();
+    ok('21 the deep dive of ' + x5.id + ' comes first, and stays in its area', own5.includes(' A deep dive falls in this area: about ' + x5.deep[0].min + ' min (' + what5 + ').') && back5.includes('Training data, about ' + x5.deep[0].min + ' min (' + what5 + '), which did not start there: go back to it before the round ends'), own5 + ' || ' + back5);
+    await start(x5, by('Taylor')); await turn('The data.', 'Training data'); min5(11.5); await turn('The features.', 'Features'); const kept5 = line5();
+    ok('21 also when the area has used all of its minutes', kept5.includes('(' + what5 + '), which did not start there: go back to it before the round ends'), kept5);
+    for (const n of ['Modeling', 'Evaluation', 'Deployment']) { min5(3); await turn('Next.', n, n === 'Modeling'); } const wait5 = line5();
+    ok('21 when only that one is left, the clock line does not send the interviewer to the weakest area', wait5.includes('(' + what5 + '), which did not start there') && !/weakest area/.test(wait5), wait5);
+    await turn('My questions.', 'Questions for Taylor'); min5(3); await turn('One more point.', 'Training data', true); const end5 = line5();
+    ok('21 with nothing left to come, the clock line lists nothing', !/After it|still to come/.test(end5) && /has taken 00:0/.test(end5) && /weakest area/.test(end5), end5);
+    // who goes deep after the design, and a question with a plan of its own
+    await start(QS[1], by('Riley')); await turn('What is the goal?', 'Problem navigation'); const r5 = lastCall().input;
+    ok('21 Riley goes deep after the design', /- You go deep in the phase "Deep dives", after the design/.test(r5[0].content) && !/inside an area, while/.test(r5[0].content) && /; Deep dives, about 10 min; /.test(line5()) && !/deep dive (falls|of this area)|still to come/.test(line5()), line5());
+    await start(QS.find(x => x.plan.length), by('Taylor')); await turn('What is the goal?', 'Problem navigation'); const p5 = lastCall().input[0].content;
+    ok('21 a question with its own plan says how deep to go', /- This question says how deep to go in each area/.test(p5) && !/- You go deep /.test(p5), p5.slice(-5000, -4000));
+
+    // a deep dive that is running ends when the room moves on, and when the interview ends. Taylor's draw here: modeling 6, evaluation 4
+    const until = async (name, max) => { for (let t = 0; t < max && nowPhase() !== name; t += 0.1) { min5(0.1); window.onTick(); } return nowPhase() === name; };
+    await start(QS[1], by('Taylor'), [0, 0.5, 0.5]); min5(8); await turn('The data.', 'Training data'); min5(5); await turn('The features.', 'Features'); min5(4); await turn('The model.', 'Modeling'); min5(8);
+    await turn('A ranker.', 'Modeling', true); const cut5 = await until('Evaluation', 20); min5(1); await turn('The metrics.', 'Evaluation', true); min5(2); await sendText('end'); const cutRows = qa('#phases li').map(e => e.textContent).join(' | ');
+    ok('21 a running deep dive ends when the room moves on, and when the interview ends', cut5 && /Modeling1[45]:\d\dwith a deep dive of 0[67]:\d\d \| Evaluation03:\d\dwith a deep dive of 02:0\d/.test(cutRows), cutRows);
+    // the room moves on to an area that had no turn yet, never to one that is done
+    await start(QS[1], by('Riley')); await turn('The data.', 'Training data'); min5(5); await turn('The evaluation.', 'Evaluation'); min5(5); await turn('Back to the features.', 'Features');
+    const jump5 = [await until('Modeling', 45), await until('Deployment', 45)], said5 = qa('#log .msg.clock').map(e => e.textContent).join(' | ');
+    ok('21 the room moves on to an area that had no turn yet', jump5.join() === 'true,true' && !/move on to evaluation/.test(said5), nowPhase() + ' ' + jump5 + ' ' + said5);
+
+    // a late round: every area still gets a turn, and the room never moves the candidate on twice within a minute
+    const phase5 = () => /Phase now: (.*?), \d+:\d\d in\./.exec(line5())[1], lateRound = async (x, k, late) => {
+      await start(x, k); await turn('The data.', 'Training data'); min5(late); const seq = [];
+      for (let t = late; t < 46 && !/^Questions/.test(phase5()); t += 0.1) { min5(0.1); const was = phase5(); window.onTick(); if (phase5() !== was) seq.push([phase5(), t]); }
+      return seq;
+    };
+    const lates = [await lateRound(QS[1], by('Morgan'), 20), await lateRound(QS[1], by('Riley'), 24), await lateRound(QS[1], by('Taylor'), 32)];
+    ok('21 in a late round every area still gets a turn', lates.every(s => s.map(m => m[0]).filter(n => !/^(Deep|Questions)/.test(n)).join() === 'Features,Modeling,Evaluation,Deployment' && s.every((m, i) => !i || m[1] - s[i - 1][1] > 1)), JSON.stringify(lates));
+    const share5 = lates.map(s => { const at = n => s.find(m => m[0] === n)[1]; return (at('Evaluation') - at('Modeling')).toFixed(1); });
+    ok('21 and a fair share of the time: modeling gets about half of its minutes, or more', share5.every(m => m >= 3.5), share5.join(' '));
+    // whole rounds by the clock line alone: a candidate of any pace, and an interviewer who does what the line says
+    const missed5 = [];
+    for (const x of QS) for (let k = 0; k < IVS.length; k++) {
+      await start(x, k);
+      const pace = 0.5 + Math.random() * 2, seen5 = new Set([phase5()]), told = []; let t = 0, bad5 = '';
+      for (; t < 45 && !/^Questions/.test(phase5()); t += 0.5) {
+        min5(0.5); const was = phase5(); window.onTick(); const l = line5(), at = phase5(); seen5.add(at);
+        if (/NaN|undefined|Infinity/.test(l)) bad5 = l;
+        if (at !== was) { told.push(t); continue; }
+        const inIt = Number(/Phase now: .*?, (\d+):/.exec(l)[1]), next = l.split(' After it: ')[1].split('.')[0].split('; ').map(s => s.split(', about ')[0]).find(n => !seen5.has(n)), base = (IVS[k].plan.find(p => p.phase === at) || {minutes: 5}).minutes;
+        const go = /OVER TIME/.test(l), deep = !go && (/has taken/.test(l) ? !/End it/.test(l) : /falls in this area/.test(l) && (/in this message/.test(l) || inIt >= base / 2));
+        if (go || (!deep && inIt >= pace * base)) { if (next && !/^Questions/.test(next)) { window.applyState({phase: next}); seen5.add(next); } } else window.applyState({phase: at, deep});
+      }
+      if (bad5 || x.areas.some(a => !seen5.has(a.name)) || told.some((m, i) => i && m - told[i - 1] <= 1)) missed5.push(x.id + ' ' + IVS[k].name + ' at pace ' + pace.toFixed(2) + ': ' + [...seen5].join(', ') + ' ' + told.join(' ') + ' ' + bad5);
+    }
+    ok('21 in ' + QS.length * IVS.length + ' whole rounds every area gets its turn', !missed5.length, missed5.join(' || '));
     }
 
     // An interviewer with a man's voice. Claude offers a page none, so a voice of the computer reads the words, with the same turns

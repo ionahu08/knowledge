@@ -8,6 +8,8 @@ interviewer's voice, asks for a hint, types commands, jumps the clock forward to
 ends the session and opens the feedback. Then it starts
 each question with each interviewer in turn, and runs a short session of the second question, and of each
 question with its own signals, up to the feedback. For a question with its own time plan it checks the clock line.
+It checks where the deep dives fall and that the candidate sees none of it, and it plays whole rounds, with a candidate
+of any pace, in which the interviewer only does what the clock line says: every area has to get its turn.
 It also saves the log of a few sessions. The files go through mock/logs/collect.py here, from a temporary folder to
 another one. Two short runs of their own cover a viewer who turned reading aloud off and a view that cannot save files.
 ?iv=N makes the first Start pick interviewer N (0 is the first).
@@ -70,7 +72,7 @@ def through_collect(files, work):
     ok("collect: the board becomes a picture beside the log", png.startswith(b"\x89PNG") and int.from_bytes(png[16:20], "big") > 700 and f"![The board at the end of the session]({stem}-2.png)\n\nIts typed text" in one and "base64" not in one, one[-700:])
     ok("collect: nothing else in the log changes", one.count("\n") == files[1]["data"].count("\n") + 2 or one.count("\n") == files[0]["data"].count("\n") + 2, f"{one.count(chr(10))} {[f['data'].count(chr(10)) for f in files[:2]]}")
     table = (logs / "README.md").read_text()
-    ok("collect: the table has a row for each log, the newest first", table.count("\n| [") == len(files) and f"]({stem}.md) | Q01 " in table and "| Morgan, the depth prober | hire |" in table and "| no feedback |" in table and "| Evaluation drills --> then A/B tests. |" in table, table)
+    ok("collect: the table has a row for each log, the newest first", table.count("\n| [") == len(files) and f"]({stem}.md) | Q01 " in table and "| Morgan, the all-rounder | hire |" in table and "| no feedback |" in table and "| Evaluation drills --> then A/B tests. |" in table, table)
     before = {p.name: p.read_bytes() for p in logs.iterdir()}
     again = put(files[0])
     said = run()
@@ -94,10 +96,10 @@ def main():
         shutil.copy(APP / "data.js", work / "data.js")
         url = (work / "index.html").as_uri()
 
-        # the whole session uses about 120 of these 220 seconds of the page's own time
+        # the whole session uses about 170 of these 300 seconds of the page's own time
         with ThreadPoolExecutor(3) as pool:
             runs = list(pool.map(lambda a: chrome(["--enable-logging=stderr", "--v=0", "--dump-dom", "--window-size=1280,800"], url + a[0] + "#q01", a[1]),
-                                 [("", 220000), ("?off=1&iv=2", 20000), ("?off=2&iv=2&nodown", 20000)]))
+                                 [("", 300000), ("?off=1&iv=2", 20000), ("?off=2&iv=2&nodown", 20000)]))
         ok = True
         for r in runs:
             m = re.search(r'<pre id="__out">(.*?)</pre>', r.stdout, re.S)
@@ -124,10 +126,10 @@ def main():
                                 ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("your-turn", "?stop=6.7&theme=light"), ("your-turn-dark", "?stop=6.7&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light"), ("saved", "?stop=13.5&theme=light"), ("saved-dark", "?stop=13.5&theme=dark"),
                                 ("start-q02", "?stop=1&theme=light"), ("open-q02", "?stop=2&theme=light"),
-                                ("signals", "?stop=17&theme=light"), ("signals-dark", "?stop=17&theme=dark")]:
+                                ("signals", "?stop=17&theme=light"), ("signals-dark", "?stop=17&theme=dark"), ("time", "?stop=21&theme=light"), ("time-dark", "?stop=21&theme=dark")]:
                 # the signals shot is tall, so that it shows the whole feedback, down to the red flags
                 jobs.append(([f"--window-size=1280,{2000 if name.startswith('signals') else 800}", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
-                             url + query + ("#q02" if name.endswith("-q02") else "#q01"), 120000))
+                             url + query + ("#q02" if name.endswith("-q02") else "#q01"), 200000))
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
             for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-box", "?stop=3.5&theme=dark", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844), ("phone-saved", "?stop=13.5&theme=light", 390, 844),
                                       ("phone-board", "?stop=6.4&theme=light", 390, 844), ("phone-board-zoom", "?stop=6.45&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800),
@@ -136,7 +138,7 @@ def main():
                 wrap.write_text(f'<!DOCTYPE html><html><body style="margin:0;background:#888"><iframe src="index.html{query}#q01" '
                                 f'style="width:{w}px;height:{h}px;border:0;display:block"></iframe></body></html>')
                 jobs.append(([f"--window-size={max(500, w + 20)},{h}", f"--screenshot={shots / (name + '.png')}", "--force-prefers-reduced-motion"],
-                             wrap.as_uri(), 120000))
+                             wrap.as_uri(), 200000))
             with ThreadPoolExecutor(6) as pool:        # each one is a Chrome of its own
                 list(pool.map(lambda job: chrome(*job), jobs))
             print("screenshots in", shots)

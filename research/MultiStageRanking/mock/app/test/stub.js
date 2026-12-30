@@ -8,11 +8,13 @@
   window.__skew = 0;
   Date.now = () => realNow() + window.__skew;
   // The room picks an interviewer with Math.random. The next call after __ivPick is set picks interviewer
-  // number __ivPick (0 is the first file); ?iv=N sets it for the first Start. Every other call is random.
+  // number __ivPick (0 is the first file); ?iv=N sets it for the first Start. The calls after it take the numbers in __rolls,
+  // while there are any, so a test can fix the deep dives that the room draws at Start. Every other call is random.
   const realRandom = Math.random.bind(Math);
   window.__ivPick = params.has('iv') ? Number(params.get('iv')) : 0;
+  window.__rolls = [];
   Math.random = () => {
-    if (window.__ivPick == null) return realRandom();
+    if (window.__ivPick == null) return window.__rolls.length ? window.__rolls.shift() : realRandom();
     const n = (window.MOCK && window.MOCK.interviewers.length) || 1, k = window.__ivPick;
     window.__ivPick = null;
     return (k + 0.5) / n;

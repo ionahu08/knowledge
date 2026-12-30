@@ -47,7 +47,7 @@ The first two answers are the collaborator's words. The others are C1's assumed 
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C1 topic that teaches each point, and a line on what C1 does not hold.
-- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on 2 deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
+- A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
 
 **The links.** A number such as C1.7.2 names a topic of the learning notes (open `learn/html/index.html`). C1 is the ads design page. "C1.4.1, group 1c" names group 1, part c of the feature table in C1.4.1. A number such as 2.2 names a question of this file. "Topics cited" at the end lists every topic that the references cite, with its title.
