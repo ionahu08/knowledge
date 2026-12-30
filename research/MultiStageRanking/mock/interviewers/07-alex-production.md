@@ -99,7 +99,7 @@ The interview room (`mock/app/`) reads this table. Change a value here, then reb
 | hints_per_area | 1 | the most hints Alex gives in one part of the time plan |
 | long_answer_words | 300 | an answer longer than this may be cut short and redirected |
 | idle_minutes | 4 | after this long with no answer, Alex nudges once per part of the time plan |
-| voice | buttery | the Claude voice the room reads Alex's words in: buttery, airy, glassy or rounded |
+| voice | mellow, Daniel | the voice the room reads Alex's words in, a man's voice: the first of these that is there. mellow is a Claude voice that pages do not get yet; Daniel is a voice of the Mac |
 | voice_rate | 0.9 | the pace of that voice: 1 is normal, from 0.7 to 1.5 |
 
 ## Lines for time and steering

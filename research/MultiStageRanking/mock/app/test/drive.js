@@ -13,7 +13,38 @@
   const type = t => { const a = $('answer'); a.value = t; a.dispatchEvent(new Event('input', {bubbles: true})); };
   const sendText = async (t, wait = 600) => { type(t); $('send').click(); await sleep(wait); };
   const nowPhase = () => (q('#phases .now .row span') || {}).textContent;
-  const out = () => { if (STOP < 99) return; const pre = document.createElement('pre'); pre.id = '__out'; pre.textContent = R.join('\n') + '\nERRORS: ' + JSON.stringify(window.__errs); document.body.append(pre); };
+  const out = () => { if (STOP < 99) return; const pre = document.createElement('pre'); pre.id = '__out'; pre.textContent = R.join('\n') + '\nERRORS: ' + JSON.stringify(window.__errs);
+    const saves = document.createElement('pre'); saves.id = '__files'; saves.textContent = JSON.stringify(window.__down.files); document.body.append(pre, saves); };
+  // Two short runs of their own, because each one is about a choice that holds for the whole view: the viewer turns reading aloud off,
+  // before a reading (?off=1) or during one (?off=2), and this view cannot save files, which the room learns late (?off=1) or at once (?off=2&nodown).
+  const OFF = new URLSearchParams(location.search).get('off');
+  if (OFF) {
+    try {
+      await sleep(400);
+      const V = window.__tts, O = window.__own, press = (box, re) => qa(box + ' button').find(b => re.test(b.textContent)).click();
+      const seen = () => [vis($('voice')) ? 'voice button' : 'no voice button', 'reading ' + O.waiting, V.lines.length + ' lines', $('keys').textContent].join(' | ');
+      O.hold = true; $('voice').click();
+      if (OFF === '1') V.off = true;
+      press('#log', /Start the interview/); await sleep(300);
+      if (OFF === '1') ok('off 1 when the viewer has turned reading aloud off, the computer\'s voice stays silent too', /^Interviewer: Sam/.test($('who').textContent) && V.lines.length === 0 && !vis($('voice')) && /voice is off for this page/.test($('keys').textContent), seen());
+      else {
+        const before = seen(); V.turnOff(); await sleep(100);
+        ok('off 2 turning it off ends a reading of the computer\'s voice', /^voice button \| reading 1 \| 1 lines/.test(before) && O.waiting === 0 && !vis($('voice')) && !vis($('hush')), before + ' || ' + seen());
+      }
+      window.__replies.push('Go on.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
+      const n = V.lines.length; await sendText('What is the goal?');
+      ok('off ' + OFF + ' later replies are not read either', V.lines.length === n && /Go on\./.test(lastText('#log .msg.them')), seen());
+      await sendText('end');
+      const save = () => q('#fb .bar .toLog'), last = () => qa('#fb .bar button').pop();
+      if (OFF === '1') {
+        const shown = vis(save()) && vis($('toLog')); window.__down.fail = 'unavailable'; save().click(); await sleep(60);
+        ok('off 1 a view that cannot save files says so and hides the button', shown && !vis(save()) && !vis($('toLog')) && /^This view cannot save files\. Use Copy feedback/.test(lastText('#fb > p[role=status]')), lastText('#fb > p[role=status]'));
+      } else ok('off 2 without the file saver no button shows', !vis(save()) && !vis($('toLog')) && window.__down.fromClick.length === 0);
+      last().click(); await sleep(100);
+      ok('off ' + OFF + ' and then a new session starts at once', /Start the interview/.test($('log').textContent) && vis($('log')), $('log').textContent.slice(0, 80));
+    } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
+    return out();
+  }
   try {
     await sleep(400);
     ok('1 start card shows', /Start the interview/.test($('log').textContent));
@@ -32,7 +63,8 @@
       if ((iv.plan.find(x => x.phase === 'Deep dives') || {}).minutes !== 10) bad.push(iv.name + ' does not have 10 minutes of deep dives');
       if (phases[0] !== QS[0].areas[0].name) bad.push(iv.name + ' does not start with ' + QS[0].areas[0].name);
       if (!L.open.startsWith("Hi, I'm " + iv.name) || !L.open.includes('{prompt}') || /\{(?!prompt\})/.test(L.open)) bad.push(iv.name + ' open line');
-      if (!VOICES.includes(st.voice) || !(Number(st.voice_rate) >= 0.7 && Number(st.voice_rate) <= 1.5)) bad.push(iv.name + ' voice');
+      const vs = st.voice.split(', ');       // a voice of the computer has a capital letter; mellow is a Claude voice that pages do not get yet
+      if (!vs.every(v => VOICES.includes(v) || v === 'mellow' || /^[A-Z]/.test(v)) || vs.join() === 'mellow' || !(Number(st.voice_rate) >= 0.7 && Number(st.voice_rate) <= 1.5)) bad.push(iv.name + ' voice');
     });
     const sounds = IVS.map(iv => iv.settings.voice + ' ' + Number(iv.settings.voice_rate));
     ok('1 every interviewer complete', IVS.length > 1 && !bad.length, IVS.length + ' | ' + bad.join('; '));
@@ -51,6 +83,7 @@
     ok('2 composer visible', vis($('composer')));
     ok('2 the first phase is problem navigation', nowPhase() === 'Problem navigation', nowPhase());
     ok('2 who line', /Interviewer: Morgan\. A staff ML engineer/.test($('who').textContent), $('who').textContent);
+    ok('2 nothing to log yet', vis($('toLog')) && $('toLog').disabled && $('toLog').textContent === 'Save to the log', $('toLog').textContent);
     ok('2 voice button shown, off', vis($('voice')) && $('voice').getAttribute('aria-pressed') === 'false' && !vis($('hush')));
     if (STOP <= 2) return out();
 
@@ -456,8 +489,29 @@
     ok('12 last turns valid', window.__calls.every(c => c.input[0].role === 'user' && c.input[c.input.length - 1].role === 'user'));
     if (STOP <= 12) return out();
 
+    // the log: one file per finished session, from a button in the side panel and one below the feedback. This session has no feedback yet
+    const F = window.__down.files, dataOf = f => JSON.parse(/\n<!-- mock-log (\{[^<>]*\}) -->\n$/.exec(f.data)[1]), t0Log = new Date(saved().t0);
+    const localLog = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0'), String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0')].join('-');
+    const sideNow = () => [$('toLog').disabled, $('toLog').textContent, vis($('logNote')) ? $('logNote').textContent : ''].join(' | ');
+    ok('12 the log can be saved as soon as the interview is over', vis($('toLog')) && sideNow() === 'false | Save to the log | ', sideNow());
+    window.__down.fail = 'declined'; $('toLog').click(); await sleep(60);
+    ok('12 a save that is declined says so, and the button waits for a press', F.length === 0 && window.__down.fromClick.join() === 'true' && sideNow() === 'false | Save to the log | Not saved. Press the button again to save it.', sideNow());
+    $('toLog').click(); const midLog = $('toLog').disabled; await sleep(60);
+    const f12 = F[0] || {filename: '', data: ''}, d12 = f12.data ? dataOf(f12) : {};
+    ok('12 the file is saved straight from the click, and named after the session', F.length === 1 && midLog && window.__down.fromClick.join() === 'true,true' && f12.filename === 'mock-' + localLog(t0Log) + '-q01-morgan.md' && sideNow() === 'false | Save to the log again | Saved as ' + f12.filename + ' in your downloads. To add it to mock/logs, tell Claude Code: "collect the mock logs".', f12.filename + ' ' + sideNow());
+    ok('12 a log without feedback says so', f12.data.startsWith('# Mock interview: Q01 ' + QS[0].title + '\n') && f12.data.includes('- Interviewer: Morgan, the depth prober\n- Signal: no feedback\n') && f12.data.includes('## Feedback\n\nNo feedback was written for this session.\n') && d12.signal === '', f12.data.slice(0, 400));
+    const said12 = saved().log.filter(m => !m.hint && m.text).map(m => m.text), miss12 = said12.filter(t => !f12.data.includes(t));
+    ok('12 the log holds every word that was said, with its time', said12.length > 20 && !miss12.length && /\n\[00:00\] Morgan: Hi, I'm Morgan/.test(f12.data) && /\n\[\d\d:\d\d\] Candidate \(spoken\): Seven days, then a day-one split\./.test(f12.data) && /Morgan \(on the clock\): /.test(f12.data), said12.length + ' | ' + miss12.join(' / '));
+    ok('12 the log holds the notes of the interviewer and the time per part', saved().notes.filter(n => n.note).every(n => f12.data.includes(', ' + n.phase + '] ' + n.note)) && /## Time per part\n\n- Problem navigation \d\d:\d\d of 8 min\n/.test(f12.data), f12.data.slice(-600, -300));
+    ok('12 the log holds the board, as words and as a picture', f12.data.includes('## Board\n\nIts typed text') && f12.data.includes('"Retrieval"') && d12.board === window.boardCanvas().toDataURL('image/png'), String(d12.board).slice(0, 60));
+
+    window.__jsonFail = {code: 'rate_limited', message: 'limit', reason: 'usage_limit'};
     qa('#log button').find(b => /Get feedback/.test(b.textContent)).click();
     await sleep(600);
+    const fail13 = qa('#fb .bar button').map(b => b.textContent + (b.disabled || !vis(b) ? ' (off)' : '')).join(' | '); qa('#fb .bar .toLog')[0].click(); await sleep(60);
+    ok('13 when the feedback fails, the log can still be saved there', /usage limit/.test(lastText('#fb .err')) && fail13 === 'Try again | Save to the log again | Back to the transcript' && F.length === 2 && F[1].data === f12.data && /^Saved as /.test(lastText('#fb > p[role=status]')), fail13 + ' ' + F.length);
+    F.pop(); window.__json.length = 0;
+    qa('#fb .bar button').find(b => b.textContent === 'Try again').click(); await sleep(600);
     ok('13 feedback json call', window.__json.length === 1 && window.__json[0].opts.modelTier === 'complex', JSON.stringify(window.__json[0] && window.__json[0].opts));
     ok('13 feedback uses full md', window.__json[0] && window.__json[0].input.includes('## Topics cited') && window.__json[0].input.includes('#### Reference for a deep dive') && window.__json[0].input.includes('=== THE TRANSCRIPT ===') && window.__json[0].input.includes('drew pipeline'));
     // two areas, then one row per success indicator
@@ -467,6 +521,17 @@
     ok('13 final board goes with the feedback call', window.__json[0] && window.__json[0].opts.images === 1 && window.__json[0].input.includes('drawing board at the end of the session is attached') && window.__json[0].input.includes('Candidate (spoken)'), JSON.stringify(window.__json[0] && window.__json[0].opts));
     ok('13 feedback shows the board, the board pane is hidden', qa('#fb img.fbboard').length === 1 && !vis($('board')));
     if (STOP <= 13) return out();
+
+    // the feedback page has the button too, first in its bar, and the log then holds the feedback
+    const barOf = () => qa('#fb .bar button'), told = () => lastText('#fb > p[role=status]');
+    ok('13 the button is first below the feedback, and new feedback needs a new save', barOf()[0].textContent === 'Save to the log' && !barOf()[0].disabled && sideNow() === 'false | Save to the log | ', barOf().map(b => b.textContent).join(' | ') + ' || ' + sideNow());
+    window.__down.fail = 'rate_limited'; barOf()[0].click(); await sleep(60); const busy13 = told();
+    barOf()[0].click(); await sleep(60);
+    const f13 = F[1] || {filename: '', data: ''}, d13 = f13.data ? dataOf(f13) : {};
+    ok('13 the message stands below the bar', /^Not saved: too many saves just now\./.test(busy13) && told() === 'Saved as ' + f12.filename + ' in your downloads. To add it to mock/logs, tell Claude Code: "collect the mock logs".' && barOf()[0].textContent === 'Save to the log again' && !vis($('logNote')), busy13 + ' || ' + told());
+    ok('13 the log holds the feedback', f13.filename === f12.filename && f13.data.includes('- Signal: hire\n') && f13.data.includes('### Areas\n- Problem navigation: Deep. Factored the bid.') && f13.data.includes('### Red flags\n- ') && f13.data.includes('What to say: Check predicted against actual spend by decile.') && f13.data.includes('### Practice next\nEvaluation drills --> then A/B tests.') && !/undefined|\[object/.test(f13.data) && d13.signal === 'hire' && d13.practice === 'Evaluation drills --> then A/B tests.', f13.data.slice(0, 500));
+    ok('13 the saved mark is kept with the session', !!saved().logged, saved().logged);
+    if (STOP <= 13.5) { barOf()[0].scrollIntoView({block: 'center'}); return out(); }
 
     location.hash = 'questions'; await sleep(300);
     ok('14 pick view', /Live mock interviews/.test($('log').textContent));
@@ -505,7 +570,8 @@
         const set = n => iv.plan.find(p => p.phase === n).minutes, later = x.areas.slice(1).map(a => a.name);
         if (own ? own.some((p, i) => mins[i] !== p.minutes) : names.some((n, i) => (later.includes(n) ? mins[i] < set(n) : mins[i] !== set(n)))) miss.push('the wrong phase changed: ' + mins.join());
         if (max ? $('hint').textContent !== 'Ask for a hint (' + max + ' left here)' : !($('hint').disabled && $('hint').textContent === iv.name + ' gives no hints')) miss.push('hint: ' + $('hint').textContent);
-        if (lastLine().text !== open || lastLine().voice !== st.voice || lastLine().rate !== Number(st.voice_rate)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
+        const mine = st.voice.split(', ').find(v => VOICES.includes(v) || window.__own.list.some(o => o.name === v));
+        if (lastLine().text !== open || lastLine().voice !== mine || lastLine().rate !== Number(st.voice_rate) || !!lastLine().own !== !VOICES.includes(mine)) miss.push('voice: ' + JSON.stringify(lastLine()).slice(0, 120));
         ok('15 ' + x.id + ' ' + iv.name + ' (' + st.voice + ', ' + st.voice_rate + '; ' + mins.join(' ') + ')', !miss.length, miss.join('; '));
       }
     }
@@ -542,6 +608,11 @@
     const none = $('fb').textContent, cpNone = await copied();
     window.__noflags = false;
     ok('16 a round without a red flag says so', /Red flagsNone\./.test(none) && !look.flags.some(n => none.includes(n)) && cpNone.includes('## Red flags\nNone.\n'), none.slice(0, 600));
+    const freshOf = () => qa('#fb .bar button').pop();
+    freshOf().click(); $('fresh').click(); await sleep(50); const ask16 = freshOf().textContent + ' / ' + $('fresh').textContent, on16 = vis($('fb')); await sleep(4200);
+    ok('16 a new session asks first when the log is not saved', ask16 === 'Not in the log yet. Press again to discard it / Not in the log yet. Press again to discard it' && on16 && freshOf().textContent + $('fresh').textContent === 'New sessionNew session', ask16 + ' | ' + freshOf().textContent);
+    qa('#fb .bar .toLog')[0].click(); await sleep(60); const f16 = F[F.length - 1], logs16 = F.length;
+    ok('16 the log of a question without its own signals and of a round without a red flag', logs16 === 3 && /-q02-[a-z]+\.md$/.test(f16.filename) && f16.data.includes('### Red flags\nNone.\n') && !f16.data.includes('Signals for this question') && f16.data.includes('## Board\n\nNothing was drawn.') && dataOf(f16).board === '', f16.filename + ' ' + logs16);
     location.hash = 'questions'; await sleep(200);
     const key16 = 'mock-room-v1-' + x2.id, was16 = JSON.parse(localStorage.getItem(key16));
     ['time', 'indicators', 'red_flags'].forEach(k => delete was16.fb[k]);
@@ -550,6 +621,13 @@
     if (!vis($('fb'))) { $('end').click(); await sleep(300); }
     const older = $('fb').textContent, cpOld = await copied();
     ok('16 feedback saved before they existed still opens', vis($('fb')) && qa('#fb .lv').length === 2 && older.includes('Solid design.') && !/Use of time|Success indicators|Red flags|undefined/.test(older + cpOld) && cpOld.includes('## Strengths'), older.slice(0, 400));
+
+    location.hash = 'questions'; await sleep(200);
+    const odd16 = JSON.parse(localStorage.getItem(key16)); Object.assign(odd16.fb, {areas: {a: 1}, strengths: 'many', gaps: [null, {point: 'Labels'}]}); odd16.logged = null;
+    localStorage.setItem(key16, JSON.stringify(odd16)); location.hash = x2.id; await sleep(300);
+    const n16 = F.length; $('toLog').click(); await sleep(60);
+    ok('16 feedback in an odd shape can still be saved', F.length === n16 + 1 && F[n16].data.includes('- Labels') && /^Saved as /.test($('logNote').textContent), sideNow());
+    F.pop();
 
     // a question with its own signals: the feedback asks for one entry per signal, shows each one, and copies them
     const row1 = 2 + look.indicators.length;      // the signals come after the areas and the indicators
@@ -563,6 +641,8 @@
       ok('17 ' + x.id + ' each signal is shown', rows.length === row1 + x.signals.length && x.signals.every((n, i) => rows[row1 + i].textContent.startsWith(n)) && rows[row1].querySelector('.pill').className === 'pill Solid' && qa('#fb h3').some(h => h.textContent === 'Signals for this question'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
     }
     if (STOP <= 17) return out();
+    qa('#fb .bar .toLog')[0].click(); await sleep(60); const f17 = F[F.length - 1]; freshOf().click(); await sleep(150);
+    ok('17 the log holds the signals, and once it is saved a new session starts at once', f17.data.includes('### Signals for this question\n- ') && !!startBtn(), f17.data.slice(0, 300));
 
     // a question with its own time plan: the clock line gives the general part its minutes, then says to push to the focus
     const clock = () => { const c = lastCall().input; return c[c.length - 1].content; };
@@ -591,6 +671,46 @@
       const rows = qa('#phases .row').map(e => e.textContent), s = JSON.parse(localStorage.getItem(key));
       ok('19 an older session opens ' + what, nowPhase() === want && rows.length === 8 && /^Problem navigation07:00 of 8 min$/.test(rows[0]) && /^Training data05:00 of /.test(rows[1]) && $('clock').textContent.startsWith('13:0'), nowPhase() + ' | ' + rows.join(' | ') + ' | ' + $('clock').textContent + ' | ' + JSON.stringify(s).slice(0, 80));
     }
+
+    // An interviewer with a man's voice. Claude offers a page none, so a voice of the computer reads the words, with the same turns
+    const O = window.__own, sam = IVS.findIndex(iv => /Daniel/.test(iv.settings.voice)), SV = IVS[sam].settings, samSays = t => t + '\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}';
+    const nowOwn = () => [D.state, 'reading ' + O.waiting, vis($('hush')) ? 'Stop voice shown' : 'no Stop voice', $('keys').textContent, JSON.stringify(lastLine())].join(' | ');
+    const ownRound = async (t, reply) => { if (D.state === 'idle') { $('talk').click(); await sleep(60); } D.say(t); window.__replies.push(samSays(reply)); await sleep(1600); enter(); await sleep(700); };
+    $('fresh').click(); $('fresh').click(); await sleep(100);
+    O.hold = true; O.late = true; D.strict = false; D.late = false; const asked20 = V.asked;
+    await start(QS[0], sam); await sleep(200);
+    ok('20 a man\'s voice of the computer reads the opening, also when the browser fills its list late', lastLine().own && lastLine().voice === 'Daniel' && lastLine().language === 'en-GB' && lastLine().rate === Number(SV.voice_rate) && /^Hi, I'm Sam/.test(lastLine().text) && V.state === 'idle' && V.asked > asked20, nowOwn());
+    ok('20 Stop voice shows while it reads', O.waiting === 1 && vis($('hush')), nowOwn());
+    O.finish(); await sleep(60);
+    ok('20 and goes when it has finished', O.waiting === 0 && !vis($('hush')), nowOwn());
+    await ownRound('What is the goal?', 'Use `eCVR` and **POST_CLICK_CVR**.'); const wait20 = nowOwn(); O.finish(); await sleep(60);
+    ok('20 the microphone waits while it reads, and then the room listens again', /^idle \| reading 1 \| Stop voice shown \| Sam is speaking\. Wait, or press Enter/.test(wait20) && D.state === 'listening', wait20 + ' || ' + nowOwn());
+    ok('20 marks and underscores are not read aloud', lastLine().text === 'Use eCVR and POST CLICK CVR.', lastLine().text);
+    await ownRound('More conversions.', 'Which ones?'); enter(); await sleep(60);
+    ok('20 Enter takes the turn from it', O.waiting === 0 && D.state === 'listening' && !vis($('hush')), nowOwn());
+    await ownRound('All of them.', 'Why all?'); $('hush').click(); await sleep(60); const stop20 = O.waiting === 0 && D.state === 'listening' ? '' : nowOwn();
+    await ownRound('They cost the same.', 'Do they?'); keyOn('Escape', {}, document.body); await sleep(60); const esc20 = O.waiting === 0 && D.state === 'listening' ? '' : nowOwn();
+    ok('20 Stop voice and Escape take the turn too', !stop20 && !esc20, stop20 + ' || ' + esc20);
+    O.late = true; const floor20 = V.lines.length; await ownRound('Not quite.', 'What differs?'); const reads20 = V.lines.length;
+    O.finish(); await sleep(60); D.say('Their value.'); O.late = true; window.__replies.push(samSays('In what?')); await sleep(1600); enter(); await sleep(300); const looks20 = V.lines.length + ' ' + D.state; enter(); await sleep(400);
+    ok('20 taking the turn while the room still looks for the voice keeps it silent', reads20 === floor20 + 1 && looks20 === reads20 + ' idle' && V.lines.length === reads20 && D.state === 'listening', [floor20, reads20, looks20, nowOwn()].join(' | '));
+    // the clock speaks after the reply, never over it
+    await ownRound('No.', 'Then weigh them.'); const l20 = V.lines.length; window.__skew += 9.5 * 60000; await sleep(1300); const two20 = O.waiting; O.finish(); await sleep(60); const one20 = O.waiting; O.finish(); await sleep(60);
+    ok('20 a line on the clock waits for the reply before it', V.lines.length === l20 + 1 && lastLine().own && two20 === 2 && one20 === 1 && O.waiting === 0 && D.state === 'listening', [two20, one20, nowOwn()].join(' | '));
+    // a page that is hidden falls silent, and listens again when it is back
+    const hide = on => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => on}); document.dispatchEvent(new Event('visibilitychange')); };
+    await ownRound('By their value.', 'Whose value?'); hide(true); await sleep(60); const hid20 = O.waiting + D.state; hide(false); await sleep(60); const back20 = D.state;
+    D.say('The advertiser\'s value.'); window.__replies.push(samSays('In dollars?')); await sleep(1600); const quiet20 = V.lines.length; enter(); await sleep(100); hide(true); await sleep(600); const late20 = V.lines.length - quiet20 + D.state; hide(false); await sleep(60); delete document.hidden;
+    ok('20 a hidden page falls silent, reads no reply that comes meanwhile, and listens again when it is back', hid20 === '0idle' && back20 === 'listening' && late20 === '0idle' && lastText('#log .msg.them').includes('In dollars?') && D.state === 'listening', [hid20, back20, late20, nowOwn()].join(' '));
+    O.lost = true; await ownRound('The advertiser\'s.', 'Fine.'); O.finish(); await sleep(60); const lost20 = D.state; await sleep(1200); O.lost = false;
+    ok('20 a reading whose end the browser never reports ends too', lost20 === 'idle' && D.state === 'listening' && !vis($('hush')), lost20 + ' ' + nowOwn());
+    O.list.push(O.voice('Daniel (Enhanced)', 'en-GB')); await ownRound('Next, the data.', 'Go on.'); O.finish(); await sleep(60);
+    ok('20 a better version of the voice is taken when it is there', lastLine().voice === 'Daniel (Enhanced)', nowOwn());
+    // no such voice on the computer itself: the others send the words elsewhere, so Claude reads them
+    O.list = [O.voice('Daniel', 'en-GB', false), O.voice('Samantha', 'en-US')]; await ownRound('One row per impression.', 'And the label?'); await sleep(400);
+    ok('20 without a voice on the computer itself, Claude reads the words', !lastLine().own && lastLine().text === 'And the label?' && lastLine().voice === undefined && D.state === 'listening', nowOwn());
+    O.list = [O.voice('Daniel', 'en-GB')]; V.voices.push('mellow'); await ownRound('A purchase.', 'Within how long?'); await sleep(400);
+    ok('20 as soon as Claude offers mellow to pages, it reads the words', !lastLine().own && lastLine().voice === 'mellow' && lastLine().rate === Number(SV.voice_rate) && D.state === 'listening', nowOwn());
   } catch (e) { R.push('EXCEPTION ' + (e && e.stack || e)); }
   out();
 })();

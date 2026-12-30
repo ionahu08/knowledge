@@ -163,12 +163,15 @@ for iv in ivs:
             print(f"WARNING {q['id']}: its time plan does not hold each area in order")
         if own and sum(p["minutes"] for p in q["plan"]) + iv["plan"][-1]["minutes"] != float(iv["settings"]["length_minutes"]):
             print(f"WARNING {q['id']}: its time plan and {iv['name']}'s last part do not add up to {iv['settings']['length_minutes']} minutes")
-VOICES = ("buttery", "airy", "glassy", "rounded")      # the voices the tts capability offers
+VOICES = ("buttery", "airy", "glassy", "rounded")      # the voices the tts capability offers a page
+LATER = ("mellow",)                                    # a Claude voice that a page does not get yet
 heard = {}
 for iv in ivs:
-    voice, rate = iv["settings"].get("voice"), iv["settings"].get("voice_rate", "1")
-    if voice not in VOICES:
-        print(f"WARNING {iv['name']}: the setting voice is not one of {', '.join(VOICES)}, so the viewer's own voice reads it")
+    # one voice, or several in order: the room takes the first one that is there. A name with a capital letter is a voice of the computer
+    voice, rate = iv["settings"].get("voice", ""), iv["settings"].get("voice_rate", "1")
+    names = [n.strip() for n in voice.split(",")]
+    if not all(n in VOICES + LATER or n[:1].isupper() for n in names) or all(n in LATER for n in names):
+        print(f"WARNING {iv['name']}: the setting voice needs one of {', '.join(VOICES)}, or a voice of the computer such as Daniel")
     if not re.fullmatch(r"\d+(\.\d+)?", rate) or not 0.7 <= float(rate) <= 1.5:
         print(f"WARNING {iv['name']}: the setting voice_rate is not a number from 0.7 to 1.5")
     elif (voice, float(rate)) in heard:

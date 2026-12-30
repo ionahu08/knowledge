@@ -1,4 +1,5 @@
-// A fake window.claude for testing the interview room outside claude.ai: sample, dictation and tts.
+// A fake window.claude for testing the interview room outside claude.ai: sample, dictation, tts and downloads.
+// It also replaces the browser's own voices, so a test makes no sound.
 // Date.now is shifted by window.__skew so a test can jump the clock forward.
 (() => {
   const params = new URLSearchParams(location.search);
@@ -42,6 +43,7 @@
   sample.json = async (input, opts = {}) => {
     window.__json.push({input, opts: {modelTier: opts.modelTier, cache: opts.cache, images: opts.images ? opts.images.length : 0}});
     await sleep(100);
+    if (window.__jsonFail) { const e = window.__jsonFail; window.__jsonFail = null; throw e; }
     // the feedback of a question with its own signals holds one entry per signal, named as in the request
     const sig = /one entry for each of the question's signals \((.*?)\), in this order/.exec(input);
     const signals = sig ? {signals: sig[1].split('; ').map((name, i) => ({name, level: ['Shown', 'Partly', 'Not shown'][i % 3], why: 'At 0' + (i + 1) + ':00.'}))} : {};
@@ -51,7 +53,7 @@
     const red_flags = window.__noflags ? [] : names(/an entry only for a red flag \((.*?)\) that the transcript shows/).slice(3, 4).map(name => ({name, moment: 'At 31:00', instead: 'Check the calibration too.'}));
     return {...signals, indicators, red_flags, time: 'The full design stood at 33:00.', signal: 'hire', summary: 'Solid design. Thin on evaluation.',
       areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}],
-      strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills.'};
+      strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills --> then A/B tests.'};
   };
   sample.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']}});
 
@@ -107,8 +109,8 @@
       p.forEach(x => (reason === 'completed' ? x.res({playedMs: 300}) : x.rej({code: 'stopped', message: reason, reason})));
     };
     const play = () => { clearTimeout(timer); if (!window.__tts.hold) timer = setTimeout(() => end('completed'), 300); };
-    window.__tts = {lines: [], stops: 0, hold: false, get state() { return state; },
-      finish() { end('completed'); }, viewerStop() { end('viewer_stopped'); }};
+    window.__tts = {lines: [], stops: 0, hold: false, off: false, asked: 0, voices: ['buttery', 'airy', 'glassy', 'rounded'], get state() { return state; },
+      finish() { end('completed'); }, viewerStop() { end('viewer_stopped'); }, turnOff() { window.__tts.off = true; set('idle', 'not_granted'); }};
     function take(what, opts = {}, replace) {
       if (window.__dict && window.__dict.state !== 'idle') return Promise.reject({code: 'busy', message: 'the microphone is on'});
       const lines = (typeof what === 'string' ? [{text: what}] : what).map(l => ({text: l.text, voice: l.voice || opts.voice, rate: l.rate != null ? l.rate : opts.rate, language: l.language || opts.language}));
@@ -126,17 +128,56 @@
       add: (what, opts) => take(what, opts, false),
       stop() { window.__tts.stops++; end('stopped'); return Promise.resolve(); },
       pause: async () => {}, resume: async () => {}, setRate: async () => {},
-      voices: async () => ['buttery', 'airy', 'glassy', 'rounded'],
+      voices: async () => { window.__tts.asked++; if (window.__tts.off) throw {code: 'not_granted', message: 'the viewer turned reading aloud off'}; return window.__tts.voices.slice(); },
       active: () => state !== 'idle',
       onState(f) { h.push(f); if (state !== 'idle') setTimeout(() => f({state}), 0); return () => {}; },
       onLine() { return () => {}; }, onPosition() { return () => {}; }
     };
   })();
+  // The computer's own voices, in place of the browser's. Each reading lasts 300 ms, or until __own.finish() while __own.hold is true.
+  // __tts.lines records its lines too, marked own. With __own.late the list is empty at first, as in Chrome. With __own.lost a reading
+  // ends without telling the page. The last voice in the first list is not on the computer itself.
+  (() => {
+    const voice = (name, lang, localService = true) => ({name, lang, localService}), h = [];
+    let queue = [], timer = null, started = false;
+    const next = () => {
+      started = false; if (!queue.length) return;
+      setTimeout(() => { if (!queue.length || started) return; started = true; queue[0].onstart(); if (!window.__own.hold) timer = setTimeout(done, 300); }, 10);
+    };
+    const done = () => { clearTimeout(timer); const u = queue.shift(); if (u && !window.__own.lost) u.onend(); next(); };
+    window.__own = {voice, list: [voice('Samantha', 'en-US'), voice('Daniel', 'fr-FR'), voice('Daniel', 'en-GB'), voice('Rishi', 'en-IN'), voice('Google UK English Male', 'en-GB', false)],
+      hold: false, late: false, lost: false, cancels: 0, finish: done, get waiting() { return queue.length; }};
+    const own = {
+      getVoices() {
+        if (!window.__own.late) return window.__own.list.slice();
+        setTimeout(() => { window.__own.late = false; h.splice(0).forEach(f => f()); }, 200); return [];
+      },
+      addEventListener(type, f) { if (type === 'voiceschanged') h.push(f); },
+      speak(u) {
+        if (window.__dict && window.__dict.state !== 'idle') window.__errs.push('the computer speaks while the microphone is on');
+        window.__tts.lines.push({text: u.text, voice: u.voice.name, rate: u.rate, language: u.lang, own: true});
+        queue.push(u); if (queue.length === 1) next();
+      },
+      cancel() { window.__own.cancels++; clearTimeout(timer); const q = queue; queue = []; setTimeout(() => q.forEach((u, i) => u.onerror({error: i ? 'canceled' : 'interrupted'})), 5); },
+      get speaking() { return started && queue.length > 0; }, get pending() { return queue.length > (started ? 1 : 0); }
+    };
+    Object.defineProperty(window, 'speechSynthesis', {configurable: true, value: own});
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  })();
+  // A fake downloads namespace. __down.files holds each file the viewer accepted; __down.fail = code makes the next save reject with it.
+  const downloads = {save({filename, data}) {
+    const d = window.__down;
+    d.fromClick.push(!!window.event && window.event.type === 'click');
+    if (d.fail) { const code = d.fail; d.fail = ''; return sleep(20).then(() => { throw {code, message: code}; }); }
+    return sleep(20).then(() => { d.files.push({filename, data}); return {status: 'saved'}; });
+  }};
+  window.__down = {files: [], fromClick: [], fail: ''};
   window.claude = {use: async name => {
     await sleep(20);
     if (name === 'sample') return sample;
     if (name === 'dictation') return params.has('nodict') ? null : dict;
     if (name === 'tts') return params.has('notts') ? null : tts;
+    if (name === 'downloads') return params.has('nodown') ? null : downloads;
     return null;
   }};
 })();

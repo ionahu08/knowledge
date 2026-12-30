@@ -108,7 +108,7 @@ The interview room (`mock/app/`) reads this table. Change a value here, then reb
 | hints_per_area | 1 | the most hints Jordan gives in one part of the time plan |
 | long_answer_words | 400 | an answer longer than this may be cut short and redirected |
 | idle_minutes | 4 | after this long with no answer, Jordan nudges once per part of the time plan |
-| voice | airy | the Claude voice the room reads Jordan's words in: buttery, airy, glassy or rounded |
+| voice | mellow, Rishi | the voice the room reads Jordan's words in, a man's voice: the first of these that is there. mellow is a Claude voice that pages do not get yet; Rishi is a voice of the Mac |
 | voice_rate | 1.0 | the pace of that voice: 1 is normal, from 0.7 to 1.5 |
 
 ## Lines for time and steering

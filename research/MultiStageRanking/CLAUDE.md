@@ -12,7 +12,7 @@ A learning repository on multi-stage ranking systems (retrieval -> ranking -> re
 | `review/` | One file per review discussion; one entry per question the user asked | Re-learning material. **Check existing entries before answering a review question** |
 | `trajectory.md` | How to teach this user | Pattern, not content. **Read before teaching** |
 | `learn/` | The site, RecSys Lab: all of core taught in order, one HTML tree page for each of A1, A2 and B1-B9, with figures | Derived from core, for reading. **Fix core first, then the notes** |
-| `mock/` | Mock system design interviews: questions, interviewer personas, and the interview room on claude.ai (`mock/app/`) | Practice for the collaborator; Section D of the index links to it. **Read `mock/CLAUDE.md` before changing it** |
+| `mock/` | Mock system design interviews: questions, interviewer personas, the interview room on claude.ai (`mock/app/`), and the logs of finished interviews (`mock/logs/`) | Practice for the collaborator; Section D of the index links to it. **Read `mock/CLAUDE.md` before changing it** |
 
 **They are not interchangeable.** `core/` holds what is true. `trajectory.md` holds how to teach it, and must never duplicate core content - it did once and went stale immediately. `weakness/` holds what was hard. `qa/` holds what was asked in the learning loop, verbatim. `review/` holds what the user was unsure of in a review pass, explained so each point can be re-learned on its own. `learn/` holds core rewritten as worked lessons; it adds examples and figures, never facts that core does not hold.
 
@@ -33,7 +33,7 @@ MultiStageRanking/
     build.py           refreshes each page's navigation bars and writes index.html (no page has an md source)
     check.py           ASCII, figure ids, tree checks, JS errors in headless Chrome, links, style lint, screenshots
     authoring/         LEARNING-DESIGN.md (tree pages), tree-moves.md (old -> new numbers), partc-not-in-core.md (Section C claims core lacks), partc-preferences.md (the reader's own frame for the Section C designs, one logged preference at a time), audit-2026-12-12.md (the audit of every page, and the decisions it left open), GUIDE.md (topic, sentence, figure and grounding rules), example.md, new-outline/ (the outline, index script, maps)
-  mock/                mock interviews (see mock/CLAUDE.md): questions/, interviewers/, what-to-look-for.md, app/ (the interview room on claude.ai; Section D of the index links to it)
+  mock/                mock interviews (see mock/CLAUDE.md): questions/, interviewers/, what-to-look-for.md, app/ (the interview room on claude.ai; Section D of the index links to it), logs/ (the finished interviews)
 ```
 
 ## RecSys Lab, the Site (`learn/`)

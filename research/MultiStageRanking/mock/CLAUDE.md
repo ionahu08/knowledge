@@ -12,6 +12,7 @@ Set up on 2026-12-22 at the collaborator's request: the person who asked for the
 | `interviewers/` | Interviewers with different styles, one md file each |
 | `what-to-look-for.md` | What every interviewer looks for, in every question: a good round, the success indicators and the red flags |
 | `app/` | The interview room: a claude.ai page where Claude plays the interviewer |
+| `logs/` | The collaborator's finished interviews: one md file each, with the feedback and the transcript |
 
 ```
 mock/
@@ -24,8 +25,12 @@ mock/
     data.js        built by build.py from questions/, interviewers/ and what-to-look-for.md; never edit it by hand
     build.py       reads the md files and writes data.js
     artifact.json  where the room lives on claude.ai: slug and url
-    test/          run.py, stub.js, drive.js: one whole session in headless Chrome against a fake Claude, a fake dictation and a fake voice, then a start of each question with each interviewer
+    test/          run.py, stub.js, drive.js: one whole session in headless Chrome against a fake Claude, a fake dictation and fake voices, then a start of each question with each interviewer
                    real.mjs: the drawing board, and the start of the microphone, under real mouse, wheel, keyboard and touch input (node 22 or later)
+  logs/
+    collect.py     moves the logs that the room saved from ~/Downloads into this folder, and writes README.md
+    README.md      the table of all logs; never edit it by hand
+    DATE-TIME-qNN-name.md, and a .png with the board when something was drawn
 ```
 
 ## Questions (`questions/`)
@@ -70,13 +75,15 @@ Each file is one fictional persona: who they are, their characteristics, how a s
 |---|---|---|---|
 | 01 | Morgan, the depth prober | takes two parts of the design deeper, to the edge of what the candidate knows | rounded, 1.0 |
 | 02 | Riley, the silent one | says almost nothing and gives no hints: the candidate keeps the structure, the time and the deep dives | glassy, 0.85 |
-| 03 | Sam, the skeptic | challenges most choices, sometimes by arguing for a weaker option on purpose | buttery, 1.1 |
-| 04 | Jordan, the curveball | changes one requirement at a time and watches the design adapt | airy, 1.0 |
-| 05 | Quinn, the data and labels specialist | spends the deep dives on the rows, the labels and the metrics that would show a bad label | glassy, 1.1 |
+| 03 | Sam, the skeptic | challenges most choices, sometimes by arguing for a weaker option on purpose | Daniel, 1.1 |
+| 04 | Jordan, the curveball | changes one requirement at a time and watches the design adapt | Rishi, 1.0 |
+| 05 | Quinn, the data and labels specialist | spends the deep dives on the rows, the labels and the metrics that would show a bad label | Rishi, 1.15 |
 | 06 | Taylor, the modeling specialist | takes the model apart: architecture, heads, loss and calibration | rounded, 1.15 |
-| 07 | Alex, the production engineer | takes the model into production: daily training, serving-time features, monitoring and launches | buttery, 0.9 |
+| 07 | Alex, the production engineer | takes the model into production: daily training, serving-time features, monitoring and launches | Daniel, 0.9 |
 | 08 | Avery, the checklist driver | leads area by area with direct questions and cuts long answers short | airy, 1.2 |
 | 09 | Jamie, the collaborator | thinks aloud and offers ideas, some of them flawed on purpose | rounded, 0.85 |
+
+**Voices that fit the names** (the collaborator, 2026-12-30): "Can you based on possible gender for these names and assign voices with gender. because I feel most of the voice right now are female voices". So Sam, Jordan, Quinn and Alex have a man's voice, and the other five have a woman's. Every one of these names can be either, so the split is Claude's choice. Of Claude's voices, only Mellow sounds like a man to the collaborator, and Claude does not offer Mellow to pages. So these four name two voices in order, "mellow, Daniel" or "mellow, Rishi". Daniel and Rishi are voices of the Mac. They are used until pages get Mellow, and then Mellow takes over by itself.
 
 **ML design only** (the collaborator, 2026-12-27): "remember this is ML focused interview, not product focused." Every interviewer runs an ML system design round, so a product lead was left out. The production engineer stays at the collaborator's request ("let's keep production engineer"), and the round stays an ML design round ("it's an ML design, this will not be changed"): Alex asks about the model's life in production, never about databases, queues, caches or sharding.
 
@@ -92,7 +99,7 @@ Each area gets Deep, Solid, Thin or Missing, and a table turns the levels into t
 
 **Another question than Q01.** The examples in the interviewers' tables come from Q01. Each file says that for another question the interviewer keeps the probe and takes its content from that question's file. The other lines fit any question (2026-12-28).
 
-The room reads these parts of a persona file: the title `# Interviewer NN: Name, style`, the bullets under `## Who Name is`, the `### Time` table (its phases and minutes; a phase such as "Deep dives" needs no matching area), and two tables only the room uses. `## Settings for the app` sets the length, who drives, how often the interviewer interrupts, the hints per area (0 means none), the long-answer limit, the idle time, and the voice: `voice` is one of the four Claude voices (buttery, airy, glassy or rounded) and `voice_rate` its pace, from 0.7 to 1.5. Claude offers only four voices, so the nine interviewers share them, and the pace tells apart those that share one. `build.py` warns when a voice is not one of the four, or when two interviewers have the same voice at the same pace. `## Lines for time and steering` holds the lines the room says itself on the clock.
+The room reads these parts of a persona file: the title `# Interviewer NN: Name, style`, the bullets under `## Who Name is`, the `### Time` table (its phases and minutes; a phase such as "Deep dives" needs no matching area), and two tables only the room uses. `## Settings for the app` sets the length, who drives, how often the interviewer interrupts, the hints per area (0 means none), the long-answer limit, the idle time, and the voice. `voice` is one of the four Claude voices (buttery, airy, glassy or rounded), or a list in order such as "mellow, Daniel": the room takes the first one that is there, and a name with a capital letter is a voice of the computer. `voice_rate` is the pace, from 0.7 to 1.5. The nine interviewers share a few voices, and the pace tells apart those that share one. `build.py` warns when a voice is neither, or when two interviewers have the same voice at the same pace. `## Lines for time and steering` holds the lines the room says itself on the clock.
 
 ## The interview room (`app/`)
 
@@ -103,6 +110,13 @@ The room reads these parts of a persona file: the title `# Interviewer NN: Name,
 **Talking.** Talk uses the `dictation` capability: the platform turns speech into text with Anthropic's speech-to-text, the same service as claude.ai's dictation, and the page gets the words, never the sound. So the interviewer reads a transcript; it does not hear tone or pace. Dictation works in Chromium browsers and in the Claude desktop app's main window. Elsewhere the Talk button is hidden and the candidate types. The first Talk in a view asks the viewer's permission.
 
 **The voice.** Voice uses the `tts` capability: the platform reads the interviewer's words aloud, in the persona's voice and pace, and the page never gets the sound. It reads each reply and each line the room says on the clock; the text stays on screen. It is off until the viewer presses Voice, and the browser remembers the choice. It works in about the same places as dictation; elsewhere the button is hidden. The platform cannot listen and speak at once, so with the voice on, Enter ends a spoken turn and the microphone waits ("Paused") while the interviewer thinks and speaks. When the interviewer has finished, the room listens again by itself (the collaborator, 2026-12-29: "when the interviewer finished talking, turn it automatically to listen"). An earlier Enter, Talk or Stop voice takes the turn at once. The platform's rule is that listening starts from a click or a key press, so it may refuse the room's own start. Then the room plays two short notes, the Talk button and the line beside it say "Your turn", and any key, click or tap starts the microphone; Enter, and the buttons outside the board, keep their own meaning. The room does the same when the page was hidden, and when the speech service fails in the middle of a turn. An Enter in the first 1.5 seconds after the room's own start ends no turn, because it may be a habit. Stop voice, in the band at the top, also ends a reading after the interview ends. The platform's own Stop, or Escape outside a text box, also ends it; the platform then speaks again only after a fresh press, so the room turns the voice off for that view and asks for a press of Voice.
+
+**A voice of the computer.** An interviewer with a man's voice is read by the browser's own speech (`speechSynthesis`), with the same turns, the same Stop voice and the same Escape. Four rules hold (`readLine()` and `ownVoice()` in `index.html`):
+
+- The room asks the platform before each line whether reading aloud is still allowed. When the viewer has turned it off for this page, the computer's voice stays silent too.
+- Only a voice on the computer itself is used, because the browser's other voices send the words to the browser's maker.
+- A better version of the same voice is taken when the Mac has it: "Daniel (Premium)", then "Daniel (Enhanced)", then "Daniel".
+- Without such a voice, on another computer, Claude's own default voice reads the words.
 
 **One session.**
 
@@ -121,6 +135,7 @@ The room reads these parts of a persona file: the title `# Interviewer NN: Name,
    - **What Claude gets:** when the board has changed since the last send, the next message carries a PNG of the whole drawing, wherever the view is (dark on white in both themes, about 1.2 megapixels at most), and a line with the board's typed text and the arrows between labeled boxes. In that line " / " marks a new line.
    - The board and its view are kept with the session.
 7. The feedback is one call at the complex tier with the full md files, the time used and planned per part, and the final board as an image. It returns JSON: a level per area (Deep, Solid, Thin, Missing or Not reached), the signal by the persona's rule, the use of time, one entry per success indicator and, when the question lists its own signals, one per signal (Shown, Partly or Not shown), the red flags that the candidate did not correct, each with its moment and what to say instead, 3 strengths, up to 3 gaps each with what to say and the repo topics to read, and one thing to practice.
+8. "Save to the log" makes one file of the finished session (see "The log"). The button stands in the side panel, below the feedback, and on the page of a feedback that failed. "New session" asks once more while the finished session is not in the log.
 
 A session is kept in the viewer's browser (localStorage, one per question) and comes back paused. A session saved before an update keeps its interviewer, so a new random pick needs New session. It keeps the names of its phases too, so after a change of the time plan each phase finds its new place (`refit()` in `index.html`). Pasted images are not kept after a reload.
 
@@ -129,7 +144,21 @@ A session is kept in the viewer's browser (localStorage, one per question) and c
 1. Edit the md files or `app/index.html`.
 2. Run `python3 mock/app/build.py`, then `python3 mock/app/test/run.py`. It must print `room test: OK`. Add `--shots DIR` to save screenshots, then look at them. After a change to the board, to the keys, to the microphone or to the typing box, also run `node mock/app/test/real.mjs`, which must print `real input: OK`: a script's own events do not show what the browser does by itself, such as scrolling a frame to the cursor.
 3. Republish with `publish_files`: slug from `artifact.json`, base version from `get_artifact`, files `index.html` and `data.js`.
-4. A new capability is declared before the code that uses it is published. The room uses `sample` with images, `dictation` and `tts`.
+4. A new capability is declared before the code that uses it is published. The room uses `sample` with images, `dictation`, `tts` and `downloads`.
+
+## The log (`logs/`)
+
+**The way of a log** (the collaborator, 2026-12-30). They wanted to "keep all traces of interview and feedback", with a button that sends them back "as a log for mock interviews", and "the log should be within mock folder". A page on claude.ai cannot write into this folder. So they chose this way out of three:
+
+1. After the interview they press "Save to the log" in the room and confirm. The file `mock-DATE-TIME-qNN-name.md` goes to their Downloads folder.
+2. They ask Claude Code to collect the mock logs. Claude runs `python3 mock/logs/collect.py`, which moves the files into `mock/logs/` and writes the table in its README.md.
+3. Claude reads each new log, then commits `mock/logs/` and pushes.
+
+**The logs are public.** The repository is public, and the collaborator chose to commit and push the logs with the rest. Read a new log before the commit all the same: when it names a real person, or holds a secret or inside numbers of a company, ask the collaborator first.
+
+**What a log holds:** the date, the question, the interviewer, the signal and the time used; the feedback; the time per part; the whole transcript with its times; the interviewer's private notes; the board as text and as a picture. A pasted image is not kept, only the interviewer's description of it. The last line holds the same facts as JSON, for the table. A log is a record, so never edit one.
+
+**The script** never overwrites a log: another version of the same session, for example saved before and after the feedback, gets the ending -2. It leaves every file alone that is not a log of the room. It turns typed quotes, dashes and arrows into plain ASCII.
 
 ## Status
 
@@ -168,3 +197,5 @@ Later on 2026-12-29 C1.6.5 Focused models in production became C1.6.3.5, part 5 
 Later on 2026-12-29 the collaborator asked for two features of Excalidraw on the drawing board: zooming and moving the canvas, and Shift+Enter for a new line in a text (point 6 of "One session"). Before that the board was a fixed sheet of 1400 x 875, and a text had one line. A drawing saved before opens with all of it in view. Claude added a few things that go with the two features: a label moves, takes a color and is deleted with its box, except that the title of a large frame moves alone; a box grows when its label does not fit; Escape keeps the typed text, which it dropped before; and Undo and Redo stand beside the zoom buttons. The room on claude.ai was updated the same day (version 1798604861-8f57), also with the topic numbers of the paragraph above. Its files match `app/index.html` and `app/data.js` of that day.
 
 Later on 2026-12-29, after a mock interview in the room, the collaborator reported that a box could not be selected again to edit its text, and suggested "a mode of just selection". The Box tool stayed active after each box, so a click on a box did nothing. Select replaces Move and works like Excalidraw's (point 6 of "One session"). They also asked that the room listens again by itself when the interviewer has finished (see "The voice"). Claude fixed three things found on the way: the title of a frame drawn around boxes stood on top of them; with such a frame, the text for the interviewer lost the arrows between the boxes in it; and the toolbar was cut off on a narrow board. The fake dictation in the test now follows the platform's rule, and refuses a start without a press. Whether claude.ai accepts the room's own start is not known yet, because it has only been tested against the fake one. The room on claude.ai was updated the same day (version 1798610557-1372). Its files match `app/index.html` and `app/data.js` of that day.
+
+On 2026-12-30 the collaborator asked for a way to keep each interview with its feedback in this folder (see "The log"), and for voices that fit the interviewers' names (see "Voices that fit the names" and "A voice of the computer"). `downloads` was declared on the room for the log. Sam, Quinn, Jordan and Alex moved from Claude's voices to the Mac's own, and Quinn's pace went from 1.1 to 1.15. Claude added a few things that go with the log: "New session" asks once more while a finished session is not saved, and the button also stands on the page of a feedback that failed. In headless Chrome on the collaborator's Mac the room found Daniel and Rishi and took turns with them; the sound was off. Not checked yet: how the two voices sound in a round, the save on claude.ai itself, and the computer's voices in the Claude desktop app. The room on claude.ai was updated the same day (version 1798620500-faf4). Its files match `app/index.html` and `app/data.js` of that day.

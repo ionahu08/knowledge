@@ -241,6 +241,8 @@ header .who{font-size:14px;opacity:.92}
    <button type="button" id="hint" disabled>Ask for a hint</button>
    <button type="button" id="end" disabled>End and get feedback</button>
    <button type="button" id="copy" disabled>Copy transcript</button>
+   <button type="button" id="toLog" class="toLog" hidden>Save to the log</button>
+   <p id="logNote" role="status" hidden></p>
    <button type="button" id="fresh" disabled>New session</button>
   </section>
   <section><h2>Claude</h2><p id="status">Connecting to Claude...</p></section>
@@ -269,6 +271,7 @@ let pending = [];               // images waiting in the composer: {id, blob, ur
 let dict = null, dictOff = false, micState = 'idle', spoke = false, sending = false;   // talking: dictation, its state, whether the draft holds spoken words
 let talkMode = false;           // the candidate answers by voice: the microphone is on, or waits while the interviewer speaks
 let opening = 0, micTry = 0, autoMic = false, autoAt = 0, needPress = '';   // a start() without an answer yet; whether the room made the last one, and when; what the room says while a press has to start the microphone
+let downloads = null, logging = false;      // the log: the platform's file saver, and whether a save is under way
 let tts = null, ttsOff = false, ttsState = 'idle', ttsCalls = 0, voiceOn = (() => { try { return localStorage.getItem(VOICE_KEY) === '1'; } catch (e) { return false; } })();   // the interviewer's voice
 const blobs = new Map();        // image id -> Blob, kept for this page view only
 const urls = new Map();         // image id -> object URL for display
@@ -395,12 +398,12 @@ function startCard() {
   c.append(node('h2', '', 'Q' + Q.num + ' ' + Q.title), node('p', '', Q.prompt));
   const ul = node('ul');
   ['Press Start and one of the ' + M.interviewers.length + ' interviewers is picked at random. Each has a style of their own. The clock starts at once.',
-   'Answer by typing, or press Talk and speak. Pause to think as long as you like: nothing is sent until you press Enter. Talk works in Chrome and in the Claude desktop app.',
+   'Answer by typing, or press Talk and speak. Nothing is sent until you press Enter, so take your time. Talk works in Chrome and the Claude desktop app.',
    'Press Voice to hear the interviewer speak, in a voice and at a pace of their own. While the interviewer speaks, the microphone waits, and then it listens again. Press Enter to answer earlier. Voice works where Talk does.',
    'Press Board to draw your design. Each time you send, the interviewer sees the board as it is then. You can also paste or drop diagrams as images.',
    'The interviewer asks follow-up questions, keeps time, and moves you on when an area runs long.',
    'Say or type "time?" for the clock, "hint" for a hint, "pause" to stop the clock and "end" to finish.',
-   'When the round ends, you get written feedback with the repo topics to read.'].forEach(t => ul.append(node('li', '', t)));
+   'At the end you get written feedback with the repo topics to read. "Save to the log" keeps it, with the transcript and the board.'].forEach(t => ul.append(node('li', '', t)));
   c.append(ul, node('p', 'hint', 'Each reply uses your own Claude plan, as a chat message does. The first reply asks for your permission.'));
   const bar = node('div', 'bar');
   const all = node('a', '', 'All questions'); all.href = '#questions';
@@ -644,7 +647,7 @@ const ERR = {
   transform_error: 'The page sent a request Claude could not take. Copy the transcript and report it.',
   prompt_too_large: 'The session is too long to send. End it and get feedback.',
   rate_limited: 'Claude is busy. Wait a minute, then press Retry.',
-  usage_limit: 'You have reached your Claude plan\'s usage limit. Your session stays here: press Retry when the limit resets.',
+  usage_limit: 'You have reached your Claude plan\'s usage limit. Your session stays here: try again when the limit resets.',
   session_expired: 'Sign in to claude.ai again, then press Retry.',
   image_rejected: 'Claude could not take that image. Press Retry to send the text without it, then paste the diagram again as a PNG or JPEG.',
   images_unavailable: 'This view cannot send images. Press Retry to send the text alone.',
@@ -778,6 +781,7 @@ function finish() {
 }
 
 /* ---------- feedback ---------- */
+const timeParts = () => IV.plan.map((p, i) => p.phase + ' ' + (used(i) ? fmt(used(i)) : 'not reached') + ' of ' + p.minutes + ' min');
 function transcript(forCopy) {
   const out = [];
   if (forCopy) out.push('# Mock interview: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '. Time used: ' + fmt(el()) + ' of ' + fmt(total()) + '.', '');
@@ -801,7 +805,7 @@ function feedbackPrompt(tr, withBoard) {
 '', '=== WHAT EVERY INTERVIEWER LOOKS FOR ===', M.look.md,
 '', '=== THE TRANSCRIPT ===', tr,
 '', '=== YOUR PRIVATE NOTES FROM THE SESSION ===', S.notes.map(n => '[' + fmt(n.at) + ', ' + n.phase + '] ' + n.note).join('\n') || '(none)',
-'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Time per part, used of planned: ' + IV.plan.map((p, i) => p.phase + ' ' + (used(i) ? fmt(used(i)) : 'not reached') + ' of ' + p.minutes + ' min').join('; ') + '. Where these parts and the transcript disagree, trust the transcript.',
+'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Time per part, used of planned: ' + timeParts().join('; ') + '. Where these parts and the transcript disagree, trust the transcript.',
 '', 'Reply with only one JSON object of this shape:',
 '{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "time": "one or two sentences on the use of time", "areas": [{"name": "Problem navigation", "level": "Deep | Solid | Thin | Missing | Not reached", "why": "one sentence"}], "indicators": [{"name": "' + M.look.indicators[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}], "red_flags": [{"name": "' + M.look.flags[0] + '", "moment": "the moment it showed, quoted or described", "instead": "what a good answer says there"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}]' : '') + '}',
 '"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '). "indicators" has one entry for each success indicator (' + M.look.indicators.join('; ') + '), in this order. "red_flags" has an entry only for a red flag (' + M.look.flags.join('; ') + ') that the transcript shows and that the candidate did not correct; otherwise it is an empty list. Give 3 strengths, and up to 3 gaps, the most important first. If the candidate said little, say so plainly and mark unreached areas "Not reached".' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Judge each one by its row in the question file. The signals do not change the levels or the overall signal.' : '')
@@ -811,6 +815,7 @@ function feedbackPrompt(tr, withBoard) {
 async function feedback(again) {
   if (!S || busy) return;
   hush();
+  $('logNote').hidden = true;      // a file saved before does not hold the feedback that comes now
   const box = $('fb'); box.textContent = '';
   $('log').hidden = true; box.hidden = false;
   box.append(node('h2', '', 'Feedback'));
@@ -834,7 +839,7 @@ async function feedback(again) {
   if (pic) opts.images = [pic];
   try {
     const r = await s.json(p, opts);
-    S.fb = r && typeof r === 'object' && !Array.isArray(r) ? r : null; save();
+    S.fb = r && typeof r === 'object' && !Array.isArray(r) ? r : null; S.logged = null; save();
     busy = false; ctl = null; renderFb();
   } catch (e) {
     busy = false; ctl = null;
@@ -843,8 +848,9 @@ async function feedback(again) {
     box.textContent = ''; box.append(node('h2', '', 'Feedback'));
     if (e && e.code !== 'cancelled') box.append(node('p', 'err', errText(e)));
     const bar = node('div', 'bar');
-    bar.append(btn('Try again', 'go', () => feedback(true)), btn('Back to the transcript', '', backToLog));
-    box.append(bar);
+    const [lb, told] = logButton('');              // without feedback, the log still holds the transcript and the board
+    bar.append(btn('Try again', 'go', () => feedback(true)), lb, btn('Back to the transcript', '', backToLog));
+    box.append(bar, told);
   } finally { syncButtons(); }
 }
 
@@ -858,15 +864,19 @@ function fbIndicators() { return S.fb && Array.isArray(S.fb.indicators) ? S.fb.i
 function fbFlags() { return S.fb && Array.isArray(S.fb.red_flags) ? S.fb.red_flags.filter(x => x && x.name) : null; }
 
 function fbText() {
-  const f = S.fb || {}, out = ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + (f.signal || ''), '', f.summary || '', ...(f.time ? ['', 'Use of time: ' + f.time] : []), '', '## Areas'];
-  (f.areas || []).forEach(a => out.push('- ' + a.name + ': ' + a.level + '. ' + (a.why || '')));
-  if (fbIndicators().length) { out.push('', '## Success indicators'); fbIndicators().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
-  if (fbSignals().length) { out.push('', '## Signals for this question'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
-  if (fbFlags()) { out.push('', '## Red flags'); if (!fbFlags().length) out.push('None.'); fbFlags().forEach(x => out.push('- ' + x.name + (x.moment ? ' (when: ' + x.moment + ')' : '') + (x.instead ? ' Instead: ' + x.instead : ''))); }
-  out.push('', '## Strengths'); (f.strengths || []).forEach(x => out.push('- ' + x.point + (x.moment ? ' (when: ' + x.moment + ')' : '')));
-  out.push('', '## Gaps'); (f.gaps || []).forEach(x => out.push('- ' + x.point + ((x.what_to_say || x.strong_answer) ? ' What to say: ' + (x.what_to_say || x.strong_answer) : '') + (x.read ? ' Read: ' + x.read : '')));
-  out.push('', '## Practice next', f.practice || '');
-  return out.join('\n');
+  return ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + ((S.fb || {}).signal || ''), '', ...fbLines('## ')].join('\n');
+}
+function fbLines(h) {        // h starts each heading
+  const f = S.fb || {}, out = [f.summary || '', ...(f.time ? ['', 'Use of time: ' + f.time] : []), '', h + 'Areas'];
+  const each = x => (Array.isArray(x) ? x.filter(Boolean) : []);
+  each(f.areas).forEach(a => out.push('- ' + a.name + ': ' + a.level + '. ' + (a.why || '')));
+  if (fbIndicators().length) { out.push('', h + 'Success indicators'); fbIndicators().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
+  if (fbSignals().length) { out.push('', h + 'Signals for this question'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
+  if (fbFlags()) { out.push('', h + 'Red flags'); if (!fbFlags().length) out.push('None.'); fbFlags().forEach(x => out.push('- ' + x.name + (x.moment ? ' (when: ' + x.moment + ')' : '') + (x.instead ? ' Instead: ' + x.instead : ''))); }
+  out.push('', h + 'Strengths'); each(f.strengths).forEach(x => out.push('- ' + x.point + (x.moment ? ' (when: ' + x.moment + ')' : '')));
+  out.push('', h + 'Gaps'); each(f.gaps).forEach(x => out.push('- ' + x.point + ((x.what_to_say || x.strong_answer) ? ' What to say: ' + (x.what_to_say || x.strong_answer) : '') + (x.read ? ' Read: ' + x.read : '')));
+  out.push('', h + 'Practice next', f.practice || '');
+  return out;
 }
 
 function renderFb() {
@@ -914,9 +924,60 @@ function renderFb() {
   if (f.practice) box.append(node('h3', '', 'Practice next'), node('p', '', String(f.practice)));
   const bar = node('div', 'bar');
   const cp = btn('Copy feedback', '', () => copyText(fbText(), cp, box));
-  bar.append(cp, btn('Write it again', '', () => feedback(true)), btn('Back to the transcript', '', backToLog), btn('New session', 'go', freshNow));
-  box.append(bar);
+  const [lb, told] = logButton(' go');
+  const again = btn('New session', '', () => {
+    if (unlogged() && !again.dataset.asked) {
+      again.dataset.asked = '1'; again.textContent = NOT_LOGGED;
+      setTimeout(() => { delete again.dataset.asked; again.textContent = 'New session'; }, 4000);
+    } else freshNow();
+  });
+  bar.append(lb, cp, btn('Write it again', '', () => feedback(true)), btn('Back to the transcript', '', backToLog), again);
+  box.append(bar, told);
   syncButtons();
+}
+
+/* ---------- the log: one Markdown file per finished session. mock/logs/collect.py moves it into the repository ---------- */
+function logFile() {
+  const two = n => String(n).padStart(2, '0'), d = new Date(S.t0), day = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join('-');
+  const time = two(d.getHours()) + ':' + two(d.getMinutes()), f = S.fb || {}, drawn = shapes().length > 0;
+  const data = {v: 1, name: [day, time.replace(':', ''), Q.id, IV.name.toLowerCase()].join('-'), date: day + ' ' + time, question: 'Q' + Q.num + ' ' + Q.title,
+    interviewer: IV.name + ', ' + IV.style, signal: String(f.signal || ''), used: fmt(el()), length: fmt(total()), practice: String(f.practice || ''),
+    board: drawn ? boardCanvas().toDataURL('image/png') : ''};
+  const text = ['# Mock interview: ' + data.question, '', '- Date: ' + data.date, '- Interviewer: ' + data.interviewer, '- Signal: ' + (data.signal || 'no feedback'), '- Time used: ' + data.used + ' of ' + data.length, '',
+    '## Feedback', '', ...(S.fb ? fbLines('### ') : ['No feedback was written for this session.']), '',
+    '## Time per part', '', ...timeParts().map(p => '- ' + p), '',
+    '## Transcript', '', transcript(false).trim() || 'Nothing was said.', '',
+    '## The interviewer\'s notes', '', ...(S.notes.length ? S.notes.map(n => '- [' + fmt(n.at) + ', ' + n.phase + '] ' + n.note) : ['None.']), '',
+    '## Board', '', drawn ? boardText() : 'Nothing was drawn.', '',
+    '<!-- mock-log ' + JSON.stringify(data).replace(/[<>]/g, c => (c === '<' ? '\\u003c' : '\\u003e')) + ' -->', ''].join('\n');
+  return {filename: 'mock-' + data.name + '.md', data: text};
+}
+const NOT_LOGGED = 'Not in the log yet. Press again to discard it';
+const unlogged = () => !!(downloads && S && S.ended && !S.logged);       // nothing else keeps a finished session
+const LOG_ERR = {
+  declined: 'Not saved. Press the button again to save it.',
+  rate_limited: 'Not saved: too many saves just now. Wait a moment, then press the button again.'
+};
+function logButton(cls) {           // the button, and the line that says what became of the file
+  const told = node('p', 'hint');
+  told.setAttribute('role', 'status'); told.hidden = true;
+  return [btn('Save to the log', 'toLog' + cls, () => saveLog(told)), told];
+}
+async function saveLog(told) {
+  if (!downloads || logging || busy || !S || !S.ended) return;
+  const sess = S, tell = t => { told.textContent = t; told.hidden = false; };
+  logging = true; syncButtons();
+  try {
+    const file = logFile();
+    await downloads.save(file);        // nothing is awaited before this, because the platform wants a save to come straight from the click
+    sess.logged = Date.now(); if (S === sess) save();
+    tell('Saved as ' + file.filename + ' in your downloads. To add it to mock/logs, tell Claude Code: "collect the mock logs".');
+  } catch (e) {
+    const c = e && e.code;
+    if (/^(unavailable|not_granted|host_unavailable|capability_\w+)$/.test(c)) { downloads = null; tell('This view cannot save files. Use Copy feedback and Copy transcript, or open the page on claude.ai in a browser.'); }
+    else tell(LOG_ERR[c] || 'The file was not saved' + (c ? ' (' + c + ')' : '') + '. Press the button again.');
+  }
+  logging = false; syncButtons();
 }
 
 async function copyText(text, b, where) {
@@ -1075,14 +1136,72 @@ function chime() {                      // two short soft notes
 }
 
 /* ---------- the interviewer's voice: the tts capability reads the interviewer's words aloud ---------- */
+let claudeVoices = ['buttery', 'airy', 'glassy', 'rounded'];      // the voices Claude offers a page
+let own = [], hushes = 0;       // the lines a voice of the computer is reading; how often the room took the floor from the interviewer
 function speakIv(text) {
   if (!tts || ttsOff || !voiceOn || !IV || !text || micState !== 'idle') return;   // the platform cannot speak while the microphone is on
-  const rate = Number(IV.settings.voice_rate);
-  ttsCalls++;      // add() queues behind a reading under way, so a clock line waits for the reply before it
-  tts.add([{text: String(text).slice(0, 2000), voice: IV.settings.voice || undefined, rate: rate >= 0.7 && rate <= 1.5 ? rate : 1, language: 'en'}])
-    .catch(ttsErr).finally(() => { ttsCalls--; myTurn(); });
+  ttsCalls++;      // a line waits for a reading under way, so a clock line comes after the reply before it
+  readLine(String(text).slice(0, 2000)).catch(ttsErr).finally(() => { ttsCalls--; myTurn(); });
 }
-function hush() { if (tts && (ttsState !== 'idle' || ttsCalls > 0)) tts.stop().catch(() => {}); }
+// A persona names its voices in order, and the first one that is here reads its words. None of the voices Claude offers a page sounds like a
+// man, so some personas name a man's voice of the computer. voices() rejects when the viewer has turned reading aloud off for this page:
+// then the computer's voice may not read the words either.
+async function readLine(text) {
+  const names = String(IV.settings.voice || '').split(',').map(n => n.trim()), r = Number(IV.settings.voice_rate), rate = r >= 0.7 && r <= 1.5 ? r : 1, floor = hushes;
+  const byClaude = () => tts.add([{text, voice: names.find(n => claudeVoices.includes(n)), rate, language: 'en'}]);
+  if (claudeVoices.includes(names[0]) || !window.speechSynthesis) return byClaude();
+  claudeVoices = await tts.voices();
+  const v = claudeVoices.includes(names[0]) ? null : await ownVoice(names);
+  if (floor !== hushes || micState !== 'idle' || document.hidden) throw {code: 'stopped'};        // the candidate took the floor meanwhile, or left the page
+  return v ? byComputer(text, v, rate) : byClaude();
+}
+// The best voice on the computer with one of these names: a Mac can also download an Enhanced or a Premium one. Only a voice that
+// works on the computer itself will do, because the others send the words to the browser's maker.
+async function ownVoice(names) {
+  const list = () => speechSynthesis.getVoices(), best = v => (/premium/i.test(v.name) ? 2 : /enhanced/i.test(v.name) ? 1 : 0);
+  if (!list().length) await new Promise(r => { speechSynthesis.addEventListener('voiceschanged', r, {once: true}); setTimeout(r, 1500); });      // Chrome fills its list late
+  for (const n of names) {
+    const v = list().filter(v => v.localService && /^en/i.test(v.lang) && (v.name === n || v.name.startsWith(n + ' ('))).sort((a, b) => best(b) - best(a))[0];
+    if (v) return v;
+  }
+  return null;
+}
+// One line in a voice of the computer, with the states and the promise that the tts capability has.
+function byComputer(text, voice, rate) {
+  return new Promise((res, rej) => {
+    const u = new SpeechSynthesisUtterance(text.replace(/_/g, ' ').replace(/[*`#]+/g, '')), line = {u, end(code) {
+      if (!line.u) return;
+      line.u = null; clearInterval(line.t);
+      own = own.filter(l => l !== line);
+      if (!own.length) voiceState({state: 'idle', reason: code || 'completed'});
+      if (code) rej({code}); else res();
+    }};
+    u.voice = voice; u.lang = voice.lang; u.rate = rate;
+    u.onstart = () => { if (line.u) voiceState({state: 'speaking'}); };
+    u.onend = () => line.end();
+    u.onerror = e => line.end(/^(interrupted|canceled)$/.test(e.error) ? 'stopped' : e.error === 'not-allowed' ? 'no_gesture' : 'upstream_error');
+    line.t = setInterval(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) line.end(); }, 1000);      // in case the browser never reports the end
+    own.push(line);
+    if (own.length === 1) voiceState({state: 'starting'});
+    speechSynthesis.speak(u);
+  });
+}
+function hush() {
+  hushes++;
+  if (own.length) { speechSynthesis.cancel(); own.slice().forEach(l => l.end('stopped')); }
+  else if (tts && (ttsState !== 'idle' || ttsCalls > 0)) tts.stop().catch(() => {});
+}
+function voiceState({state, reason}) {
+  ttsState = state;
+  if (state === 'idle' && (reason === 'not_granted' || reason === 'unavailable')) ttsOff = true;
+  if (ttsOff && own.length) hush();
+  if (state === 'idle' && reason === 'viewer_stopped' && voiceOn) voiceNeedsPress(false);
+  syncButtons();
+  if (state === 'idle') myTurn();
+}
+// the platform ends its own readings when the page is hidden, and on Escape outside a text box. The computer's voice does the same
+document.addEventListener('visibilitychange', () => { if (document.hidden && own.length) hush(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && own.length && !e.defaultPrevented && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) hush(); });
 function ttsErr(e) {
   const c = e && e.code;      // the words stay on screen whatever happens; busy, stopped and invalid_argument need no word
   if (c === 'not_granted' || c === 'unavailable') { ttsOff = true; syncButtons(); flash('The interviewer\'s voice is off for this page. The replies stay on screen.'); }
@@ -1612,6 +1731,11 @@ function syncButtons() {
   $('end').disabled = !on || busy;
   if (Date.now() - armEnd > 4000) $('end').textContent = ended ? (S.fb ? 'Show the feedback' : 'Get feedback') : 'End and get feedback';
   $('copy').disabled = !on;
+  document.querySelectorAll('.toLog').forEach(b => {
+    b.hidden = !downloads; b.disabled = !ended || busy || logging;
+    b.textContent = on && S.logged ? 'Save to the log again' : 'Save to the log';
+  });
+  if (!ended) $('logNote').hidden = true;
   $('fresh').disabled = !on;
   if (Date.now() - armFresh > 4000) $('fresh').textContent = 'New session';
   $('attach').hidden = !imageLimits();
@@ -1697,13 +1821,14 @@ $('end').addEventListener('click', () => {
   armEnd = 0; finish(); feedback(false);
 });
 $('copy').addEventListener('click', () => { if (S) copyText(transcript(true), $('copy'), $('fb').hidden ? $('log') : $('fb')); });
+$('toLog').addEventListener('click', () => saveLog($('logNote')));
 $('fresh').addEventListener('click', () => {
-  if (Date.now() - armFresh > 4000) { armFresh = Date.now(); $('fresh').textContent = 'Press again to discard this session'; setTimeout(syncButtons, 4100); return; }
+  if (Date.now() - armFresh > 4000) { armFresh = Date.now(); $('fresh').textContent = unlogged() ? NOT_LOGGED : 'Press again to discard this session'; setTimeout(syncButtons, 4100); return; }
   armFresh = 0; freshNow();
 });
 $('sideBtn').addEventListener('click', () => { const o = $('side').classList.toggle('open'); $('sideBtn').setAttribute('aria-expanded', String(o)); });
 window.addEventListener('hashchange', () => route(null));
-window.addEventListener('pagehide', save);
+window.addEventListener('pagehide', () => { save(); hush(); });
 
 /* ---------- start ---------- */
 ready = (async () => {
@@ -1737,15 +1862,14 @@ ready = (async () => {
   syncButtons();
 })();
 (async () => {
+  try { downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { downloads = null; }
+  syncButtons();
+})();
+(async () => {
   try { tts = window.claude && window.claude.use ? await window.claude.use('tts') : null; } catch (e) { tts = null; }
   if (!tts) return;
-  tts.onState(({state, reason}) => {
-    ttsState = state;
-    if (state === 'idle' && (reason === 'not_granted' || reason === 'unavailable')) ttsOff = true;
-    if (state === 'idle' && reason === 'viewer_stopped' && voiceOn) voiceNeedsPress(false);
-    syncButtons();
-    if (state === 'idle') myTurn();
-  });
+  tts.onState(s => { if (!own.length || /^(not_granted|unavailable)$/.test(s.reason)) voiceState(s); });      // while the computer's voice reads, only "turned off" matters
+  if (window.speechSynthesis) speechSynthesis.getVoices();        // Chrome starts to fill its list of the computer's voices only when it is asked
   syncButtons();
 })();
 const hot = window.claude && window.claude.hot;
