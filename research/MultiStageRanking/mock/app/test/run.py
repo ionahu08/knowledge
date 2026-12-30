@@ -59,7 +59,7 @@ def main():
             for name, query in [("start", "?stop=1&theme=light"), ("box", "?stop=3.5&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
                                 ("talk", "?stop=6.2&theme=light"), ("board-empty", "?stop=6.3&theme=light"), ("board", "?stop=6.4&theme=light"), ("board-dark", "?stop=6.4&theme=dark"),
                                 ("board-label", "?stop=6.43&theme=light"), ("board-zoom", "?stop=6.45&theme=light"), ("board-zoom-dark", "?stop=6.45&theme=dark"),
-                                ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
+                                ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("your-turn", "?stop=6.7&theme=light"), ("your-turn-dark", "?stop=6.7&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light"),
                                 ("start-q02", "?stop=1&theme=light"), ("open-q02", "?stop=2&theme=light"),
                                 ("signals", "?stop=17&theme=light"), ("signals-dark", "?stop=17&theme=dark")]:
@@ -69,7 +69,7 @@ def main():
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
             for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-box", "?stop=3.5&theme=dark", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844),
                                       ("phone-board", "?stop=6.4&theme=light", 390, 844), ("phone-board-zoom", "?stop=6.45&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800),
-                                      ("phone-voice", "?stop=6.5&theme=light", 390, 844)]:
+                                      ("phone-voice", "?stop=6.5&theme=light", 390, 844), ("phone-your-turn", "?stop=6.7&theme=light", 390, 844)]:
                 wrap = work / f"wrap-{name}.html"
                 wrap.write_text(f'<!DOCTYPE html><html><body style="margin:0;background:#888"><iframe src="index.html{query}#q01" '
                                 f'style="width:{w}px;height:{h}px;border:0;display:block"></iframe></body></html>')

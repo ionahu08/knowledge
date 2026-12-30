@@ -162,6 +162,8 @@
     await stroke([[0.10, 0.30], [0.20, 0.40], [0.30, 0.50]]);
     ok('6.4 a new box asks for its label', vis($('label')));
     await label('Retrieval');
+    ok('6.4 after a box the board goes back to Select', $('tSelect').getAttribute('aria-pressed') === 'true' && $('tBox').getAttribute('aria-pressed') === 'false');
+    $('tBox').click();
     await stroke([[0.60, 0.30], [0.70, 0.40], [0.80, 0.50]]);
     await label('Ranker');
     $('tArrow').click();
@@ -171,7 +173,7 @@
     $('undo').click(); await sleep(30);
     $('redo').click(); await sleep(30);
     $('undo').click(); await sleep(30);                       // the pen stroke stays undone
-    $('tMove').click();
+    $('tSelect').click();
     await stroke([[0.20, 0.45], [0.20, 0.55], [0.20, 0.60]]);   // drag the Retrieval box down by 0.15 of the board; its label goes with it
     await sleep(900);                                          // the room saves within a second
     const saved = () => JSON.parse(localStorage.getItem('mock-room-v1-q01') || '{}');
@@ -182,10 +184,12 @@
     $('undo').click(); await sleep(30);                       // put the box back, so the arrow joins the two boxes again
     window.__dict.say('Here is the flow.');
     window.__replies.push('What does the ranker see?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"Two boxes, Retrieval and Ranker, an arrow between them","note":"drew the flow"}');
+    await stroke([[0.15, 0.35], [0.15, 0.35]]);               // a click selects the Retrieval box: while the candidate talks, Enter still ends the turn
     cvs.focus();
     cvs.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
-    await sleep(700);
+    const noLabel = !vis($('label')); await sleep(700);
     const cb = lastCall();
+    ok('6.4 with a box selected, Enter ends the spoken turn and opens no text', noLabel && /Here is the flow\./.test(youTurn(cb)), youTurn(cb));
     ok('6.4 board picture attached', cb.opts.images === 1, cb.opts.images);
     ok('6.4 board text sent', /Its typed text: "Retrieval", "Ranker"\./.test(youTurn(cb)) && /Arrows between labeled boxes: Retrieval -> Ranker\./.test(youTurn(cb)) && /a picture of the whole board with this message\. They are attached\./.test(youTurn(cb)), youTurn(cb));
     ok('6.4 board thumbnail in the chat', qa('#log .msg.you img.board').length === 1);
@@ -253,7 +257,7 @@
     const shp = () => JSON.parse(drawn()), tx = shp().find(s => s.t === 'text' && s.s.startsWith('Top 500')), tb = shp().filter(s => s.t === 'box').pop();
     ok('6.45 Enter finishes a label of three lines', !vis(L) && tx && tx.s === 'Top 500\nper request\nfrom 4 sources', JSON.stringify(tx));
     ok('6.45 the box grows to hold them, with the label in its middle', tb && tb.h === 112 && tb.w > 180 && Math.abs(tb.x + tb.w / 2 - tx.x) < 1 && Math.abs(tb.y + tb.h / 2 - tx.y) < 1, JSON.stringify([tb, tx]));
-    $('tMove').click(); const [mx, my] = over(v11, tx.x, tx.y), pair = () => shp().filter(s => s.s === tx.s || (s.t === 'box' && s.w === tb.w && s.h === tb.h));
+    $('tSelect').click(); const [mx, my] = over(v11, tx.x, tx.y), pair = () => shp().filter(s => s.s === tx.s || (s.t === 'box' && s.w === tb.w && s.h === tb.h));
     dragBy(mx, my, 20, 10); $('cRed').click(); await sleep(900); const g1 = pair(), dd = [20 / v11.k, 10 / v11.k];
     ok('6.45 a drag on a label moves its box too, and a color goes to both', g1.length === 2 && g1.every(s => s.c === 'red' && same([s.x, s.y], s.t === 'box' ? [tb.x + dd[0], tb.y + dd[1]] : [tx.x + dd[0], tx.y + dd[1]], 2)), JSON.stringify([tb, tx, g1]));
     keyOn('Delete'); await sleep(900); const g2 = pair().length; $('undo').click(); $('undo').click(); $('undo').click(); $('cInk').click(); await sleep(900);
@@ -261,10 +265,34 @@
     const [fx, fy] = over(v11, tb.x + tb.w / 2, tb.y + tb.h / 2), n0 = drawn();
     await boxAt(fx - 150, fy - 130, 300, 240); put('Stage 1'); keyOn('Enter', {}, L); await sleep(900);
     const title = () => shp().find(s => s.s === 'Stage 1'), t0 = title(), rest = () => JSON.stringify(shp().filter(s => s.s !== 'Stage 1')), r0 = rest(), [tx0, ty0] = over(await viewNow(), t0.x, t0.y);
-    $('tMove').click(); dragBy(tx0, ty0, 0, -90); await sleep(900);
+    $('tSelect').click(); dragBy(tx0, ty0, 0, -90); await sleep(900);
+    ok('6.45 the title of a frame drawn around a box stands above that box', bbox(t0).y + bbox(t0).h <= tb.y && shp().some(b => b.t === 'box' && holds(b, tb) && holds(b, bbox(t0))), JSON.stringify([t0, tb]));
     ok('6.45 the title of a frame moves alone', rest() === r0 && same([title().x - t0.x, title().y - t0.y], [0, -90 / v11.k], 2), JSON.stringify([t0, title(), shp()]));
     $('undo').click(); $('undo').click(); $('undo').click(); await sleep(900);
     ok('6.45 the drawing is back as it was', drawn() === n0, drawn());
+    const opened = () => (vis(L) ? L.value : null), dbl = (x, y) => { pe('pointerdown', x, y); pe('pointerup', x, y); pe('pointerdown', x, y); pe('pointerup', x, y); cvs.dispatchEvent(new MouseEvent('dblclick', {clientX: x, clientY: y, bubbles: true, cancelable: true})); };
+    const vs = await viewNow(), [ex, ey] = over(vs, tb.x + 2, tb.y + 2), [ix, iy] = over(vs, tb.x - 40, tb.y - 40), [ox, oy] = over(vs, tb.x + tb.w + 40, tb.y + tb.h + 40);
+    $('tBox').click(); dbl(ex, ey); const byBox = opened(); keyOn('Escape', {}, L);
+    ok('6.45 the Box tool does not keep a box from being opened', byBox === tx.s && $('tSelect').getAttribute('aria-pressed') === 'true', byBox);
+    $('tText').click(); pe('pointerdown', ex, ey); pe('pointerup', ex, ey); const byText = opened(); keyOn('Escape', {}, L);
+    ok('6.45 the Text tool opens the text of a box', byText === tx.s, byText);
+    await boxAt(ix - 60, iy - 60, ox - ix + 120, oy - iy + 120); keyOn('Escape', {}, L); dbl(ex, ey); const inFrame = opened(); keyOn('Escape', {}, L);
+    ok('6.45 a frame drawn later does not hide the box in it', inFrame === tx.s, inFrame);
+    $('undo').click();
+    // a frame with no room for a title grows up, and grows again when the title gets a second line
+    const [qx, qy] = over(vs, tb.x, tb.y), frameOf = () => shapes().find(b => b.t === 'box' && b.w > tb.w && holds(b, tb)), stage2 = () => shapes().find(s => /^Stage 2/.test(s.s));
+    await boxAt(qx - 14, qy - 14, tb.w * vs.k + 28, tb.h * vs.k + 28); const frameA = {...frameOf()}, inOrder = () => holds(frameOf(), bbox(stage2())) && bbox(stage2()).y + bbox(stage2()).h <= tb.y && Math.abs(frameOf().y + frameOf().h - frameA.y - frameA.h) < 1;
+    put('Stage 2'); keyOn('Enter', {}, L); const frameB = {...frameOf()}, roomy = inOrder(); dbl(...over(vs, stage2().x, stage2().y)); put('Stage 2\nonline'); keyOn('Enter', {}, L);
+    ok('6.45 a frame with no room for its title grows up', roomy && inOrder() && frameB.h > frameA.h && frameOf().h > frameB.h, JSON.stringify([frameA, frameB, frameOf(), stage2(), tb]));
+    $('undo').click(); $('undo').click(); $('undo').click();
+    const beforeFrames = B().shapes, mkText = (s, x, y) => ({t: 'text', c: 'ink', x, y, s, a: 'c'}), mkBox = (x, y, w, h) => ({t: 'box', c: 'ink', x, y, w, h}), mkArrow = (x1, x2) => ({t: 'arrow', c: 'ink', x1, y1: 240, x2, y2: 240});
+    B().shapes = [mkBox(100, 200, 200, 80), mkText('Retrieval', 200, 240), mkBox(420, 200, 200, 80), mkText('Ranker', 520, 240), mkArrow(308, 412), mkBox(60, 130, 600, 200), mkText('Online', 360, 155), mkBox(760, 200, 160, 80), mkText('Auction', 840, 240), mkArrow(662, 755)];
+    const toldArrows = boardText(); B().shapes = beforeFrames;
+    ok('6.45 Claude reads the arrows between the boxes of a frame, and the arrow from the frame', /Arrows between labeled boxes: Retrieval -> Ranker; Online -> Auction\./.test(toldArrows), toldArrows);
+    pe('pointerdown', ix, iy); pe('pointermove', ox, oy); pe('pointerup', ox, oy); $('cGreen').click(); const green = shapes().filter(s => s.c === 'green').map(s => s.t).join();
+    ok('6.45 a drag from an empty place selects what it goes around', green === 'box,text', green);
+    $('undo').click(); $('cInk').click(); await sleep(900);
+    ok('6.45 and all of it can be undone', drawn() === n0, drawn());
     cvs.dispatchEvent(new MouseEvent('dblclick', Object.assign({bubbles: true, cancelable: true}, (([x, y]) => ({clientX: x, clientY: y}))(over(await viewNow(), tb.x + 8, tb.y + 8)))));
     ok('6.45 a double-click on a box opens its own label', vis(L) && L.value === tx.s, L.value);
     keyOn('Escape', {}, L); await sleep(50);
@@ -307,7 +335,7 @@
     const starts0 = window.__dict.starts;
     enter(); await sleep(700);
     ok('6.5 reply read in the persona voice', lastLine().text === 'Which window, and why?' && lastLine().voice === MV.voice && lastLine().rate === Number(MV.voice_rate) && lastLine().language === 'en', JSON.stringify(lastLine()));
-    ok('6.5 microphone waits while the interviewer speaks', window.__dict.state === 'idle' && window.__dict.starts === starts0 && $('talk').getAttribute('aria-pressed') === 'true' && /Paused/.test($('talk').textContent) && /Morgan is speaking\. Press Enter to answer\./.test($('keys').textContent), window.__dict.state + ' | ' + $('talk').textContent + ' | ' + $('keys').textContent);
+    ok('6.5 microphone waits while the interviewer speaks', window.__dict.state === 'idle' && window.__dict.starts === starts0 && $('talk').getAttribute('aria-pressed') === 'true' && /Paused/.test($('talk').textContent) && /Morgan is speaking\. Wait, or press Enter to answer now\./.test($('keys').textContent), window.__dict.state + ' | ' + $('talk').textContent + ' | ' + $('keys').textContent);
     ok('6.5 Stop voice shown while speaking', window.__tts.state === 'speaking' && vis($('hush')), window.__tts.state);
     if (STOP <= 6.5) return out();
     enter(); await sleep(150);
@@ -329,13 +357,58 @@
     window.__tts.hold = false;
     enter(); await sleep(150);
     ok('6.6 Enter listens again', window.__dict.state === 'listening' && window.__tts.state === 'idle', window.__dict.state);
+
+    // the interviewer has finished: the room listens again by itself. Where the platform wants a press, any key or click will do
+    const D = window.__dict, V = window.__tts, micNow = () => [D.state, $('talkTxt').textContent, $('keys').textContent, 'starts ' + D.starts, 'refused ' + D.refused].join(' | ');
+    const round = async (said, reply) => { D.say(said); window.__replies.push(reply.error ? reply : reply + '\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":""}'); await sleep(1600); enter(); await sleep(700); };
+    V.hold = true; D.strict = false;
+    await round('Day one holds most of them.', 'And the late ones?');
+    const wait67 = D.state === 'idle' && V.state === 'speaking'; V.finish(); await sleep(60);
+    ok('6.7 when the interviewer has finished, the room listens again', wait67 && D.state === 'listening' && $('talkTxt').textContent === 'Listening', micNow());
+    const n67 = window.__calls.length; enter(); await sleep(150);
+    ok('6.7 an Enter out of habit just then ends no turn', window.__calls.length === n67 && D.state === 'listening' && /Listening\. Speak, then press Enter\./.test($('keys').textContent), micNow());
+    await sleep(1600); D.strict = true; enter(); await sleep(200);
+    ok('6.7 an Enter with nothing said keeps listening', window.__calls.length === n67 && D.state === 'listening' && /Nothing to send yet/.test($('keys').textContent), micNow());
+    D.strict = true; await sleep(5000);                        // the flash clears
+    await round('The late ones get a correction.', 'Which one?'); const r67 = D.refused; V.finish(); await sleep(60);
+    ok('6.7 where the platform wants a press, the room asks for it', D.state === 'idle' && D.refused === r67 + 1 && $('talkTxt').textContent === 'Your turn' && $('keys').classList.contains('turn') && /Press any key or click, then speak/.test($('keys').textContent), micNow());
+    if (STOP <= 6.7) return out();
+    keyOn('Shift'); await sleep(40); const still = D.state; keyOn('b'); await sleep(60);
+    ok('6.7 any key starts it, and keeps its own meaning', still === 'idle' && D.state === 'listening' && $('tBox').getAttribute('aria-pressed') === 'true' && !$('keys').classList.contains('turn'), still + ' ' + micNow());
+    await round('A model of the delay.', 'How is it trained?'); V.finish(); await sleep(60);
+    pe('pointerdown', X, Y); pe('pointerup', X, Y); await sleep(60);
+    ok('6.7 a click on the board starts it too', D.state === 'listening', micNow());
+    await round('On the delays we saw.', 'Okay. How long do you wait?'); $('hush').click(); await sleep(60);
+    ok('6.7 after Stop voice it is the candidate\'s turn at once', V.state === 'idle' && D.state === 'listening', micNow());
+    // no reply came, so there is nothing to answer yet; a retry is read aloud again, and then the room listens
+    await round('Seven days.', {error: {code: 'rate_limited', message: 'limit', reason: 'usage_limit'}}); const s67 = D.starts; await sleep(200);
+    ok('6.7 after an error the microphone waits', D.state === 'idle' && D.starts === s67 && /usage limit/.test(lastText('#log .err')), micNow());
+    $('talk').click(); await sleep(60); D.strict = false; const heard67 = D.state, l67 = V.lines.length;
+    window.__replies.push('And after seven days?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":""}'); qa('#log .err button').pop().click(); await sleep(700);
+    ok('6.7 the reply to a retry is read aloud, with the microphone off', heard67 === 'listening' && V.lines.length === l67 + 1 && lastLine().text === 'And after seven days?' && D.state === 'idle', heard67 + ' ' + micNow());
+    $('pause').click(); V.finish(); await sleep(60); const paused67 = D.state; $('pause').click(); await sleep(60);
+    ok('6.7 a paused clock keeps the microphone off, and the clock going on turns it on', paused67 === 'idle' && D.state === 'listening', paused67 + ' ' + micNow());
+    // the platform can end the listening too. Talk stays on, except after the platform's own Stop
+    D.strict = true; D.end('upstream_error'); await sleep(60); const fail67 = micNow(); keyOn('x'); await sleep(60);
+    ok('6.7 after a failure in the middle of a turn, any key goes on', /^idle \| Your turn \| The microphone stopped\. Press any key or click, then go on\./.test(fail67) && D.state === 'listening', fail67 + ' || ' + micNow());
+    D.late = true; D.end('hidden'); await sleep(60); const gone67 = micNow(); document.dispatchEvent(new Event('visibilitychange')); await sleep(100); const back67 = micNow();
+    pe('pointerdown', X, Y); pe('pointerup', X, Y); await sleep(60);
+    ok('6.7 a page that is back from being hidden asks for a press too', /^idle \| Paused/.test(gone67) && /^idle \| Your turn \| Your turn\. Press any key/.test(back67) && D.state === 'listening', [gone67, back67, micNow()].join(' || '));
+    D.end('viewer_stopped'); await sleep(60); const off67 = micNow(); document.dispatchEvent(new Event('visibilitychange')); await sleep(60);
+    ok('6.7 the platform\'s own Stop turns Talk off', /^idle \| Talk/.test(off67) && micNow() === off67, off67 + ' || ' + micNow());
+    // "pause" turns Talk off, also while the room asks for a press, and then a key starts nothing
+    $('talk').click(); await sleep(60); D.end('upstream_error'); await sleep(60); const ask67 = micNow(); type('pause'); $('send').click(); await sleep(100); keyOn('x'); await sleep(60);
+    ok('6.7 after "pause" no press starts the microphone', /^idle \| Your turn/.test(ask67) && /^idle \| Talk/.test(micNow()), ask67 + ' || ' + micNow());
+    $('pause').click(); $('talk').click(); await sleep(60);
+    V.hold = false; $('tSelect').click();
     await sleep(5000);                                         // the flash above clears
 
     $('talk').click(); await sleep(150);
     ok('7 talk off', window.__dict.state === 'idle' && $('talk').getAttribute('aria-pressed') === 'false' && /Ctrl\+Enter/.test($('keys').textContent), window.__dict.state);
     window.__replies.push('Okay. How do you handle late conversions?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"labels from purchases"}');
-    await sendText('Labels come from purchase events joined to impressions.');
+    await sendText('Labels come from purchase events joined to impressions.', 1200);
     const c4 = lastCall();
+    ok('7 with Talk off the reply is read, and the microphone stays off', /How do you handle late conversions/.test(lastLine().text) && window.__tts.state === 'idle' && window.__dict.state === 'idle', lastLine().text + ' ' + window.__dict.state);
     ok('7 diagram description replayed', c4 && c4.input.some(t => t.content.includes('as you described them then: Boxes: request')));
     ok('7 no images re-sent', c4 && c4.opts.images === 0);
 

@@ -113,18 +113,20 @@ header .who{font-size:14px;opacity:.92}
 #boardBtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #voice[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #talk[aria-pressed=true].wait{background:var(--bg);color:var(--hot)}
-#talk[aria-pressed=true].wait .dot{animation:none;opacity:1}
+#talk[aria-pressed=true].wait:not(.turn) .dot{animation:none;opacity:1}
+#keys.turn{color:var(--hot);font-weight:700}
 .msg img.board{max-height:150px;border:1px solid var(--line)}
 .fbboard{display:block;max-width:min(100%,720px);height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
-#board{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--card)}
+#board{container-type:inline-size;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--card)}
 #tools{display:flex;align-items:center;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line)}
-#tools button{flex:none;padding:0 12px;font-size:14px;border-width:1px;border-color:var(--line);background:var(--bg)}
+#tools button{flex:none;padding:0 clamp(6px,(100cqw - 580px)/18,12px);font-size:14px;border-width:1px;border-color:var(--line);background:var(--bg)}
 #tools button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #tools .ink{width:44px;padding:0;display:grid;place-items:center}
 #tools .ink i{width:20px;height:20px;border-radius:50%;display:block}
 #tools .ink[aria-pressed=true]{background:var(--bg);border:2px solid var(--ink)}
 #tools .sep{flex:none;width:1px;height:28px;background:var(--line)}
 #tools .end{margin-left:auto}
+@container (min-width:590px) and (max-width:675px){#tools{gap:4px;padding:8px}#tools button{font-size:13px}#tools .ink{width:36px}}
 #cInk i{background:var(--b-ink)}#cGreen i{background:var(--b-green)}#cRed i{background:var(--b-red)}
 #wrap{position:relative;min-height:0;overflow:hidden;overflow:clip;background:var(--paper)}
 #cv{position:absolute;inset:0;width:100%;height:100%;background:var(--paper);color:var(--line);touch-action:none;cursor:crosshair}
@@ -159,7 +161,7 @@ header .who{font-size:14px;opacity:.92}
  header .brand{display:none}
  #clock{text-align:left}
  #sideBtn{display:inline-flex;align-items:center;margin-left:auto}
- #keys:not(.flash){display:none}
+ #keys:not(.flash):not(.turn){display:none}
  #side{display:none;position:fixed;left:0;right:0;bottom:0;max-height:78%;z-index:5;box-shadow:0 -8px 24px rgba(0,0,0,.28);border-radius:16px 16px 0 0}
  #side.open{display:grid}
  .lv{grid-template-columns:minmax(0,1fr) auto}.lv .why{grid-column:1 / -1}
@@ -179,11 +181,11 @@ header .who{font-size:14px;opacity:.92}
  <main id="chat">
   <section id="board" hidden aria-label="Drawing board">
    <div id="tools" role="toolbar" aria-label="Board tools">
+    <button type="button" id="tSelect" data-tool="select" aria-pressed="false" title="Select (V). Click a shape, or drag around several. Drag to move them. Double-click a box to edit its text.">Select</button>
     <button type="button" id="tPen" data-tool="pen" aria-pressed="true" title="Pen (P)">Pen</button>
     <button type="button" id="tBox" data-tool="box" aria-pressed="false" title="Box (B). Type its label after you draw it. Shift+Enter starts a new line.">Box</button>
     <button type="button" id="tArrow" data-tool="arrow" aria-pressed="false" title="Arrow (A)">Arrow</button>
     <button type="button" id="tText" data-tool="text" aria-pressed="false" title="Text (T). Shift+Enter starts a new line, Enter finishes.">Text</button>
-    <button type="button" id="tMove" data-tool="move" aria-pressed="false" title="Move (V). Drag a shape to move it. Double-click text to change it.">Move</button>
     <button type="button" id="tHand" data-tool="hand" aria-pressed="false" title="Hand (H). Drag to move the board. Hold Space to do it with any tool.">Hand</button>
     <button type="button" id="tErase" data-tool="erase" aria-pressed="false" title="Erase (E)">Erase</button>
     <span class="sep"></span>
@@ -196,7 +198,7 @@ header .who{font-size:14px;opacity:.92}
    </div>
    <div id="wrap">
     <canvas id="cv" tabindex="0" aria-label="Drawing board. Pick a tool above, then draw. Scroll to move the board, pinch or Ctrl+scroll to zoom."></canvas>
-    <p id="boardHint" hidden><span class="mouse">Scroll to move the board, or hold Space and drag. Pinch, Ctrl+scroll or Cmd+scroll to zoom.</span><span class="touch">Move and zoom the board with two fingers.</span></p>
+    <p id="boardHint" hidden><span class="mouse">Scroll to move the board, or hold Space and drag. Pinch, Ctrl+scroll or Cmd+scroll to zoom. Double-click a box to edit its text.</span><span class="touch">Move and zoom the board with two fingers. Tap a box twice to edit its text.</span></p>
     <textarea id="label" rows="1" maxlength="400" spellcheck="false" aria-label="Text on the board. Shift+Enter starts a new line, Enter finishes." hidden></textarea>
     <div id="viewbar">
      <div role="group" aria-label="Zoom">
@@ -221,7 +223,7 @@ header .who{font-size:14px;opacity:.92}
    <p id="heard" aria-hidden="true"></p>
    <div class="bar">
     <button type="button" id="talk" aria-pressed="false" hidden title="Speak your answer. Pauses are fine: press Enter when you finish your turn."><span class="dot"></span><span id="talkTxt">Talk</span></button>
-    <button type="button" id="voice" aria-pressed="false" hidden title="Hear the interviewer speak, in a voice and at a pace of their own. While they speak, the microphone waits: press Enter to answer.">Voice</button>
+    <button type="button" id="voice" aria-pressed="false" hidden title="Hear the interviewer speak, in a voice and at a pace of their own. While they speak, the microphone waits. Press Enter to answer before they finish.">Voice</button>
     <button type="button" id="boardBtn" aria-pressed="false" aria-controls="board">Board</button>
     <button type="button" id="attach">Add image</button>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
@@ -255,6 +257,8 @@ const MARK = '@@STATE';
 const KEYS = 'Ctrl+Enter or Cmd+Enter sends';
 const KEYS_MIC = 'Listening. Press Enter when you finish your turn.';
 const KEYS_TURN = 'Your turn: press Enter and speak.';
+const PRESS = matchMedia('(pointer:coarse)').matches ? 'Tap anywhere' : 'Press any key or click';
+const KEYS_PRESS = 'Your turn. ' + PRESS + ', then speak.', KEYS_AGAIN = 'The microphone stopped. ' + PRESS + ', then go on.';
 const VOICE_KEY = 'mock-room-voice';
 const P_TYPE = 'Type your answer. Paste a diagram with Ctrl+V or Cmd+V, or drop an image here.';
 const P_TALK = 'Type your answer, or press Talk and speak. Paste a diagram with Ctrl+V or Cmd+V, or drop an image here.';
@@ -264,6 +268,7 @@ let S = null, Q = null, IV = null, armEnd = 0, armFresh = 0;
 let pending = [];               // images waiting in the composer: {id, blob, url}
 let dict = null, dictOff = false, micState = 'idle', spoke = false, sending = false;   // talking: dictation, its state, whether the draft holds spoken words
 let talkMode = false;           // the candidate answers by voice: the microphone is on, or waits while the interviewer speaks
+let opening = 0, micTry = 0, autoMic = false, autoAt = 0, needPress = '';   // a start() without an answer yet; whether the room made the last one, and when; what the room says while a press has to start the microphone
 let tts = null, ttsOff = false, ttsState = 'idle', ttsCalls = 0, voiceOn = (() => { try { return localStorage.getItem(VOICE_KEY) === '1'; } catch (e) { return false; } })();   // the interviewer's voice
 const blobs = new Map();        // image id -> Blob, kept for this page view only
 const urls = new Map();         // image id -> object URL for display
@@ -293,7 +298,7 @@ function note(text) { $('log').append(node('div', 'msg note', text)); scroll(); 
 function keysLine() {
   const who = IV ? IV.name : 'The interviewer';
   $('keys').textContent = micState !== 'idle' ? KEYS_MIC
-    : talkMode && dict ? (busy || sending ? who + ' is thinking.' : ttsState !== 'idle' ? who + ' is speaking. Press Enter to answer.' : KEYS_TURN)
+    : talkMode && dict ? (busy || sending ? who + ' is thinking.' : ttsState !== 'idle' ? who + ' is speaking. Wait, or press Enter to answer now.' : needPress || KEYS_TURN)
     : KEYS;
 }
 function flash(t) {
@@ -391,7 +396,7 @@ function startCard() {
   const ul = node('ul');
   ['Press Start and one of the ' + M.interviewers.length + ' interviewers is picked at random. Each has a style of their own. The clock starts at once.',
    'Answer by typing, or press Talk and speak. Pause to think as long as you like: nothing is sent until you press Enter. Talk works in Chrome and in the Claude desktop app.',
-   'Press Voice to hear the interviewer speak, in a voice and at a pace of their own. While the interviewer speaks, the microphone waits: press Enter to answer. Voice works where Talk does.',
+   'Press Voice to hear the interviewer speak, in a voice and at a pace of their own. While the interviewer speaks, the microphone waits, and then it listens again. Press Enter to answer earlier. Voice works where Talk does.',
    'Press Board to draw your design. Each time you send, the interviewer sees the board as it is then. You can also paste or drop diagrams as images.',
    'The interviewer asks follow-up questions, keeps time, and moves you on when an area runs long.',
    'Say or type "time?" for the clock, "hint" for a hint, "pause" to stop the clock and "end" to finish.',
@@ -430,6 +435,7 @@ function renderRoom() {
   if (S.pauseAt && !S.ended) log.append(node('div', 'msg note', 'The clock is paused. Press "Resume the clock" or send an answer to go on.'));
   if (S.ended) endBanner();
   $('answer').value = S.draft || ''; spoke = !!S.draftVoice;
+  setTool(shapes().length ? 'select' : 'pen');       // before the board opens
   renderPhases(); syncButtons(); clockUI(); startTick(); scroll();
 }
 
@@ -653,6 +659,8 @@ function errText(e) { const c = e && e.code; return (c === 'rate_limited' && e.r
 async function ask() {
   if (!S || busy) return;
   hush();                 // the candidate has the floor now, so the interviewer stops speaking
+  if (speaksBack() && micState !== 'idle') dict.stop().catch(() => {});      // a hint or a retry: the reply cannot be read aloud while the microphone is on
+  let replied = false;
   busy = true; syncButtons();
   const b = node('div', 'msg them'), by = node('div', 'by', IV.name), body = node('div', 'thinking', IV.name + ' is thinking...');
   b.append(by, body); $('log').append(b); scroll();
@@ -678,6 +686,7 @@ async function ask() {
     by.textContent = IV.name + ' at ' + fmt(m.at); paras(body, m.text);
     speakIv(m.text);
     applyState(state, imgs.length ? you : null);
+    replied = true;
   } catch (e) {
     const code = e && e.code;
     if (code === 'cancelled') b.remove();
@@ -689,7 +698,7 @@ async function ask() {
       if (!FATAL.has(code)) d.append(btn('Retry', '', () => { b.remove(); ask(); }));
       b.append(d);
     }
-  } finally { busy = false; ctl = null; $('log').removeAttribute('aria-busy'); syncButtons(); save(); }
+  } finally { busy = false; ctl = null; $('log').removeAttribute('aria-busy'); syncButtons(); save(); if (replied) myTurn(); }
 }
 
 function applyState(st, attached) {
@@ -962,9 +971,7 @@ const MIC_ERR = {
   upstream_error: 'The microphone or the speech service failed. Press Talk to try again.'
 };
 const MIC_END = {
-  hidden: 'The microphone stopped while the page was hidden. Press Talk to go on.',
-  time_limit: 'The microphone stops after 60 minutes. Press Talk to go on.',
-  not_granted: MIC_ERR.not_granted, unavailable: MIC_ERR.unavailable, rate_limited: MIC_ERR.rate_limited, upstream_error: MIC_ERR.upstream_error
+  not_granted: MIC_ERR.not_granted, unavailable: MIC_ERR.unavailable
 };
 function micErr(e) {
   const c = e && e.code;
@@ -973,12 +980,13 @@ function micErr(e) {
   if (c === 'unavailable') { dictOff = true; syncButtons(); }
   flash(MIC_ERR[c] || MIC_ERR.upstream_error);
 }
-function micStop() { talkMode = false; if (dict && micState !== 'idle') dict.stop().catch(() => {}); talkUI(); }
+function micStop() { talkMode = false; if (dict && (micState !== 'idle' || opening)) dict.stop().catch(() => {}); talkUI(); }
 function talkUI() {
-  const on = micState !== 'idle', wait = !on && talkMode;
+  if (!talkMode || micState === 'listening') needPress = '';
+  const on = micState !== 'idle', wait = !on && talkMode, turn = wait && !!needPress;
   $('talk').setAttribute('aria-pressed', String(on || wait));
-  $('talk').classList.toggle('wait', wait);
-  $('talkTxt').textContent = micState === 'starting' ? 'Starting...' : micState === 'finishing' ? 'Finishing...' : on ? 'Listening' : wait ? 'Paused' : 'Talk';
+  $('talk').classList.toggle('wait', wait); $('talk').classList.toggle('turn', turn); $('keys').classList.toggle('turn', turn);
+  $('talkTxt').textContent = micState === 'starting' ? 'Starting...' : micState === 'finishing' ? 'Finishing...' : on ? 'Listening' : turn ? 'Your turn' : wait ? 'Paused' : 'Talk';
   if (!$('keys').classList.contains('flash')) keysLine();
 }
 function addSpoken(text) {
@@ -1005,11 +1013,11 @@ function endTurn() {
   if (busy || sending) { flash('Wait for ' + IV.name + '\'s reply, then press Enter.'); return; }
   if (!dict || micState === 'idle') { send(false); return; }
   sending = true;
-  const done = dict.stop();
+  const quiet = !$('answer').value.trim() && !$('heard').textContent && !pending.length && !boardDirty(), done = dict.stop();
   // With the interviewer's voice on, the microphone waits while the interviewer speaks, because the platform cannot do
-  // both; the candidate's next Enter starts it again. Without it, the same key press starts listening for the next turn.
-  if (!speaksBack()) dict.start().catch(micErr);
-  done.catch(() => {}).then(() => { sending = false; send(true); syncButtons(); });
+  // both; myTurn() starts it again after that. Without it, or with nothing said yet, the same key press starts listening again.
+  if (!speaksBack() || quiet) openMic();
+  done.catch(() => {}).then(() => { sending = false; send(true); syncButtons(); myTurn(); });
 }
 const speaksBack = () => !!(tts && !ttsOff && voiceOn);
 // Start listening, straight from a click or key press, as the platform requires. The microphone takes over from the voice.
@@ -1017,8 +1025,53 @@ function listen() {
   if (!dict) return;
   talkMode = true;
   hush();
-  dict.start().catch(micErr);
+  openMic();
   talkUI();
+}
+function openMic(byRoom) {
+  const n = ++micTry;
+  opening = n; autoMic = !!byRoom; needPress = '';
+  if (byRoom) autoAt = Date.now();
+  dict.start().then(() => { if (opening === n) opening = 0; if (byRoom) autoAt = Date.now(); }, e => {
+    if (opening !== n) return;            // a later press has started it again
+    opening = 0;
+    const c = e && e.code;
+    if (c === 'no_gesture' || (byRoom && (c === 'rate_limited' || c === 'upstream_error'))) askPress(KEYS_PRESS, byRoom); else micErr(e);
+  });
+}
+// The interviewer has finished, so the candidate has the floor: listen again without a press. The platform's rule is that a start comes from a
+// click or a key press. Where it refuses this one, the room makes a sound, says so, and the next click or key anywhere starts it.
+function myTurn() {
+  if (!talkMode || !dict || micState !== 'idle' || opening || needPress || busy || sending || ttsState !== 'idle' || ttsCalls > 0) return;
+  if (!S || !S.started || S.ended || S.pauseAt || document.hidden) return;
+  openMic(true); talkUI();
+}
+function askPress(text, sound) {
+  if (!talkMode) return;
+  needPress = text; if (sound) chime();
+  talkUI();
+}
+// While the room asks for a press, any key, click or tap will do. Enter, and the buttons outside the board, keep their own meaning.
+function anyPress(e) {
+  if (!needPress || opening || busy || sending || micState !== 'idle') return;
+  if (e.type === 'keydown') { if (/^(Enter|Escape|Tab|Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return; }
+  else if (e.target.closest('button') && !e.target.closest('#board')) return;
+  else if (e.type !== 'click' && (e.type === 'pointerdown') !== (e.pointerType === 'mouse')) return;       // for a touch, the browser counts the moment the finger goes up
+  listen();
+}
+['keydown', 'pointerdown', 'pointerup', 'click'].forEach(t => document.addEventListener(t, anyPress, true));
+document.addEventListener('visibilitychange', myTurn);
+function chime() {                      // two short soft notes
+  if (!(navigator.userActivation && navigator.userActivation.hasBeenActive)) return;
+  try {
+    const a = new AudioContext();
+    [660, 880].forEach((hz, i) => {
+      const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + 0.02 + i * 0.16;
+      o.frequency.value = hz; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.16);
+    });
+    setTimeout(() => a.close().catch(() => {}), 800);
+  } catch (e) { /* no sound here: the words on screen stay */ }
 }
 
 /* ---------- the interviewer's voice: the tts capability reads the interviewer's words aloud ---------- */
@@ -1027,7 +1080,7 @@ function speakIv(text) {
   const rate = Number(IV.settings.voice_rate);
   ttsCalls++;      // add() queues behind a reading under way, so a clock line waits for the reply before it
   tts.add([{text: String(text).slice(0, 2000), voice: IV.settings.voice || undefined, rate: rate >= 0.7 && rate <= 1.5 ? rate : 1, language: 'en'}])
-    .catch(ttsErr).finally(() => { ttsCalls--; });
+    .catch(ttsErr).finally(() => { ttsCalls--; myTurn(); });
 }
 function hush() { if (tts && (ttsState !== 'idle' || ttsCalls > 0)) tts.stop().catch(() => {}); }
 function ttsErr(e) {
@@ -1053,7 +1106,7 @@ const LIGHT = {paper: '#ffffff', ink: '#111111', green: '#007a4e', red: '#c2255c
 const H0 = hash('[]');
 const cv = $('cv'), cx = cv.getContext('2d'), mc = document.createElement('canvas').getContext('2d');
 const fingers = new Map();          // the fingers on the board: one finger draws, two move and zoom the view
-let tool = 'pen', ink = 'ink', drag = null, sel = null, lab = null, undoS = [], redoS = [], space = false, pinch = null;
+let tool = 'pen', ink = 'ink', drag = null, sel = [], over = false, lab = null, labT = 0, undoS = [], redoS = [], space = false, pinch = null;       // sel: the selected shapes
 
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function shapes() { return S && S.board ? S.board.shapes : []; }
@@ -1061,23 +1114,25 @@ function B() { if (!S.board) S.board = {shapes: [], sentHash: H0}; return S.boar
 function boardDirty() { return !!(S && S.started) && hash(JSON.stringify(shapes())) !== ((S.board && S.board.sentHash) || H0); }
 function snap() { const keep = redoS; undoS.push(JSON.stringify(B().shapes)); if (undoS.length > 100) undoS.shift(); redoS = []; return keep; }
 function changed() { if (S && S.started && !S.ended) S.last = el(); render(); syncBoard(); saveSoon(); }
-function undo() { if (!S || !undoS.length) return; commitLabel(true); redoS.push(JSON.stringify(B().shapes)); B().shapes = JSON.parse(undoS.pop()); sel = null; changed(); }
-function redo() { if (!S || !redoS.length) return; commitLabel(true); undoS.push(JSON.stringify(B().shapes)); B().shapes = JSON.parse(redoS.pop()); sel = null; changed(); }
-function boardReset() { undoS = []; redoS = []; sel = null; drag = null; lab = null; pinch = null; fingers.clear(); $('label').hidden = true; syncBoard(); }
+function undo() { if (!S || !undoS.length) return; commitLabel(true); redoS.push(JSON.stringify(B().shapes)); B().shapes = JSON.parse(undoS.pop()); sel = []; changed(); }
+function redo() { if (!S || !redoS.length) return; commitLabel(true); undoS.push(JSON.stringify(B().shapes)); B().shapes = JSON.parse(redoS.pop()); sel = []; changed(); }
+function boardReset() { undoS = []; redoS = []; sel = []; drag = null; lab = null; pinch = null; fingers.clear(); $('label').hidden = true; syncBoard(); }
 function syncBoard() { $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length; $('clear').disabled = !shapes().length; }
 function setTool(t) {
-  commitLabel(); tool = t; sel = null;
+  commitLabel(); tool = t; sel = []; over = false;
   document.querySelectorAll('#tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
   cursor(); render();
 }
+// back to Select, with these shapes selected: this follows a box, an arrow and a text, as in Excalidraw
+function select(list) { setTool('select'); sel = list; render(); }
 function cursor() {
-  cv.style.cursor = drag && drag.pan ? 'grabbing' : space || tool === 'hand' ? 'grab' : tool === 'move' ? 'move' : tool === 'text' ? 'text' : 'crosshair';
+  cv.style.cursor = drag && drag.pan ? 'grabbing' : space || tool === 'hand' ? 'grab' : tool === 'select' ? (over ? 'move' : 'default') : tool === 'text' ? 'text' : 'crosshair';
 }
 function setInk(c) {
   ink = c;
   document.querySelectorAll('#tools [data-ink]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ink === c)));
-  const g = sel != null && shapes()[sel] ? withLabel(shapes()[sel]) : [];
-  if (g.some(s => s.c !== c)) { snap(); g.forEach(s => { s.c = c; }); changed(); }      // a color picked while a shape is selected recolors it
+  const g = sel.flatMap(withLabel);
+  if (g.some(s => s.c !== c)) { snap(); g.forEach(s => { s.c = c; }); changed(); }      // a color picked while shapes are selected recolors them
 }
 function toggleBoard(v) {
   if (!S) return;
@@ -1156,7 +1211,7 @@ function bbox(s) {
 function render() {
   if ($('board').hidden || !cv.width) return;
   const P = palette(), v = view(), k = scale(), d = cv.width / cv.clientWidth, w = cv.clientWidth / k, h = cv.clientHeight / k;
-  const all = shapes(), list = all.filter((s, i) => !(lab && lab.edit === i));
+  const all = shapes(), list = all.filter(s => !(lab && lab.edit === s));
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = P.paper; cx.fillRect(0, 0, cv.width, cv.height);
   cx.setTransform(k * d, 0, 0, k * d, -v.x * k * d, -v.y * k * d);
   let g = 35; while (g * k < 18) g *= 2;             // zoomed out, the dots stay at least 18 px apart
@@ -1164,8 +1219,11 @@ function render() {
   for (let x = Math.ceil(v.x / g) * g; x < v.x + w; x += g) for (let y = Math.ceil(v.y / g) * g; y < v.y + h; y += g) cx.fillRect(x - 1 / k, y - 1 / k, 2 / k, 2 / k);
   paint(cx, list, P);
   if (drag && drag.a) draw(cx, tool === 'box' ? boxOf(drag.a, drag.b) : {t: 'arrow', c: ink, x1: drag.a.x, y1: drag.a.y, x2: drag.b.x, y2: drag.b.y}, P);
-  const s = sel != null && all[sel];
-  if (s) { const r = bbox(s), m = 6 / k; cx.save(); cx.setLineDash([6 / k, 5 / k]); cx.lineWidth = 1.5 / k; cx.strokeStyle = P.green; cx.strokeRect(r.x - m, r.y - m, r.w + 2 * m, r.h + 2 * m); cx.restore(); }
+  cx.save(); cx.lineWidth = 1.5 / k; cx.strokeStyle = cx.fillStyle = P.green;
+  if (drag && drag.to) { const r = boxOf(drag.from, drag.to); cx.globalAlpha = 0.1; cx.fillRect(r.x, r.y, r.w, r.h); cx.globalAlpha = 1; cx.strokeRect(r.x, r.y, r.w, r.h); }
+  cx.setLineDash([6 / k, 5 / k]);
+  sel.forEach(s => { const r = bbox(s), m = 6 / k; if (list.includes(s)) cx.strokeRect(r.x - m, r.y - m, r.w + 2 * m, r.h + 2 * m); });
+  cx.restore();
   $('zoomNow').textContent = Math.round(v.z * 100) + '%';
   $('zoomOut').disabled = v.z <= ZMIN; $('zoomIn').disabled = v.z >= ZMAX; $('zoomFit').disabled = !all.length;
   $('back').hidden = !all.length || !!drag || !!lab || all.some(s => { const r = bbox(s); return r.x < v.x + w && r.x + r.w > v.x && r.y < v.y + h && r.y + r.h > v.y; });
@@ -1188,48 +1246,48 @@ function segD(p, x1, y1, x2, y2) {
   const u = L ? Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / L)) : 0;
   return Math.hypot(p.x - x1 - u * dx, p.y - y1 - u * dy);
 }
-// the topmost shape under p, within 9 screen pixels; edge: a box counts only near its border, so the eraser does not take a box from inside it
+// The shape under p, within 9 screen pixels: the topmost text, arrow or stroke, else the smallest box, so that a frame never hides the boxes in it.
+// edge is for the eraser: the topmost shape, and a box only near its border, so that a stroke inside a box does not take the box.
 function hit(p, edge) {
   const sh = shapes(), T = 9 / scale();
+  let box = null;
   for (let i = sh.length - 1; i >= 0; i--) {
     const s = sh[i];
     if (s.t === 'box') {
       if (p.x < s.x - T || p.x > s.x + s.w + T || p.y < s.y - T || p.y > s.y + s.h + T) continue;
-      if (!edge || p.x <= s.x + T || p.x >= s.x + s.w - T || p.y <= s.y + T || p.y >= s.y + s.h - T) return i;
-    } else if (s.t === 'arrow') { if (segD(p, s.x1, s.y1, s.x2, s.y2) <= T) return i; }
-    else if (s.t === 'text') { const r = bbox(s), m = T / 2; if (p.x >= r.x - m && p.x <= r.x + r.w + m && p.y >= r.y - m && p.y <= r.y + r.h + m) return i; }
+      if (!edge) { if (!box || s.w * s.h < box.w * box.h) box = s; }
+      else if (p.x <= s.x + T || p.x >= s.x + s.w - T || p.y <= s.y + T || p.y >= s.y + s.h - T) return s;
+    } else if (s.t === 'arrow') { if (segD(p, s.x1, s.y1, s.x2, s.y2) <= T) return s; }
+    else if (s.t === 'text') { const r = bbox(s), m = T / 2; if (p.x >= r.x - m && p.x <= r.x + r.w + m && p.y >= r.y - m && p.y <= r.y + r.h + m) return s; }
     else {
       const a = s.p;
-      if (a.length === 2 && Math.hypot(p.x - a[0], p.y - a[1]) <= T) return i;
-      for (let j = 0; j + 3 < a.length; j += 2) if (segD(p, a[j], a[j + 1], a[j + 2], a[j + 3]) <= T) return i;
+      if (a.length === 2 && Math.hypot(p.x - a[0], p.y - a[1]) <= T) return s;
+      for (let j = 0; j + 3 < a.length; j += 2) if (segD(p, a[j], a[j + 1], a[j + 2], a[j + 3]) <= T) return s;
     }
   }
-  return -1;
+  return box;
 }
+function holds(b, r) { return r.x >= b.x && r.y >= b.y && r.x + r.w <= b.x + b.w && r.y + r.h <= b.y + b.h; }
 // what moves with a box: the text anchored in it, and every shape that lies wholly inside it
-function inside(i) {
-  const b = shapes()[i], within = (x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-  if (!b || b.t !== 'box') return [];
-  return shapes().map((s, j) => j).filter(j => {
-    if (j === i) return false;
-    const s = shapes()[j], r = bbox(s);
-    return s.t === 'text' ? within(s.x, s.y) : within(r.x, r.y) && within(r.x + r.w, r.y + r.h);
-  });
-}
+function inside(b) { return b.t === 'box' ? shapes().filter(s => s !== b && holds(b, s.t === 'text' ? {x: s.x, y: s.y, w: 0, h: 0} : bbox(s))) : []; }
 // the box a label belongs to: the one it is centered in, or else the smallest one around it
 function holder(t) {
   const mid = b => Math.hypot(t.x - b.x - b.w / 2, t.y - b.y - b.h / 2) < 2;
   return shapes().filter(b => b.t === 'box' && t.x >= b.x && t.x <= b.x + b.w && t.y >= b.y && t.y <= b.y + b.h).sort((p, q) => mid(q) - mid(p) || p.w * p.h - q.w * q.h)[0];
 }
-function labelAt(b) { return shapes().findIndex(t => t.t === 'text' && t.a === 'c' && holder(t) === b); }
-function withLabel(s) { const i = s.t === 'box' ? labelAt(s) : -1; return i >= 0 ? [s, shapes()[i]] : [s]; }
+function labelAt(b) { return shapes().find(t => t.t === 'text' && t.a === 'c' && holder(t) === b); }
+function withLabel(s) { const t = s.t === 'box' && labelAt(s); return t ? [s, t] : [s]; }
+function unit(s) { return (s.t === 'text' && s.a === 'c' && holder(s)) || s; }        // a click on a label is a click on its box
+// a frame is a box around other boxes, or a large one that still waits for them: its title can move alone, and more text can stand in it
+function framed(b) { return inside(b).some(s => s.t === 'box'); }
+function isFrame(b) { const t = labelAt(b), r = t ? bbox(t) : {w: 0, h: 0}; return framed(b) || Math.min(b.w - r.w, b.h - r.h) >= 300; }
 const r2 = v => Math.round(v * 100) / 100;
 function shift(s, dx, dy) {
   if (s.t === 'pen') { for (let i = 0; i < s.p.length; i += 2) { s.p[i] = r2(s.p[i] + dx); s.p[i + 1] = r2(s.p[i + 1] + dy); } }
   else if (s.t === 'arrow') { s.x1 = r2(s.x1 + dx); s.y1 = r2(s.y1 + dy); s.x2 = r2(s.x2 + dx); s.y2 = r2(s.y2 + dy); }
   else { s.x = r2(s.x + dx); s.y = r2(s.y + dy); }
 }
-function eraseAt(p) { const i = hit(p, true); if (i >= 0) { shapes().splice(i, 1); drag.n++; sel = null; render(); } }
+function eraseAt(p) { const s = hit(p, true); if (s) { B().shapes = shapes().filter(o => o !== s); drag.n++; sel = []; render(); } }
 
 // typing on the board: Shift+Enter starts a new line, Enter finishes
 function placeLabel() {
@@ -1251,31 +1309,58 @@ function follow() {
   if (dx || dy) carry({x: dx, y: dy}, {x: 0, y: 0}, view().z);
 }
 function openLabel(o) {
-  const s = o.edit != null ? shapes()[o.edit] : null, a = $('label');
-  lab = s ? {edit: o.edit, x: s.x, y: s.y, a: s.a, c: s.c} : {x: o.x, y: o.y, a: o.a, c: ink};
+  const s = o.edit, a = $('label');
+  lab = s ? {edit: s, x: s.x, y: s.y, a: s.a, c: s.c} : {x: o.x, y: o.y, a: o.a, c: ink, frame: o.frame};
   a.value = s ? s.s : '';
   a.hidden = false; placeLabel(); render();
   a.focus({preventScroll: true}); a.select();
 }
 function commitLabel(cancel) {
   if (!lab) return;
-  const a = $('label'), v = a.value.replace(/[ \t\r]+$/gm, '').trim().slice(0, 400), o = lab, sh = shapes(), old = o.edit != null ? sh[o.edit] : null;
+  const a = $('label'), v = a.value.replace(/[ \t\r]+$/gm, '').trim().slice(0, 400), o = lab, old = o.edit;
   lab = null; a.hidden = true;
   if (!cancel && S) {
-    if (old && v !== old.s) { snap(); if (v) { old.s = v; roomFor(old); } else sh.splice(o.edit, 1); sel = null; changed(); return; }
-    if (o.edit == null && v) { snap(); const t = {t: 'text', c: o.c, x: o.x, y: o.y, s: v, a: o.a}; B().shapes.push(t); roomFor(t); changed(); return; }
+    if (old && v !== old.s) {
+      snap();
+      if (v) { const n = more(old); old.s = v; roomFor(old, more(old) - n); } else { B().shapes = shapes().filter(s => s !== old); sel = sel.filter(s => s !== old); }
+      changed(); return;
+    }
+    if (!old && v) {
+      snap(); const t = {t: 'text', c: o.c, x: o.x, y: o.y, s: v, a: o.a}; B().shapes.push(t); roomFor(t, 0, o.frame);
+      if (!sel.length) sel = [t];         // a box stays selected after its label, and so does a text that stands alone
+      changed(); return;
+    }
   }
   render();
 }
-// a box grows when its label does not fit: down for more lines, to both sides for a longer line; the label stays in the middle
-function roomFor(t) {
-  const b = t.a === 'c' && holder(t), h = more(t) + LINE + 16, w = Math.ceil(textW(t.s)) + 24;
-  if (b && b.h < h) { t.y = r2(t.y + (h - b.h) / 2); b.h = h; }
-  if (b && b.w < w) { b.x = r2(b.x - (w - b.w) / 2); b.w = w; }
+// A box grows when its label does not fit: down for more lines, to both sides for a longer line; the label stays in the middle.
+// A frame grows up instead, because its title stands above the shapes in it. n: how much higher the text has become; frame: its new title
+function roomFor(t, n, frame) {
+  const b = frame || (t.a === 'c' && holder(t)), h = more(t) + LINE + 16, w = Math.ceil(textW(t.s)) + 24;
+  if (!b) return;
+  if (framed(b)) {
+    t.y = frame ? titleY(b, t) : r2(t.y - n / 2);
+    const up = b.y - (t.y - h / 2); if (up > 0) { b.y = r2(b.y - up); b.h = r2(b.h + up); }
+  } else if (b.h < h) { t.y = r2(t.y + (h - b.h) / 2); b.h = h; }
+  if (b.w < w) { b.x = r2(b.x - (w - b.w) / 2); b.w = w; }
+}
+// the title of a frame goes to its top, above the shapes that are in the way
+function titleY(b, t) {
+  const h = more(t) + LINE + 16, w = textW(t.s) / 2 + 12;
+  return r2(Math.min(b.y + h, ...inside(b).filter(s => s !== t).map(bbox).filter(r => r.x < t.x + w && r.x + r.w > t.x - w).map(r => r.y)) - h / 2);
 }
 function labelBox(b) {
-  const i = labelAt(b);
-  openLabel(i >= 0 ? {edit: i} : {x: r2(b.x + b.w / 2), y: r2(b.y + b.h / 2), a: 'c'});
+  const t = labelAt(b), x = r2(b.x + b.w / 2), frame = framed(b) && b;
+  openLabel(t ? {edit: t} : {x, y: frame ? titleY(b, {s: '', x}) : r2(b.y + b.h / 2), a: 'c', frame});
+}
+// Typing at p, after a double-click or with the Text tool (write): the text there, the label of the box there, or a new text.
+// Between the boxes of a frame a new text starts. The Text tool starts one in a large empty box too.
+function typeAt(p, write) {
+  const s = hit(p, false), label = s && s.t === 'box' && !(write ? isFrame(s) : framed(s));
+  sel = label || (s && s.t === 'text') ? [unit(s)] : [];
+  if (s && s.t === 'text') openLabel({edit: s});
+  else if (label) labelBox(s);
+  else openLabel({x: p.x, y: p.y, a: 'l'});
 }
 
 // the board as text, for Claude: typed labels, and the arrows between labeled boxes
@@ -1286,15 +1371,14 @@ function boardText() {
   const within = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
   const labelOf = b => {
     const mx = b.x + b.w / 2, my = b.y + b.h / 2;
-    const ins = texts.filter(t => within(b, t.x, t.y)).sort((p, q) => Math.hypot(p.x - mx, p.y - my) - Math.hypot(q.x - mx, q.y - my));
-    return ins.length ? flat(ins[0]) : '';
+    const own = labelAt(b) || texts.filter(t => holder(t) === b).sort((p, q) => Math.hypot(p.x - mx, p.y - my) - Math.hypot(q.x - mx, q.y - my))[0];
+    return own ? flat(own) : '';
   };
+  // the box at the end of an arrow: the nearest one within 40 units, or else the one around it. A frame counts from its border, so an arrow in it joins the boxes in it
+  const small = (p, q) => p.w * p.h - q.w * q.h;
   const boxAt = (x, y) => {
-    const hold = boxes.filter(b => within(b, x, y)).sort((p, q) => p.w * p.h - q.w * q.h);
-    if (hold.length) return hold[0];
-    let best = null, bd = 40;
-    boxes.forEach(b => { const d = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h)); if (d <= bd) { bd = d; best = b; } });
-    return best;
+    const d = b => !within(b, x, y) ? Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h)) : framed(b) ? Math.min(x - b.x, b.x + b.w - x, y - b.y, b.y + b.h - y) : 0;
+    return boxes.filter(b => d(b) <= 40).sort((p, q) => d(p) - d(q) || small(p, q))[0] || boxes.filter(b => within(b, x, y)).sort(small)[0];
   };
   const links = sh.filter(s => s.t === 'arrow').map(a => {
     const f = boxAt(a.x1, a.y1), t = boxAt(a.x2, a.y2), lf = f && labelOf(f), lt = t && labelOf(t);
@@ -1327,13 +1411,14 @@ function boardBlob() {
   } catch (e) { return null; }
 }
 
-// Drawing, and moving the view: with the Hand tool, with any tool while Space is held or with the middle button,
-// with the Move tool where no shape is, and with two fingers.
+// Drawing, selecting, and moving the view: with the Hand tool, with any tool while Space is held or with the middle button, and with two fingers.
+// Select: a click selects, a drag moves what is selected, and a drag from an empty place selects every shape it goes around. Shift adds to the selection.
 const spot = e => ({x: e.clientX, y: e.clientY});
 function two() { const [a, b] = [...fingers.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))}; }
 function dropDrag() {               // a second finger came down: what the first one began to draw goes
   const d = drag; drag = null;
-  if (d && d.keep) { B().shapes = JSON.parse(undoS.pop()); redoS = d.keep; sel = null; syncBoard(); }
+  if (d && d.had) sel = d.had;
+  if (d && d.keep) { B().shapes = JSON.parse(undoS.pop()); redoS = d.keep; sel = []; syncBoard(); }
 }
 cv.addEventListener('pointerdown', e => {
   if (!S || e.button > 1) return;
@@ -1354,10 +1439,11 @@ cv.addEventListener('pointerdown', e => {
   else if (tool === 'text') drag = {id, text: p};
   else if (tool === 'erase') { drag = {id, erase: 1, n: 0, keep: snap()}; eraseAt(p); }
   else {
-    let i = hit(p, false); const s = shapes()[i], b = s && s.t === 'text' && s.a === 'c' && holder(s), r = b && bbox(s);
-    if (b && Math.max(b.w - r.w, b.h - r.h) < 200) i = shapes().indexOf(b);       // a label stands for its box; with more free room it moves alone, as the title of a frame
-    sel = i >= 0 ? i : null;
-    drag = i >= 0 ? {id, move: i, at: p, kids: inside(i), moved: false, keep: snap()} : {id, pan: spot(e)};
+    const t = hit(p, false), s = t && unit(t), was = sel.includes(s);
+    if (e.shiftKey) { if (s) sel = was ? sel.filter(o => o !== s) : [...sel, s]; }
+    else if (!was) sel = s ? [s] : [];
+    if (!s) drag = {id, from: p, to: p, had: sel};
+    else if (sel.includes(s)) drag = {id, move: t !== s && sel.length === 1 && isFrame(s) ? [t] : sel, one: e.shiftKey ? null : s, at: p, spot: spot(e), keep: snap()};      // the title of a frame moves without it
   }
   cursor(); render();
 });
@@ -1366,15 +1452,23 @@ cv.addEventListener('pointermove', e => {
     fingers.set(e.pointerId, spot(e));
     if (pinch) { if (fingers.size > 1) { const a = pinch; pinch = two(); carry(a, pinch, view().z * pinch.d / a.d); } return; }
   }
-  if (!drag || drag.id !== e.pointerId) return;
+  if (!drag) { const was = over; over = tool === 'select' && !!S && !!hit(pt(e), false); if (over !== was) cursor(); return; }
+  if (drag.id !== e.pointerId) return;
   if (drag.pan) { const a = drag.pan; drag.pan = spot(e); carry(a, drag.pan, view().z); return; }
   const p = pt(e);
   if (drag.s) { const a = drag.s.p; if (Math.abs(p.x - a[a.length - 2]) + Math.abs(p.y - a[a.length - 1]) >= 2.5 / scale()) { a.push(p.x, p.y); render(); } }
   else if (drag.a) { drag.b = p; render(); }
   else if (drag.erase) eraseAt(p);
-  else if (drag.move != null) {
+  else if (drag.to) {
+    drag.to = p; const r = boxOf(drag.from, p);
+    sel = [...new Set([...drag.had, ...shapes().filter(s => unit(s) === s && holds(r, bbox(s)))])]; render();
+  } else if (drag.move) {
+    if (!drag.all) {
+      if (Math.hypot(e.clientX - drag.spot.x, e.clientY - drag.spot.y) < 4) return;       // a click with a hand that is not quite still
+      sel = drag.move; drag.all = [...new Set(sel.flatMap(s => [s, ...inside(s)]))];
+    }
     const dx = p.x - drag.at.x, dy = p.y - drag.at.y;
-    if (dx || dy) { [drag.move].concat(drag.kids).forEach(i => shift(shapes()[i], dx, dy)); drag.at = p; drag.moved = true; render(); }
+    drag.all.forEach(s => shift(s, dx, dy)); drag.at = p; render();
   }
 });
 function up(e) {
@@ -1384,28 +1478,19 @@ function up(e) {
   if (!S) return;
   if (d.s) changed();
   else if (d.a) {
-    const a = d.a, b = d.b;
-    if (tool === 'box') {
-      const s = boxOf(a, b);
-      if (s.w >= least && s.h >= least) { snap(); B().shapes.push(s); changed(); labelBox(s); }
-      else render();
-    } else if (Math.hypot(b.x - a.x, b.y - a.y) >= least) { snap(); B().shapes.push({t: 'arrow', c: ink, x1: a.x, y1: a.y, x2: b.x, y2: b.y}); changed(); }
-    else render();
+    const a = d.a, b = d.b, far = Math.hypot(b.x - a.x, b.y - a.y) >= least, s = tool === 'box' ? boxOf(a, b) : {t: 'arrow', c: ink, x1: a.x, y1: a.y, x2: b.x, y2: b.y};
+    if (far && (tool === 'arrow' || (s.w >= least && s.h >= least))) { snap(); B().shapes.push(s); select([s]); changed(); if (s.t === 'box') labelBox(s); }
+    else { const t = !far && hit(a, false); if (t) select([unit(t)]); else render(); }        // a click with the Box or Arrow tool draws nothing, so it selects
   }
-  else if (d.text) { const i = hit(d.text, false); openLabel(i >= 0 && shapes()[i].t === 'text' ? {edit: i} : {x: d.text.x, y: d.text.y, a: 'l'}); }
+  else if (d.text) { setTool('select'); typeAt(d.text, true); }
   else if (d.keep) {                                       // the eraser or a move
-    if (d.n || d.moved) changed();
-    else { undoS.pop(); redoS = d.keep; render(); }        // nothing changed: drop the undo step
+    if (d.n || d.all) changed();
+    else { undoS.pop(); redoS = d.keep; if (d.one) sel = [d.one]; render(); }       // nothing changed: drop the undo step; a click on one of several selects it alone
   } else render();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => cv.addEventListener(t, up));
 cv.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });        // no autoscroll: the middle button moves the view
-cv.addEventListener('dblclick', e => {
-  if (tool !== 'move' || !S) return;
-  const i = hit(pt(e), false), s = shapes()[i];
-  if (s && s.t === 'text') openLabel({edit: i});
-  else if (s && s.t === 'box') labelBox(s);
-});
+cv.addEventListener('dblclick', e => { if (S && tool === 'select' && !lab) typeAt(pt(e)); });
 // The wheel, or two fingers on a trackpad, moves the view. With Ctrl or Cmd it zooms at the pointer; a trackpad pinch arrives as Ctrl and scroll.
 $('wrap').addEventListener('wheel', e => {
   if (!S) return;
@@ -1427,7 +1512,7 @@ window.addEventListener('blur', () => { space = false; cursor(); });
 $('label').addEventListener('input', follow);
 $('label').addEventListener('keydown', e => {
   if (e.isComposing || !(e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey))) return;
-  e.preventDefault(); e.stopPropagation(); commitLabel(); cv.focus({preventScroll: true});
+  e.preventDefault(); e.stopPropagation(); commitLabel(); labT = Date.now(); cv.focus({preventScroll: true});
 });
 $('label').addEventListener('blur', () => commitLabel());
 $('board').addEventListener('keydown', e => {
@@ -1444,9 +1529,14 @@ $('board').addEventListener('keydown', e => {
     const n = (k === 'pagedown' ? -1 : 1) * (e.shiftKey ? cv.clientWidth : cv.clientHeight);
     e.preventDefault(); carry({x: 0, y: 0}, e.shiftKey ? {x: n, y: 0} : {x: 0, y: n}, view().z); return;
   }
-  const s = sel != null && shapes()[sel];
-  if ((e.key === 'Delete' || e.key === 'Backspace') && s) { e.preventDefault(); const gone = withLabel(s); snap(); B().shapes = shapes().filter(o => !gone.includes(o)); sel = null; changed(); return; }
-  const t = {p: 'pen', b: 'box', r: 'box', a: 'arrow', t: 'text', v: 'move', m: 'move', h: 'hand', e: 'erase'}[k];
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) { e.preventDefault(); const gone = sel.flatMap(withLabel); snap(); B().shapes = shapes().filter(o => !gone.includes(o)); sel = []; changed(); return; }
+  // Enter opens the text of the selected box or text. While the candidate talks, Enter ends the turn instead. A second Enter right after the one that closed a text does nothing.
+  if (e.key === 'Enter' && sel.length === 1 && (sel[0].t === 'box' || sel[0].t === 'text') && !e.defaultPrevented) {
+    e.preventDefault(); if (e.repeat || Date.now() - labT < 400) return;
+    if (sel[0].t === 'box') labelBox(sel[0]); else openLabel({edit: sel[0]});
+    follow(); return;
+  }
+  const t = {p: 'pen', b: 'box', r: 'box', a: 'arrow', t: 'text', v: 'select', m: 'select', h: 'hand', e: 'erase'}[k];
   if (t) { e.preventDefault(); setTool(t); }
 });
 document.querySelectorAll('#tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
@@ -1458,7 +1548,7 @@ $('zoomIn').addEventListener('click', () => zoomStep(1));
 $('zoomNow').addEventListener('click', () => zoomTo(1));
 $('zoomFit').addEventListener('click', showAll);
 $('back').addEventListener('click', showAll);
-$('clear').addEventListener('click', () => { if (!S || !shapes().length) return; commitLabel(true); snap(); B().shapes = []; sel = null; changed(); });
+$('clear').addEventListener('click', () => { if (!S || !shapes().length) return; commitLabel(true); snap(); B().shapes = []; sel = []; changed(); });
 $('boardHide').addEventListener('click', () => toggleBoard(false));
 $('boardBtn').addEventListener('click', () => toggleBoard());
 $('board').addEventListener('click', e => { if (e.detail && e.target.closest('button')) cv.focus({preventScroll: true}); });    // after a click on a button, Space and the letter keys work at once
@@ -1551,7 +1641,13 @@ document.addEventListener('keydown', e => {
   if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) && t.id !== 'answer') return;
   if (e.metaKey || e.ctrlKey) { e.preventDefault(); turn(); return; }
   if (e.shiftKey) return;
-  if (micState !== 'idle') { e.preventDefault(); endTurn(); return; }
+  if (micState !== 'idle') {
+    e.preventDefault();
+    // out of habit, Enter may come just as the microphone starts by itself: that press ends no turn
+    if (autoMic && Date.now() - autoAt < 1500 && !$('answer').value.trim() && !$('heard').textContent) flash('Listening. Speak, then press Enter.');
+    else endTurn();
+    return;
+  }
   if (talkMode && dict) {
     e.preventDefault();
     if (busy || sending) { flash('Wait for ' + IV.name + '\'s reply.'); return; }
@@ -1561,6 +1657,7 @@ document.addEventListener('keydown', e => {
 $('talk').addEventListener('click', () => {
   if (!dict) return;
   if (micState === 'idle') { listen(); return; }      // from off, or from waiting while the interviewer spoke
+  if (autoMic && Date.now() - autoAt < 1000) return;   // it started by itself just before this press
   talkMode = false; dict.stop().catch(() => {}); talkUI();
 });
 $('voice').addEventListener('click', () => {
@@ -1586,11 +1683,11 @@ comp.addEventListener('drop', e => { e.preventDefault(); comp.classList.remove('
 $('attach').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', e => { addImages([...e.target.files]); e.target.value = ''; });
 $('stop').addEventListener('click', () => { if (ctl) ctl.abort(); });
-$('hush').addEventListener('click', hush);
+$('hush').addEventListener('click', () => { if (talkMode && dict && micState === 'idle' && !busy && !sending && S && !S.pauseAt) { hush(); openMic(true); talkUI(); } else hush(); });      // the candidate's turn starts here
 $('pause').addEventListener('click', () => {
   if (!S || S.ended) return;
   if (S.pauseAt) resume(); else S.pauseAt = Date.now();
-  syncButtons(); clockUI(); save();
+  syncButtons(); clockUI(); save(); myTurn();
 });
 $('hint').addEventListener('click', hint);
 $('end').addEventListener('click', () => {
@@ -1622,13 +1719,17 @@ ready = (async () => {
   let live = false;
   dict.onState(({state, reason}) => {
     micState = state;
-    if (state === 'idle' && reason && reason !== 'stopped') talkMode = false;    // ended by something other than this page
-    talkUI();
     if (state === 'listening') live = true;
+    // The viewer, or a missing permission, turns Talk off. After any other stop the candidate still wants to talk: a hidden page
+    // listens again when it is back, a failure in the middle of a turn asks for a press, and openMic() deals with a start that failed.
+    const failed = /^(time_limit|rate_limited|upstream_error)$/.test(reason);
+    if (state === 'idle' && reason && !/^(stopped|hidden|no_gesture)$/.test(reason) && !(failed && (live || autoMic))) talkMode = false;
+    talkUI();
     if (state !== 'idle') return;
     $('heard').textContent = '';
     if (reason === 'unavailable') { dictOff = true; syncButtons(); }
     if (live && MIC_END[reason]) flash(MIC_END[reason]);
+    if (live && failed && !busy && !sending) askPress(KEYS_AGAIN, true);
     live = false;
   });
   dict.onPartial(({text}) => { $('heard').textContent = text ? 'Hearing: ' + text : ''; });
@@ -1643,6 +1744,7 @@ ready = (async () => {
     if (state === 'idle' && (reason === 'not_granted' || reason === 'unavailable')) ttsOff = true;
     if (state === 'idle' && reason === 'viewer_stopped' && voiceOn) voiceNeedsPress(false);
     syncButtons();
+    if (state === 'idle') myTurn();
   });
   syncButtons();
 })();

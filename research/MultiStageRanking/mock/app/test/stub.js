@@ -57,18 +57,30 @@
 
   // A fake dictation namespace. The driver speaks with __dict.say(text) (a settled phrase) and __dict.partial(text)
   // (a live guess); __dict.tail(text) holds words still in flight, which arrive only when stop() is called.
+  // As the platform documents it, start() needs a click or key press: one that is being handled, or a real one in the last
+  // seconds. With __dict.strict = false it also starts without one. With __dict.late = true a refusal comes before the
+  // state is idle again. __dict.end(reason) ends the listening as the platform does.
   const dict = (() => {
     const h = {partial: [], final: [], state: []};
     let state = 'idle', tail = '', finishing = null;
     const emit = (k, v) => h[k].forEach(f => f(v));
     const set = (s, reason) => { state = s; emit('state', reason ? {state: s, reason} : {state: s}); };
-    window.__dict = {starts: 0, stops: 0, get state() { return state; },
+    const pressed = () => navigator.userActivation.isActive || (window.event && /^(keydown|click|mousedown|pointerdown|pointerup)$/.test(window.event.type));
+    window.__dict = {starts: 0, stops: 0, refused: 0, strict: true, get state() { return state; },
       say(text) { if (state !== 'listening') return false; emit('partial', {text: text.trim()}); emit('partial', {text: ''}); emit('final', {text}); return true; },
       partial(text) { emit('partial', {text}); },
       tail(text) { tail = text; },
       end(reason) { set('idle', reason); }};
     return {
-      start() { window.__dict.starts++; return (async () => { if (finishing) await finishing; if (state === 'listening') return; set('starting'); await sleep(10); set('listening'); })(); },
+      start() {
+        window.__dict.starts++;
+        if (window.__dict.strict && !pressed()) {
+          window.__dict.refused++;
+          if (window.__dict.late) { set('starting'); setTimeout(() => set('idle', 'no_gesture'), 30); }
+          return Promise.reject({code: 'no_gesture', message: 'start() needs a click or key press'});
+        }
+        return (async () => { if (finishing) await finishing; if (state === 'listening') return; set('starting'); await sleep(10); set('listening'); })();
+      },
       stop() {
         window.__dict.stops++;
         if (state === 'idle') return Promise.resolve();
