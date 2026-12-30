@@ -298,7 +298,7 @@
     ok('6.45 a drag on a label moves its box too, and a color goes to both', g1.length === 2 && g1.every(s => s.c === 'red' && same([s.x, s.y], s.t === 'box' ? [tb.x + dd[0], tb.y + dd[1]] : [tx.x + dd[0], tx.y + dd[1]], 2)), JSON.stringify([tb, tx, g1]));
     keyOn('Delete'); await sleep(900); const g2 = pair().length; $('undo').click(); $('undo').click(); $('undo').click(); $('cInk').click(); await sleep(900);
     ok('6.45 Delete takes both, and Undo brings them back', g2 === 0 && JSON.stringify(pair()) === JSON.stringify([tb, tx]), g2 + ' ' + JSON.stringify(pair()));
-    const [fx, fy] = over(v11, tb.x + tb.w / 2, tb.y + tb.h / 2), n0 = drawn();
+    const [fx, fy] = over(v11, tb.x + tb.w / 2, tb.y + tb.h / 2), n0 = drawn(), free2 = () => [cvs.getBoundingClientRect().left + 12, cvs.getBoundingClientRect().top + 12];
     await boxAt(fx - 150, fy - 130, 300, 240); put('Stage 1'); keyOn('Enter', {}, L); await sleep(900);
     const title = () => shp().find(s => s.s === 'Stage 1'), t0 = title(), rest = () => JSON.stringify(shp().filter(s => s.s !== 'Stage 1')), r0 = rest(), [tx0, ty0] = over(await viewNow(), t0.x, t0.y);
     $('tSelect').click(); dragBy(tx0, ty0, 0, -90); await sleep(900);
@@ -318,8 +318,8 @@
     // a frame with no room for a title grows up, and grows again when the title gets a second line
     const [qx, qy] = over(vs, tb.x, tb.y), frameOf = () => shapes().find(b => b.t === 'box' && b.w > tb.w && holds(b, tb)), stage2 = () => shapes().find(s => /^Stage 2/.test(s.s));
     await boxAt(qx - 14, qy - 14, tb.w * vs.k + 28, tb.h * vs.k + 28); const frameA = {...frameOf()}, inOrder = () => holds(frameOf(), bbox(stage2())) && bbox(stage2()).y + bbox(stage2()).h <= tb.y && Math.abs(frameOf().y + frameOf().h - frameA.y - frameA.h) < 1;
-    put('Stage 2'); keyOn('Enter', {}, L); const frameB = {...frameOf()}, roomy = inOrder(); dbl(...over(vs, stage2().x, stage2().y)); put('Stage 2\nonline'); keyOn('Enter', {}, L);
-    ok('6.45 a frame with no room for its title grows up', roomy && inOrder() && frameB.h > frameA.h && frameOf().h > frameB.h, JSON.stringify([frameA, frameB, frameOf(), stage2(), tb]));
+    put('Stage 2'); keyOn('Enter', {}, L); const frameB = {...frameOf()}, roomy = inOrder(), midL = () => { const r = L.getBoundingClientRect(); return (r.top + r.bottom) / 2; }; dbl(...over(vs, stage2().x, stage2().y)); const midA = midL(); put('Stage 2\nonline'); const midB = midL(); keyOn('Enter', {}, L);
+    ok('6.45 a frame with no room for its title grows up', roomy && inOrder() && frameB.h > frameA.h && frameOf().h > frameB.h && Math.abs(midA - midB) < 1, JSON.stringify([midA, midB, frameA, frameB, frameOf(), stage2(), tb]));
     $('undo').click(); $('undo').click(); $('undo').click();
     const beforeFrames = B().shapes, mkText = (s, x, y) => ({t: 'text', c: 'ink', x, y, s, a: 'c'}), mkBox = (x, y, w, h) => ({t: 'box', c: 'ink', x, y, w, h}), mkArrow = (x1, x2) => ({t: 'arrow', c: 'ink', x1, y1: 240, x2, y2: 240});
     B().shapes = [mkBox(100, 200, 200, 80), mkText('Retrieval', 200, 240), mkBox(420, 200, 200, 80), mkText('Ranker', 520, 240), mkArrow(308, 412), mkBox(60, 130, 600, 200), mkText('Online', 360, 155), mkBox(760, 200, 160, 80), mkText('Auction', 840, 240), mkArrow(662, 755)];
@@ -329,6 +329,29 @@
     ok('6.45 a drag from an empty place selects what it goes around', green === 'box,text', green);
     $('undo').click(); $('cInk').click(); await sleep(900);
     ok('6.45 and all of it can be undone', drawn() === n0, drawn());
+    {   // copy, cut and paste. A script has no real clipboard, so each event carries one of its own
+    const clip = (type, d = new DataTransfer(), to = cvs) => { const e = new ClipboardEvent(type, {clipboardData: d, bubbles: true, cancelable: true}); to.dispatchEvent(e); return [d, e.defaultPrevented]; };
+    const press2 = (x, y) => { pe('pointermove', x, y, {buttons: 0}); pe('pointerdown', x, y); pe('pointerup', x, y); cvs.focus(); }, vc = await viewNow(), count = () => shapes().length, n2 = count(), CLIP = 'application/x-mock-board';
+    const likeIt = () => shapes().filter(s => s.t === 'box' && s.w === tb.w && s.h === tb.h), mid = b => over(vc, b.x + b.w / 2, b.y + b.h / 2), last2 = () => mid(likeIt().pop()), partOfIt = over(vc, tb.x + 8, tb.y + 8);
+    press2(...partOfIt); const [d1, took1] = clip('copy'); pe('pointermove', X + 60, Y + 30); clip('paste', d1); const c1 = last2(); clip('paste', d1); const c2 = last2();
+    $('cGreen').click(); const copied = (likeIt().pop().c === 'green') + shapes().filter(s => s.c === 'green').map(s => s.t + (s.s === tx.s)).join(); $('undo').click(); $('undo').click(); $('undo').click(); $('cInk').click(); await sleep(900);
+    ok('6.45 a box is copied with its text, and pasted under the mouse, a second time beside the first', took1 && same(c1, [X + 60, Y + 30], 1) && same(c2, [X + 80, Y + 50], 1) && copied === 'trueboxfalse,texttrue' && drawn() === n0, JSON.stringify([took1, c1, c2, copied, drawn() === n0]));
+    ok('6.45 outside the board a copy pastes as its text', d1.getData('text/plain') === tx.s, d1.getData('text/plain'));
+    press2(...mid(tb)); clip('paste', clip('copy')[0]); const c3 = last2(); $('undo').click(); cvs.dispatchEvent(new PointerEvent('pointerleave')); clip('paste', d1); const c4 = last2(); $('undo').click();
+    ok('6.45 a copy never lies exactly on the original, and without the mouse it goes to the middle of the view', same(c3, mid(tb).map(v => v + 20), 1) && same(c4, [vc.left + vc.w / 2, vc.top + vc.h / 2], 1), JSON.stringify([mid(tb), c3, c4]));
+    await boxAt(ix - 60, iy - 60, ox - ix + 120, oy - iy + 120); keyOn('Escape', {}, L); cvs.focus(); const [d2] = clip('copy'), all2 = JSON.stringify(shapes()); pe('pointermove', X, Y); clip('paste', d2); const more2 = count() - n2; $('undo').click();
+    press2(ix - 50, iy - 50); const [d3] = clip('cut'), cut2 = count() - n2; clip('paste', d3); const back2 = count() - n2; $('undo').click(); $('undo').click();
+    ok('6.45 a frame is copied and cut with what lies in it, and a cut can be undone', more2 === 4 && cut2 === -2 && back2 === 1 && JSON.stringify(shapes()) === all2, [more2, cut2, back2, JSON.stringify(shapes()) === all2].join()); $('undo').click();
+    const text2 = new DataTransfer(), bad2 = new DataTransfer(); text2.setData('text/plain', 'Ranker'); bad2.setData(CLIP, '[{"t":"text"}]'); press2(...free2()); const none2 = clip('copy')[1], other2 = clip('paste', text2)[1] || clip('paste', bad2)[1];
+    press2(...partOfIt); dbl(...partOfIt); const inText = clip('copy', undefined, L)[1] || clip('paste', d1, L)[1]; keyOn('Escape', {}, L); $('answer').focus(); const inBox2 = clip('copy', undefined, $('answer'))[1] || clip('paste', d1, $('answer'))[1]; await sleep(900);
+    ok('6.45 while text is typed, copy and paste are the browser\'s own, and other text changes nothing on the board', !none2 && !other2 && !inText && !inBox2 && drawn() === n0, [none2, other2, inText, inBox2, drawn() === n0].join());
+    // a long text
+    const long2 = Array.from({length: 120}, (_, i) => 'feature ' + i + ' of the user, of the item and of the request').join('\n');
+    press2(...free2()); dbl(...free2()); put(long2); const seen2 = L.offsetHeight; keyOn('Enter', {}, L); const kept2 = shapes()[count() - 1].s === long2; $('undo').click(); keyOn('!', {code: 'Digit1', shiftKey: true}); await sleep(900);
+    await boxAt(X, Y, 200, 60); const b3 = shapes()[count() - 1]; put('User'); const mid3 = L.getBoundingClientRect(); put(long2.split('\n').slice(0, 12).join('\n')); const top3 = L.getBoundingClientRect().top - Y; keyOn('Enter', {}, L);
+    ok('6.45 a long text in a box grows down, as the box does, so its first lines stay in view', Math.abs((mid3.top + mid3.bottom) / 2 - Y - 30) < 2 && Math.abs(top3) < 2 && b3.h === 400 && Math.abs(bbox(shapes()[count() - 1]).y - b3.y) < 10, [mid3.top - Y, top3, b3.h].join()); $('undo').click(); $('undo').click(); await sleep(900);
+    ok('6.45 a text can be thousands of characters long', long2.length > 6000 && L.maxLength === 10000 && seen2 > 2000 && kept2 && drawn() === n0, [long2.length, L.maxLength, seen2, kept2, drawn() === n0].join());
+    }
     cvs.dispatchEvent(new MouseEvent('dblclick', Object.assign({bubbles: true, cancelable: true}, (([x, y]) => ({clientX: x, clientY: y}))(over(await viewNow(), tb.x + 8, tb.y + 8)))));
     ok('6.45 a double-click on a box opens its own label', vis(L) && L.value === tx.s, L.value);
     keyOn('Escape', {}, L); await sleep(50);

@@ -181,7 +181,7 @@ header .who{font-size:14px;opacity:.92}
  <main id="chat">
   <section id="board" hidden aria-label="Drawing board">
    <div id="tools" role="toolbar" aria-label="Board tools">
-    <button type="button" id="tSelect" data-tool="select" aria-pressed="false" title="Select (V). Click a shape, or drag around several. Drag to move them. Double-click a box to edit its text.">Select</button>
+    <button type="button" id="tSelect" data-tool="select" aria-pressed="false" title="Select (V). Click a shape, or drag around several. Drag to move them. Ctrl+C or Cmd+C copies them, Ctrl+V or Cmd+V pastes. Double-click a box to edit its text.">Select</button>
     <button type="button" id="tPen" data-tool="pen" aria-pressed="true" title="Pen (P)">Pen</button>
     <button type="button" id="tBox" data-tool="box" aria-pressed="false" title="Box (B). Type its label after you draw it. Shift+Enter starts a new line.">Box</button>
     <button type="button" id="tArrow" data-tool="arrow" aria-pressed="false" title="Arrow (A)">Arrow</button>
@@ -199,7 +199,7 @@ header .who{font-size:14px;opacity:.92}
    <div id="wrap">
     <canvas id="cv" tabindex="0" aria-label="Drawing board. Pick a tool above, then draw. Scroll to move the board, pinch or Ctrl+scroll to zoom."></canvas>
     <p id="boardHint" hidden><span class="mouse">Scroll to move the board, or hold Space and drag. Pinch, Ctrl+scroll or Cmd+scroll to zoom. Double-click a box to edit its text.</span><span class="touch">Move and zoom the board with two fingers. Tap a box twice to edit its text.</span></p>
-    <textarea id="label" rows="1" maxlength="400" spellcheck="false" aria-label="Text on the board. Shift+Enter starts a new line, Enter finishes." hidden></textarea>
+    <textarea id="label" rows="1" maxlength="10000" spellcheck="false" aria-label="Text on the board. Shift+Enter starts a new line, Enter finishes." hidden></textarea>
     <div id="viewbar">
      <div role="group" aria-label="Zoom">
       <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out (Ctrl+- or Cmd+-)">&minus;</button>
@@ -1537,6 +1537,7 @@ function hit(p, edge) {
 function holds(b, r) { return r.x >= b.x && r.y >= b.y && r.x + r.w <= b.x + b.w && r.y + r.h <= b.y + b.h; }
 // what moves with a box: the text anchored in it, and every shape that lies wholly inside it
 function inside(b) { return b.t === 'box' ? shapes().filter(s => s !== b && holds(b, s.t === 'text' ? {x: s.x, y: s.y, w: 0, h: 0} : bbox(s))) : []; }
+function withInside(list) { return [...new Set(list.flatMap(s => [s, ...inside(s)]))]; }
 // the box a label belongs to: the one it is centered in, or else the smallest one around it
 function holder(t) {
   const mid = b => Math.hypot(t.x - b.x - b.w / 2, t.y - b.y - b.h / 2) < 2;
@@ -1556,14 +1557,43 @@ function shift(s, dx, dy) {
 }
 function eraseAt(p) { const s = hit(p, true); if (s) { B().shapes = shapes().filter(o => o !== s); drag.n++; sel = []; render(); } }
 
+function removeAll(gone) { snap(); B().shapes = shapes().filter(s => !gone.includes(s)); sel = []; changed(); }
+
+// Copy, cut and paste what is selected, through the computer's clipboard. A box takes along what lies inside it, as in a move.
+const CLIP = 'application/x-mock-board';
+let mouse = null;                   // where the mouse is on the board
+cv.addEventListener('pointermove', e => { mouse = {clientX: e.clientX, clientY: e.clientY}; });
+cv.addEventListener('pointerleave', () => { mouse = null; });
+function copySel(e) {
+  if (!S || drag || !sel.length || document.activeElement !== cv) return null;
+  const all = withInside(sel), list = shapes().filter(s => all.includes(s));
+  e.clipboardData.setData(CLIP, JSON.stringify(list));
+  e.clipboardData.setData('text/plain', list.filter(s => s.t === 'text').map(s => s.s).join('\n'));      // for a paste outside the board
+  e.preventDefault(); return list;
+}
+document.addEventListener('copy', copySel);
+document.addEventListener('cut', e => { const list = copySel(e); if (list) removeAll(list); });
+document.addEventListener('paste', e => {
+  if (!S || drag || document.activeElement !== cv) return;
+  let list, b; try { list = JSON.parse(e.clipboardData.getData(CLIP)); b = bounds(list); } catch (x) { return; }        // nothing from a board
+  if (!b) return;
+  e.preventDefault();
+  // under the mouse, or in the middle of the view, and never exactly on top of the original or of the last copy
+  const r = cv.getBoundingClientRect(), p = pt(mouse || {clientX: r.left + r.width / 2, clientY: r.top + r.height / 2}), n = 20 / scale(), a = bbox(list[0]);
+  let dx = p.x - b.x - b.w / 2, dy = p.y - b.y - b.h / 2;
+  while (shapes().some(s => s.t === list[0].t && Math.hypot(bbox(s).x - a.x - dx, bbox(s).y - a.y - dy) < n / 2)) { dx += n; dy += n; }
+  snap(); list.forEach(s => shift(s, dx, dy)); B().shapes.push(...list);
+  const own = list.filter(s => unit(s) === s); select(own.length ? own : list); changed();
+});
+
 // typing on the board: Shift+Enter starts a new line, Enter finishes
 function placeLabel() {
   if (!lab) return;
-  const a = $('label'), v = view(), k = scale(), px = Math.max(14, SIZE * k), f = px / SIZE;       // never too small to read while typing
+  const a = $('label'), v = view(), k = scale(), px = Math.max(14, SIZE * k), f = px / SIZE, h = Math.ceil(a.value.split('\n').length * LINE * f) + 8;       // never too small to read while typing
   a.style.fontSize = px + 'px'; a.style.lineHeight = LINE * f + 'px'; a.style.textAlign = lab.a === 'c' ? 'center' : 'left';
   a.style.width = Math.max(80, Math.ceil(textW(a.value) * f) + 22) + 'px';       // 22: its padding and border, and room for the cursor
-  a.style.height = Math.ceil(a.value.split('\n').length * LINE * f) + 8 + 'px';
-  a.style.left = (lab.x - v.x) * k + 'px'; a.style.top = (lab.y - v.y) * k + 'px';
+  a.style.height = h + 'px';
+  a.style.left = (lab.x - v.x) * k + 'px'; a.style.top = Math.max((lab.y - v.y) * k, (lab.top - v.y) * k + h / 2) + 'px';
   a.style.transform = lab.a === 'c' ? 'translate(-50%,-50%)' : 'translate(-8px,' + -(LINE * f / 2 + 4) + 'px)';
   return f;
 }
@@ -1578,13 +1608,14 @@ function follow() {
 function openLabel(o) {
   const s = o.edit, a = $('label');
   lab = s ? {edit: s, x: s.x, y: s.y, a: s.a, c: s.c} : {x: o.x, y: o.y, a: o.a, c: ink, frame: o.frame};
+  const b = lab.a === 'c' && holder(lab); lab.top = b && !framed(b) ? b.y : -Infinity;        // a box grows down for a long label, so the text does too while it is typed
   a.value = s ? s.s : '';
   a.hidden = false; placeLabel(); render();
   a.focus({preventScroll: true}); a.select();
 }
 function commitLabel(cancel) {
   if (!lab) return;
-  const a = $('label'), v = a.value.replace(/[ \t\r]+$/gm, '').trim().slice(0, 400), o = lab, old = o.edit;
+  const a = $('label'), v = a.value.replace(/[ \t\r]+$/gm, '').trim().slice(0, a.maxLength), o = lab, old = o.edit;
   lab = null; a.hidden = true;
   if (!cancel && S) {
     if (old && v !== old.s) {
@@ -1732,7 +1763,7 @@ cv.addEventListener('pointermove', e => {
   } else if (drag.move) {
     if (!drag.all) {
       if (Math.hypot(e.clientX - drag.spot.x, e.clientY - drag.spot.y) < 4) return;       // a click with a hand that is not quite still
-      sel = drag.move; drag.all = [...new Set(sel.flatMap(s => [s, ...inside(s)]))];
+      sel = drag.move; drag.all = withInside(sel);
     }
     const dx = p.x - drag.at.x, dy = p.y - drag.at.y;
     drag.all.forEach(s => shift(s, dx, dy)); drag.at = p; render();
@@ -1796,7 +1827,7 @@ $('board').addEventListener('keydown', e => {
     const n = (k === 'pagedown' ? -1 : 1) * (e.shiftKey ? cv.clientWidth : cv.clientHeight);
     e.preventDefault(); carry({x: 0, y: 0}, e.shiftKey ? {x: n, y: 0} : {x: 0, y: n}, view().z); return;
   }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) { e.preventDefault(); const gone = sel.flatMap(withLabel); snap(); B().shapes = shapes().filter(o => !gone.includes(o)); sel = []; changed(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) { e.preventDefault(); removeAll(sel.flatMap(withLabel)); return; }
   // Enter opens the text of the selected box or text. While the candidate talks, Enter ends the turn instead. A second Enter right after the one that closed a text does nothing.
   if (e.key === 'Enter' && sel.length === 1 && (sel[0].t === 'box' || sel[0].t === 'text') && !e.defaultPrevented) {
     e.preventDefault(); if (e.repeat || Date.now() - labT < 400) return;

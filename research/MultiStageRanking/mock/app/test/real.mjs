@@ -182,6 +182,14 @@ async function main() {
   ok('a double-click between the boxes of a frame starts a new text there', fresh === '' && n[n.length - 1].s === 'cache' && n[n.length - 1].a === 'l', [fresh, n.slice(-2)]);
   await click(...free, 2); const alone = await editor(); await type('p99'); await enter(); n = await live();
   ok('a double-click on an empty place starts a text too', alone === '' && n[n.length - 1].s === 'p99', [alone, n.slice(-1)]);
+  // copy, cut and paste with the keys. Headless Chrome has a clipboard of its own, so this one leaves the computer's alone
+  const clip = async (key, vk, command) => { await cdp('Input.dispatchKeyEvent', {type: 'rawKeyDown', key, code: 'Key' + key.toUpperCase(), windowsVirtualKeyCode: vk, modifiers: CMD, commands: [command]}); await release(key, 'Key' + key.toUpperCase(), vk); await sleep(60); };
+  await click(...boxPart); await clip('c', 67, 'copy'); await mouse('mouseMoved', X + 120, Y + 230, {button: 'none', buttons: 0}); await clip('v', 86, 'paste'); n = await live(); b = await state(100);
+  const twin = n.slice(-2), spotOf = over(b, twin[0].x + twin[0].w / 2, twin[0].y + twin[0].h / 2);
+  ok('Cmd+C and Cmd+V copy a box to where the mouse is', twin[0].t === 'box' && twin[1].s === 'Retrieval model' && near(spotOf, [X + 120, Y + 230], 1.5) && b.focus === 'cv', [twin, spotOf]); await shot('copied');
+  await clip('x', 88, 'cut'); const cut = (await live()).length; await js(`document.getElementById('answer').value = ''`); await press('#answer'); await clip('v', 86, 'paste'); const typed = await js(`document.getElementById('answer').value`);
+  await click(...free); await clip('v', 86, 'paste');
+  ok('Cmd+X takes it away, and it pastes as text in the typing box, and as a box on the board', cut === n.length - 2 && typed === 'Retrieval model' && (await live()).length === n.length, [cut, typed, (await live()).length, n.length]);
   // listening again after the interviewer has finished. The fake platform asks Chrome itself whether a press was made in the last seconds
   const mic = () => js(`[window.__dict.state, document.getElementById('talkTxt').textContent, window.__chimes].join()`);
   await js(`window.__chimes = 0; window.AudioContext = class extends AudioContext { constructor() { super(); window.__chimes++; } }; window.__tts.hold = true`);
