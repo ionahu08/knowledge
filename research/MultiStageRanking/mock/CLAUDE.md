@@ -25,6 +25,7 @@ mock/
     build.py       reads the md files and writes data.js
     artifact.json  where the room lives on claude.ai: slug and url
     test/          run.py, stub.js, drive.js: one whole session in headless Chrome against a fake Claude, a fake dictation and a fake voice, then a start of each question with each interviewer
+                   real.mjs: the drawing board under real mouse, wheel, keyboard and touch input (node 22 or later)
 ```
 
 ## Questions (`questions/`)
@@ -110,7 +111,13 @@ The room reads these parts of a persona file: the title `# Interviewer NN: Name,
 3. Claude replies with what the interviewer says, then `@@STATE` and a JSON object: the phase, whether the interview is over, a description of any pasted diagram, and a private note for the feedback.
 4. The room says the time lines itself, because a page may not call Claude from a timer. It moves on when a phase is 1 minute over its budget, gives the five-minute warning, says time is up, and nudges after the idle time. The next call tells Claude what the room said.
 5. Typed or spoken "pause", "time?", "hint" and "end" are handled by the room; a spoken "pause" or "end" also turns the microphone off. Images go with their message only; Claude's description of them is kept for later turns.
-6. Board opens a drawing board beside the chat, or above it on a screen under 1000 px wide: pen, box (its label is typed right after it is drawn), arrow, text, move (a box takes what lies inside it), erase, three inks, undo and redo. When the board has changed since the last send, the next message carries a PNG of the whole board (1400 x 875, dark on white in both themes) and a line with the board's typed text and the arrows between labeled boxes. The board is kept with the session.
+6. Board opens a drawing board beside the chat, or above it on a screen under 1000 px wide. It works like Excalidraw: the board has no edges, and the view moves and zooms.
+   - **Moving the view:** the wheel or two fingers on a trackpad (with Shift, sideways); Space and a drag, with any tool; the middle button; the Hand tool; or the Move tool where no shape is. On a touch screen one finger draws, and two fingers move and zoom.
+   - **Zooming, 10% to 3000%:** a pinch, Ctrl or Cmd with the wheel, Ctrl or Cmd with + and -, or the buttons at the bottom left. The percentage there goes back to 100%, and Fit (Shift+1) shows the whole drawing. "Back to the drawing" appears when no shape is in view.
+   - **Tools:** pen, box (its label is typed right after it is drawn), arrow, text, move (a box takes its label and what lies inside it), hand, erase, three inks, undo and redo.
+   - **Typing:** Shift+Enter starts a new line; Enter or Escape finishes the text and keeps it. A box grows when its label does not fit.
+   - **What Claude gets:** when the board has changed since the last send, the next message carries a PNG of the whole drawing, wherever the view is (dark on white in both themes, about 1.2 megapixels at most), and a line with the board's typed text and the arrows between labeled boxes. In that line " / " marks a new line.
+   - The board and its view are kept with the session.
 7. The feedback is one call at the complex tier with the full md files, the time used and planned per part, and the final board as an image. It returns JSON: a level per area (Deep, Solid, Thin, Missing or Not reached), the signal by the persona's rule, the use of time, one entry per success indicator and, when the question lists its own signals, one per signal (Shown, Partly or Not shown), the red flags that the candidate did not correct, each with its moment and what to say instead, 3 strengths, up to 3 gaps each with what to say and the repo topics to read, and one thing to practice.
 
 A session is kept in the viewer's browser (localStorage, one per question) and comes back paused. A session saved before an update keeps its interviewer, so a new random pick needs New session. It keeps the names of its phases too, so after a change of the time plan each phase finds its new place (`refit()` in `index.html`). Pasted images are not kept after a reload.
@@ -118,7 +125,7 @@ A session is kept in the viewer's browser (localStorage, one per question) and c
 **To change it.**
 
 1. Edit the md files or `app/index.html`.
-2. Run `python3 mock/app/build.py`, then `python3 mock/app/test/run.py`. It must print `room test: OK`. Add `--shots DIR` to save screenshots, then look at them.
+2. Run `python3 mock/app/build.py`, then `python3 mock/app/test/run.py`. It must print `room test: OK`. Add `--shots DIR` to save screenshots, then look at them. After a change to the board, to the keys or to the typing box, also run `node mock/app/test/real.mjs`, which must print `real input: OK`: a script's own events do not show what the browser does by itself, such as scrolling a frame to the cursor.
 3. Republish with `publish_files`: slug from `artifact.json`, base version from `get_artifact`, files `index.html` and `data.js`.
 4. A new capability is declared before the code that uses it is published. The room uses `sample` with images, `dictation` and `tts`.
 
@@ -155,3 +162,5 @@ The same day C2.5.2.2 and C3.6.2.2 followed C1.5.2.2 (P40). The answers on skew 
 On 2026-12-29 the collaborator simplified C1's calibration to three steps, and the value multiplier takes the same ones (P41 in `learn/authoring/partc-preferences.md`). Q05's answer 4.4 is rewritten for it, and the lines on calibration in Q05 (2.2, 6.1, 6.2 and two cores) and in Q01 (1.1, 2.2, 3.4, 4.1, 4.3, 5.2, 5.3, 5.4 and the core of modeling) follow it. Q02, Q03 and Q04 keep the calibration of C2 and C3, which did not change. The room on claude.ai was updated the same day (version 1798576865-904e). Its files match `app/index.html` and `app/data.js` of that day.
 
 Later on 2026-12-29 C1.6.5 Focused models in production became C1.6.3.5, part 5 of the DCNv2 ranker, and Trade-offs across stages moved back from C1.6.6 to C1.6.5 (`learn/authoring/tree-moves.md`). Q01, Q03 and Q05 cite the new numbers, and `app/data.js` was rebuilt. The room on claude.ai was not updated for this change, so its copy of `app/data.js` (version 1798576865-904e) still cites the old numbers.
+
+Later on 2026-12-29 the collaborator asked for two features of Excalidraw on the drawing board: zooming and moving the canvas, and Shift+Enter for a new line in a text (point 6 of "One session"). Before that the board was a fixed sheet of 1400 x 875, and a text had one line. A drawing saved before opens with all of it in view. Claude added a few things that go with the two features: a label moves, takes a color and is deleted with its box, except that the title of a large frame moves alone; a box grows when its label does not fit; Escape keeps the typed text, which it dropped before; and Undo and Redo stand beside the zoom buttons. The room on claude.ai was updated the same day (version 1798604861-8f57), also with the topic numbers of the paragraph above. Its files match `app/index.html` and `app/data.js` of that day.

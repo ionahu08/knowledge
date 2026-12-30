@@ -151,6 +151,8 @@
     // the board: two labeled boxes and an arrow; Enter on the board ends the spoken turn and sends the board with it
     $('boardBtn').click(); await sleep(300);
     const cvs = $('cv');
+    ok('6.3 an empty board says how to move it', vis($('boardHint')) && /Scroll to move the board/.test($('boardHint').textContent) && $('zoomFit').disabled && !vis($('back')));
+    if (STOP <= 6.3) return out();
     ok('6.4 board beside the chat', vis($('board')) && $('app').classList.contains('boardOn') && cvs.getBoundingClientRect().right <= $('log').getBoundingClientRect().left + 1 && cvs.clientWidth > 300, cvs.clientWidth);
     const at = (fx, fy) => { const r = cvs.getBoundingClientRect(); return {clientX: r.left + fx * r.width, clientY: r.top + fy * r.height}; };
     const ptr = (type, fx, fy) => cvs.dispatchEvent(new PointerEvent(type, Object.assign({pointerId: 1, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true}, at(fx, fy))));
@@ -174,9 +176,9 @@
     await sleep(900);                                          // the room saves within a second
     const saved = () => JSON.parse(localStorage.getItem('mock-room-v1-q01') || '{}');
     const sh = (saved().board || {}).shapes || [];
-    const rb = sh.find(s => s.t === 'box' && s.x < 700), rl = sh.find(s => s.t === 'text' && s.s === 'Retrieval');
+    const rb = sh.find(s => s.t === 'box'), rl = sh.find(s => s.t === 'text' && s.s === 'Retrieval'), tall64 = cvs.clientHeight * 26 / 20;      // the pane in board units, at 100%
     ok('6.4 board holds 2 boxes, 2 labels, 1 arrow', sh.filter(s => s.t === 'box').length === 2 && sh.filter(s => s.t === 'text').map(s => s.s).join() === 'Retrieval,Ranker' && sh.filter(s => s.t === 'arrow').length === 1 && !sh.some(s => s.t === 'pen'), JSON.stringify(sh).slice(0, 300));
-    ok('6.4 move takes the label with its box', rb && rl && Math.abs(rb.y - 0.45 * 875) < 3 && Math.abs(rl.y - 0.55 * 875) < 3, JSON.stringify([rb, rl]));
+    ok('6.4 move takes the label with its box', rb && rl && Math.abs(rb.y - 0.45 * tall64) < 3 && Math.abs(rl.y - 0.55 * tall64) < 3, JSON.stringify([rb, rl, tall64]));
     $('undo').click(); await sleep(30);                       // put the box back, so the arrow joins the two boxes again
     window.__dict.say('Here is the flow.');
     window.__replies.push('What does the ranker see?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"Two boxes, Retrieval and Ranker, an arrow between them","note":"drew the flow"}');
@@ -193,6 +195,104 @@
     const cn = lastCall();
     ok('6.4 unchanged board not sent again', cn.opts.images === 0 && cn.input.some(t => t.content.includes('as you described them then: Two boxes')), cn.opts.images);
     if (STOP <= 6.4) return out();
+
+    // the view moves and zooms as in Excalidraw, and the drawing stays as it is
+    const drawn = () => JSON.stringify((saved().board || {}).shapes);
+    const viewNow = async () => { await sleep(900); const v = saved().view, r = cvs.getBoundingClientRect(); return {x: v.x, y: v.y, z: v.z, k: v.z * 20 / 26, left: r.left, top: r.top, w: r.width, h: r.height}; };
+    const under = (v, x, y) => [v.x + (x - v.left) / v.k, v.y + (y - v.top) / v.k];                      // the board point under a screen point
+    const over = (v, x, y) => [v.left + (x - v.x) * v.k, v.top + (y - v.y) * v.k];                        // the screen point over a board point
+    const same = (a, b, e = 0.5) => a.length === b.length && a.every((n, i) => Math.abs(n - b[i]) < e);
+    const wheel = (x, y, o) => { const e = new WheelEvent('wheel', Object.assign({clientX: x, clientY: y, bubbles: true, cancelable: true}, o)); cvs.dispatchEvent(e); return e.defaultPrevented; };
+    const pe = (type, x, y, o = {}) => cvs.dispatchEvent(new PointerEvent(type, Object.assign({pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true}, o)));
+    const dragBy = (x, y, dx, dy, o) => { pe('pointerdown', x, y, o); pe('pointermove', x + dx / 2, y + dy / 2, o); pe('pointermove', x + dx, y + dy, o); pe('pointerup', x + dx, y + dy, o); };
+    const keyOn = (key, o = {}, target = cvs) => { const e = new KeyboardEvent(o.up ? 'keyup' : 'keydown', Object.assign({key, bubbles: true, cancelable: true}, o)); target.dispatchEvent(e); return e.defaultPrevented; };
+    const allIn = v => JSON.parse(drawn()).filter(s => s.t === 'box').every(s => { const [a, b] = over(v, s.x, s.y), [c, d] = over(v, s.x + s.w, s.y + s.h); return a >= v.left && b >= v.top && c <= v.left + v.w && d <= v.top + v.h; });
+    const was = drawn(), v0 = await viewNow(), X = v0.left + 200, Y = v0.top + 150;
+    ok('6.45 a new board starts at 100%', v0.z === 1 && $('zoomNow').textContent === '100%' && cvs.clientWidth === $('wrap').clientWidth && cvs.clientHeight === $('wrap').clientHeight, JSON.stringify(v0));
+    const held = wheel(X, Y, {deltaX: 30, deltaY: 50}), v1 = await viewNow();
+    ok('6.45 the wheel moves the board', held && v1.z === 1 && same([v1.x - v0.x, v1.y - v0.y], [30 / v0.k, 50 / v0.k]), JSON.stringify([v0, v1]));
+    wheel(X, Y, {deltaY: 40, shiftKey: true}); const v2 = await viewNow();
+    ok('6.45 Shift and the wheel move it sideways', same([v2.x - v1.x, v2.y - v1.y], [40 / v1.k, 0]), JSON.stringify([v1, v2]));
+    wheel(X, Y, {deltaY: -100, ctrlKey: true}); const v3 = await viewNow();
+    ok('6.45 Ctrl and the wheel zoom in at the pointer', Math.abs(v3.z - Math.exp(0.1)) < 0.001 && same(under(v3, X, Y), under(v2, X, Y)), JSON.stringify([v2, v3]));
+    wheel(X, Y, {deltaY: 4, metaKey: true}); const v4 = await viewNow();
+    ok('6.45 Cmd and the wheel too, and a small pinch zooms a little', Math.abs(v4.z / v3.z - Math.exp(-0.04)) < 0.001, JSON.stringify([v3, v4]));
+    $('zoomNow').click(); const z1 = $('zoomNow').textContent; $('zoomIn').click(); const z2 = $('zoomNow').textContent;
+    $('zoomOut').click(); $('zoomOut').click(); const z3 = $('zoomNow').textContent, k1 = keyOn('+', {ctrlKey: true}), k2 = keyOn('=', {metaKey: true}), z4 = $('zoomNow').textContent, k3 = keyOn('0', {ctrlKey: true}), z5 = $('zoomNow').textContent;
+    ok('6.45 the zoom buttons and keys', [z1, z2, z3, z4, z5].join() === '100%,110%,90%,110%,100%' && k1 && k2 && k3, [z1, z2, z3, z4, z5].join());
+    $('tPen').click(); const v5 = await viewNow();
+    keyOn(' ', {code: 'Space'}); const grab = cvs.style.cursor;
+    dragBy(X, Y, 60, -40); keyOn(' ', {code: 'Space', up: true}); const v6 = await viewNow();
+    ok('6.45 Space and a drag move the board with any tool', grab === 'grab' && cvs.style.cursor === 'crosshair' && same([v6.x - v5.x, v6.y - v5.y], [-60 / v5.k, 40 / v5.k]), grab + ' ' + JSON.stringify([v5, v6]));
+    dragBy(X, Y, -60, 40, {button: 1, buttons: 4}); const v7 = await viewNow();
+    ok('6.45 the middle button moves it too', same([v7.x, v7.y], [v5.x, v5.y]), JSON.stringify([v5, v7]));
+    keyOn('h'); const hand = $('tHand').getAttribute('aria-pressed'); dragBy(X, Y, 25, 25); const v8 = await viewNow();
+    ok('6.45 the Hand tool moves it', hand === 'true' && same([v8.x - v7.x, v8.y - v7.y], [-25 / v7.k, -25 / v7.k]), hand + ' ' + JSON.stringify([v7, v8]));
+    $('tPen').click();
+    const f1 = {pointerId: 11, pointerType: 'touch'}, f2 = {pointerId: 12, pointerType: 'touch', isPrimary: false};
+    pe('pointerdown', X, Y, f1); pe('pointermove', X + 5, Y + 5, f1); pe('pointerdown', X + 105, Y + 5, f2);
+    pe('pointermove', X - 45, Y + 25, f1); pe('pointermove', X + 155, Y + 25, f2); pe('pointerup', X + 155, Y + 25, f2); pe('pointermove', X, Y, f1); pe('pointerup', X, Y, f1); const v9 = await viewNow();
+    ok('6.45 two fingers zoom and move it', Math.abs(v9.z / v8.z - 2) < 0.001 && same(under(v9, X + 55, Y + 25), under(v8, X + 55, Y + 5)), JSON.stringify([v8, v9]));
+    ok('6.45 none of this draws anything', drawn() === was, drawn());
+    wheel(X, Y, {deltaX: 9000}); await sleep(50); const away = vis($('back'));
+    $('back').click(); await sleep(50); const v10 = await viewNow();
+    ok('6.45 a way back when the drawing is out of view', away && !vis($('back')) && allIn(v10) && v10.z <= 1, away + ' ' + JSON.stringify(v10));
+    wheel(X, Y, {deltaX: 9000}); const fitKey = keyOn('!', {code: 'Digit1', shiftKey: true}), v11 = await viewNow();
+    ok('6.45 Shift+1 shows the whole drawing', fitKey && same([v11.x, v11.y, v11.z], [v10.x, v10.y, v10.z], 0.01), JSON.stringify([v10, v11]));
+
+    // text of several lines: Shift+Enter starts a new line, Enter and Escape finish; a box grows for its label
+    const L = $('label'), put = t => { L.value = t; L.dispatchEvent(new Event('input', {bubbles: true})); };
+    const boxAt = async (x, y, w, h) => { $('tBox').click(); dragBy(x, y, w, h); await sleep(50); };
+    const [bx, by] = over(v11, 500, 560);
+    await boxAt(bx, by, 110, 50);
+    put('Top 500'); const oneLine = L.offsetHeight, freeShift = !keyOn('Enter', {shiftKey: true}, L) && vis(L);
+    put('Top 500\nper request\nfrom 4 sources'); const threeLines = L.offsetHeight;
+    ok('6.45 Shift+Enter keeps typing, and the box for typing grows', L.tagName === 'TEXTAREA' && freeShift && threeLines > oneLine * 2, L.tagName + ' ' + freeShift + ' ' + oneLine + ' ' + threeLines);
+    if (STOP <= 6.43) return out();
+    keyOn('Enter', {}, L); await sleep(900);
+    const shp = () => JSON.parse(drawn()), tx = shp().find(s => s.t === 'text' && s.s.startsWith('Top 500')), tb = shp().filter(s => s.t === 'box').pop();
+    ok('6.45 Enter finishes a label of three lines', !vis(L) && tx && tx.s === 'Top 500\nper request\nfrom 4 sources', JSON.stringify(tx));
+    ok('6.45 the box grows to hold them, with the label in its middle', tb && tb.h === 112 && tb.w > 180 && Math.abs(tb.x + tb.w / 2 - tx.x) < 1 && Math.abs(tb.y + tb.h / 2 - tx.y) < 1, JSON.stringify([tb, tx]));
+    $('tMove').click(); const [mx, my] = over(v11, tx.x, tx.y), pair = () => shp().filter(s => s.s === tx.s || (s.t === 'box' && s.w === tb.w && s.h === tb.h));
+    dragBy(mx, my, 20, 10); $('cRed').click(); await sleep(900); const g1 = pair(), dd = [20 / v11.k, 10 / v11.k];
+    ok('6.45 a drag on a label moves its box too, and a color goes to both', g1.length === 2 && g1.every(s => s.c === 'red' && same([s.x, s.y], s.t === 'box' ? [tb.x + dd[0], tb.y + dd[1]] : [tx.x + dd[0], tx.y + dd[1]], 2)), JSON.stringify([tb, tx, g1]));
+    keyOn('Delete'); await sleep(900); const g2 = pair().length; $('undo').click(); $('undo').click(); $('undo').click(); $('cInk').click(); await sleep(900);
+    ok('6.45 Delete takes both, and Undo brings them back', g2 === 0 && JSON.stringify(pair()) === JSON.stringify([tb, tx]), g2 + ' ' + JSON.stringify(pair()));
+    const [fx, fy] = over(v11, tb.x + tb.w / 2, tb.y + tb.h / 2), n0 = drawn();
+    await boxAt(fx - 150, fy - 130, 300, 240); put('Stage 1'); keyOn('Enter', {}, L); await sleep(900);
+    const title = () => shp().find(s => s.s === 'Stage 1'), t0 = title(), rest = () => JSON.stringify(shp().filter(s => s.s !== 'Stage 1')), r0 = rest(), [tx0, ty0] = over(await viewNow(), t0.x, t0.y);
+    $('tMove').click(); dragBy(tx0, ty0, 0, -90); await sleep(900);
+    ok('6.45 the title of a frame moves alone', rest() === r0 && same([title().x - t0.x, title().y - t0.y], [0, -90 / v11.k], 2), JSON.stringify([t0, title(), shp()]));
+    $('undo').click(); $('undo').click(); $('undo').click(); await sleep(900);
+    ok('6.45 the drawing is back as it was', drawn() === n0, drawn());
+    cvs.dispatchEvent(new MouseEvent('dblclick', Object.assign({bubbles: true, cancelable: true}, (([x, y]) => ({clientX: x, clientY: y}))(over(await viewNow(), tb.x + 8, tb.y + 8)))));
+    ok('6.45 a double-click on a box opens its own label', vis(L) && L.value === tx.s, L.value);
+    keyOn('Escape', {}, L); await sleep(50);
+    $('tText').click(); pe('pointerdown', X, Y + 200); pe('pointerup', X, Y + 200); put('p99 under 100 ms\nfor 100 ads'); keyOn('Escape', {}, L); await sleep(900);
+    ok('6.45 Escape finishes and keeps the text', shp().some(s => s.s === 'p99 under 100 ms\nfor 100 ads' && s.a === 'l'), drawn());
+
+    // the cursor stays in view while a text grows past the edge, and the frame of the board does not scroll
+    const w0 = await viewNow(), n1 = drawn(), W = $('wrap'), gap = () => { const a = L.getBoundingClientRect(), b = W.getBoundingClientRect(); return [b.right - a.right, b.bottom - a.bottom]; };
+    $('tText').click(); pe('pointerdown', w0.left + w0.w - 60, w0.top + w0.h - 80); pe('pointerup', w0.left + w0.w - 60, w0.top + w0.h - 80);
+    put('a line that is longer than the room\nand one more\nand one more\nand one more'); L.setSelectionRange(35, 35); L.dispatchEvent(new Event('input', {bubbles: true})); const g3 = gap();
+    L.setSelectionRange(L.value.length, L.value.length); L.dispatchEvent(new Event('input', {bubbles: true})); const g4 = gap();
+    ok('6.45 the board moves with a text that grows past the edge', g3[0] >= 0 && g4[1] >= 0 && W.scrollLeft === 0 && W.scrollTop === 0, JSON.stringify([g3, g4, W.scrollLeft, W.scrollTop]));
+    put(''); keyOn('Enter', {}, L); await sleep(900);
+    ok('6.45 an empty text leaves nothing', drawn() === n1, drawn());
+
+    // the picture for Claude holds the whole drawing, also what is out of view
+    $('zoomNow').click(); wheel(X, Y, {deltaX: 2000, deltaY: 100}); await boxAt(X, Y, 150, 60); put('Auction'); keyOn('Enter', {}, L); await sleep(50);
+    window.__dict.say('The auction comes last.');
+    window.__replies.push('And the price?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"Four boxes","note":"added the auction"}');
+    $('send').click(); await sleep(700);
+    const cw = lastCall();
+    ok('6.45 the lines of a label go to Claude with a slash', cw.opts.images === 1 && youTurn(cw).includes('Its typed text (a slash marks a new line): "Retrieval", "Ranker", "Top 500 / per request / from 4 sources", "p99 under 100 ms / for 100 ads", "Auction".'), youTurn(cw));
+    // drawn again here: to decode the picture in the message would use 10 to 30 seconds of the page's time
+    const pc = document.createElement('canvas'), pic = window.boardCanvas(); pc.width = pic.width; pc.height = pic.height; const pg = pc.getContext('2d', {willReadFrequently: true}); pg.drawImage(pic, 0, 0);
+    const inkIn = (x0, x1) => { const d = pg.getImageData(x0, 0, x1 - x0, pc.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 120) n++; return n; };
+    ok('6.45 the picture holds the whole drawing in about a megapixel', pc.width > 1000 && pc.width <= 1568 && pc.width * pc.height <= 1.24e6 && inkIn(0, 0.1 * pc.width | 0) > 20 && inkIn(0.9 * pc.width | 0, pc.width) > 20, pc.width + 'x' + pc.height + ' ' + inkIn(0, 0.1 * pc.width | 0) + ' ' + inkIn(0.9 * pc.width | 0, pc.width));
+    keyOn('!', {code: 'Digit1', shiftKey: true}); await sleep(50);
+    if (STOP <= 6.45) return out();
 
     // the interviewer's voice: each reply is read aloud in the persona's voice; while it speaks, the microphone waits
     const enter = (target = $('answer')) => target.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
@@ -297,9 +397,12 @@
 
     location.hash = 'questions'; await sleep(300);
     ok('14 pick view', /Live mock interviews/.test($('log').textContent));
+    const s14 = saved(); delete s14.view; localStorage.setItem('mock-room-v1-q01', JSON.stringify(s14));      // a session from before the board had a view
     location.hash = 'q01'; await sleep(300);
     ok('14 restored ended session', /The interview is over/.test($('log').textContent) && /Show the feedback/.test($('log').textContent), $('log').textContent.slice(-200));
     ok('14 board restored', vis($('board')) && !$('clear').disabled && $('undo').disabled, $('clear').disabled + ' ' + $('undo').disabled);
+    const v14 = await viewNow();
+    ok('14 an older board opens with the whole drawing in view', allIn(v14) && !vis($('back')), JSON.stringify(v14));
     qa('#log button').find(b => /Show the feedback/.test(b.textContent)).click(); await sleep(200);
     ok('14 saved feedback shows', vis($('fb')) && /Calibration/.test($('fb').textContent));
     if (STOP <= 14) return out();
