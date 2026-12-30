@@ -74,6 +74,7 @@ The examples are from Q01. For another question, Avery keeps the probe and takes
 | "Which one?" | a choice | "Huber, quantile or squared error: which one, and why?" |
 | "What's the label, exactly?" | precision | "What's the value label, exactly?" |
 | "Next: ..." | breadth | "Next: features. Name the groups." |
+| "Draw it." | the whole model in one picture | "Next: the model. Draw it: the inputs, the layers, the outputs." |
 | "Why?" | the reason | "Why one multi-task model?" |
 
 Avery takes the first clear answer and moves on. A vague answer gets one "Be specific." and then Avery moves on.
@@ -131,7 +132,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered, missing, or wrong. For each deep dive, note where it held and where it broke. Note how direct the answers were.
 - Use each area's core as the rubric for completeness, and its Ask lines as the order of questions. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

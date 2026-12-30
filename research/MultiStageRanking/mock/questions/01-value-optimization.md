@@ -46,6 +46,7 @@ The first two answers are the collaborator's words. The others are C1's assumed 
 **How this file is laid out.** Five areas, asked in order: problem navigation, training data, features, modeling, and evaluation.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
+- Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C1 topic that teaches each point, and a line on what C1 does not hold.
 - A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
@@ -526,15 +527,65 @@ Advertisers differ in size and in how they sell. Where an advertiser has history
 - The value head trains with Huber on log m, on converted rows only, and its output is corrected to the mean (C1.6.3.3, C1.6.3.4).
 - Calibration of every served head on live traffic, m included, because the auction multiplies each prediction by money (C1.5.4.2).
 
+**The drawing.** The candidate draws the ranker, from the features to the heads. With three focused models, one of them is enough. Details to ask about, one at a time:
+
+- how an ID and a count get into the network, and how many numbers go in;
+- what one cross layer computes, and what the deep network beside it adds;
+- where the two networks meet, and what one head looks like;
+- why a value head ends differently from the other heads;
+- where the user's last actions enter;
+- which parts run once per request, and which ones run for every ad;
+- how large the model is, and which part holds the most weights.
+
 ### 4.1 The model, sparsity and skew
 
-**Ask:** What type of model would you use, and how would you handle data sparsity and skew?
+**Ask:** What type of model would you use? Draw it on the board. And how would you handle data sparsity and skew?
 
 **Interviewer note.** Expect deep neural networks with suitable losses. Do not prompt for gradient-boosted trees or other older methods. Push on regularization and robust training.
 
 #### Reference for a deep dive
 
 A deep multi-task network: the DCNv2 ranker as the baseline, then the InterFormer ranker. Sparsity is handled by the shared body and the masks, and skew by the label and the loss. Overfitting is held down by weight decay, one pass over the data, and the ID vocabulary.
+
+**The drawing** of the baseline (C1.6.3.2; the sizes are assumed). It runs once per ad:
+
+```
+  user         ad         user x ad         context
+    |           |             |                |
+    +-----------+-----+-------+----------------+
+                      |
+               x_0: 300 numbers
+                      |
+          +-----------+-----------+
+          |                       |
+    cross network            deep network
+    2 layers, rank 75        1,024 -> 512 -> 256 -> 128
+          |                       |
+     300 numbers             128 numbers
+          |                       |
+          +-----------+-----------+
+                      |
+             joined: 428 numbers
+                      |
+       nine heads, one linear layer each:
+         CTR                                        sigmoid
+         POST_CLICK_CVR: day 1, days 2 to 7         sigmoid
+         POST_IMPRESSION_CVR: day 1, days 2 to 7    sigmoid
+         value multiplier m: day 1, days 2 to 7     exp
+         long dwell, hide (auxiliary)               sigmoid
+```
+
+| Detail | A good answer |
+|---|---|
+| how an ID gets in | It picks one row of a learned table: 64 numbers for an ad, 12 for the hour. A rare or new ad reads a shared row (C1.4.3.1). |
+| how a count gets in | As one number, after a log and standardizing (C1.4.3.2). |
+| one cross layer | It mixes its input into 300 weighted sums, multiplies them entry by entry with x_0, and adds its input back. Each layer multiplies by x_0 once more, so 2 layers reach products of 3 features. Its weights go from 300 to 75 numbers and back, which halves them. |
+| the deep network | It learns the patterns that are not products. It starts wide, to find many of them, and narrows, to keep the useful ones. |
+| one head | One linear layer on the 428 numbers: 428 weights and 1 bias. A sigmoid turns its output into a probability. |
+| a value head | It ends in exp, because m is positive and can be above 1. It trains on log m, so an output of 0 gives 1, and +3 gives about 20. |
+| the user's last actions | The baseline reads only counts and rates of them. The InterFormer ranker adds a user tower that reads four lists of 100 events. It gives 128 of the 300 numbers, and the cross network then has 8 layers (C1.6.4.1). |
+| how often each part runs | Everything runs once per ad, so 100 times per request. In the InterFormer ranker the user tower runs once, and the rest 100 times. |
+| the size | About 1.09 million weights outside the ID tables: 997,000 in the deep network, 91,000 in the cross layers and 4,000 in the heads. The ID tables are far larger: 5 million ads x 64 numbers are up to 320 million. |
 
 1. **The model** (C1.6.3.1, C1.6.4.1).
    - **Baseline:** DCNv2, with 2 cross layers and a deep network of 4 layers. It reads every feature group except the sequence features.

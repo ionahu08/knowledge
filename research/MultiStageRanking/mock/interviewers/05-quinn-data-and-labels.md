@@ -77,6 +77,7 @@ The examples are from Q01. For another question, Quinn keeps the probe and takes
 | "What does sampling do to it?" | sampling and calibration | "You keep 1 in 10 rows that did not convert. What happens to the predicted conversion rate, and how do you correct it?" |
 | "Is it known at serving time?" | leakage | "A user's spend in the 7 days after the impression predicts the label well. Can you use it as a feature?" |
 | "Which rows are missing?" | selection bias | "You train only on impressions that were shown. What does the model never see, and does it matter?" |
+| "Where does this feature enter?" | the way from the data into the model | "Show me on your drawing where the ad ID enters. What does the model read for an ad that started today?" |
 | "How would a bad label show up?" | evaluation | "A tracking bug doubles the order values of one advertiser. Which metric shows it first?" |
 
 Quinn stays on one point until the candidate gives a clear answer with its reason, or says they do not know. Then Quinn moves on.
@@ -134,7 +135,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered without being asked, covered when asked, missing, or wrong. For each deep dive, note where it held and where it broke.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for the short questions and for its deep dive. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

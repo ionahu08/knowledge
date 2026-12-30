@@ -425,7 +425,7 @@ function startCard() {
   ['Press Start and one of the ' + M.interviewers.length + ' interviewers is picked at random. Each has a style of their own. The clock starts at once.',
    'Answer by typing, or press Talk and speak. Nothing is sent until you press Enter, so take your time. Talk works in Chrome and the Claude desktop app.',
    'Press Voice to hear the interviewer speak, in a voice and at a pace of their own. While the interviewer speaks, the microphone waits, and then it listens again. Press Enter to answer earlier. Voice works where Talk does.',
-   'Press Board to draw your design. Each time you send, the interviewer sees the board as it is then. You can also paste or drop diagrams as images.',
+   'Press Board to draw your design, above all your model. Each time you send, the interviewer sees the board as it is then. You can also paste or drop a diagram.',
    'The interviewer asks follow-up questions, stays longer on some areas, and keeps time. You see only the clock of the whole round.',
    'Say or type "time?" for the clock, "hint" for a hint, "pause" to stop the clock and "end" to finish.',
    'At the end you get written feedback with the repo topics to read. "Save to the log" keeps it, with the transcript and the board.'].forEach(t => ul.append(node('li', '', t)));
@@ -634,7 +634,8 @@ function rules() {
 '', '=== WHAT EVERY INTERVIEWER LOOKS FOR (hidden from the candidate too) ===', M.look.brief,
 '', '=== HOW THIS ROOM WORKS ===',
 '- The candidate answers by typing or by speaking. A message marked "(spoken)" is a speech-to-text transcript, and the candidate pressed Enter when they finished that turn. Expect filler words, run-on sentences and misheard technical terms, such as "post click CVR" for POST_CLICK_CVR or "DCN V2" for DCNv2. Read it for what the candidate meant, and never comment on the wording or the transcription.',
-'- The candidate draws on a drawing board and may also paste diagrams as images. When the board has changed, the room attaches a picture of the whole board and lists its typed text. When images are attached, look at them closely and react to what they actually show. Treat the board as part of the answer, as an interviewer at a whiteboard would.',
+'- The candidate draws on a drawing board and may also paste diagrams as images. Once something is drawn, a picture of the whole board comes with every request, as the candidate sent it last. When the board has changed, the room also lists its typed text. Look at the pictures closely, and react to what they actually show. Treat the board as part of the answer, as an interviewer at a whiteboard would.',
+'- The model gets drawn: see "What every interviewer looks for", and "The drawing." in the question. The clock line says whether a drawing came in that area. Ask for it in your own way of speaking. Then ask about its parts, by the names they have on the board.',
 '- This room has a real clock. Where the persona says to count exchanges because chat has no clock, use the [Room clock] line instead. It comes last in every request: the time used, how long the current phase can still take, and what comes after it. It decides over the minutes in the persona.',
 '- The clock line is for you alone. The candidate sees only the clock of the whole round. Never say how many minutes a phase has, and never say that a deep dive is planned, starts or ends. You may say how much of the whole round is left.',
 ...(goesInside() ? [
@@ -661,7 +662,7 @@ function rules() {
 '- phase: the phase the interview is in after your message.',
 '- deep: true when your message asks a question of a deep dive, the first one or a later one. false for a short question, for "go on", and when you move to another area.',
 '- end: true only when the interview is over after this message.',
-'- diagram: when images are attached to the latest message, a factual description of what they show (components, arrows, labels, numbers) in under 100 words; for a picture of the board, describe the whole design on it. Otherwise "".',
+'- diagram: when the latest message brought a picture, a factual description of what it shows (components, arrows, labels, numbers) in under 100 words; for a picture of the board, describe the whole design on it. Otherwise "".',
 '- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming the piece of the area\'s core or the deep dive it concerns, each ambiguity of the prompt that it cleared, by a question or by an assumption said aloud, and any success indicator or red flag that it showed. Under 50 words.'
   ].join('\n');
 }
@@ -674,6 +675,7 @@ function clockText() {
     s += left > 0 ? ' It can take ' + about(left) + ' more.' : upNext() > 0 ? ' OVER TIME: move on in this message, for the sake of time.' : '';
     const rest = ahead().map(a => P[a.i].phase + ', ' + about(a.ms));
     if (rest.length) s += ' After it: ' + rest.join('; ') + '.';
+    if (left > 2 * MIN) s += drawText();         // a drawing takes about that long
     if (goesInside()) s += diveText(left, about);
   }
   const g = P[cur].general;            // the question's own plan: how long the general part of this phase may take
@@ -688,6 +690,19 @@ function clockText() {
     s += ' The candidate\'s last answer is long (' + last.words + ' words' + (last.voice ? ', spoken' : '') + '). Your interrupt setting is ' + IV.settings.interrupt + '.';
   }
   return s;
+}
+
+/* The candidate draws the model, in the area whose text in the question file has "The drawing.". The clock line says whether a drawing came there, and
+   how often it was asked for: twice at most. Only Claude can see whether a drawing shows the model, so each line holds in both cases. */
+function drawText() {
+  if (!Q.areas.some(a => a.drawing && a.name === IV.plan[S.phase].phase)) return '';
+  const first = S.log.findIndex(m => m.k === 'them' && m.phase === S.phase);
+  const here = S.log.filter((m, i) => m.phase === S.phase || i === first - 1);      // with the message that led into the area
+  if (here.some(m => (m.imgs || []).length || (m.board && !m.board.cleared))) return ' A drawing came in this area. Your questions about the model start from it. If it does not show the model yet, ask for the model first.';
+  const asked = here.filter(m => m.k === 'them' && /\b(draw|sketch|a (drawing|diagram|picture)|on (the|your) (white)?board)\b/i.test(m.text)).length;
+  return asked > 1 ? ' You asked twice for a drawing in this area, and none came: do not ask again.'
+    : asked ? ' You asked for a drawing in this area, and none came. Unless the board already shows the model, ask once more, in one sentence.'
+    : ' No drawing came in this area yet. Unless the board already shows the model, ask for one in this message, before any other question.';
 }
 
 function diveText(left, about) {        // what the clock line says about the deep dives of this round
@@ -710,7 +725,7 @@ function diveText(left, about) {        // what the clock line says about the de
   return s;
 }
 
-function buildInput(attachedTo) {
+function buildInput(attachedTo, boardToo) {        // boardToo: the picture of an unchanged board goes along
   const turns = [{role: 'user', content: rules()}];
   let notes = [];
   S.log.forEach(m => {
@@ -731,7 +746,7 @@ function buildInput(attachedTo) {
     if (m.board) c += '\n[With this message the candidate changed the drawing board. ' + m.board.text + ']';
     turns.push({role: 'user', content: c});
   });
-  turns.push({role: 'user', content: (notes.length ? notes.join('\n') + '\n\n' : '') + clockText()});
+  turns.push({role: 'user', content: (notes.length ? notes.join('\n') + '\n\n' : '') + (boardToo ? '[The drawing board is attached, as the candidate sent it last.]\n' : '') + clockText()});
   const size = () => turns.reduce((n, x) => n + bytes(x.content), 0);
   while (turns.length > 3 && size() > cap()) turns.splice(1, 1);   // drop the oldest turns, never the rules
   return turns;
@@ -792,19 +807,23 @@ async function ask() {
     syncButtons(); return;
   }
   ctl = new AbortController();
-  const you = lastYou(), lim = imageLimits();
-  const imgs = you && you.imgs && !you.noImg && lim ? you.imgs.map(i => blobs.get(i.id)).filter(Boolean).slice(0, lim.maxCount) : [];
+  const you = lastYou(), lim = you && !you.noImg ? imageLimits() : null, sent = lim ? (you.imgs || []).filter(i => blobs.has(i.id)).slice(0, lim.maxCount) : [];
+  const imgs = sent.map(i => blobs.get(i.id));
+  // the board stays in view: when the message did not bring its picture, the last one goes along
+  const same = lim && !S.noBoard && imgs.length < lim.maxCount && !sent.some(i => i.board) ? lastBoard() : null;
   const opts = {cache: false, signal: ctl.signal, modelTier: 'default', onText: ({text}) => { body.className = ''; paras(body, visible(text)); near(); }};
-  if (imgs.length) opts.images = imgs;
+  if (imgs.length || same) opts.images = same ? [...imgs, same] : imgs;
   $('log').setAttribute('aria-busy', 'true');
   try {
-    const {text} = await s(buildInput(imgs.length ? you : null), opts);
+    const {text} = await s(buildInput(imgs.length ? you : null, !!same), opts);
     const {words: said, state} = split(text);
     const m = {k: 'them', text: said || 'Go on.', raw: text, at: el(), phase: S.phase};
     S.log.push(m); S.last = el();
     by.textContent = IV.name + ' at ' + fmt(m.at); paras(body, m.text);
     speakIv(m.text);
     applyState(state, imgs.length ? you : null);
+    if (sent.some(i => i.board)) S.noBoard = false;      // Claude took this picture of the board
+    m.phase = S.phase;                  // the reply that leads into an area belongs to it
     replied = true;
   } catch (e) {
     const code = e && e.code;
@@ -812,12 +831,19 @@ async function ask() {
     else {
       body.className = ''; paras(body, e && e.text ? visible(e.text) : '');
       if (code === 'images_unavailable') limits = Object.assign({}, limits, {images: null});
-      if (code === 'image_rejected' && you) you.noImg = true;
+      if (code === 'image_rejected' && you) { you.noImg = true; S.noBoard = true; }      // until Claude takes a new one, the unchanged board stays out
       const d = node('div', 'err', errText(e));
       if (!FATAL.has(code)) d.append(btn('Retry', '', () => { b.remove(); ask(); }));
       b.append(d);
     }
   } finally { busy = false; ctl = null; $('log').removeAttribute('aria-busy'); syncButtons(); save(); if (replied) myTurn(); }
+}
+
+// the board as it was sent last. The pictures are kept for this page view only, so after a reload it is drawn again from its shapes
+function lastBoard() {
+  const m = S.log.filter(m => m.board).pop(), im = m && (m.imgs || []).find(i => i.board);
+  if (!m || m.board.cleared) return null;
+  return (im && blobs.get(im.id)) || (boardDirty() ? null : boardBlob());
 }
 
 function applyState(st, attached) {

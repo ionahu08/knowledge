@@ -75,6 +75,7 @@ The examples are from Q01. For another question, Jordan keeps the probe and take
 |---|---|---|
 | "Okay, new information: ..." | adapting to a change | "Advertisers now report conversions up to 30 days after the click." |
 | "What changes, and what stays?" | scoping the change | "Which parts of your design does the 30-day window touch, and which stay as they are?" |
+| "Show me on your drawing." | where a change lands in the model | "The ranker must now score twice as many ads in the same time. Which part of your drawing changes, and which ones stay?" |
 | "What breaks first?" | a failure mode | "With a third of users unreported, what goes wrong first in the value head?" |
 | "What's the smallest change that works?" | proportion | "Do you need a new model for the new country, or a change to the one you have?" |
 | "Is the goal still met?" | the original goal | "After your change, does the bid still follow the advertiser's value?" |
@@ -137,7 +138,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered, missing, or wrong. For each curveball, note whether the candidate restated it, what they changed and kept, whether the change was the smallest that works, and whether they checked the goal and the metrics.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for the short questions of the walk-through. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round. The two curveballs take the place of that one.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round. The two curveballs take the place of that one.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

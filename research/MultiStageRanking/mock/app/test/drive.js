@@ -233,7 +233,7 @@
     window.__replies.push('Okay. And the labels?\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":""}');
     $('send').click(); await sleep(700);
     const cn = lastCall();
-    ok('6.4 unchanged board not sent again', cn.opts.images === 0 && cn.input.some(t => t.content.includes('as you described them then: Two boxes')), cn.opts.images);
+    ok('6.4 the unchanged board stays in view', cn.opts.images === 1 && cn.opts.pics[0] === cb.opts.pics[0] && /^\[The drawing board is attached, as the candidate sent it last\.\]\n\[Room clock\]/.test(cn.input[cn.input.length - 1].content) && cn.input.some(t => t.content.includes('as you described them then: Two boxes')), cn.opts.images + ' ' + cn.input[cn.input.length - 1].content);
     if (STOP <= 6.4) return out();
 
     // the view moves and zooms as in Excalidraw, and the drawing stays as it is
@@ -446,7 +446,7 @@
     const c4 = lastCall();
     ok('7 with Talk off the reply is read, and the microphone stays off', /How do you handle late conversions/.test(lastLine().text) && window.__tts.state === 'idle' && window.__dict.state === 'idle', lastLine().text + ' ' + window.__dict.state);
     ok('7 diagram description replayed', c4 && c4.input.some(t => t.content.includes('as you described them then: Boxes: request')));
-    ok('7 no images re-sent', c4 && c4.opts.images === 0);
+    ok('7 the pasted image is not sent again, and the board is', c4 && c4.opts.images === 1 && c4.opts.pics[0] !== c3.opts.pics[0] && youTurn(c4).startsWith('Candidate, at'), c4 && c4.opts.images);
 
     window.__replies.push('Think about when the label is final.\n@@STATE\n{"phase":"Training data","end":false,"diagram":"","note":"needed a hint on delay"}');
     $('hint').click(); await sleep(600);
@@ -792,6 +792,49 @@
       if (bad5 || x.areas.some(a => !seen5.has(a.name)) || told.some((m, i) => i && m - told[i - 1] <= 1)) missed5.push(x.id + ' ' + IVS[k].name + ' at pace ' + pace.toFixed(2) + ': ' + [...seen5].join(', ') + ' ' + told.join(' ') + ' ' + bad5);
     }
     ok('21 in ' + QS.length * IVS.length + ' whole rounds every area gets its turn', !missed5.length, missed5.join(' || '));
+
+    // the model gets drawn: in the area with "The drawing.", the clock line says whether a drawing came, and how often it was asked for
+    const says = async (t, words, phase) => { window.__replies.push(words + '\n@@STATE\n' + JSON.stringify({phase, deep: false, end: false, diagram: '', note: ''})); type(t); $('send').click(); await sleep(450); };
+    const draws = async () => { if (!vis($('board'))) { $('boardBtn').click(); await sleep(150); } $('tPen').click(); await stroke([[0.3, 0.3], [0.5, 0.5], [0.6, 0.4]]); };
+    const NONE = / No drawing came in this area yet\. Unless the board already shows the model, ask for one in this message, before any other question\./, ONCE = / You asked for a drawing in this area, and none came\. Unless the board already shows the model, ask once more, in one sentence\./;
+    const TWICE = / You asked twice for a drawing in this area, and none came: do not ask again\./, CAME = / A drawing came in this area\. Your questions about the model start from it\. If it does not show the model yet, ask for the model first\./;
+    const some = QS.filter(x => x.areas.filter(a => a.drawing).map(a => a.name).join() !== 'Modeling' || !x.brief.includes('**The drawing.**') || x.brief.includes('x_0') || !x.md.includes('x_0'));
+    ok('22 every question names the model to draw, and keeps its own drawing out of the interviewer\'s text', !some.length && window.MOCK.look.brief.includes('- **The model gets drawn.**'), some.map(x => x.id).join());
+    await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); await turn('The data.', 'Training data'); const data6 = line5();
+    await says('Now the model. DCNv2 scores each place.', 'Go on.', 'Modeling'); const none6 = line5(); min5(21.5); const late6 = line5(); min5(-21.5);
+    ok('22 the clock line asks for a drawing of the model, and only there', NONE.test(none6) && !/drawing/.test(data6), data6 + ' || ' + none6);
+    ok('22 but not when too little time is left for one', !/drawing/.test(late6) && /It can take about [12] min more/.test(late6), late6);
+    ok('22 the rules say how to ask for it', /- The model gets drawn: see "What every interviewer looks for"/.test(lastCall().input[0].content) && lastCall().opts.images === 0, lastCall().opts.images);
+    await says('Two networks read the features.', 'Could you draw that on the board?', 'Modeling'); const once6 = line5();
+    await says('A cross network and a deep one.', 'Please sketch it for me.', 'Modeling'); const twice6 = line5();
+    ok('22 it asks once more, and then goes on without it', ONCE.test(once6) && TWICE.test(twice6), once6 + ' || ' + twice6);
+    await draws(); await says('', 'What goes into this part?', 'Modeling'); const came6 = line5(), first6 = lastCall();
+    ok('22 when the drawing comes, the questions are about its parts', CAME.test(came6) && first6.opts.images === 1 && /They are attached\./.test(youTurn(first6)), came6);
+    await says('The features of the user and the place.', 'And then?', 'Modeling'); const next6 = lastCall(); window.__replies.push('Think of the inputs.\n@@STATE\n{"phase":"Modeling"}'); $('hint').click(); await sleep(450); const hint6 = lastCall();
+    ok('22 the interviewer keeps seeing the drawing, also with a hint', next6.opts.pics[0] === first6.opts.pics[0] && hint6.opts.pics[0] === first6.opts.pics[0] && hint6 !== next6, next6.opts.images + ' ' + hint6.opts.images);
+    // a picture that Claude cannot take: from then on, only a changed board brings one
+    await draws(); window.__replies.push({error: {code: 'image_rejected', message: 'no'}}); await says('With one more line.', 'Fine.', 'Modeling'); const no6 = lastCall().opts.images;
+    qa('#log button').find(b => b.textContent === 'Retry').click(); await sleep(450); const retry6 = lastCall().opts.images; await says('Two layers.', 'Why two?', 'Modeling'); const quiet6 = lastCall().opts.images; await draws(); await says('Like this.', 'Okay.', 'Modeling'); const new6 = lastCall().opts.images; await says('And then the heads.', 'How many?', 'Modeling');
+    ok('22 a picture that Claude cannot take is not sent again and again, and a new one that it takes stays in view', [no6, retry6, quiet6, new6, lastCall().opts.images].join() === '1,0,0,1,1', [no6, retry6, quiet6, new6, lastCall().opts.images].join());
+    // pasted images come first: with no room left, the unchanged board stays out
+    const paste6 = n => { const files = new DataTransfer(); for (let i = 0; i < n; i++) files.items.add(new File([png], i + '.png', {type: 'image/png'})); $('answer').dispatchEvent(new ClipboardEvent('paste', {clipboardData: files, bubbles: true, cancelable: true})); };
+    const board6 = () => lastCall().opts.images + (/The drawing board is attached/.test(lastCall().input[lastCall().input.length - 1].content) ? ' with the board' : '');
+    paste6(1); await sleep(100); await says('One more picture.', 'Okay.', 'Modeling'); const one6 = board6(); paste6(4); await sleep(100); await says('Four more.', 'Okay.', 'Modeling');
+    ok('22 the board goes along with pasted images while there is room', one6 === '2 with the board' && board6() === '4', one6 + ' | ' + board6());
+    // the reply that leads into the area can ask already, and the message before it can bring the drawing; one from the area before does not count
+    await start(QS[1], by('Morgan')); await says('Now the model.', 'Can you draw it?', 'Modeling'); const lead6 = line5();
+    // a board of an earlier area can show the model already. A question about its parts is no request
+    await start(QS[1], by('Morgan')); await draws(); await turn('The whole design, drawn.', 'Training data'); await says('Now the model.', 'You drew two networks. In your drawing, what goes into the first one?', 'Modeling'); const early6 = line5();
+    ok('22 a question about the drawing is no request for one', NONE.test(early6), early6);
+    await start(QS[1], by('Morgan')); await draws(); await says('Now the model, as drawn here.', 'What is in this box?', 'Modeling'); const with6 = line5();
+    ok('22 the message that leads into the area counts, and so does the reply to it', ONCE.test(lead6) && CAME.test(with6), lead6 + ' || ' + with6);
+    await start(QS[1], by('Quinn')); await turn('The data.', 'Training data'); await draws(); await turn('The features, drawn.', 'Features'); const moved6 = await until('Modeling', 45), room6 = line5();
+    ok('22 a drawing of the area before does not count', moved6 && NONE.test(room6), moved6 + ' ' + room6);
+    // after a reload the pictures are gone, so the board is drawn again from its shapes; a cleared board brings none
+    location.hash = 'questions'; await sleep(200); const key6 = 'mock-room-v1-' + QS[1].id, was6 = JSON.parse(localStorage.getItem(key6)); let gone6 = 0;
+    was6.log.forEach(m => (m.imgs || []).forEach(i => { i.id = 'gone' + gone6++; })); localStorage.setItem(key6, JSON.stringify(was6)); location.hash = QS[1].id; await sleep(300);
+    await says('Where were we?', 'At the model.', 'Modeling'); const back6 = lastCall(); $('clear').click(); await sleep(60); await says('I start again.', 'Okay.', 'Modeling'); const clear6 = lastCall().opts.images; await says('One moment.', 'Sure.', 'Modeling');
+    ok('22 after a reload the board is still in view, and a cleared one is not', gone6 === 1 && back6.opts.images === 1 && back6.opts.pics[0].type === 'image/png' && clear6 === 0 && lastCall().opts.images === 0, [gone6, back6.opts.images, clear6, lastCall().opts.images].join());
     }
 
     // An interviewer with a man's voice. Claude offers a page none, so a voice of the computer reads the words, with the same turns

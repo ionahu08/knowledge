@@ -104,6 +104,7 @@ The answers about the scope, the value model and the three places come from the 
 **How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
+- Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C2 topic that teaches each point, and a line on what C2 does not hold.
 - A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
@@ -572,6 +573,17 @@ Describe a new video by its content and its creator, and a new user by the reque
 - Training: the two-tower model on long watches with sampled negatives, and the ranker on the sampled views, with one cross-entropy per head (4.4, 4.5, C2.6.2.3, C2.6.3.3).
 - Freshness: 5% of the pool is new every day, so the ranker trains daily, and the two-tower model every few hours (4.4, C2.9.2).
 
+**The drawing.** The candidate draws the ranking model, from the features to the heads. When the round goes deeper on retrieval, they draw the two towers instead. Details to ask about, one at a time:
+
+- how a video ID and a count get into the network, and how many numbers go in;
+- what one cross layer computes, and what the deep network beside it adds;
+- where the two networks meet, and what one head looks like;
+- where the length of the session enters, and why it cannot change the order;
+- where the user's last videos enter;
+- which parts run once per request, and which ones run for every video;
+- how large the model is, and which part holds the most weights;
+- for the two towers: what each one reads, when each one runs, and what the two can compute together.
+
 ### 4.1 Retrieval
 
 **Ask:** How do you get from the whole pool to a short list for one user? Cover the model, the number of candidates and the time it takes.
@@ -583,6 +595,22 @@ Describe a new video by its content and its creator, and a new user by the reque
 Use a two-tower model as the main source. All work on the video side happens before the request, so one request costs one run of the user tower and one search.
 
 1. **The two towers** (C2.6.2.1, C2.6.2.2):
+
+   ```
+   once per request                       before the request, once per video
+
+   country, language, hour, phone,        video ID, creator, category, length,
+   mean of the last long watches          content vector, 7-day counts
+             |                                       |
+         user tower                              item tower
+      a few full layers                       a few full layers
+             |                                       |
+        64 numbers                              64 numbers
+             |                                       |
+             +------------- dot product -------------+
+                                 |
+                         score of the video
+   ```
 
    | | User tower | Item tower |
    |---|---|---|
@@ -619,7 +647,7 @@ Use a two-tower model as the main source. All work on the video side happens bef
 
 ### 4.2 Ranking
 
-**Ask:** Which model would you use to score the short list? Compare it with the alternatives you considered.
+**Ask:** Which model would you use to score the short list? Draw it on the board, and compare it with the alternatives you considered.
 
 **Interviewer note.** The collaborator expects DCNv2 or InterFormer. A candidate may choose another model that crosses features or reads the user's history. Judge the reasons and the numbers.
 
@@ -642,12 +670,43 @@ Start with DCNv2, and move to the InterFormer ranker when a test shows that the 
    - Logistic regression needs every product of features written by hand.
    - Boosted trees learn no row per ID, so 10 million video IDs need hand-made counts first.
    - A plain deep network reads IDs well, and its products are only approximate.
-4. **DCNv2, layer by layer** (C2.6.3.2; the sizes are assumed):
-   - The input: 300 numbers per video, from all groups of 3.1 except the lists.
-   - The cross network: 2 layers. Each one multiplies by the input once more, so 2 layers reach products of 3 features.
-   - The deep network beside it, for patterns that are not products.
-   - Both outputs joined: 428 numbers. Seven heads read them, one linear layer and a sigmoid each.
-   - The size: 1,090,851 weights outside the embedding tables.
+4. **The drawing: DCNv2** (C2.6.3.2; the sizes are assumed). It runs once per video:
+
+   ```
+     user        video       user x video      context
+       |           |             |                |
+       +-----------+-----+-------+----------------+
+                         |
+                  x_0: 300 numbers
+                         |
+             +-----------+-----------+
+             |                       |
+       cross network            deep network
+       2 layers, rank 75        1,024 -> 512 -> 256 -> 128
+             |                       |
+        300 numbers             128 numbers
+             |                       |
+             +-----------+-----------+
+                         |
+                joined: 428 numbers
+                         |                 length of the session
+                         |                       |
+          seven heads, one linear layer each, plus one number for the session:
+            skip, long watch, like, comment, share     sigmoid
+            follow, hide (auxiliary)                   sigmoid
+   ```
+
+   | Detail | A good answer |
+   |---|---|
+   | how a video ID gets in | It picks one row of a learned table, 64 numbers. A rare or new video reads a shared row (C2.4.3.1). |
+   | how a count gets in | As one number, after a log and standardizing (C2.4.3.2). |
+   | one cross layer | It mixes its input into 300 weighted sums, multiplies them entry by entry with x_0, and adds its input back. Each layer multiplies by x_0 once more, so 2 layers reach products of 3 features. |
+   | the deep network | It learns the patterns that are not products. It starts wide, to find many of them, and narrows, to keep the useful ones. |
+   | one head | One linear layer on the 428 numbers: 428 weights and 1 bias. Then a sigmoid, because one view can get a like and a comment. |
+   | the user's last videos | DCNv2 reads only rates and counts of them. The InterFormer ranker adds a user tower that reads four lists of up to 100 events. It gives 128 of the 300 numbers (C2.6.4.1). |
+   | how often each part runs | Everything runs once per video, so 100 times per request. In the InterFormer ranker the user tower runs once, and the rest 100 times. |
+   | the size | 1,090,851 weights outside the ID tables: 997,000 in the deep network, 91,000 in the cross layers and 3,000 in the heads. The ID tables are far larger: 10 million videos x 64 numbers are up to 640 million. |
+
 5. **How long the session already is.** Users skip more after many videos. In training this number enters as a small term of its own, added to each head. At serving all 100 videos get the same value, so it cannot change their order. C2 treats the slot this way (C2.6.3.2).
 6. **After the network: calibration** (C2.5.4.2). The value model adds the predictions, so their level must be right.
    - The weight of 16 in the loss already restores the real rates. So the formula that C2 uses for its click head is not needed (C2.5.4.1).

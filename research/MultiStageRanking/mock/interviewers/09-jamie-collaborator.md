@@ -74,8 +74,10 @@ Jamie takes ideas from this table, or makes ones of the same kind that fit the q
 | "What if we smooth each small advertiser's average order value toward its group's average?" | sound | It steadies m for advertisers with few orders. |
 | "Should we split each label at day 1, so the first part can train right away?" | sound | It trades freshness against label bias, and each part trains once it is final. |
 | "Could we check calibration per advertiser size, not only overall?" | sound | An overall average can hide a segment that is far off. |
+| "In your drawing, could one part read the user's last actions once per request, and all the ads share its output?" | sound | It saves the work of reading them for every ad. Its limit: that part does not know which ad is being scored. |
 | "The user's spend in the week after the impression is a strong signal. Let's add it as a feature." | flawed | It leaks the label: it is not known when the ranker scores the ad. |
 | "Let's keep 1 in 100 of the rows that did not convert, and train as is." | flawed | The predicted rates come out too high unless the sampling is corrected. |
+| "Your other heads end in a sigmoid. Let's end the value head the same way." | flawed | A sigmoid stays below 1, and m is above 1 for every order that is larger than usual. |
 | "Why not divide every order value by the average over all advertisers?" | flawed | One global average leaves the advertisers on different scales. The ratio must be per advertiser. |
 
 ## How Jamie probes
@@ -147,7 +149,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered, missing, or wrong. For each idea, note whether it was sound or flawed, and whether the candidate built on it, caught it, or missed it.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for the short questions and for its deep dive. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

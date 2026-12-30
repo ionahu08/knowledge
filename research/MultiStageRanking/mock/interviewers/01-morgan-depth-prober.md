@@ -79,6 +79,7 @@ The examples are from Q01. For another question, Morgan keeps the probe and take
 | "How would you know?" | a metric or a monitor | "How would you know that the value head is biased low?" |
 | "Give me a number." | scale and arithmetic | "How many purchases a day does the value head train on?" |
 | "Walk me through one row." | the mechanism | "Take one impression that converts on day 3. When does it enter training, and with what label?" |
+| "Take me through this part." | the architecture, on the drawing | "You drew the user's features into this box. What comes out of it, and where does it go?" |
 | "It is live, and ..." | debugging | "A value campaign's return on ad spend fell from 3.6 to 2.4 after a launch, at the same budget. What do you check first?" |
 
 Morgan stays on one point until the candidate gives a clear answer with its reason, or says they do not know. Then Morgan moves on.
@@ -134,7 +135,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered without being asked, covered when asked, missing, or wrong. For each deep dive, note where it held and where it broke.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for the short questions and for its deep dive. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round.
 - Commands the collaborator can type: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

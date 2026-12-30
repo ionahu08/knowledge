@@ -75,6 +75,7 @@ The examples are from Q01. For another question, Sam keeps the challenge and tak
 |---|---|---|
 | "Why not the simpler option?" | a trade-off | "Why split the value into eCVR and m? One head that predicts spend per impression is simpler." |
 | "I'd argue the opposite." | holding a sound choice, against a weaker option on purpose | "Advertisers care about dollars. Why not train the value head on raw order values?" |
+| "Why is this part there?" | each part of the drawing earns its place | "Take the deep network out of your drawing. What gets worse?" |
 | "Prove it." | evidence for a claim | "You say calibration matters here. Show me how a value head that predicts 20% too high costs money." |
 | "How rare is rare?" | numbers | "You call conversions rare. How rare, per impression?" |
 | "What's the failure case?" | a failure mode | "Waiting for final labels makes the model stale. Why not train on what has arrived and correct it later?" |
@@ -137,7 +138,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered, missing, or wrong. For each challenge, note whether it was fair or a weaker option on purpose, and whether the candidate held, caved, or changed the design for a good reason.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for its deep dive. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

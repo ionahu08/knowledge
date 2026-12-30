@@ -47,8 +47,8 @@ The interview room (`mock/app/`) keeps a clock and uses the minutes below. A pla
 |---|---|---|
 | Problem navigation | 8 | 5-6 |
 | Training data | 5 | 2-3 |
-| Features | 5 | 2-3 |
-| Modeling | 5 | 2-3 |
+| Features | 4 | 2 |
+| Modeling | 6 | 3 |
 | Evaluation | 5 | 2-3 |
 | Deployment | 5 | 2-3 |
 | Questions for Alex | 2 | 1 |
@@ -74,6 +74,7 @@ The examples are from Q01. For another question, Alex keeps the probe and takes 
 |---|---|---|
 | "Give me a number." | scale | "How many training rows a day, and how many of them convert?" |
 | "Does training see what serving saw?" | training-serving skew | "Your price-against-usual-range feature: how do you make sure training uses the value the ranker saw?" |
+| "How often does this part run?" | the cost of the architecture | "Which parts of your drawing run once per request, and which ones run for every ad?" |
 | "How fresh does it need to be?" | feature freshness | "The user's past orders change every day. How stale can that feature get before it hurts?" |
 | "What trains today?" | daily training with late labels | "You retrain every day. Which rows are final enough to train on today, and which wait?" |
 | "How would you know it broke?" | monitoring | "A feature's coverage drops from 95% to 60% overnight. What alerts, and what does the model do meanwhile?" |
@@ -134,7 +135,7 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 - Never read out a core or a reference answer from the question file during the session. Do not teach and do not correct during the session. Keep each miss for the feedback.
 - Keep a private note per area: which pieces of its core were covered without being asked, covered when asked, missing, or wrong. For each deep dive, note where it held and where it broke.
 - Use each area's core as the rubric for completeness, and that area's Ask lines as the menu for the short questions and for its deep dive. Follow the question file's interviewer notes.
-- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the time stays private, a red flag gets one question, and one requirement changes in the round.
+- Follow `what-to-look-for.md`, which holds for every interviewer: the design gets finished, the model gets drawn, the time stays private, a red flag gets one question, and one requirement changes in the round.
 - Commands the collaborator can type or say: "pause", "time?", "hint", "skip to <area>", "end".
 
 ## Feedback after the session

@@ -77,6 +77,7 @@ The answers about conversions that all count the same, and most answers about th
 **How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
+- Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C1 topic that teaches each point, and a line on what C1 does not hold.
 - A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
@@ -537,6 +538,16 @@ Borrow from what is known: its content, similar ads and its advertiser. Then giv
 - Calibration in three steps: undo the dropped rows, calibrate each head on live traffic, and correct a drift per surface and event. eCVR is computed from the calibrated heads (4.4, C1.5.4.2).
 - The auction: the highest paced bid x eCVR wins and pays the value of the runner-up. The pacer moves the bid, so that the budget lasts the day (4.5, C1.7.1, C1.7.3).
 
+**The drawing.** The candidate draws the ranking model, from the features to the heads. Details to ask about, one at a time:
+
+- how an ID and a count get into the network, and how many numbers go in;
+- what one cross layer computes, and what the deep network beside it adds;
+- where the two networks meet, and what one head looks like;
+- where the user's last actions enter;
+- which parts run once per request, and which ones run for every ad;
+- how large the model is, and which part holds the most weights;
+- after the deep dive on store purchases: what they change in the drawing.
+
 ### 4.1 Retrieval
 
 **Ask:** How do you get from all active ads to a short list for one user? Cover the model, its training, and the search.
@@ -565,13 +576,50 @@ Apply the rules inside the search. Find the nearest ads with a two-tower model, 
 
 ### 4.2 The ranking model
 
-**Ask:** What does your ranking model look like? Which outputs does it have, and why several?
+**Ask:** Draw your ranking model on the board. Which outputs does it have, and why several?
 
 #### Reference for a deep dive
 
 Use one DCNv2 with one head per prediction. The heads share a body, so the many clicks help the rare conversions.
 
-1. **The body** (C1.6.3.2; the sizes are assumed). 300 input numbers per ad. Two cross layers form products of up to 3 features. Beside them runs a deep network of 1,024, 512, 256 and 128 units. Together they give 428 numbers. That is about 1.1 million weights without the ID tables.
+1. **The drawing** (C1.6.3.2; the sizes are assumed). It runs once per ad:
+
+   ```
+     user         ad         user x ad         context
+       |           |             |                |
+       +-----------+-----+-------+----------------+
+                         |
+                  x_0: 300 numbers
+                         |
+             +-----------+-----------+
+             |                       |
+       cross network            deep network
+       2 layers, rank 75        1,024 -> 512 -> 256 -> 128
+             |                       |
+        300 numbers             128 numbers
+             |                       |
+             +-----------+-----------+
+                         |
+                joined: 428 numbers
+                         |
+          seven heads, one linear layer each:
+            CTR                                        sigmoid
+            POST_CLICK_CVR: day 1, days 2 to 7         sigmoid
+            POST_IMPRESSION_CVR: day 1, days 2 to 7    sigmoid
+            long look, hide (auxiliary)                sigmoid
+   ```
+
+   | Detail | A good answer |
+   |---|---|
+   | how an ID gets in | It picks one row of a learned table: 64 numbers for an ad, 12 for the hour. A rare or new ad reads a shared row (C1.4.3.1). |
+   | how a count gets in | As one number, after a log and standardizing (C1.4.3.2). |
+   | one cross layer | It mixes its input into 300 weighted sums, multiplies them entry by entry with x_0, and adds its input back. Each layer multiplies by x_0 once more, so 2 layers reach products of 3 features. |
+   | the deep network | It learns the patterns that are not products. It starts wide, to find many of them, and narrows, to keep the useful ones. |
+   | one head | One linear layer on the 428 numbers: 428 weights and 1 bias. A sigmoid turns its output into a probability. |
+   | how often each part runs | Everything runs once per ad, so 100 times per request. In the upgrade (point 5) the user tower runs once, and the rest 100 times. |
+   | the size | About 1.09 million weights outside the ID tables: 997,000 in the deep network, 91,000 in the cross layers and 3,000 in the heads. The ID tables are far larger: 5 million ads x 64 numbers are up to 320 million. |
+   | store purchases | Two more heads on the same 428 numbers (2.5). |
+
 2. **The heads** (C1.6.3.1, C1.6.3.2):
 
    | Head | It predicts | Served |

@@ -54,7 +54,7 @@ The collaborator's note gives the 30 minutes, the interactions in the app, both 
 | Problem navigation | 12 | 9 | "Good. Now make the system react to what the user did a minute ago. What changes, stage by stage?" |
 | Training data | 6 | 3 | "A user does something now. When does a served model have weights that learned from it?" |
 | Features | 6 | 2 | "Now the last few minutes. Describe the list of recent actions exactly, field by field." |
-| Modeling | 9 | 3 | "How does the ranking model read these recent actions? Take me through it step by step." |
+| Modeling | 9 | 3 | "How does the ranking model read these recent actions? Add them to your drawing, and take me through it step by step." |
 | Evaluation | 4 | 1 | "How do you show that the new system reacts better, and that users gain from it?" |
 | Deployment | 2 | 0 | |
 
@@ -108,6 +108,7 @@ An area counts as Deep only when its responsiveness part held under follow-ups. 
 
 - Each question's title says which part it belongs to: the general system, or responsiveness.
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
+- Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C2 topic that teaches each point, and a line on what C2 does not hold. The references of the general questions are short on purpose.
 - A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on the responsiveness parts that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
@@ -471,16 +472,25 @@ The user's list holds an action about 3 seconds after it happened. That is too l
 - The cost: most of the new part runs once per request, and the ranking step still fits its 100ms (4.3).
 - Against overreacting: the long history stays in the input, some training rows lose their newest entries, and the list has a limit per topic (4.4).
 
+**The drawing.** The candidate draws the ranking model twice: in a few boxes for the general part (4.1), and then with the recent actions in it (4.3). The details to ask about belong to the second drawing: the four points of the interviewer note in 4.3, and which parts run once per request, and which ones run for every candidate.
+
 ### 4.1 General: the ranking model
 
-**Ask:** What does your ranking model look like, and what is its loss? How do IDs get into a deep network?
+**Ask:** Draw your ranking model in a few boxes. What is its loss? How do IDs get into a deep network?
 
 #### Reference for a deep dive
 
 Use one DCNv2 with one head per event. The IDs enter as rows of learned tables, which train together with the network.
 
 1. **IDs** (C2.4.3.1, C2.6.3.3). Each ID picks one row of its table: 64 numbers for a video. A training step changes only the rows of the IDs in its batch. IDs that are too rare share one row.
-2. **The network** (C2.6.3.2; the sizes are assumed). All features join into 300 numbers per video. Two cross layers form products of up to 3 features, beside a deep network of 1,024, 512, 256 and 128 units. About 1.1 million weights, and about 50ms for 100 videos.
+2. **The network** (C2.6.3.2; the sizes are assumed). All features join into 300 numbers per video. Two cross layers form products of up to 3 features, beside a deep network of 1,024, 512, 256 and 128 units. About 1.1 million weights, and about 50ms for 100 videos. In a few boxes:
+
+   ```
+                       +--> cross network: 300 numbers --+
+   x_0: 300 numbers ---+                                 +--> 428 numbers --> seven heads
+                       +--> deep network:  128 numbers --+
+   ```
+
 3. **The heads and the loss** (C2.2.2, C2.6.3.3). Skip, long watch, like, comment and share are served. Follow and hide are auxiliary heads: they help the model learn, and they are not served. One cross-entropy per head, and a weight per head. The predictions are calibrated, because the weighted sum adds them (C2.5.4.2).
 4. **The user's sequence** (C2.4.3.4, C2.6.4.1):
    - The simple way: the mean of the rows of the last videos. It loses the order, the weight of each action, and the candidate.
@@ -511,7 +521,7 @@ Compute the video side before the request and the user side during it. Then comp
 
 ### 4.3 Responsiveness: reading the recent actions
 
-**Ask:** How does the ranking model read the user's recent actions? Go step by step, from one action to the prediction.
+**Ask:** How does the ranking model read the user's recent actions? Draw it, and go step by step, from one action to the prediction.
 
 **Interviewer note.** This is the center of the interview. Follow up on four points until the candidate explains each one: how the time enters, how the action enters, how the IDs enter, and how the attention works. For each step, ask what goes in and what comes out.
 
@@ -519,7 +529,31 @@ Compute the video side before the request and the user side during it. Then comp
 
 Turn each action into one vector. Let the actions read each other, once per request. Then let each candidate weigh the actions, and give the result to DCNv2 beside the other features.
 
-1. **The steps** (the sizes are assumed, as in C2.6.4.2):
+1. **The steps** (the sizes are assumed, as in C2.6.4.2). The drawing, with one letter per step:
+
+   ```
+   once per request                              once per candidate
+
+   100 recent actions: video, action, time       the candidate: video, content, creator
+                    |                                             |
+   a. one vector per action: 100 x 128                   query: 128 numbers
+                    |                                             |
+   b. transformer layer: 100 x 128                                |
+                    |                                             |
+            keys and values --------------------> c. attention, twice
+                                                     over the liked actions:     32 numbers
+                                                     over the rejected actions:  32 numbers
+                                                                  |
+                         the ranker's 300 numbers ---> d. joined: 364 numbers
+                                                                  |
+                                                     +------------+------------+
+                                                     |                         |
+                                               cross network             deep network
+                                                     |                         |
+                                                     +------------+------------+
+                                                                  |
+                                                     e. joined, then seven heads
+   ```
 
    | Step | Goes in | Comes out | Runs |
    |---|---|---|---|

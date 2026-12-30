@@ -70,6 +70,7 @@ The answers about the app, the places, the traffic, the logs and the user's sign
 **How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
+- Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.
 - Each question has its **Ask:** line, the question as the interviewer asks it, and then a **Reference for a deep dive**: a full answer, with the C3 topic that teaches each point, and a line on what C3 does not hold.
 - A candidate is not expected to give every reference. The score rests on a complete solution, which has the main points of every area's core, and on deep dives that hold up under follow-ups (see the interviewer's "Feedback after the session").
 - The interview room leaves the references out of the text it sends the interviewer with every reply. The feedback reads them.
@@ -391,6 +392,16 @@ Give both models the user's tastes and last actions: retrieval in its user tower
 - Training: the two-tower model on the places that users acted on, and the ranker on every shown card, with fewer rows that got no click (C3.7.2.3, C3.7.3.3).
 - Cold start: popular-nearby and the request itself for a new user; photos, reviews and exploration slots for a new place (C3.6.2.1).
 
+**The drawing.** The candidate draws the ranking model, from the features to the heads. Details to ask about, one at a time:
+
+- how a place ID and the distance get into the network, and how many numbers go in;
+- what one cross layer computes, and what the deep network beside it adds;
+- where the two networks meet, and what one head looks like;
+- where the slot of the card enters, and what the model reads for it at serving;
+- where the user's last places enter;
+- which parts run once per query, and which ones run for every place;
+- how large the model is, and which part holds the most weights.
+
 ### 4.1 Representing the 100 million places
 
 **Ask:** How would you represent the places, so that each query finds a good short list near the user?
@@ -419,7 +430,7 @@ Represent each place twice: by where it is, as a cell of a grid over the map, an
 
 ### 4.2 Which models, and how they compare
 
-**Ask:** Which models would you use at each stage? Compare them with the alternatives you considered.
+**Ask:** Which models would you use at each stage? Draw the ranking model on the board. Compare your choices with the alternatives you considered.
 
 **Interviewer note.** Expect neural networks. A short comparison with older models, such as logistic regression and boosted trees, is enough: do not push on them.
 
@@ -448,12 +459,43 @@ Use a two-tower model for retrieval and a DCNv2 ranker, and keep the InterFormer
    | InterFormer ranker | reads the lists of past actions, once per query | 74% more work per query (C3.7.4.4), and the logs must hold the lists |
 
 3. **Why DCNv2 first** (C3.7.3.1). "A cafe, early in the morning, for a user on foot" is a cross of three features. DeepFM stops at two. The cross network adds 90,600 weights to the 1 million of the deep network, so it adds little time.
-4. **The DCNv2 ranker, layer by layer** (C3.7.3.2, C3.7.3.4; the sizes are assumed):
-   - The input: 300 numbers per place, the embeddings and the scaled numbers of all four feature groups.
-   - The cross network: 2 low-rank layers. Each layer multiplies by the input once more, so 2 layers reach products of 3 features.
-   - The deep network: layers of 1,024, 512, 256 and 128 units, for the patterns that are not products.
-   - The heads: both outputs joined, and one linear layer per head. The slot adds one number to each head, outside the two networks, so it cannot change the order at serving.
-   - The size: about 1.09 million weights outside the embedding tables, and about 109 million multiply-adds for 100 places.
+4. **The drawing: the DCNv2 ranker** (C3.7.3.2, C3.7.3.4; the sizes are assumed). It runs once per place:
+
+   ```
+     user        place       user x place      request
+       |           |             |                |
+       +-----------+-----+-------+----------------+
+                         |
+                  x_0: 300 numbers
+                         |
+             +-----------+-----------+
+             |                       |
+       cross network            deep network
+       2 layers, rank 75        1,024 -> 512 -> 256 -> 128
+             |                       |
+        300 numbers             128 numbers
+             |                       |
+             +-----------+-----------+
+                         |
+                joined: 428 numbers
+                         |                 slot, 1 to 10
+                         |                       |
+          five heads, one linear layer each, plus one number for the slot:
+            click, save, intent, visit, hide           sigmoid
+   ```
+
+   | Detail | A good answer |
+   |---|---|
+   | how a place ID gets in | It picks one row of a learned table, 64 numbers. A place that was seen too rarely reads a shared row (C3.5.3.1). |
+   | how the distance gets in | As a bucket with a learned row, and as a scaled number beside it (C3.5.3.2). |
+   | one cross layer | It mixes its input into 300 weighted sums, multiplies them entry by entry with x_0, and adds its input back. Each layer multiplies by x_0 once more, so 2 layers reach products of 3 features, such as category x hour x travel mode. |
+   | the deep network | It learns the patterns that are not products. It starts wide, to find many of them, and narrows, to keep the useful ones. |
+   | one head | One linear layer on the 428 numbers, and a sigmoid. |
+   | the slot | It stays outside the two networks and adds one number to each head. At serving every place reads slot 1, so the order does not change (C3.6.1.1). |
+   | the user's last places | This model reads only shares and counts of them. The InterFormer ranker adds a user tower that reads four lists of 100 actions. It gives 128 of the 300 numbers (C3.7.4.1). |
+   | how often each part runs | Everything runs once per place, so 100 times per query. In the InterFormer ranker the user tower runs once, and the rest 100 times. |
+   | the size | About 1.09 million weights outside the ID tables, nearly all of them in the deep network, and about 109 million multiply-adds for 100 places. |
+
 5. **One ranker with five heads** (C3.7.3.1). The rare visit head shares its layers with the click head, which has about 17 times more positives (5% against 0.3%). Check each head against a model trained on that head alone. If the shared one is worse, the heads conflict. Then replace the shared layers with several expert networks (MMoE or PLE), or train one focused model per main prediction.
 6. **When to upgrade** (C3.7.4.1). First fix the data, the labels, the features and the calibration. Then add the mean of each list of past actions to DCNv2. If the loss on the validation days falls, the lists hold signal. The new ranker ships only after it beats the current one in an A/B test.
 

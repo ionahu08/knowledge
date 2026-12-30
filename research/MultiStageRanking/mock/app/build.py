@@ -1,5 +1,6 @@
 """Build mock/app/data.js, the interview room's data, from the md files:
   mock/questions/NN-*.md      one question each: title, prompt, the answers to what it leaves open, areas and their Ask lines,
+                              the area where the candidate draws the model,
                               the signals the feedback reports (optional), its own time plan (optional), the deep dives that every round
                               of it has (optional), the full text
   mock/interviewers/NN-*.md   one persona each: name, style, time plan, where they go deep and for how long, settings, lines, the full text
@@ -128,7 +129,8 @@ def question(path):
     for m in re.finditer(r"^## \d+\. (.+)$", md, re.M):
         end = re.compile(r"^## ", re.M).search(md, m.end())
         body = md[m.end():end.start() if end else len(md)]
-        areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M)})
+        # the candidate draws the model in the area with a paragraph "The drawing."
+        areas.append({"name": m.group(1).strip(), "asks": re.findall(r"^\*\*Ask:\*\* (.+)$", body, re.M), **({"drawing": True} if re.search(r"^\*\*The drawing\.\*\* ", body, re.M) else {})})
     return {"id": "q" + num, "num": num, "title": title, "prompt": prompt, "answers": answers,
             "areas": areas, "signals": signals, "flags": flags, "plan": plan, "deep": deep, "md": md, "brief": brief_of_question(md)}
 
@@ -167,6 +169,8 @@ for q in qs:
     # each question says what every red flag looks like there, and what the interviewer asks once
     if [r[0] for r in q["flags"]] != both["flags"] or not all(len(r) == 3 and r[1] and r[2] for r in q["flags"]):
         print(f"WARNING {q['id']}: the table under 'The red flags.' does not hold {', '.join(both['flags'])}, in this order, with three columns each")
+    if len([a for a in q["areas"] if a.get("drawing")]) != 1:
+        print(f"WARNING {q['id']}: one area needs a paragraph '**The drawing.**': the model that the candidate draws, and the parts to ask about")
 LEAST = 3                      # minutes of the shortest deep dive, as in index.html
 every_area = {a["name"] for q in qs for a in q["areas"][1:]}
 for iv in ivs:
