@@ -329,7 +329,9 @@
     ok('6.45 a drag from an empty place selects what it goes around', green === 'box,text', green);
     $('undo').click(); $('cInk').click(); await sleep(900);
     ok('6.45 and all of it can be undone', drawn() === n0, drawn());
-    {   // copy, cut and paste. A script has no real clipboard, so each event carries one of its own
+    // Only with the board beside the chat: in the narrow frames of the phone screenshots the clicks above miss their shapes, and these lines then stop the
+    // driver, so every later phone screenshot showed the room at this step. A checked run is wide: '6.4 board beside the chat' fails when it is not.
+    if (innerWidth >= 1000) {   // copy, cut and paste. A script has no real clipboard, so each event carries one of its own
     const clip = (type, d = new DataTransfer(), to = cvs) => { const e = new ClipboardEvent(type, {clipboardData: d, bubbles: true, cancelable: true}); to.dispatchEvent(e); return [d, e.defaultPrevented]; };
     const press2 = (x, y) => { pe('pointermove', x, y, {buttons: 0}); pe('pointerdown', x, y); pe('pointerup', x, y); cvs.focus(); }, vc = await viewNow(), count = () => shapes().length, n2 = count(), CLIP = 'application/x-mock-board';
     const likeIt = () => shapes().filter(s => s.t === 'box' && s.w === tb.w && s.h === tb.h), mid = b => over(vc, b.x + b.w / 2, b.y + b.h / 2), last2 = () => mid(likeIt().pop()), partOfIt = over(vc, tb.x + 8, tb.y + 8);
@@ -528,7 +530,7 @@
     $('toLog').click(); const midLog = $('toLog').disabled; await sleep(60);
     const f12 = F[0] || {filename: '', data: ''}, d12 = f12.data ? dataOf(f12) : {};
     ok('12 the file is saved straight from the click, and named after the session', F.length === 1 && midLog && window.__down.fromClick.join() === 'true,true' && f12.filename === 'mock-' + localLog(t0Log) + '-q01-morgan.md' && sideNow() === 'false | Save to the log again | Saved as ' + f12.filename + ' in your downloads. To add it to mock/logs, tell Claude Code: "collect the mock logs".', f12.filename + ' ' + sideNow());
-    ok('12 a log without feedback says so', f12.data.startsWith('# Mock interview: Q01 ' + QS[0].title + '\n') && f12.data.includes('- Interviewer: Morgan, the all-rounder\n- Signal: no feedback\n') && f12.data.includes('## Feedback\n\nNo feedback was written for this session.\n') && d12.signal === '', f12.data.slice(0, 400));
+    ok('12 a log without feedback says so', f12.data.startsWith('# Mock interview: Q01 ' + QS[0].title + '\n') && f12.data.includes('- Interviewer: Morgan, the all-rounder\n- Signal: no feedback\n') && f12.data.includes('## Feedback\n\nNo feedback was written for this session.\n') && d12.signal === '' && d12.score === '' && !f12.data.includes('Overall score'), f12.data.slice(0, 400));
     const said12 = saved().log.filter(m => !m.hint && m.text).map(m => m.text), miss12 = said12.filter(t => !f12.data.includes(t));
     ok('12 the log holds every word that was said, with its time', said12.length > 20 && !miss12.length && /\n\[00:00\] Morgan: Hi, I'm Morgan/.test(f12.data) && /\n\[\d\d:\d\d\] Candidate \(spoken\): Seven days, then a day-one split\./.test(f12.data) && /Morgan \(on the clock\): /.test(f12.data), said12.length + ' | ' + miss12.join(' / '));
     ok('12 the log holds the notes of the interviewer and the time per part', saved().notes.filter(n => n.note).every(n => f12.data.includes(', ' + n.phase + '] ' + n.note)) && /## Time per part\n\n- Problem navigation \d\d:\d\d of 8 min\n/.test(f12.data), f12.data.slice(-600, -300));
@@ -543,10 +545,21 @@
     qa('#fb .bar button').find(b => b.textContent === 'Try again').click(); await sleep(600);
     ok('13 feedback json call', window.__json.length === 1 && window.__json[0].opts.modelTier === 'complex', JSON.stringify(window.__json[0] && window.__json[0].opts));
     ok('13 feedback uses full md', window.__json[0] && window.__json[0].input.includes('## Topics cited') && window.__json[0].input.includes('#### Reference for a deep dive') && window.__json[0].input.includes('=== THE TRANSCRIPT ===') && window.__json[0].input.includes('drew pipeline'));
-    // two areas, then one row per success indicator
-    const inds = window.MOCK.look.indicators.length, want13 = ['Deep', 'Thin', ...Array.from({length: inds}, (_, i) => ['Solid', 'Thin', 'Missing'][i % 3])];
-    ok('13 feedback rendered', vis($('fb')) && qa('#fb .lv').length === 2 + inds && /Gaps/.test($('fb').textContent), $('fb').textContent.slice(0, 200));
-    ok('13 level pills', qa('#fb .lv .pill').map(e => e.className).join(' ') === want13.map(c => 'pill ' + c).join(' ') && /What to say: Check predicted/.test($('fb').textContent), qa('#fb .lv .pill').map(e => e.className).join(' '));
+    // one row per area, then one per success indicator: each with its score, colored by its band
+    const inds = window.MOCK.look.indicators.length, n13 = QS[0].areas.length, want13 = ['Deep', 'Solid', 'Solid', 'Solid', 'Thin', ...Array.from({length: inds}, (_, i) => ['Solid', 'Thin', 'Missing'][i % 3])];
+    const pills13 = qa('#fb .lv .pill'), head13 = qa('#fb .verdict')[0];
+    ok('13 feedback rendered', vis($('fb')) && n13 === 5 && qa('#fb .lv.num').length === n13 + inds && /Gaps/.test($('fb').textContent), $('fb').textContent.slice(0, 200));
+    ok('13 score pills', pills13.map(e => e.className).join(' ') === want13.map(c => 'pill ' + c).join(' ') && pills13.map(e => e.textContent).join(' ') === ['4.2', '3.4', '3.1', '3.6', '2.6', ...Array.from({length: inds}, (_, i) => ['3.5', '2.5', '1.5'][i % 3])].join(' ') && /What to say: Check predicted/.test($('fb').textContent), pills13.map(e => e.className + '=' + e.textContent).join(' '));
+    // the room computes both: one area at 4.0 or more and one under 3.0 give "hire", and the mean of 4.2, 3.4, 3.1, 3.6 and 2.6 is 3.38
+    ok('13 the room gives the overall score and the signal, never the model', !!head13 && head13.querySelector('.pill').className === 'pill Mixed' && head13.textContent === 'hireOverall 3.4 of 5' && saved().fb.signal === 'hire' && saved().fb.overall === '3.4' && !/strong hire/.test(head13.textContent) && /Overall is the mean of the areas\..*Strong hire: every area at 3\.0 or more, and 2 at 4\.0 or more\. Hire: no area under 2\.0, at most one under 3\.0, and 1 at 4\.0 or more\./.test($('fb').textContent) && !qa('#fb .err').length, head13 && head13.textContent);
+    const f13q = window.__json[0] ? window.__json[0].input : '';
+    ok('13 the feedback call asks for scores, and for no signal', f13q.includes('Score by the scale under "In the feedback"') && f13q.includes('"areas": [{"name": "Problem navigation", "why": ') && f13q.split('"score": "a number from 0.0 to 5.0"').length === 3 && f13q.includes('Give no overall score and no hire signal') && !/"level"|"signal"|Not reached|Shown \| Partly|strong hire \| hire/.test(f13q.slice(f13q.lastIndexOf('Reply with only one JSON object'))) && f13q.includes('| 4.0 to 5.0 | deep |') && f13q.includes('The room computes the overall score and the signal from the scores of the areas.'), f13q.slice(-900));
+    // the rule of the signal, and scores that are none
+    const v13 = a => { const v = verdict({areas: QS[0].areas.map((x, i) => ({name: x.name, score: a[i]}))}); return v ? v.signal + ' ' + v.overall : 'none'; };
+    ok('13 the signal by the scores of the areas', [v13([4, 4, 3, 3, 3]), v13([4, 4, 3, 3, 2.9]), v13([4, 3.9, 3, 3, 3]), v13([3.9, 3.9, 3.9, 3.9, 3.9]), v13([4, 2.9, 2.9, 3, 3]), v13([4.5, 4.5, 4.5, 4.5, 1.9]), v13([1.9, 1.9, 5, 5, 5]), v13([0, 2, 2, 2, 2]), v13(['3.0', '4.0', 3, 3, '4']), v13([0, 0, 0, 0, 0])].join(' | ')
+      === 'strong hire 3.4 | hire 3.4 | hire 3.4 | lean no hire 3.9 | lean no hire 3.2 | lean no hire 4.0 | no hire 3.8 | lean no hire 1.6 | strong hire 3.4 | no hire 0.0', v13([4, 4, 3, 3, 3]) + ' ' + v13([4, 4, 3, 3, 2.9]) + ' ' + v13([4.5, 4.5, 4.5, 4.5, 1.9]));
+    ok('13 what is no score', [5.1, -0.1, 'x', '', null, undefined, NaN, true, [3], '3,4'].every(s => tenths(s) === null) && v13([4, 4, 3, 3, 'high']) === 'none' && v13([4, 4, 3, 3]) === 'none' && tenths(0) === 0 && tenths(5) === 50 && tenths('2.50') === 25 && tenths(3.44) === 34 && tenths(0.7) === 7
+      && verdict({areas: QS[0].areas.map((x, i) => ({name: ' ' + x.name.toUpperCase() + ' ', score: 3}))}).signal === 'lean no hire' && verdict({areas: QS[0].areas.map((x, i) => ({name: 'Area ' + i, score: 3}))}).overall === '3.0' && verdict({areas: 'none'}) === null && verdict(null) === null, v13([4, 4, 3, 3, 'high']) + ' ' + v13([4, 4, 3, 3]));
     ok('13 final board goes with the feedback call', window.__json[0] && window.__json[0].opts.images === 1 && window.__json[0].input.includes('drawing board at the end of the session is attached') && window.__json[0].input.includes('Candidate (spoken)'), JSON.stringify(window.__json[0] && window.__json[0].opts));
     ok('13 feedback shows the board, the board pane is hidden', qa('#fb img.fbboard').length === 1 && !vis($('board')));
     if (STOP <= 13) return out();
@@ -558,7 +571,7 @@
     barOf()[0].click(); await sleep(60);
     const f13 = F[1] || {filename: '', data: ''}, d13 = f13.data ? dataOf(f13) : {};
     ok('13 the message stands below the bar', /^Not saved: too many saves just now\./.test(busy13) && told() === 'Saved as ' + f12.filename + ' in your downloads. To add it to mock/logs, tell Claude Code: "collect the mock logs".' && barOf()[0].textContent === 'Save to the log again' && !vis($('logNote')), busy13 + ' || ' + told());
-    ok('13 the log holds the feedback', f13.filename === f12.filename && f13.data.includes('- Signal: hire\n') && f13.data.includes('### Areas\n- Problem navigation: Deep. Factored the bid.') && f13.data.includes('### Red flags\n- ') && f13.data.includes('What to say: Check predicted against actual spend by decile.') && f13.data.includes('### Practice next\nEvaluation drills --> then A/B tests.') && !/undefined|\[object/.test(f13.data) && d13.signal === 'hire' && d13.practice === 'Evaluation drills --> then A/B tests.', f13.data.slice(0, 500));
+    ok('13 the log holds the feedback', f13.filename === f12.filename && f13.data.includes('- Signal: hire\n- Overall score: 3.4 of 5\n- Time used: ') && f13.data.includes('### Areas\n- Problem navigation: 4.2. Factored the bid.\n- Training data: 3.4. ') && f13.data.includes('- Evaluation: 2.6. No calibration check.\n\n### Success indicators\n- ' + window.MOCK.look.indicators[0] + ': 3.5. ') && d13.score === '3.4' && f13.data.includes('### Red flags\n- ') && f13.data.includes('What to say: Check predicted against actual spend by decile.') && f13.data.includes('### Practice next\nEvaluation drills --> then A/B tests.') && !/undefined|\[object/.test(f13.data) && d13.signal === 'hire' && d13.practice === 'Evaluation drills --> then A/B tests.', f13.data.slice(0, 500));
     ok('13 the saved mark is kept with the session', !!saved().logged, saved().logged);
     if (STOP <= 13.5) { barOf()[0].scrollIntoView({block: 'center'}); return out(); }
 
@@ -632,7 +645,7 @@
     const look = window.MOCK.look, rows16 = qa('#fb .lv'), fb16 = $('fb').textContent;
     ok('16 each reply reads what every interviewer looks for, without its feedback part', cq.input[0].content.includes(look.brief) && look.md.includes('## In the feedback') && !look.brief.includes('## In the feedback') && !cq.input[0].content.includes('## In the feedback'), look.brief.slice(-200));
     ok('16 the feedback asks for the use of time, the ' + look.indicators.length + ' indicators and the ' + look.flags.length + ' red flags', fq.includes(look.md) && fq.includes('"time": ') && fq.includes('(' + look.indicators.join('; ') + '), in this order') && fq.includes('(' + look.flags.join('; ') + ') that the transcript shows') && /Problem navigation \d+:\d\d of 8 min;/.test(fq) && /not reached of \d+ min, and its deep dive of \d+ min did not start/.test(fq) && fq.includes('The candidate saw only the clock of the whole round. The deep dives were your choice'), fq.slice(-1500));
-    ok('16 the feedback shows them', fb16.includes('Use of time: The full design stood') && rows16.length === 2 + look.indicators.length && look.indicators.every((n, i) => rows16[2 + i].textContent.startsWith(n)) && fb16.includes(look.flags[3]) && fb16.includes('Instead: Check the calibration too.'), rows16.length + ' ' + fb16.slice(0, 500));
+    ok('16 the feedback shows them', fb16.includes('Use of time: The full design stood') && rows16.length === x2.areas.length + look.indicators.length && x2.areas.every((a, i) => rows16[i].textContent.startsWith(a.name)) && look.indicators.every((n, i) => rows16[x2.areas.length + i].textContent.startsWith(n)) && qa('#fb .verdict')[0].textContent === 'hireOverall 3.3 of 5' && fb16.includes(look.flags[3]) && fb16.includes('Instead: Check the calibration too.'), rows16.length + ' ' + fb16.slice(0, 500));
     ok('16 the feedback reads this question and names its areas', window.__json.length === 2 && fq.includes(x2.md) && !fq.includes(QS[0].title) && fq.includes("(" + x2.areas.map(a => a.name).join(', ') + '). "indicators" has'), window.__json.length + ' ' + fq.slice(-300));
 
     // the copied text holds them too; a round without a red flag says so; feedback saved before they existed still opens
@@ -643,7 +656,12 @@
       return text;
     };
     const cp16 = await copied();
-    ok('16 the copied feedback holds them', cp16.includes('Use of time: The full design stood') && cp16.includes('## Success indicators\n- ' + look.indicators[0] + ': Shown.') && cp16.includes('## Red flags\n- ' + look.flags[3] + ' (when: At 31:00) Instead: Check the calibration too.') && !cp16.includes('undefined'), cp16.slice(0, 600));
+    ok('16 the copied feedback holds them', cp16.includes('Use of time: The full design stood') && cp16.includes('\nSignal: hire\nOverall score: 3.3 of 5\n') && cp16.includes('## Areas\n- ' + x2.areas[0].name + ': 4.2. ') && cp16.includes('## Success indicators\n- ' + look.indicators[0] + ': 3.5. At 10:00.\n- ' + look.indicators[1] + ': 2.5. ') && cp16.includes('## Red flags\n- ' + look.flags[3] + ' (when: At 31:00) Instead: Check the calibration too.') && !cp16.includes('undefined'), cp16.slice(0, 600));
+    window.__scores = [4.2, null, 'n/a', 3.6, 2.6, 3.0];        // the model leaves one area out, and gives another one no number
+    qa('#fb button').find(b => b.textContent === 'Write it again').click(); await sleep(600);
+    const gap16 = qa('#fb .lv .pill').slice(0, x2.areas.length - 1).map(e => e.className + '=' + e.textContent).join(' | '), cpGap = await copied();
+    ok('16 an area without a score gives no overall score and no signal, and the page says so', qa('#fb .verdict')[0].textContent === 'no signal' && qa('#fb .verdict .pill')[0].className === 'pill none' && /An area came back without a score/.test(lastText('#fb .err')) && gap16 === 'pill Deep=4.2 | pill none=n/a | pill Solid=3.6 | pill Thin=2.6 | pill Solid=3.0' && cpGap.includes('\nSignal: \n\n') && !cpGap.includes('Overall score') && cpGap.includes(': n/a. ') && !cpGap.includes('undefined'), qa('#fb .verdict')[0].textContent + ' ' + gap16);
+    window.__scores = null;
     window.__noflags = true;
     qa('#fb button').find(b => b.textContent === 'Write it again').click(); await sleep(600);
     const none = $('fb').textContent, cpNone = await copied();
@@ -661,7 +679,18 @@
     location.hash = x2.id; await sleep(300);
     if (!vis($('fb'))) { $('end').click(); await sleep(300); }
     const older = $('fb').textContent, cpOld = await copied();
-    ok('16 feedback saved before they existed still opens', vis($('fb')) && qa('#fb .lv').length === 2 && older.includes('Solid design.') && !/Use of time|Success indicators|Red flags|undefined/.test(older + cpOld) && cpOld.includes('## Strengths'), older.slice(0, 400));
+    ok('16 feedback saved before they existed still opens', vis($('fb')) && qa('#fb .lv').length === x2.areas.length && older.includes('Solid design.') && !/Use of time|Success indicators|Red flags|undefined/.test(older + cpOld) && cpOld.includes('## Strengths'), older.slice(0, 400));
+
+    // feedback saved before the scores: levels as words, and the model's own signal. It opens as it was.
+    location.hash = 'questions'; await sleep(200);
+    const lv16 = JSON.parse(localStorage.getItem(key16));
+    lv16.fb = {signal: 'lean no hire', summary: 'Solid design.', areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}, {name: 'Deployment', level: 'Not reached', why: ''}],
+      indicators: [{name: look.indicators[0], level: 'Shown', why: 'At 10:00.'}, {name: look.indicators[1], level: 'Not shown', why: 'At 11:00.'}], strengths: [], gaps: [], practice: 'Drills.'};
+    localStorage.setItem(key16, JSON.stringify(lv16)); location.hash = x2.id; await sleep(300);
+    if (!vis($('fb'))) { $('end').click(); await sleep(300); }
+    const old16 = qa('#fb .lv .pill').map(e => e.className + '=' + e.textContent).join(' | '), cpLv = await copied();
+    ok('16 feedback saved before the scores still opens', old16 === 'pill Deep=Deep | pill Thin=Thin | pill none=Not reached | pill Solid=Shown | pill Missing=Not shown' && !qa('#fb .lv.num').length && qa('#fb .verdict')[0].textContent === 'lean no hire' && qa('#fb .verdict .pill')[0].className === 'pill Weak' && !/Overall|Each score runs/.test($('fb').textContent) && !qa('#fb .err').length
+      && cpLv.includes('\nSignal: lean no hire\n\n') && cpLv.includes('- Problem navigation: Deep. Factored the bid.') && cpLv.includes('- ' + look.indicators[1] + ': Not shown. At 11:00.') && !/undefined|Overall/.test(cpLv), old16 + ' ' + qa('#fb .verdict')[0].textContent);
 
     location.hash = 'questions'; await sleep(200);
     const odd16 = JSON.parse(localStorage.getItem(key16)); Object.assign(odd16.fb, {areas: {a: 1}, strengths: 'many', gaps: [null, {point: 'Labels'}]}); odd16.logged = null;
@@ -671,15 +700,18 @@
     F.pop();
 
     // a question with its own signals: the feedback asks for one entry per signal, shows each one, and copies them
-    const row1 = 2 + look.indicators.length;      // the signals come after the areas and the indicators
     for (const x of QS.filter(x => x.signals.length)) {
+      const row1 = x.areas.length + look.indicators.length;      // the signals come after the areas and the indicators
       await start(x, 0);
       window.__replies.push('Go ahead.\n@@STATE\n{"phase":"Problem navigation","end":false,"diagram":"","note":""}');
       await sendText('Let me start with the goal.');
       await sendText('end');
       const f = window.__json[window.__json.length - 1].input, rows = qa('#fb .lv');
       ok('17 ' + x.id + ' the feedback asks for its ' + x.signals.length + ' signals', f.includes(x.md) && f.includes('"signals": [{"name": "' + x.signals[0] + '"') && f.includes('(' + x.signals.join('; ') + '), in this order'), f.slice(-400));
-      ok('17 ' + x.id + ' each signal is shown', rows.length === row1 + x.signals.length && x.signals.every((n, i) => rows[row1 + i].textContent.startsWith(n)) && rows[row1].querySelector('.pill').className === 'pill Solid' && qa('#fb h3').some(h => h.textContent === 'Signals for this question'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
+      ok('17 ' + x.id + ' each signal is shown', rows.length === row1 + x.signals.length && x.signals.every((n, i) => rows[row1 + i].textContent.startsWith(n)) && rows[row1].querySelector('.pill').className === 'pill Solid' && rows[row1].querySelector('.pill').textContent === '3.5' && qa('#fb h3').some(h => h.textContent === 'Signals for this question'), rows.length + ' ' + $('fb').textContent.slice(0, 300));
+      // the same scores, with one area at 4.0 or more: a hire, but not in a question that goes deep in every area, which needs two
+      const want17 = x.plan.length ? 'lean no hire' : 'hire', said17 = qa('#fb .verdict')[0].textContent, need17 = x.plan.length ? 'and 3 at 4.0 or more. Hire: no area under 2.0, at most one under 3.0, and 2 at 4.0 or more.' : 'and 2 at 4.0 or more. Hire: no area under 2.0, at most one under 3.0, and 1 at 4.0 or more.';
+      ok('17 ' + x.id + ' the signal is ' + want17, said17 === want17 + 'Overall 3.3 of 5' && $('fb').textContent.includes(need17) && f.includes('"signals": [{"name": "' + x.signals[0] + '", "why": "one sentence, with the moment", "score": "a number from 0.0 to 5.0"}]') && f.includes('Score each one by its row in the question file. The signals change no score of an area.'), said17);
     }
     if (STOP <= 17) return out();
     qa('#fb .bar .toLog')[0].click(); await sleep(60); const f17 = F[F.length - 1]; freshOf().click(); await sleep(150);

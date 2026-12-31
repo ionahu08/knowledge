@@ -97,6 +97,10 @@ header .who{font-size:14px;opacity:.92}
 #fb li{margin-bottom:10px}
 .levels{display:grid;gap:8px;margin:14px 0}
 .lv{display:grid;grid-template-columns:minmax(0,170px) 112px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--card)}
+.lv.num{grid-template-columns:minmax(0,170px) 52px minmax(0,1fr)}
+.lv.num .pill{font-variant-numeric:tabular-nums}
+.verdict{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.verdict strong{font-size:18px}
 .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:800;text-align:center}
 .pill.Strong,.pill.Deep{background:var(--em);color:var(--on-em)}
 .pill.Solid{background:light-dark(#c9f0dc,#0f3a28);color:light-dark(#0b3d26,#c9f0dc)}
@@ -164,7 +168,7 @@ header .who{font-size:14px;opacity:.92}
  #keys:not(.flash):not(.turn){display:none}
  #side{display:none;position:fixed;left:0;right:0;bottom:0;max-height:78%;z-index:5;box-shadow:0 -8px 24px rgba(0,0,0,.28);border-radius:16px 16px 0 0}
  #side.open{display:grid}
- .lv{grid-template-columns:minmax(0,1fr) auto}.lv .why{grid-column:1 / -1}
+ .lv,.lv.num{grid-template-columns:minmax(0,1fr) auto}.lv .why{grid-column:1 / -1}
 }
 @media (prefers-reduced-motion:no-preference){.msg{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
@@ -944,10 +948,12 @@ function transcript(forCopy) {
   return out.join('\n');
 }
 
+const SCORE = '"score": "a number from 0.0 to 5.0"';
 function feedbackPrompt(tr, withBoard) {
   return [
-'You were ' + IV.name + ', the interviewer in this mock ML system design interview. The session is over. Step out of character and write the feedback that the persona\'s "Feedback after the session" section asks for. Ground every point in the transcript. Judge completeness against each area\'s core, and depth against the reference answers of the questions the candidate went deep on. A point that is only in a reference, and that the candidate never raised, is not a gap, and neither is a question that nobody asked. Use the persona\'s levels and its rule for the signal. Be specific and plain: say what was wrong.',
+'You were ' + IV.name + ', the interviewer in this mock ML system design interview. The session is over. Step out of character and write the feedback that the persona\'s "Feedback after the session" section asks for. Ground every point in the transcript. Judge completeness against each area\'s core, and depth against the reference answers of the questions the candidate went deep on. A point that is only in a reference, and that the candidate never raised, is not a gap, and neither is a question that nobody asked. Score by the scale under "In the feedback" in what every interviewer looks for. Be specific and plain: say what was wrong.',
 'Candidate lines marked (spoken) are speech-to-text transcripts. Judge what the candidate meant; for the indicator Communication, judge structure and clarity, not filler words or transcription errors.' + (withBoard ? ' The candidate\'s drawing board at the end of the session is attached as an image: treat it as part of the answer.' : ''),
+'Your private notes are a reminder and no evidence: where a note and the transcript disagree, trust the transcript.',
 '', '=== THE PERSONA ===', IV.md,
 '', '=== THE QUESTION AND ITS RUBRIC ===', Q.md,
 '', '=== WHAT EVERY INTERVIEWER LOOKS FOR ===', M.look.md,
@@ -955,10 +961,30 @@ function feedbackPrompt(tr, withBoard) {
 '', '=== YOUR PRIVATE NOTES FROM THE SESSION ===', S.notes.map(n => '[' + fmt(n.at) + ', ' + n.phase + '] ' + n.note).join('\n') || '(none)',
 '', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Time per part, used of planned: ' + timeParts().join('; ') + '. Where these parts and the transcript disagree, trust the transcript. The candidate saw only the clock of the whole round. The deep dives were your choice, so their minutes never count against the candidate.',
 '', 'Reply with only one JSON object of this shape:',
-'{"signal": "strong hire | hire | lean no hire | no hire", "summary": "two sentences", "time": "one or two sentences on the use of time", "areas": [{"name": "Problem navigation", "level": "Deep | Solid | Thin | Missing | Not reached", "why": "one sentence"}], "indicators": [{"name": "' + M.look.indicators[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}], "red_flags": [{"name": "' + M.look.flags[0] + '", "moment": "the moment it showed, quoted or described", "instead": "what a good answer says there"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "level": "Shown | Partly | Not shown", "why": "one sentence, with the moment"}]' : '') + '}',
-'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '). "indicators" has one entry for each success indicator (' + M.look.indicators.join('; ') + '), in this order. "red_flags" has an entry only for a red flag (' + M.look.flags.join('; ') + ') that the transcript shows and that the candidate did not correct; otherwise it is an empty list. Give 3 strengths, and up to 3 gaps, the most important first. If the candidate said little, say so plainly and mark unreached areas "Not reached".' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Judge each one by its row in the question file. The signals do not change the levels or the overall signal.' : '')
+'{"summary": "two sentences", "time": "one or two sentences on the use of time", "areas": [{"name": "Problem navigation", "why": "one or two sentences: the needed points that were there, what was missing or wrong, and how the follow-ups went", ' + SCORE + '}], "indicators": [{"name": "' + M.look.indicators[0] + '", "why": "one sentence, with the moment", ' + SCORE + '}], "red_flags": [{"name": "' + M.look.flags[0] + '", "moment": "the moment it showed, quoted or described", "instead": "what a good answer says there"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "why": "one sentence, with the moment", ' + SCORE + '}]' : '') + '}',
+'"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '). "indicators" has one entry for each success indicator (' + M.look.indicators.join('; ') + '), in this order. Every "score" is a JSON number with one decimal, by the scale. Score each area on its own: choose the row of the table first, then the tenth inside it. Write "why" first, and let the score follow from it. An area that was not reached gets 0.0. Give no overall score and no hire signal, also not in the summary: the room computes both from your scores. "red_flags" has an entry only for a red flag (' + M.look.flags.join('; ') + ') that the transcript shows and that the candidate did not correct; otherwise it is an empty list. Give 3 strengths, and up to 3 gaps, the most important first. If the candidate said little, say so plainly.' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Score each one by its row in the question file. The signals change no score of an area.' : '')
   ].join('\n');
 }
+
+/* ---------- the scores: every rating is a number from 0.0 to 5.0 in steps of 0.1 (what-to-look-for.md, "In the feedback") ---------- */
+function tenths(x) {            // a score as a whole number of tenths, or null when it is no score
+  const m = typeof x === 'number' ? x : typeof x === 'string' && x.trim() ? Number(x) : NaN;
+  return Number.isFinite(m) && m >= 0 && m <= 5 ? Math.round(m * 10) : null;
+}
+const show = t => (t / 10).toFixed(1);
+const band = t => (t >= 40 ? 'Deep' : t >= 30 ? 'Solid' : t >= 20 ? 'Thin' : 'Missing');     // the colors of the old levels
+const needDeep = () => (Q.plan.length ? [3, 2] : [2, 1]);      // areas at 4.0 or more for a strong hire and for a hire; one more when the question goes deep in every area
+// The model scores the areas, and the room computes the rest: the overall score is the mean of the areas, and the signal
+// counts the areas under 2.0, under 3.0 and at 4.0 or more. null while an area of the question has no score.
+function verdict(f) {
+  const list = f && Array.isArray(f.areas) ? f.areas.filter(Boolean) : [], same = (a, b) => String(a || '').trim().toLowerCase() === b.toLowerCase();
+  const got = Q.areas.map((a, i) => { const x = list.find(x => same(x.name, a.name)) || (list.length === Q.areas.length ? list[i] : null); return x ? tenths(x.score) : null; });
+  if (!got.length || got.some(v => v == null)) return null;
+  const deep = got.filter(v => v >= 40).length, low = got.filter(v => v < 30).length, miss = got.filter(v => v < 20).length, [strong, hire] = needDeep();
+  const signal = !low && deep >= strong ? 'strong hire' : !miss && low <= 1 && deep >= hire ? 'hire' : miss <= 1 ? 'lean no hire' : 'no hire';
+  return {overall: show(Math.round(got.reduce((a, b) => a + b, 0) / got.length)), signal};
+}
+const rated = x => { const v = tenths(x && x.score); return v == null ? String((x && x.level) || 'n/a') : show(v); };   // feedback saved before the scores has a level
 
 async function feedback(again) {
   if (!S || busy) return;
@@ -987,7 +1013,9 @@ async function feedback(again) {
   if (pic) opts.images = [pic];
   try {
     const r = await s.json(p, opts);
-    S.fb = r && typeof r === 'object' && !Array.isArray(r) ? r : null; S.logged = null; save();
+    S.fb = r && typeof r === 'object' && !Array.isArray(r) ? r : null;
+    if (S.fb) { const v = verdict(S.fb) || {overall: '', signal: ''}; S.fb.overall = v.overall; S.fb.signal = v.signal; }     // never the model's own
+    S.logged = null; save();
     busy = false; ctl = null; renderFb();
   } catch (e) {
     busy = false; ctl = null;
@@ -1012,14 +1040,14 @@ function fbIndicators() { return S.fb && Array.isArray(S.fb.indicators) ? S.fb.i
 function fbFlags() { return S.fb && Array.isArray(S.fb.red_flags) ? S.fb.red_flags.filter(x => x && x.name) : null; }
 
 function fbText() {
-  return ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + ((S.fb || {}).signal || ''), '', ...fbLines('## ')].join('\n');
+  return ['# Feedback: Q' + Q.num + ' ' + Q.title, '', 'Interviewer: ' + IV.name + ', ' + IV.style + '.', 'Signal: ' + ((S.fb || {}).signal || ''), ...((S.fb || {}).overall ? ['Overall score: ' + S.fb.overall + ' of 5'] : []), '', ...fbLines('## ')].join('\n');
 }
 function fbLines(h) {        // h starts each heading
   const f = S.fb || {}, out = [f.summary || '', ...(f.time ? ['', 'Use of time: ' + f.time] : []), '', h + 'Areas'];
   const each = x => (Array.isArray(x) ? x.filter(Boolean) : []);
-  each(f.areas).forEach(a => out.push('- ' + a.name + ': ' + a.level + '. ' + (a.why || '')));
-  if (fbIndicators().length) { out.push('', h + 'Success indicators'); fbIndicators().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
-  if (fbSignals().length) { out.push('', h + 'Signals for this question'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + x.level + '. ' + (x.why || ''))); }
+  each(f.areas).forEach(a => out.push('- ' + a.name + ': ' + rated(a) + '. ' + (a.why || '')));
+  if (fbIndicators().length) { out.push('', h + 'Success indicators'); fbIndicators().forEach(x => out.push('- ' + x.name + ': ' + rated(x) + '. ' + (x.why || ''))); }
+  if (fbSignals().length) { out.push('', h + 'Signals for this question'); fbSignals().forEach(x => out.push('- ' + x.name + ': ' + rated(x) + '. ' + (x.why || ''))); }
   if (fbFlags()) { out.push('', h + 'Red flags'); if (!fbFlags().length) out.push('None.'); fbFlags().forEach(x => out.push('- ' + x.name + (x.moment ? ' (when: ' + x.moment + ')' : '') + (x.instead ? ' Instead: ' + x.instead : ''))); }
   out.push('', h + 'Strengths'); each(f.strengths).forEach(x => out.push('- ' + x.point + (x.moment ? ' (when: ' + x.moment + ')' : '')));
   out.push('', h + 'Gaps'); each(f.gaps).forEach(x => out.push('- ' + x.point + ((x.what_to_say || x.strong_answer) ? ' What to say: ' + (x.what_to_say || x.strong_answer) : '') + (x.read ? ' Read: ' + x.read : '')));
@@ -1032,9 +1060,11 @@ function renderFb() {
   $('log').hidden = true; box.hidden = false;
   box.append(node('h2', '', 'Feedback'));
   if (!f) { box.append(node('p', '', 'No feedback yet.'), btn('Back to the transcript', '', backToLog)); syncButtons(); return; }
-  const sig = String(f.signal || 'no signal'), sp = node('p');
-  sp.append(node('span', 'pill ' + (/no hire/.test(sig) ? 'Weak' : /strong/.test(sig) ? 'Strong' : 'Mixed'), sig));
+  const sig = String(f.signal || 'no signal'), sp = node('p', 'verdict');
+  sp.append(node('span', 'pill ' + (!f.signal ? 'none' : /no hire/.test(sig) ? 'Weak' : /strong/.test(sig) ? 'Strong' : 'Mixed'), sig));
+  if (f.overall) sp.append(node('strong', '', 'Overall ' + f.overall + ' of 5'));
   box.append(sp);
+  if (f.overall === '') box.append(node('p', 'err', 'An area came back without a score, so there is no overall score and no signal. Press "Write it again".'));
   if (f.summary) box.append(node('p', '', String(f.summary)));
   if (f.time) { const tm = node('p'); tm.append(node('strong', '', 'Use of time: '), String(f.time)); box.append(tm); }
   box.append(node('p', 'hint', 'Your interviewer was ' + IV.name + ', ' + IV.style + '. ' + IV.oneLine));
@@ -1042,13 +1072,17 @@ function renderFb() {
   const levels = items => {
     const lv = node('div', 'levels');
     items.forEach(a => {
-      const level = String((a && a.level) || ''), r = node('div', 'lv');
-      r.append(node('strong', '', String((a && a.name) || '')), node('span', 'pill ' + (PILL[level] || 'none'), level || 'n/a'), node('span', 'why', String((a && a.why) || '')));
+      const v = tenths(a && a.score), level = String((a && a.level) || ''), r = node('div', v == null ? 'lv' : 'lv num');
+      r.append(node('strong', '', String((a && a.name) || '')), node('span', 'pill ' + (v == null ? PILL[level] || 'none' : band(v)), v == null ? level || 'n/a' : show(v)), node('span', 'why', String((a && a.why) || '')));
       lv.append(r);
     });
     box.append(lv);
   };
   levels(Array.isArray(f.areas) ? f.areas : []);
+  if (f.overall !== undefined) {
+    const [strong, hire] = needDeep();
+    box.append(node('p', 'hint', 'Each score runs from 0 to 5. An area is deep from 4.0, solid from 3.0 and thin from 2.0. Under 2.0 its core is wrong or missing. Overall is the mean of the areas. The signal counts the areas. Strong hire: every area at 3.0 or more, and ' + strong + ' at 4.0 or more. Hire: no area under 2.0, at most one under 3.0, and ' + hire + ' at 4.0 or more. Lean no hire: at most one area under 2.0.'));
+  }
   if (fbIndicators().length) { box.append(node('h3', '', 'Success indicators')); levels(fbIndicators()); }
   if (fbSignals().length) { box.append(node('h3', '', 'Signals for this question')); levels(fbSignals()); }
   if (shapes().length) {
@@ -1089,9 +1123,9 @@ function logFile() {
   const two = n => String(n).padStart(2, '0'), d = new Date(S.t0), day = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join('-');
   const time = two(d.getHours()) + ':' + two(d.getMinutes()), f = S.fb || {}, drawn = shapes().length > 0;
   const data = {v: 1, name: [day, time.replace(':', ''), Q.id, IV.name.toLowerCase()].join('-'), date: day + ' ' + time, question: 'Q' + Q.num + ' ' + Q.title,
-    interviewer: IV.name + ', ' + IV.style, signal: String(f.signal || ''), used: fmt(el()), length: fmt(total()), practice: String(f.practice || ''),
+    interviewer: IV.name + ', ' + IV.style, signal: String(f.signal || ''), score: String(f.overall || ''), used: fmt(el()), length: fmt(total()), practice: String(f.practice || ''),
     board: drawn ? boardCanvas().toDataURL('image/png') : ''};
-  const text = ['# Mock interview: ' + data.question, '', '- Date: ' + data.date, '- Interviewer: ' + data.interviewer, '- Signal: ' + (data.signal || 'no feedback'), '- Time used: ' + data.used + ' of ' + data.length, '',
+  const text = ['# Mock interview: ' + data.question, '', '- Date: ' + data.date, '- Interviewer: ' + data.interviewer, '- Signal: ' + (data.signal || 'no feedback'), ...(data.score ? ['- Overall score: ' + data.score + ' of 5'] : []), '- Time used: ' + data.used + ' of ' + data.length, '',
     '## Feedback', '', ...(S.fb ? fbLines('### ') : ['No feedback was written for this session.']), '',
     '## Time per part', '', ...timeParts().map(p => '- ' + p), '',
     '## Transcript', '', transcript(false).trim() || 'Nothing was said.', '',

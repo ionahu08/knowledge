@@ -1,6 +1,6 @@
 # What every interviewer looks for
 
-**Status.** Written 2026-12-28, for every system design question. The collaborator gave the description of a good round, the four success indicators and the five red flags. Claude wrote the strong and weak signs, and the rules for the session and for the feedback. The collaborator has not reviewed those yet. On 2026-12-30 the rules for the session followed two wishes of the collaborator: the deep dives take place while the candidate talks about an area, and the split of the time stays hidden. The same day they asked that the interviewer pushes for a drawing of the model and asks about its details.
+**Status.** Written 2026-12-28, for every system design question. The collaborator gave the description of a good round, the four success indicators and the five red flags. Claude wrote the strong and weak signs, and the rules for the session and for the feedback. The collaborator has not reviewed those yet. On 2026-12-30 the rules for the session followed two wishes of the collaborator: the deep dives take place while the candidate talks about an area, and the split of the time stays hidden. The same day they asked that the interviewer pushes for a drawing of the model and asks about its details. Also that day they asked for scores from 0 to 5 in steps of 0.1 in place of the levels, for every rating in the feedback. Claude wrote the scale under "In the feedback", and the collaborator has not reviewed it yet.
 
 This page holds for every question and every interviewer. The interviewer's own style decides how they say it.
 
@@ -51,10 +51,52 @@ Each question file has a table under "The red flags". It says what each one look
 
 ## In the feedback
 
-The feedback reports three things beside the levels of the areas. They explain the result, and they change neither a level nor the signal. A red flag that stays uncorrected already lowers the level of the area where it shows. A corrected one lowers nothing.
+Every score in the feedback is a number from 0.0 to 5.0, in steps of 0.1. Each area gets one, each success indicator gets one, and so does each signal of a question that lists its own.
+
+### The score of an area
+
+Judge the core first, and then the depth. The core is the list at the start of the area in the question file. The depth is everything below it: a number that decides something, how a choice fails and how to notice that, why not the other option, or the mechanism on one row. Depth counts when a follow-up asked for it, and also when the candidate went there unasked.
+
+| Score | In short | What the candidate did |
+|---|---|---|
+| 0.0 | not reached | The session ended before the area, or the candidate said nothing about it. |
+| 0.1 to 0.9 | named | A sentence or two, with no design in it. |
+| 1.0 to 1.9 | missing | The area was covered, and its core is wrong: most of what was said would not work, so this part of the design does not stand. |
+| 2.0 to 2.9 | thin | Most of what was said is right, and a part of the core is there. At least one point that the design needs is missing, wrong or vague, or a main choice has no reason. |
+| 3.0 to 3.9 | solid | Every point of the core that the design needs is there and right, and each main choice has a reason. Smaller points may be missing, because nobody can say everything in 45 minutes. |
+| 4.0 to 5.0 | deep | Solid, and depth that held under questions: at least two follow-ups of the interviewer went below the core, and every follow-up was answered well, with a number that decides something or with how the choice fails. |
+
+Inside a row, the tenths say how far the answer is from the next row:
+
+- **Missing:** 1.0 to 1.4 when nothing of the core is right. 1.5 to 1.9 when the main choice is wrong, and one or two points beside it are right.
+- **Thin:** 2.0 to 2.3 when only the outline is there: the right kinds of parts or steps are named, and most of the needed points are missing or vague, or wrong in a detail. 2.4 to 2.6 when one or two needed points are missing or wrong. 2.7 to 2.9 when every needed point is there, and one of them stayed vague, has no reason, or came only with the interviewer's help. The same 2.7 to 2.9 holds for a complete core with a deep dive that got only wrong answers, which the candidate did not correct.
+- **Solid:** 3.0 or 3.1 when a needed point came only after the interviewer asked about it, or when a deep dive was tried and the candidate did not know its answers. 3.2 to 3.4 when every needed point came unasked, with reasons. A short question that was answered right, with nothing below the core in the answer, changes nothing here. 3.5 to 3.9 for a part of the depth: 3.5 to 3.7 when the candidate went below the core unasked and no follow-up tested it, when less than half of the follow-ups held, or when the answers were right and had no number and no failure in them. 3.8 or 3.9 when the one follow-up that went below the core held, or when all answers of a deep dive but one held.
+- **Deep:** 4.0 or 4.1 when two follow-ups went below the core and both held. 4.2 to 4.4 when a whole deep dive held: three or more follow-ups, harder ones, exact numbers. 4.5 to 4.9 when the answers are also at the level of the reference answer, and the candidate brought up failures or trade-offs that nobody asked for. 5.0 is rare: a strong interviewer has nothing to add.
+
+Four rules go with the table:
+
+- A needed point counts when the candidate gave it unasked, or after one question about it. An interviewer's file can set this differently.
+- While a needed point is missing or wrong, the score stays under 3.0, however deep another part of the area went.
+- Not knowing the answers of a deep dive never takes a complete core under 3.0. A wrong answer that stays uncorrected can: it counts as a wrong point, above all when it shows that a point of the core was not understood.
+- A wrong statement that the candidate did not correct counts, also when it was said with confidence. A term with no mechanism behind it counts as vague. A long answer earns no more than a short one that says the same.
+
+A red flag that stays uncorrected lowers the score of the area where it shows. A corrected one lowers nothing.
+
+**The drawing counts in the score of modeling.** A good one shows the inputs and how they get in, the layers with their sizes, the places where two paths meet, the outputs, and what runs once per request or once per item. The line on modeling says what the candidate's drawing showed, and what it lacked. Compare it with the reference drawing in the question file. When the candidate was asked and drew nothing, modeling stays under 4.0, and the missing drawing is one of the gaps. When nobody asked for it, it is no gap.
+
+### The score of an indicator
+
+| Score | What the round showed |
+|---|---|
+| 0.0 to 0.9 | too little was said to judge it |
+| 1.0 to 1.9 | the weak sign, through the whole round |
+| 2.0 to 2.9 | more of the weak sign than of the strong one, or the strong sign only after a question |
+| 3.0 to 3.9 | the strong sign unasked, in most of the places where it mattered, with some lapses |
+| 4.0 to 5.0 | the strong sign unasked, in nearly every place where it mattered. From 4.5 on, at a level that few candidates reach |
+
+Each one comes with the moment that showed it. A signal of a question takes the same table, with the strong and the weak sign of its row in the question file. The indicators and the signals explain the result. They change no score of an area.
+
+### What else the feedback reports
 
 - **The use of time,** in one or two sentences: whether every area got its turn, which part the candidate spent too long on, and what to cut next time. The minutes of a deep dive are the interviewer's choice, so they never count against the candidate.
-- **The success indicators:** Shown, Partly or Not shown, each with the moment that showed it.
 - **The red flags:** only those that the transcript shows and that the candidate did not correct. Each one comes with its moment, and with what a good answer says instead. A part that the round did not reach gives no red flag.
-
-**The drawing counts in the level of modeling.** A good one shows the inputs and how they get in, the layers with their sizes, the places where two paths meet, the outputs, and what runs once per request or once per item. The line on modeling says what the candidate's drawing showed, and what it lacked. Compare it with the reference drawing in the question file. When the candidate was asked and drew nothing, modeling is Solid at most, and the missing drawing is one of the gaps. When nobody asked for it, it is no gap.

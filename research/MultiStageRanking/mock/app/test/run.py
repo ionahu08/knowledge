@@ -72,7 +72,7 @@ def through_collect(files, work):
     ok("collect: the board becomes a picture beside the log", png.startswith(b"\x89PNG") and int.from_bytes(png[16:20], "big") > 700 and f"![The board at the end of the session]({stem}-2.png)\n\nIts typed text" in one and "base64" not in one, one[-700:])
     ok("collect: nothing else in the log changes", one.count("\n") == files[1]["data"].count("\n") + 2 or one.count("\n") == files[0]["data"].count("\n") + 2, f"{one.count(chr(10))} {[f['data'].count(chr(10)) for f in files[:2]]}")
     table = (logs / "README.md").read_text()
-    ok("collect: the table has a row for each log, the newest first", table.count("\n| [") == len(files) and f"]({stem}.md) | Q01 " in table and "| Morgan, the all-rounder | hire |" in table and "| no feedback |" in table and "| Evaluation drills --> then A/B tests. |" in table, table)
+    ok("collect: the table has a row for each log, the newest first", table.count("\n| [") == len(files) and f"]({stem}.md) | Q01 " in table and "| Morgan, the all-rounder | hire | 3.4 |" in table and "| no feedback | - |" in table and "| Evaluation drills --> then A/B tests. |" in table and "| Signal | Score | Time used |" in table, table)
     before = {p.name: p.read_bytes() for p in logs.iterdir()}
     again = put(files[0])
     said = run()
@@ -80,6 +80,13 @@ def through_collect(files, work):
     again.write_text(files[0]["data"].replace("Nothing", "nothing").replace("## Transcript\n", "## Transcript\n\nIt\u2019s \u201cfine\u201d \u2014 5 \u2192 6\n"), encoding="utf-8")
     said = run()
     ok("collect: typed quotes and dashes become plain ASCII", 'It\'s "fine" - 5 -> 6\n' in (logs / f"{stem}-3.md").read_text(encoding="utf-8") and not again.exists(), said)
+    # a log saved before the scores: its data line has no "score", and its feedback has levels in words
+    scored = next(f for f in files if '"score":"3.4"' in f["data"])
+    older = scored["filename"][5:-3][:11] + "0001" + scored["filename"][5:-3][15:]
+    (down / f"mock-{older}.md").write_text(scored["data"].replace('"score":"3.4",', "").replace(scored["filename"][5:-3], older).replace("- Overall score: 3.4 of 5\n", ""), encoding="utf-8")
+    said = run()
+    table = (logs / "README.md").read_text()
+    ok("collect: a log saved before the scores is still a log, with no score in the table", (logs / f"{older}.md").exists() and re.search(r"\]\(" + re.escape(older) + r"\.md\) \| Q01 [^\n]*\| hire \| - \| ", table) is not None and "| hire | 3.4 |" in table, said + table)
     return out
 
 

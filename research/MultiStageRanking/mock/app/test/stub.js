@@ -48,13 +48,17 @@
     if (window.__jsonFail) { const e = window.__jsonFail; window.__jsonFail = null; throw e; }
     // the feedback of a question with its own signals holds one entry per signal, named as in the request
     const sig = /one entry for each of the question's signals \((.*?)\), in this order/.exec(input);
-    const signals = sig ? {signals: sig[1].split('; ').map((name, i) => ({name, level: ['Shown', 'Partly', 'Not shown'][i % 3], why: 'At 0' + (i + 1) + ':00.'}))} : {};
+    const signals = sig ? {signals: sig[1].split('; ').map((name, i) => ({name, why: 'At 0' + (i + 1) + ':00.', score: [3.5, 2.5, 1.5][i % 3]}))} : {};
     // every question reports the success indicators, one entry each, and only the red flags that showed: one here, or none when the test says so
     const names = re => { const m = re.exec(input); return m ? m[1].split('; ') : []; };
-    const indicators = names(/one entry for each success indicator \((.*?)\), in this order/).map((name, i) => ({name, level: ['Shown', 'Partly', 'Not shown'][i % 3], why: 'At 1' + i + ':00.'}));
+    const indicators = names(/one entry for each success indicator \((.*?)\), in this order/).map((name, i) => ({name, why: 'At 1' + i + ':00.', score: [3.5, '2.5', 1.5][i % 3]}));       // a score can come as text
     const red_flags = window.__noflags ? [] : names(/an entry only for a red flag \((.*?)\) that the transcript shows/).slice(3, 4).map(name => ({name, moment: 'At 31:00', instead: 'Check the calibration too.'}));
-    return {...signals, indicators, red_flags, time: 'The full design stood at 33:00.', signal: 'hire', summary: 'Solid design. Thin on evaluation.',
-      areas: [{name: 'Problem navigation', level: 'Deep', why: 'Factored the bid.'}, {name: 'Evaluation', level: 'Thin', why: 'No calibration check.'}],
+    // one score per area of the question, named as in the request. The test can set other scores, or leave an area out.
+    const asked = /one entry for each of the question's areas \((.*?)\)\. "indicators" has/.exec(input);
+    const scores = window.__scores || [4.2, 3.4, 3.1, 3.6, 2.6, 3.0], why = ['Factored the bid.', 'Rows and labels were right.', 'The groups were there.', 'The heads were named.', 'No calibration check.', 'A canary and a rollback.'];
+    const areas = (asked ? asked[1].split(', ') : []).map((name, i) => ({name, why: why[i % why.length], score: scores[i % scores.length]})).filter(a => a.score !== null);
+    // 'strong hire' is the fake model's own signal, which the room must not show: the room computes the signal
+    return {...signals, indicators, red_flags, time: 'The full design stood at 33:00.', signal: 'strong hire', summary: 'Solid design. Thin on evaluation.', areas,
       strengths: [{point: 'Factored the bid', moment: 'At 03:00'}], gaps: [{point: 'Calibration', what_to_say: 'Check predicted against actual spend by decile.', read: 'C1.7.2'}], practice: 'Evaluation drills --> then A/B tests.'};
   };
   sample.limits = async () => ({maxPromptBytes: 262144, images: {maxCount: 4, maxInputBytes: 20000000, mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif']}});

@@ -58,7 +58,7 @@ The collaborator's note gives the 30 minutes, the interactions in the app, both 
 | Evaluation | 4 | 1 | "How do you show that the new system reacts better, and that users gain from it?" |
 | Deployment | 2 | 0 | |
 
-An area counts as Deep only when its responsiveness part held under follow-ups. An area whose general part is right and whose responsiveness part is missing is Thin. Here the interviewer goes deep in every area, and not only twice. So the signal needs one more Deep area than the interviewer's table says: 3 for a strong hire, and 2 for a hire.
+An area scores 4.0 or more only when its responsiveness part held under follow-ups. An area whose general part is right and whose responsiveness part is missing stays under 3.0. Here the interviewer goes deep in every area, and not only twice. So the room's signal needs one more area at 4.0 or more than for the other questions: 3 for a strong hire, and 2 for a hire.
 
 **The dimensions.** The collaborator listed the points below. The interviewer never reads the list out, and notes which ones came unasked.
 
@@ -83,7 +83,7 @@ An area counts as Deep only when its responsiveness part held under follow-ups. 
 | online evaluation and the A/B test | 5.2 |
 | deployment | 6.1 |
 
-**The signals.** The collaborator wants to see whether a candidate can change a standard recommendation system to solve a real problem, and above all how the candidate changes the model. These six signals show it. The feedback reports each one, with the moment that showed it. They explain the levels of the areas, and they do not replace them.
+**The signals.** The collaborator wants to see whether a candidate can change a standard recommendation system to solve a real problem, and above all how the candidate changes the model. These six signals show it. The feedback reports each one, with the moment that showed it. They explain the scores of the areas, and they do not replace them.
 
 | Signal | Strong | Weak |
 |---|---|---|

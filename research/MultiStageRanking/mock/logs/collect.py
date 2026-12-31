@@ -96,10 +96,12 @@ def index(target):
     for path in sorted(target.glob("[0-9]*.md"), reverse=True):
         d = data_of(path.read_text(encoding="utf-8"))
         if d:
-            rows.append(f"| [{cell(d['date'])}]({path.name}) | {cell(d['question'])} | {cell(d['interviewer'])} | {cell(d['signal']) or 'no feedback'} | {cell(d['used'])} | {cell(d['practice'])} |")
+            # "score" is the overall score from 0.0 to 5.0. A log saved before 2026-12-30 has none, and neither has one without feedback.
+            score = d.get("score") if isinstance(d.get("score"), str) else ""
+            rows.append(f"| [{cell(d['date'])}]({path.name}) | {cell(d['question'])} | {cell(d['interviewer'])} | {cell(d['signal']) or 'no feedback'} | {cell(score) or '-'} | {cell(d['used'])} | {cell(d['practice'])} |")
     head = ["# Mock interview logs", "",
             "One file per finished session of the interview room: the feedback, the transcript, the interviewer's notes and the board. The room's button \"Save to the log\" makes the file, and `python3 mock/logs/collect.py` moves it here and writes this table (see `mock/CLAUDE.md`).", ""]
-    body = ["| Date | Question | Interviewer | Signal | Time used | Practice next |", "|---|---|---|---|---|---|", *rows] if rows else ["No session yet."]
+    body = ["| Date | Question | Interviewer | Signal | Score | Time used | Practice next |", "|---|---|---|---|---|---|---|", *rows] if rows else ["No session yet."]
     (target / "README.md").write_text("\n".join(head + body) + "\n", encoding="utf-8")
     return len(rows)
 

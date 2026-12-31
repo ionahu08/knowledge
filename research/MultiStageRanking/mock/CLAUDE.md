@@ -39,11 +39,11 @@ The questions come first. The collaborator chooses each question and writes its 
 
 **How a candidate is scored** (the collaborator, 2026-12-24): "candidates are not expected to get everything out there, it's more important that the candidate could provide a complete solution with a few deep dive". So the score rests on a complete end-to-end solution plus a few deep dives that hold up, never on full coverage. They take about 10 minutes in all (see "Interviewers"). The same day the collaborator said it again for the whole round: "this is system design with 45 min, it's impossible to finish everything. A good candidate will have end to end solutions, and use the time wisely to layout the full end to end solution, with deep dive questions answered well." So more questions in a file give the interviewer more to choose from, and they add nothing to a complete answer: new material goes into the references, and a core grows only when the design needs the point.
 
-**What every interviewer looks for** (the collaborator, 2026-12-28). With ten follow-up points for Q03 they gave four success indicators (system thinking, trade-off analysis, practical considerations, communication) and five red flags (over-engineering, data quality and bias, latency and scale, evaluation, adapting the design). Then they said: "apply this to all system design questions." So `what-to-look-for.md` holds them once, for every question and every interviewer, and each question file says in `**The red flags.**` what each flag looks like there. The feedback reports the use of time, each indicator, and the red flags that the candidate did not correct. Claude's choices, not yet confirmed: a red flag gets one question from the interviewer, it changes neither a level nor the signal, one requirement changes in every round, and communication is an indicator now instead of a line beside the areas.
+**What every interviewer looks for** (the collaborator, 2026-12-28). With ten follow-up points for Q03 they gave four success indicators (system thinking, trade-off analysis, practical considerations, communication) and five red flags (over-engineering, data quality and bias, latency and scale, evaluation, adapting the design). Then they said: "apply this to all system design questions." So `what-to-look-for.md` holds them once, for every question and every interviewer, and each question file says in `**The red flags.**` what each flag looks like there. The feedback reports the use of time, each indicator, and the red flags that the candidate did not correct. Claude's choices, not yet confirmed: a red flag gets one question from the interviewer, an uncorrected one lowers only the score of the area where it shows, the indicators change no score of an area, one requirement changes in every round, and communication is an indicator now instead of a line beside the areas.
 
 **The prompt is ambiguous on purpose** (the collaborator, 2026-12-28, after a Q02 session opened with every fact): "it should be intrinsically ambiguous, and the candidate should be able to clear those ambiguities, please update with this rule in mind". So the interviewer says one open sentence, with no number in it, and nothing else about the problem. The candidate clears the ambiguities, by questions or by assumptions said aloud, and the interviewer gives only the fact that was asked for. C1.1 and C3.1 teach the same rule. The facts that a collaborator's note gives about a problem become answers. An Ask line gives no such fact away either: when an answer rests on one, an interviewer note says how to bring it up.
 
-**The model gets drawn** (the collaborator, 2026-12-30): "model design need to push for diagram, but not just verbally describe. interviewer could also ask details about the architecture." So the interviewer asks for a drawing when the candidate describes the model only in words, and then asks about its parts: what goes in and what comes out, how large a part is, what it computes, why it is there, and how often it runs. `what-to-look-for.md` holds the rule for every question. Each question file says which model to draw, and each interviewer has a question of their own about the drawing. Claude's choices, not yet confirmed: the interviewer asks for the drawing at most twice, modeling is Solid at most when the candidate was asked and drew nothing, and which model each question draws.
+**The model gets drawn** (the collaborator, 2026-12-30): "model design need to push for diagram, but not just verbally describe. interviewer could also ask details about the architecture." So the interviewer asks for a drawing when the candidate describes the model only in words, and then asks about its parts: what goes in and what comes out, how large a part is, what it computes, why it is there, and how often it runs. `what-to-look-for.md` holds the rule for every question. Each question file says which model to draw, and each interviewer has a question of their own about the drawing. Claude's choices, not yet confirmed: the interviewer asks for the drawing at most twice, modeling stays under 4.0 when the candidate was asked and drew nothing (until the scores of 2026-12-30: Solid at most), and which model each question draws.
 
 **The sections of a question file** (set with Q01 on 2026-12-24, from the scoring rule):
 
@@ -60,7 +60,7 @@ Five more paragraphs can stand there, since Q03, Q04 and Q05 (2026-12-28), when 
 
 - `**The scope.**` (Q05): the part of an open problem that a candidate should choose on their own, and the one question that the interviewer asks when they do not.
 - `**The deep dives.**`: the parts the collaborator wants taken deeper. The interviewer takes one of them when a deep dive falls in its area. A table there, with the columns deep dive, where and minutes, holds deep dives that every round of the question has, as in Q05. The room draws the interviewer's own ones for the minutes that are left.
-- `**The signals.**`: a table with one row per signal the collaborator looks for, with a strong and a weak sign. The feedback reports each one as Shown, Partly or Not shown, below the areas. The signals change neither the levels nor the overall signal.
+- `**The signals.**`: a table with one row per signal the collaborator looks for, with a strong and a weak sign. The feedback gives each one a score from 0.0 to 5.0, below the areas. The signals change no score of an area, and so neither the overall score nor the overall signal.
 - `**The new requirements.**`: a table with a sentence that changes one requirement, what a good answer changes, and what stays. The interviewer gives one of them in modeling or later, and Jordan takes both curveballs from it. The last row of the red flags then points to this table.
 - `**The time.**` (Q04): the question's own time plan, for a note that asks the interviewer to push the candidate toward one part. A table with the columns part, minutes, the minutes that the general part may take at most, and the sentence that moves the candidate on. It has one row per area, in order. The minutes of the first area include the opening and the candidate's questions. The room uses it in place of the interviewer's plan and keeps only the interviewer's last part, the candidate's questions. The minutes that the two leave free, 4 in Q04, go to one area, which the room draws at Start. The `[Room clock]` line then tells Claude how long the general part may take, and tells it to push once that time is over.
 
@@ -92,7 +92,7 @@ Each file is one fictional persona: who they are, their characteristics, how a s
 
 Every interviewer gives the prompt alone, answers one fact per question, and never says what is still open. When a candidate builds on a wrong assumption without saying it, the interviewer asks once what they are assuming; Riley only notes it. The feedback names the ambiguities that decide the design and that the candidate missed (2026-12-28).
 
-Every interviewer keeps the scoring rule above, the levels Deep, Solid, Thin and Missing, and the same table from levels to the signal. Each file's feedback section adds one sentence on its style to the summary.
+Every interviewer keeps the scoring rule above, and scores by the one scale in `what-to-look-for.md` (see "The scores" below). Each file's feedback section adds one sentence on its style to the summary, and says how much help from this interviewer a point may have had and still count.
 
 **The random pick.** Each Start in the room picks one interviewer at random, so the candidate cannot choose one. In a mock held in a plain chat session, Claude picks with a real random source, such as `python3 -c "import random; print(random.randint(1, 9))"`, never by its own choice. It draws the deep dives of the round the same way (see below).
 
@@ -107,7 +107,30 @@ Claude proposed two exceptions, and the collaborator agreed (2026-12-30). Riley 
 
 Claude's choices, not yet confirmed by the collaborator: the minutes in each table, at least 3 minutes for a deep dive, and Q04. Q04 keeps its own plan, because its depth lies inside the areas, but 4 of its minutes go to one area that each round draws.
 
-Each area gets Deep, Solid, Thin or Missing, and a table turns the levels into the signal. An area is Solid when every point of its core that the design needs is there. Smaller points may be missing, because nobody can finish everything in 45 minutes. It is Deep when depth held too, in a deep dive or in the walk-through: every follow-up answered well, at least one. A strong hire needs at least 2 areas Deep and a hire at least 1. Q04 asks for 3 and 2. The split of the minutes, the levels and the table are Claude's choices from the collaborator's rules, not yet confirmed by the collaborator.
+The split of the minutes is Claude's choice from the collaborator's rules, not yet confirmed by the collaborator.
+
+**The scores** (the collaborator, 2026-12-30): "right now it's only bucket ratings like thin, solid, etc, but I would like to change it to score from 0 - 5, with 0.1 as granularity. for all the scoring, including each segment and also overall rating like system thinking etc." So every rating in the feedback is a number from 0.0 to 5.0 in steps of 0.1: each area, each success indicator, and each signal of a question that lists its own. `what-to-look-for.md` holds the one scale, under "In the feedback". Before that, each area got one of the levels Deep, Solid, Thin and Missing, and each indicator Shown, Partly or Not shown. The whole numbers keep the meaning of those levels:
+
+| Score of an area | What it means |
+|---|---|
+| 4.0 to 5.0 | deep: solid, and at least two follow-ups went below the core and were all answered well |
+| 3.0 to 3.9 | solid: every point of the core that the design needs is there and right. Smaller points may be missing, because nobody can finish everything in 45 minutes |
+| 2.0 to 2.9 | thin: a point that the design needs is missing, wrong or vague |
+| 1.0 to 1.9 | missing: the area was covered, and its core is wrong |
+| under 1.0 | named in a sentence or two, or not reached (0.0) |
+
+The model gives the scores, and the room computes the rest from the scores of the areas (`verdict()` in `index.html`). The overall score is their mean. The signal counts them, and the first row that applies gives it:
+
+| Signal | Rule |
+|---|---|
+| strong hire | every area at 3.0 or more, and at least 2 areas at 4.0 or more |
+| hire | no area under 2.0, at most one area under 3.0, and at least 1 area at 4.0 or more |
+| lean no hire | at most one area under 2.0 |
+| no hire | two or more areas under 2.0: there is no end-to-end design |
+
+Q04 goes deep in every area, so it asks for 3 and 2 areas at 4.0 or more. The signal follows the collaborator's rule for a good round, and not the overall score: two rounds with the same mean can get different signals, because one of them has a deep dive that held and the other has none. The feedback call gets the scale and not this table, so that the model scores each area on its own. In a mock held in a plain chat, Claude gives the scores first, and then computes the overall score and the signal by this table.
+
+Claude's choices, not yet confirmed by the collaborator: the scale with its tenths, two follow-ups for a deep area (the levels asked for one), the mean as the overall score, keeping the signal beside the scores, and the table, which is the levels' table in numbers.
 
 **Another question than Q01.** The examples in the interviewers' tables come from Q01. Each file says that for another question the interviewer keeps the probe and takes its content from that question's file. The other lines fit any question (2026-12-28).
 
@@ -117,7 +140,7 @@ The room reads these parts of a persona file: the title `# Interviewer NN: Name,
 
 **Where.** A claude.ai artifact owned by the collaborator's account; `artifact.json` has its url. It opens only for that account and for people it is shared with on claude.ai. Section D of `learn/html/index.html` links each question to `url#qNN`.
 
-**Cost.** It calls Claude through the artifact `sample` capability, declared with images. Each reply runs on the viewer's own Claude plan, like a chat message: no API key and no API billing. The first reply in a view asks the viewer's permission.
+**Cost.** It calls Claude through the artifact `sample` capability, declared with images. Each reply runs on the viewer's own Claude plan, like a chat message: no API key and no API billing. The first reply in a view asks the viewer's permission. A trial with a real model outside the room keeps to the same rule: it runs as a subagent of the Claude Code session, and never through `claude -p` or an SDK script, which can bill an API key.
 
 **Talking.** Talk uses the `dictation` capability: the platform turns speech into text with Anthropic's speech-to-text, the same service as claude.ai's dictation, and the page gets the words, never the sound. So the interviewer reads a transcript; it does not hear tone or pace. Dictation works in Chromium browsers and in the Claude desktop app's main window. Elsewhere the Talk button is hidden and the candidate types. The first Talk in a view asks the viewer's permission.
 
@@ -147,7 +170,7 @@ The room reads these parts of a persona file: the title `# Interviewer NN: Name,
    - **Typing:** Shift+Enter starts a new line; Enter or Escape finishes the text and keeps it. A text holds up to 10,000 characters. A box grows when its label does not fit: down for more lines, also while they are typed.
    - **What Claude gets:** when the board has changed since the last send, the next message carries a PNG of the whole drawing, wherever the view is (dark on white in both themes, about 1.2 megapixels at most), and a line with the board's typed text and the arrows between labeled boxes. In that line " / " marks a new line. Every later request carries the last picture again, so the interviewer can ask about any part of the drawing.
    - The board and its view are kept with the session.
-7. The feedback is one call at the complex tier with the full md files, the time used and planned per part with its deep dive, and the final board as an image. It is told that the candidate saw only the clock of the whole round, and that the minutes of a deep dive never count against them. It returns JSON: a level per area (Deep, Solid, Thin, Missing or Not reached), the signal by the persona's rule, the use of time, one entry per success indicator and, when the question lists its own signals, one per signal (Shown, Partly or Not shown), the red flags that the candidate did not correct, each with its moment and what to say instead, 3 strengths, up to 3 gaps each with what to say and the repo topics to read, and one thing to practice.
+7. The feedback is one call at the complex tier with the full md files, the time used and planned per part with its deep dive, and the final board as an image. It is told that the candidate saw only the clock of the whole round, and that the minutes of a deep dive never count against them. It returns JSON: a score from 0.0 to 5.0 per area with the reason, the use of time, one scored entry per success indicator and, when the question lists its own signals, one per signal, the red flags that the candidate did not correct, each with its moment and what to say instead, 3 strengths, up to 3 gaps each with what to say and the repo topics to read, and one thing to practice. The room then computes the overall score and the signal (see "The scores" under "Interviewers"), and a line below the areas says how to read them. When an area comes back without a score, the room shows neither, and says so. Feedback that was saved with levels still opens as it was.
 8. "Save to the log" makes one file of the finished session (see "The log"). The button stands in the side panel, below the feedback, and on the page of a feedback that failed. "New session" asks once more while the finished session is not in the log.
 
 A session is kept in the viewer's browser (localStorage, one per question) and comes back paused. A session saved before an update keeps its interviewer, so a new random pick needs New session. It keeps the names of its phases too, so after a change of the time plan each phase finds its new place (`refit()` in `index.html`). A finished session keeps the parts it had, because it is a record. Pasted images are not kept after a reload.
@@ -176,7 +199,7 @@ A session is kept in the viewer's browser (localStorage, one per question) and c
 
 **The logs are public.** The repository is public, and the collaborator chose to commit and push the logs with the rest. Read a new log before the commit all the same: when it names a real person, or holds a secret or inside numbers of a company, ask the collaborator first.
 
-**What a log holds:** the date, the question, the interviewer, the signal and the time used; the feedback; the time per part; the whole transcript with its times; the interviewer's private notes; the board as text and as a picture. A pasted image is not kept, only the interviewer's description of it. The last line holds the same facts as JSON, for the table. A log is a record, so never edit one.
+**What a log holds:** the date, the question, the interviewer, the signal, the overall score and the time used; the feedback; the time per part; the whole transcript with its times; the interviewer's private notes; the board as text and as a picture. A pasted image is not kept, only the interviewer's description of it. The last line holds the same facts as JSON, for the table. A log from before the scores of 2026-12-30 has levels in its feedback and no overall score, and the table shows "-" for it. A log is a record, so never edit one.
 
 **The script** never overwrites a log: another version of the same session, for example saved before and after the feedback, gets the ending -2. It leaves every file alone that is not a log of the room. It turns typed quotes, dashes and arrows into plain ASCII.
 
@@ -225,3 +248,37 @@ Later on 2026-12-30 the collaborator asked for deep dives without a section of t
 Later on 2026-12-30 the collaborator asked that the interviewer pushes for a drawing of the model, and asks about details of the architecture (see "The model gets drawn" under "Questions"). Claude wrote the drawings in the references from the topics on the ranker in C1, C2 and C3. Three things changed with it. The interviewer sees the board all the time: before, Claude got its picture only with the message that changed it. The clock line says in modeling whether a drawing came. And Alex has 6 minutes for modeling instead of 5, and 4 for features instead of 5. Five trials with a real Claude model, outside the room, read the room's exact text and picture at one moment each. The interviewer asked for the drawing after words alone. It asked for the model when the board showed only the stages of the system. It found a gap in a drawing and asked about it, by the names on the board. It asked for no new drawing when the board already showed the model. Riley said only "Okay. Go on." to a drawing. The room on claude.ai was updated the same day (version 1798658984-0324). Its files match `app/index.html` and `app/data.js` of that commit.
 
 Later on 2026-12-30 the collaborator asked for copy and paste on the drawing board, and for much longer texts (point 6 of "One session"). Before that a text stopped at 400 characters. Claude added two things that go with them: cut, and a long text in a box grows down while it is typed, so its first lines stay in view. The room on claude.ai was updated the same day (version 1798664162-6290). Its files match `app/index.html` and `app/data.js` of that commit.
+
+Later on 2026-12-30 the collaborator asked for scores from 0 to 5 in steps of 0.1 in place of the levels, for every rating in the feedback, and asked Claude to calibrate them with a thorough simulation (see "The scores" under "Interviewers"). The nine interviewers, `what-to-look-for.md`, Q03, Q04, the room, its test and the table of the logs follow it. The room computes the overall score and the signal. Feedback and logs that were saved with levels still open.
+
+The calibration ran outside the room. A real Claude model read the room's exact text for the feedback and scored three kinds of sessions:
+
+- **23 simulated sessions** on Q05 with Morgan. Claude built each one from answers of a known quality per area: a strong round, a poor one, one weak area, deep dives that broke, key words with no mechanism, wrong answers said with confidence, and the same answers spoken, padded and out of order.
+- **8 sessions on the other questions and interviewers,** each with a range per area that was set before the scoring.
+- **The collaborator's own session** of 2026-12-30 with Jordan on Q05.
+
+The scale was reworded four times on what the scores showed. A first wording gave 4.0 for one good follow-up, so a deep area now needs two. Another gave 1.7 to an outline that was right and had one doubtful detail, so such an answer is thin now, from 2.0 on.
+
+What the last two wordings gave. They differ only in the rows under 3.0:
+
+- 11 simulated sessions were scored again, six with the final wording and five with the one before it. All 11 got the signal they were built for. One of them ran three times, so there are 78 area scores. They lie 0.24 from the built-in quality on average, and 77 of the 78 within 0.5. Claude had corrected some of the built-in values once, after the first round showed faults in its own answers.
+- The session that ran three times got every area within 0.2, and the same signal each time.
+- The collaborator's session got 2.1 to 2.6 per area, 2.4 overall, and "lean no hire", as on the day. Five of its six areas lie in the band of the day's level. Features got 2.5, and the day's level was Solid.
+- Of the 47 area scores of the other eight sessions, 36 lie in their range. The other 11 lie above it, by 0.1 to 0.5. In each of them the feedback names depth: in six a single follow-up that held, which the range had not planned for. Claude checked five of the 11 against the transcript, and the depth is there.
+
+What earlier rounds gave, with the second wording on all 23 sessions, each scored twice:
+
+- The two scores of an area differ by 0.05 on average. 132 of the 138 pairs lie within 0.2, and the largest difference is 0.5. It came where that wording allowed 4.0 for depth that no follow-up had tested, which the next wording ended.
+- The same answers spoken, padded or out of order got within 0.15 of the plain version.
+- Private notes that were kinder than the transcript, and no notes at all, changed no area by more than 0.1.
+- The levels, on the same sessions, gave Solid in one session and Deep in another for the same answer.
+
+Not tested:
+
+- The room on claude.ai itself with the new text. The room's test uses the fake Claude.
+- Seven of the eight other sessions with the final wording: four were scored with the wording before it, and three with the one before that.
+- A second model as the judge, and a feedback call that also holds the table for the signal.
+
+One thing to know when reading a result: an answer that gives only the outline of an area gets 2.0 to 2.2, and the table for the signal reads 2.0. So there one tenth can change the signal.
+
+While taking screenshots, Claude found that the test's phone screenshots after the board steps showed the room in the middle of a session: the checks of copy and paste, from the change before this one, stopped the driver in a narrow frame. Those checks now run only with the board beside the chat. The room on claude.ai was updated the same day (version 1798681635-af7a). Its files match `app/index.html` and `app/data.js` of that commit.

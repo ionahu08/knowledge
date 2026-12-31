@@ -71,7 +71,7 @@ The answers about the scope, the value model and the three places come from the 
 
 **The deep dives.** They take place inside the areas. Where one falls on an area with a deep dive of the collaborator, take that one: 3.3 in features, 4.3 in modeling, 5.3 in evaluation, and 6.2 in deployment. In training data, take 2.3 or 2.4. When a candidate may choose and has no preference, take one of the four. The collaborator's follow-up points are a menu for the deep dives and for the short questions: 2.3, 2.4, 3.3, 3.4, 4.5, 5.3 to 5.6 and 6.4. A round reaches only a few of them. The others are no gap.
 
-**The signals.** The collaborator wants a candidate who has a good picture of the whole system and goes into the ML design of each area. These four signals show it. The collaborator's fifth one, explaining the trade-offs, is now a success indicator that every question reports (see `what-to-look-for.md`). The feedback reports each one, with the moment that showed it. They explain the levels of the areas, and they do not replace them.
+**The signals.** The collaborator wants a candidate who has a good picture of the whole system and goes into the ML design of each area. These four signals show it. The collaborator's fifth one, explaining the trade-offs, is now a success indicator that every question reports (see `what-to-look-for.md`). The feedback reports each one, with the moment that showed it. They explain the scores of the areas, and they do not replace them.
 
 | Signal | Strong | Weak |
 |---|---|---|

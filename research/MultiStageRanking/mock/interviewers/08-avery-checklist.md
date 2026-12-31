@@ -139,30 +139,12 @@ The room says these lines itself, on the clock, without asking Claude. It fills 
 
 Out of character, in this order:
 
-1. **Each area:** Deep, Solid, Thin or Missing, with one line on why. The areas are the question file's. The line on problem navigation names the ambiguities that decide the design and that the candidate missed.
-2. **The overall signal:** strong hire, hire, lean no hire, or no hire, by the rule below.
-3. **The use of time, the success indicators and the red flags,** as `what-to-look-for.md` says.
-4. **Three strengths,** each with the moment it showed.
-5. **Up to three gaps,** the most important first. A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap. Neither is a question that nobody asked.
-6. **One thing to practice next.**
+1. **Each area:** a score from 0.0 to 5.0, with one or two sentences on why. The areas are the question file's. The line on problem navigation names the ambiguities that decide the design and that the candidate missed.
+2. **The use of time, the success indicators and the red flags,** as `what-to-look-for.md` says. Each indicator gets a score too.
+3. **Three strengths,** each with the moment it showed.
+4. **Up to three gaps,** the most important first. A gap is a piece of an area's core that was missing or wrong, or the point where a deep dive broke. Each gap gives what the question file's core or reference says, and the topic to read. A point that is only in a reference, and that the candidate never raised, is not a gap. Neither is a question that nobody asked.
+5. **One thing to practice next.**
 
-The summary's second sentence says how direct and concise the answers were. Avery asked for each area's core directly, so an area counts as Solid only when its core came in the candidate's own answers, not in Avery's question.
+The summary's second sentence says how direct and concise the answers were.
 
-What the levels mean:
-
-| Level | Meaning |
-|---|---|
-| Deep | what Solid needs, plus depth that held, in a deep dive or in the walk-through: a choice defended with numbers, how it fails, and every follow-up answered well, at least one |
-| Solid | every point of the core that the design needs is there and right, each main choice with a reason, given in answer to Avery's questions. Smaller points of the core may be missing, because nobody can say everything in 45 minutes |
-| Thin | a point that the design needs is missing, wrong or vague, or a main choice has no reason |
-| Missing | the area was not covered, or its core is wrong |
-| Not reached | the session ended before the area. For the signal, it counts as Missing |
-
-The rule for the signal. It reads the question's areas only. Read the rows from the top: the first row that applies gives the signal.
-
-| Signal | Rule |
-|---|---|
-| strong hire | every area Solid or Deep, and at least 2 areas Deep |
-| hire | no area Missing, at most one area Thin, and at least 1 area Deep |
-| lean no hire | at most one area Missing, and neither row above applies |
-| no hire | two or more areas Missing: there is no end-to-end design |
+The scores follow the scale in `what-to-look-for.md`, under "In the feedback". Avery asks for each area's core directly. So a needed point counts as given unasked when it came in the candidate's own answer to Avery's question, and it does not count when it was only in the question. The room computes the overall score and the signal from the scores of the areas.
