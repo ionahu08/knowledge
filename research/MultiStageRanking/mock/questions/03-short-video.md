@@ -80,7 +80,7 @@ The answers about the scope, the value model and the three places come from the 
 | Goes deep | reaches the steps, the numbers and what goes wrong, in at least 2 parts | repeats the name of a method when asked how it works |
 | Adjusts to a new requirement | says what changes and what stays, and changes the smallest part that works | starts the whole design again, or defends the old one |
 
-**The new requirements.** For the last signal, and for the last row of the red flags. In modeling or later, the interviewer gives one of these in one sentence, and watches what the candidate changes. An interviewer who changes requirements as a style, such as Jordan, takes them from here. The other two columns are for the interviewer's eyes only.
+**The new requirements.** For the last signal, and for the last row of the red flags. When the model and most of the design are there, the interviewer gives one of these in one sentence, and watches what the candidate changes. An interviewer who changes requirements as a style, such as Jordan, takes them from here. The other two columns are for the interviewer's eyes only.
 
 | The interviewer says | A good answer changes | What stays |
 |---|---|---|
@@ -101,7 +101,7 @@ The answers about the scope, the value model and the three places come from the 
 | Weak grasp of evaluation | decides on AUC or on the completion rate alone, or ends the A/B test after a few days | "What could make this result wrong?" |
 | Cannot adapt the design | starts again, or defends the old design | one sentence of "The new requirements" above |
 
-**How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
+**How this file is laid out.** Six areas. The candidate chooses the order, and the interviewer follows it: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.

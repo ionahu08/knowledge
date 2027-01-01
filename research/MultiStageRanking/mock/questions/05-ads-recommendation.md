@@ -74,7 +74,7 @@ The answers about conversions that all count the same, and most answers about th
 | Weak grasp of evaluation | checks the order only, although the prediction sets the price, or lets both groups of the test spend the same budgets | "What could make this result wrong?" |
 | Cannot adapt the design | treats a store purchase like an online one, or builds a second system for stores. A good answer adds the link from the sale to the ad and the new labels. The stages, the features and the auction stay | the deep dive on stores is the change: the Ask line of 2.4 |
 
-**How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
+**How this file is laid out.** Six areas. The candidate chooses the order, and the interviewer follows it: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.

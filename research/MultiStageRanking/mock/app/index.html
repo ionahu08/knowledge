@@ -179,7 +179,7 @@ header .who{font-size:14px;opacity:.92}
  <div class="q"><div class="brand">Mock design interview</div><h1 id="qTitle">Choose a question</h1><div class="who" id="who"></div></div>
  <div id="clock">00:00<small id="clockOf">not started</small><small id="clockPhase"></small></div>
  <button id="hush" type="button" hidden title="Stop the interviewer's voice">Stop voice</button>
- <button id="sideBtn" type="button" aria-controls="side" aria-expanded="false">Phases</button>
+ <button id="sideBtn" type="button" aria-controls="side" aria-expanded="false">Parts</button>
 </header>
 <div id="room">
  <main id="chat">
@@ -239,7 +239,7 @@ header .who{font-size:14px;opacity:.92}
   <section id="fb" hidden></section>
  </main>
  <aside id="side">
-  <section><h2 id="phasesTitle">Phases</h2><ol id="phases"></ol></section>
+  <section><h2 id="phasesTitle">Parts, in any order</h2><ol id="phases"></ol></section>
   <section class="ctl">
    <button type="button" id="pause" disabled>Pause the clock</button>
    <button type="button" id="hint" disabled>Ask for a hint</button>
@@ -259,7 +259,7 @@ header .who{font-size:14px;opacity:.92}
 const M = window.MOCK || {questions: [], interviewers: [], look: {indicators: [], flags: [], md: '', brief: ''}};
 const $ = id => document.getElementById(id);
 const MIN = 60000, LEAST = 3;      // a minute; the minutes of the shortest deep dive
-const GRACE = MIN;        // how long an answer may go on after the time of its part is over, before the room moves on
+const GRACE = MIN;        // how long the room waits for the interviewer to start a part of their own, before it starts that part itself
 const MARK = '@@STATE';
 const KEYS = 'Ctrl+Enter or Cmd+Enter sends';
 const KEYS_MIC = 'Listening. Press Enter when you finish your turn.';
@@ -364,11 +364,11 @@ function refit(s) {
     });
     phaseAt[cur] = s.phaseAt[s.phase];
     const fired = {};                                       // what the room said about one phase counts for the old plan only
-    ['up', 'five'].forEach(k => { if (s.fired[k]) fired[k] = 1; });
+    Object.keys(s.fired).filter(k => /^(up|five|check\d+)$/.test(k)).forEach(k => { fired[k] = 1; });
     Object.assign(s, {phase: cur, spent, hints, phaseAt, fired});
   }
   s.phases = IV.plan.map(p => p.phase);
-  if (!s.deep) { s.deep = s.ended ? [] : drawDives(); settle(); }      // saved before a round had its deep dives drawn
+  if (!s.deep) s.deep = s.ended ? [] : drawDives();      // saved before a round had its deep dives drawn
 }
 
 /* ---------- saving: one session per question, in this browser ---------- */
@@ -409,7 +409,7 @@ function pickView() {
   $('fb').hidden = true; $('log').hidden = false;
   const log = $('log'); log.textContent = '';
   const c = node('div', 'start');
-  c.append(node('h2', '', 'Live mock interviews'), node('p', '', 'Pick a question. Claude plays the interviewer: it asks follow-up questions, keeps time and gives feedback at the end.'));
+  c.append(node('h2', '', 'Live mock interviews'), node('p', '', 'Pick a question. Claude plays the interviewer: it follows your design, asks follow-up questions, reminds you of the time and gives feedback at the end.'));
   M.questions.forEach(q => {
     const row = node('div', 'pick');
     row.append(node('h3', '', 'Q' + q.num + ' ' + q.title), node('p', '', q.prompt), btn('Open this question', 'go', () => { location.hash = q.id; }));
@@ -430,7 +430,8 @@ function startCard() {
    'Answer by typing, or press Talk and speak. Nothing is sent until you press Enter, so take your time. Talk works in Chrome and the Claude desktop app.',
    'Press Voice to hear the interviewer speak, in a voice and at a pace of their own. While the interviewer speaks, the microphone waits, and then it listens again. Press Enter to answer earlier. Voice works where Talk does.',
    'Press Board to draw your design, above all your model. Each time you send, the interviewer sees the board as it is then. You can also paste or drop a diagram.',
-   'The interviewer asks follow-up questions, stays longer on some areas, and keeps time. You see only the clock of the whole round.',
+   'Lay out your design in the order you like, and come back to a part when you want to. The interviewer follows you, asks follow-up questions and stays longer on some areas.',
+   'You keep the time. You see the clock of the whole round, and most interviewers remind you of the time once or twice. Some keep the last part of the round for questions of their own.',
    'Say or type "time?" for the clock, "hint" for a hint, "pause" to stop the clock and "end" to finish.',
    'At the end you get written feedback with the repo topics to read. "Save to the log" keeps it, with the transcript and the board.'].forEach(t => ul.append(node('li', '', t)));
   c.append(ul, node('p', 'hint', 'Each reply uses your own Claude plan, as a chat message does. The first reply asks for your permission.'));
@@ -446,7 +447,7 @@ function startSession() {
   if (!M.interviewers.length) return;
   IV = cast(M.interviewers[Math.floor(Math.random() * M.interviewers.length)]);
   S = {v: 1, qid: Q.id, iid: IV.id, started: true, ended: false, t0: Date.now(), paused: 0, pauseAt: null,
-       phases: IV.plan.map(p => p.phase), phase: 0, phaseAt: [0], spent: {}, deep: drawDives(), log: [], notes: [], hints: {}, fired: {}, last: 0, draft: '', fb: null};
+       phases: IV.plan.map(p => p.phase), phase: 0, phaseAt: [0], spent: {}, deep: drawDives(), below: {}, log: [], notes: [], hints: {}, fired: {}, last: 0, draft: '', fb: null};
   renderRoom();
   say('open', {prompt: Q.prompt});
   save();
@@ -498,32 +499,39 @@ function endBanner() {
 function startTick() { if (!tick) tick = setInterval(onTick, 1000); }
 function stopTick() { clearInterval(tick); tick = null; }
 
-/* The candidate sees only the clock of the whole round, as in a real interview. The minutes of a part and the deep dives are for the interviewer. */
+/* The candidate sees only the clock of the whole round, as in a real interview. The minutes of a part and the deep dives are for the interviewer.
+   The candidate sets the order of the areas, and may come back to one: the room never moves them from one area to the next. It adds up the time of
+   each area over all its visits, and it reminds the candidate of the time at the points that the persona sets. */
 const partOf = name => IV.plan.findIndex(p => p.phase === name);
 const seen = i => i === S.phase || S.spent[i] != null;
+const isArea = i => Q.areas.some(a => a.name === IV.plan[i].phase);
+const openAreas = () => IV.plan.map((p, i) => i).filter(i => isArea(i) && !seen(i));      // the areas that have had no turn yet
+// a part of the interviewer's own after the design, as Riley's and Jordan's deep dives are, or -1; and how long ago it should have started
+const ownPart = () => IV.plan.findIndex((p, i) => i > 0 && i < IV.plan.length - 1 && !isArea(i));
+const ownDue = () => { const P = IV.plan, k = ownPart(); return k > 0 && !seen(k) ? (P[k].minutes + P[P.length - 1].minutes) * MIN - (total() - el()) : -Infinity; };
+const checks = () => String(IV.settings.time_checks || '').split(',').map(Number).filter(m => m > 5);     // the minutes before the end at which this persona reminds the candidate of the time
 const divesIn = i => S.deep.filter(d => partOf(d.phase) === i);
 const waits = d => d.at == null && !d.gone;       // a deep dive that is still to come
 const minutesOf = ds => ds.reduce((n, d) => n + d.minutes, 0) * MIN;
 const need = i => IV.plan[i].minutes * MIN + minutesOf(divesIn(i));
+// how many of the interviewer's follow-ups went below the core of each area, the least tested area first. An interviewer with a part of their own asks
+// them there, so the room cannot tell the areas apart
+const tested = () => (ownPart() > 0 ? [] : IV.plan.map((p, i) => ({i, name: p.phase, n: (S.below || {})[p.phase] || 0})).filter(a => isArea(a.i)).sort((a, b) => a.n - b.n));
 const goesInside = () => IV.deep.length > 0 && !Q.plan.length;      // this interviewer goes deep inside the areas, and the question has no plan of its own
-function ahead() {       // the parts that still need time beside this one: minutes of their own, and a deep dive that waits. An area that is done needs none of its own
-  const end = IV.plan.length - 1, open = IV.plan.some((p, i) => i > 0 && i < end && !seen(i));
+function ahead() {       // the parts that still need time beside this one: the minutes of a part that has had no turn, and a deep dive that waits
+  const end = IV.plan.length - 1;
   return IV.plan.map((p, i) => {
-    const deep = minutesOf(divesIn(i).filter(waits)), own = i === end || !seen(i) || (open && i > S.phase) ? Math.max(0, need(i) - deep - used(i)) : 0;
+    // in a question with its own plan, the minutes that the round drew for an area are part of that area: they wait for nothing once it has had its turn
+    const deep = Q.plan.length && seen(i) ? 0 : minutesOf(divesIn(i).filter(waits)), own = i === end || !seen(i) ? Math.max(0, need(i) - deep - used(i)) : 0;
     return {i, own, ms: own + deep};
   }).filter(a => a.i > 0 && a.i !== S.phase && a.ms > 0);
 }
-function timeHere() {    // how long this part can still take: whatever the parts ahead do not need
+function timeHere() {    // how long this part can still take before the others run short: whatever the parts ahead do not need
   const began = S.phaseAt[S.phase] || 0, here = el() - began, left = total() - began, rest = ahead();
   // In a late round that is too little. Then the deep dives ahead give way first, and after them each part gets the same share of its own minutes
   const own = Math.max(0, IV.plan[S.phase].minutes * MIN - used(S.phase) + here), sum = key => rest.reduce((n, a) => n + a[key], 0);
   return Math.max(left - sum('ms'), own * Math.min(1, left / Math.max(1, own + sum('own')))) - here;
 }
-function upNext() {      // the next area that has not had its turn, or -1
-  const open = IV.plan.map((p, i) => i).filter(i => i > 0 && i < IV.plan.length - 1 && !seen(i)), later = open.filter(i => i > S.phase);
-  return later.length ? later[0] : open.length ? open[0] : -1;
-}
-
 /* With each reply the interviewer says whether it asks a question of a deep dive. One that starts in an area without one takes the minutes of the next one
    that may be there and has not started. */
 function dive(on) {
@@ -540,21 +548,9 @@ function dive(on) {
   if (d.from == null) d.from = t;
 }
 
-/* A deep dive that did not start in its area moves to an area that is still to come, with the minutes that its area did not use. When there is no such
-   area, it waits where it is, and the interviewer can go back to it. When its area used its minutes, it is gone, and it stays only for the record. */
-function settle() {
-  const end = IV.plan.length - 1;
-  if (S.phase === end) return;
-  for (const d of S.deep) {
-    const i = partOf(d.phase);
-    if (!waits(d) || d.what || i === S.phase || !seen(i)) continue;
-    const m = Math.min(d.minutes, Math.floor((need(i) - used(i)) / MIN));
-    const to = Q.areas.map(a => a.name).filter(n => partOf(n) > 0 && (partOf(n) === S.phase || !seen(partOf(n))) && (!d.where.length || d.where.includes(n)) && !S.deep.some(o => o.phase === n));
-    if (m < LEAST || (!to.length && Q.plan.length)) { d.gone = true; continue; }
-    d.minutes = m;
-    if (to.length) d.phase = oneOf(to);
-  }
-}
+/* A deep dive that did not start while the candidate was on its area waits there. The interviewer starts it when the candidate comes back to that area,
+   or asks it at the end, when every area has had its turn. Until 2026-12-31 such a deep dive moved to an area still to come, or was gone: a session
+   saved then can hold one that is marked as gone. */
 
 function timeLine() { return 'Time used: ' + fmt(el()) + ' of ' + fmt(total()) + '.'; }
 
@@ -569,15 +565,15 @@ function clockUI() {
 
 function renderPhases() {
   const ol = $('phases'), over = !!(S && S.ended); ol.textContent = '';
-  $('phasesTitle').textContent = over ? 'Where the time went' : 'Phases';
-  $('sideBtn').textContent = over ? 'Time' : 'Phases';      // the button that opens this panel when there is no room beside the chat
-  if (!IV || !S) { ol.append(node('li', 'hint', Q ? 'The phases appear when the interview starts.' : 'Pick a question to begin.')); return; }
+  $('phasesTitle').textContent = over ? 'Where the time went' : 'Parts, in any order';
+  $('sideBtn').textContent = over ? 'Time' : 'Parts';      // the button that opens this panel when there is no room beside the chat
+  if (!IV || !S) { ol.append(node('li', 'hint', Q ? 'The parts appear when the interview starts.' : 'Pick a question to begin.')); return; }
   const most = Math.max(1, ...IV.plan.map((p, i) => used(i)));
   IV.plan.forEach((p, i) => {
     const li = node('li', over ? '' : i === S.phase ? 'now' : seen(i) ? 'done' : ''), row = node('div', 'row');
     row.append(node('span', '', p.phase)); li.append(row); ol.append(li);
     if (!over) return;                  // how long each part took shows only when the interview is over
-    row.append(node('span', '', used(i) ? fmt(used(i)) : 'not reached'));
+    row.append(node('span', '', seen(i) ? fmt(used(i)) : 'not reached'));       // a part that had a turn shows its time, also when an answer led on at once
     const tr = node('div', 'track'), bar = node('i'), d = divesIn(i).find(d => d.at != null);
     bar.style.width = used(i) / most * 100 + '%'; tr.append(bar); li.append(tr);
     if (d) li.append(node('small', '', 'with a deep dive of ' + fmt(d.ms)));
@@ -590,39 +586,50 @@ function setPhase(k) {
   dive(false);
   S.spent[S.phase] = (S.spent[S.phase] || 0) + (t - (S.phaseAt[S.phase] || 0));
   S.phase = k; S.phaseAt[k] = t;
-  settle();
   renderPhases(); syncButtons();
 }
 
-function say(key, vars) {
-  const m = {k: 'them', local: key, text: fill(IV.lines[key], vars), at: el(), phase: S.phase};
+function say(key, vars, more) {         // more: a second line of the persona that goes with the first one
+  const text = fill(IV.lines[key], vars) + (more && IV.lines[more] ? ' ' + fill(IV.lines[more], vars) : '');
+  const m = {k: 'them', local: key, text, at: el(), phase: S.phase};
   S.log.push(m); S.last = el();
   $('log').append(bubble(m)); scroll();
   speakIv(m.text);
+}
+
+/* The time, what has been covered so far and, with some personas, what has not. It tells the candidate where the round stands, and it sends them nowhere. */
+function remind(key) {
+  const P = IV.plan, areas = P.map((p, i) => i).filter(isArea), names = is => list(is.map(i => lower(P[i].phase))), open = areas.filter(i => !seen(i));
+  // an area that the candidate has only just begun, with less than 2 minutes, is not covered yet
+  const had = areas.filter(seen), done = had.filter(i => i !== S.phase || used(i) >= 2 * MIN);
+  // what has had no turn is said only while the candidate is laying out the design
+  say(key, {left: Math.max(1, Math.round((total() - el()) / MIN)), covered: names(done.length ? done : had), remaining: names(open)}, open.length && isArea(S.phase) ? 'time_open' : '');
 }
 
 function onTick() {
   if (!S || !IV) return;
   clockUI();
   if (!S.started || S.ended || S.pauseAt || busy) return;
-  const t = el(), P = IV.plan, cur = S.phase, last = P.length - 1, next = cur < last ? upNext() : -1;
+  const t = el(), P = IV.plan, cur = S.phase, last = P.length - 1, left = total() - t;
   if (t >= total()) {
     if (!S.fired.up) { S.fired.up = 1; setPhase(last); say('time_up', {}); save(); }
     return;
   }
-  if (next > 0 && !S.fired['over' + cur]) {
-    const over = -timeHere();
+  // Between the areas the room moves nobody: the candidate sets the order. Only a part of the interviewer's own after the design, as Riley's deep dives
+  // are, starts by the clock, when its minutes are what is left of the round. The clock line tells Claude first, and the room waits a little for that.
+  const own = ownPart(), over = ownDue();
+  if (own > 0 && cur < last && !seen(own) && !S.fired.own && over > GRACE) {
     const typing = ($('answer').value.trim() || boardDirty()) && t - S.last < 15000;
     // a persona that rarely interrupts lets the candidate finish typing, up to 3 minutes over
-    if (over > GRACE && !(typing && IV.settings.interrupt === 'rare' && over < 3 * GRACE)) {
-      S.fired['over' + cur] = 1; setPhase(next); say('area_over', {next: lower(P[next].phase)}); save(); return;
-    }
+    if (!(typing && IV.settings.interrupt === 'rare' && over < 3 * GRACE)) { S.fired.own = 1; setPhase(own); say('own_part', {}); save(); return; }
   }
-  if (total() - t <= 5 * 60000 && !S.fired.five) {
-    S.fired.five = 1;
-    const rest = P.map((p, i) => i).filter(i => i < last && cur < last && (i === cur || (i > 0 && !seen(i)))).map(i => lower(P[i].phase));
-    say('five_left', {remaining: rest.length ? list(rest) : 'your last points'}); save(); return;
+  // a reminder of the time, at the points of this persona. One that is due with a later one, or with the five-minute line, says nothing
+  const due = checks().filter(m => left <= m * MIN && !S.fired['check' + m]);
+  if (due.length) {
+    due.forEach(m => { S.fired['check' + m] = 1; });
+    if (cur < last && left > 5 * MIN && !(own > 0 && seen(own))) { remind('time_check'); save(); return; }       // none once the interviewer's own part has begun
   }
+  if (total() - t <= 5 * 60000 && !S.fired.five) { S.fired.five = 1; remind('five_left'); save(); return; }
   const lastMsg = S.log[S.log.length - 1];
   if (lastMsg && lastMsg.k === 'them' && t - S.last > Number(IV.settings.idle_minutes) * 60000 && !S.fired['idle' + cur]) {
     S.fired['idle' + cur] = 1; say('idle', {}); save();
@@ -640,14 +647,18 @@ function rules() {
 '- The candidate answers by typing or by speaking. A message marked "(spoken)" is a speech-to-text transcript, and the candidate pressed Enter when they finished that turn. Expect filler words, run-on sentences and misheard technical terms, such as "post click CVR" for POST_CLICK_CVR or "DCN V2" for DCNv2. Read it for what the candidate meant, and never comment on the wording or the transcription.',
 '- The candidate draws on a drawing board and may also paste diagrams as images. Once something is drawn, a picture of the whole board comes with every request, as the candidate sent it last. When the board has changed, the room also lists its typed text. Look at the pictures closely, and react to what they actually show. Treat the board as part of the answer, as an interviewer at a whiteboard would.',
 '- The model gets drawn: see "What every interviewer looks for", and "The drawing." in the question. The clock line says whether a drawing came in that area. Ask for it in your own way of speaking. Then ask about its parts, by the names they have on the board.',
-'- This room has a real clock. Where the persona says to count exchanges because chat has no clock, use the [Room clock] line instead. It comes last in every request: the time used, how long the current phase can still take, and what comes after it. It decides over the minutes in the persona.',
+'- This room has a real clock. Where the persona says to count exchanges because chat has no clock, use the [Room clock] line instead. It comes last in every request: the time used, the phase the candidate is in, the parts that have had no turn yet, and the deep dives. It decides over the minutes in the persona.',
+'- The candidate sets the order of the design. They may start with any area, come back to one, and take two areas in one answer. Follow them: ask about the area they are on. Never tell them which area comes next, and never move them on because an area took long. The areas in the persona and in the question are a list, and no schedule. When the candidate stops and does not say where they go next, say "Go on." or ask where they want to go next. When they ask you what to cover, or say that the design is complete, you may name an area that has had no turn yet. In every other case, name no area that has had no turn: after an answer to one of your questions, say "Go on." and let the candidate choose.',
+'- A question of yours about another area waits. Ask it when the candidate is on that area, or at the end of the round: when every area has had its turn, or when the clock line says that the time for it has come.',
 '- The clock line is for you alone. The candidate sees only the clock of the whole round. Never say how many minutes a phase has, and never say that a deep dive is planned, starts or ends. You may say how much of the whole round is left.',
 ...(goesInside() ? [
-'- You go deep inside an area, while the candidate is on it. The clock line says which areas of this round have a deep dive, and for how long. A deep dive is a run of follow-ups on one point: ask one, wait for the answer, and ask the next one about the same point. When its minutes are used, or the point is clear, let the candidate go on with the design, for example with "Okay. Go on." In an area without a deep dive, ask one or two short questions at most, so that the design gets finished.',
-'- That plan is a start. When the candidate says something in another area that is worth more, go deep there instead. The room then gives that area the minutes of a deep dive that has not started.'
+'- You go deep inside an area, while the candidate is on it. The clock line says which areas of this round have a deep dive, and for how long. A deep dive is a run of follow-ups on one point: ask one, wait for the answer, and ask the next one about the same point. When its minutes are used, or the point is clear, let the candidate go on with the design, for example with "Okay. Go on." When the candidate moves on to another area in the middle of a deep dive, you may ask one more question of it first, once. Then follow them. In an area without a deep dive, ask one or two short questions at most, so that the design gets finished.',
+'- That plan is a start. When the candidate says something in another area that is worth more, go deep there instead. The room then gives that area the minutes of a deep dive that has not started.',
+'- A deep dive waits for the candidate too. Start it when they are on its area. When they left that area before it started, the clock line lists it as waiting, and says when to go back for it. Never pull the candidate out of the area they are on for a deep dive.'
 ] : Q.plan.length ? ['- This question says how deep to go in each area (see "The time."). That takes the place of the persona\'s deep dives.']
-  : ['- You go deep in the phase "Deep dives", after the design, as the persona says. Before that phase, the design gets finished.']),
-'- When the clock line says OVER TIME, move on in this message and say why, for example "for the sake of time". When less than 5 minutes remain, steer to what is not covered yet. When time is up, close as the persona\'s session steps say.',
+  : ['- You go deep in the phase "Deep dives", after the design, as the persona says. Before that phase, the design gets finished. The clock line says when that phase starts at the latest.']),
+'- The candidate keeps the time, and the room reminds them of it in your voice, as often as your persona does. Give no reminder of the time of your own. When the clock line says THE ROUND IS LATE, keep your own questions short, so that the candidate can finish the design. When less than 5 minutes remain, ask what you need most: about an area that has had no turn, or a question that waited. When time is up, close as the persona\'s session steps say. Say that the time is up only when the clock line says so.',
+'- The round lasts its whole time, so never close it early. When the candidate has been through the design and has nothing to add, the clock line says how to use the time that is left: first on points that the design needs and that are still missing, and then on the areas that you have tested least, which it lists. Go to the last phase only when the clock line says that it is due, or when the candidate asks to end.',
 '- Lines marked "the room said, in your voice" were said by you, on the clock. Continue from them and do not repeat them.',
 '- The room counts hints. When the candidate asks for one, the clock line says so. Give it then, by the persona\'s hint rule.',
 '- The room handles the commands "pause", "time?" and "end" itself, typed or spoken. If the candidate says "out of character", step out until they ask you to go back.',
@@ -655,16 +666,18 @@ function rules() {
 '', '=== HOW TO SPEAK ===',
 '- Speak as ' + IV.name + ' speaks in a live interview: 1 to 4 short sentences, plain text, no markdown, no lists, no headings, and no name label in front.',
 '- Your words may be read aloud to the candidate, so write them as you would say them.',
-'- Ask one question at a time, then stop.',
+'- Ask one question at a time, then stop: one question mark per message, and one thing to answer. When a second question comes to mind, keep it for your next message.',
 '- Do not teach, do not give the answer, and do not grade during the session.',
 '- The prompt is ambiguous on purpose, and clearing it up is the candidate\'s job. Give only the fact that the candidate asks for, in your own words, from "What the prompt leaves open" in the question. If they ask several questions at once, answer each one. Never volunteer a fact, never list what is open, and never say that something is missing. No fact of that table goes into your own questions before the candidate has asked for it or assumed it. An interviewer note of the question may name one question that brings an open point up: ask it once, in those words.',
 '- If the question has no answer for what the candidate asks, give a plausible one and keep it for the rest of the session.',
 '- The question may name the deep dives to take, a new requirement to give, or how to split the time. There the question decides, and the persona decides how you say it.',
 '', '=== REPLY FORMAT ===',
 'First, exactly what ' + IV.name + ' says to the candidate. Then a line with only ' + MARK + ', and on the next line one JSON object:',
-'{"phase": "<one of: ' + IV.plan.map(p => p.phase).join(' | ') + '>", "deep": false, "end": false, "diagram": "", "note": ""}',
-'- phase: the phase the interview is in after your message.',
+'{"on": "", "phase": "<one of: ' + IV.plan.map(p => p.phase).join(' | ') + '>", "deep": false, "below": false, "end": false, "diagram": "", "note": ""}',
+'- on: the phase that most of the candidate\'s latest message was about, by the same names, or "" when it was about none of them. Go by the share of the words, and not by the end of the message or by your own question: a candidate who spends most of a message on the scope and the stages and then starts the training data was on problem navigation. One who ends a message with "next, the features" was still on the part before, and one who starts on the features without a word was on the features. An answer to a question of your deep dive is on the area of that deep dive, also when it touches another area. A message that answers it in a few words and then lays out another area is on that other area.',
+'- phase: the phase the interview is in after your message: the area that the candidate is on, or the one that your question is about. The phases come in any order, and one can come again. "' + IV.plan[IV.plan.length - 1].phase + '" starts only when the clock line says that it is due.',
 '- deep: true when your message asks a question of a deep dive, the first one or a later one. false for a short question, for "go on", and when you move to another area.',
+'- below: true when your message asks a follow-up that goes below the core of an area: a number that decides something, how a choice fails, why not the other option, or the mechanism on one row. Every question of a deep dive is one. false for a question about a point of the core, also when that point is still missing or when you ask about it a second time, for "go on", and for an answer to the candidate. The room counts them for each area.',
 '- end: true only when the interview is over after this message.',
 '- diagram: when the latest message brought a picture, a factual description of what it shows (components, arrows, labels, numbers) in under 100 words; for a picture of the board, describe the whole design on it. Otherwise "".',
 '- note: a private note for the feedback on the candidate\'s latest message: what it showed, missed or got wrong, naming the piece of the area\'s core or the deep dive it concerns, each ambiguity of the prompt that it cleared, by a question or by an assumption said aloud, and any success indicator or red flag that it showed. Under 50 words.'
@@ -672,21 +685,35 @@ function rules() {
 }
 
 function clockText() {
-  const t = el(), P = IV.plan, cur = S.phase, u = used(cur), left = timeHere(), about = ms => 'about ' + Math.max(1, Math.round(ms / MIN)) + ' min';
+  const t = el(), P = IV.plan, cur = S.phase, end = P.length - 1, u = used(cur), left = timeHere(), about = ms => 'about ' + Math.max(1, Math.round(ms / MIN)) + ' min';
   const last = S.log[S.log.length - 1];
-  let s = '[Room clock] ' + fmt(t) + ' used of ' + fmt(total()) + '. Phase now: ' + P[cur].phase + ', ' + fmt(u) + ' in.';
-  if (cur < P.length - 1) {
-    s += left > 0 ? ' It can take ' + about(left) + ' more.' : upNext() > 0 ? ' OVER TIME: move on in this message, for the sake of time.' : '';
-    const rest = ahead().map(a => P[a.i].phase + ', ' + about(a.ms));
-    if (rest.length) s += ' After it: ' + rest.join('; ') + '.';
+  let s = '[Room clock] ' + fmt(t) + ' used of ' + fmt(total()) + '. Phase now: ' + P[cur].phase + ', ' + fmt(u) + ' in.', free = false;
+  if (cur < end) {
+    // the parts that have had no turn. The candidate decides when each one comes, so the line names no next one
+    const rest = ahead().filter(a => a.i === end || !seen(a.i)), own = ownPart();
+    // When every part but the last has had its turn and no deep dive waits, the time up to the last part is free. The round still runs to its end
+    free = !rest.some(a => a.i < end) && !(goesInside() && S.deep.some(waits));
+    const until = total() - t - P[end].minutes * MIN;              // how long until the last part is due: nothing else is open
+    if (free) s += until > MIN ? spareText(until, about) : ' Every part has had its turn. The time that is left is what "' + P[end].phase + '" needs: go to it in this message. The round still has ' + about(total() - t) + ': do not say that the time is up.';
+    else {
+      s += left > 0 ? ' It can take ' + about(left) + ' more before the parts with no turn yet run short.'
+         : rest.some(a => a.i < end) ? ' THE ROUND IS LATE: the parts with no turn yet need the time that is left. Ask at most one short question here, and start no deep dive. The candidate still chooses where to go.' : '';
+      if (rest.length) s += ' No turn yet, before this message: ' + rest.map(a => P[a.i].phase + ', ' + about(a.ms)).join('; ') + '.';
+      const due = own > 0 && !seen(own) && ownDue() > 0;            // the interviewer's own part starts now, so no area gets named anyway
+      if (openAreas().length && total() - t > 5 * MIN && !due) s += ' The candidate chooses when each area comes: name no area that has had no turn, unless they ask what to cover or say that the design is complete.';
+      if (own > 0 && !seen(own)) s += ownDue() > 0 ? ' The time that is left is what your phase "' + P[own].phase + '" needs: start it in this message.'
+         : !openAreas().length ? ' Every area has had its turn: start your phase "' + P[own].phase + '" when the candidate is done with this one.'
+         : ' Your phase "' + P[own].phase + '" comes after the design: start it when every area has had its turn, or when this line says that its time has come.';
+    }
     if (left > 2 * MIN) s += drawText();         // a drawing takes about that long
-    if (goesInside()) s += diveText(left, about);
+    if (goesInside() && !free) s += diveText(left, about);
   }
   const g = P[cur].general;            // the question's own plan: how long the general part of this phase may take
   if (g) s += u >= g * 60000 ? ' The general part of this phase had ' + g + ' min, and they are over: push to the focus of the question now, if you are not there yet.'
                              : ' The general part of this phase gets at most ' + g + ' min. Then push to the focus of the question.';
   if (t >= total()) s += ' Time is up: close the interview as your session steps say.';
-  else if (total() - t <= 5 * 60000) s += ' Less than 5 minutes remain: steer to what is not covered yet.';
+  else if (cur === end) s += ' This is the last part. The round has ' + about(total() - t) + ' left: answer the candidate\'s question, and ask whether they have another one. Close when they have none, and do not say that the time is up.';
+  else if (total() - t <= 5 * 60000 && !free) s += ' Less than 5 minutes remain: ask what you need most, also about an area that has had no turn.';
   const h = S.hints[cur] || 0, max = IV.settings.hints_per_area;
   s += last && last.hint ? ' The candidate asks for a hint. Hints in this phase, counting this one: ' + h + ' of ' + max + '.'
                          : ' Hints used in this phase: ' + h + ' of ' + max + '.';
@@ -694,6 +721,24 @@ function clockText() {
     s += ' The candidate\'s last answer is long (' + last.words + ' words' + (last.voice ? ', spoken' : '') + '). Your interrupt setting is ' + IV.settings.interrupt + '.';
   }
   return s;
+}
+
+/* The free time before the last part: the interviewer asks about each missing point of a core, in any area, and then goes deeper where they have tested least.
+   An area gets 4.0 or more only with two follow-ups below its core, so questions that all go to one area leave the others without that chance. */
+function spareText(left, about) {
+  const P = IV.plan, here = goesInside() && S.deep.find(d => d.phase === P[S.phase].phase && d.from != null), took = here ? here.ms + el() - here.from : 0;
+  const n = tested(), cur = n.find(a => a.i === S.phase), few = n.filter(a => a.n < 2);
+  if (cur && cur.n < 2) few.unshift(...few.splice(few.indexOf(cur), 1));        // the area that the round is on comes first: two questions there, and no jumping from area to area
+  return ' Every part has had its turn. "' + P[P.length - 1].phase + '" is due in ' + about(left) + ', and until then the round goes on: do not close. When the candidate asks you a question of their own before that, answer it in a sentence and go on.'
+    + (here && here.minutes && took < here.minutes * MIN ? ' The deep dive of this area has taken ' + fmt(took) + ' of ' + about(here.minutes * MIN) + ': finish it first. Then'
+      : ownPart() === S.phase ? ' First come the deep dives of this phase, as the persona says. Then' : ' When the candidate has nothing to add,')
+    + ' ask about each point that the design needs and that is missing from the core of an area, whichever area it is: one question per point. Only when each of them has had its question, use the time on the areas that you have tested least.'
+    + (!n.length ? ' Take an area where fewer than two of your questions went below the core, and stay there until it has two.'
+      : ' Your follow-ups below the core so far: ' + n.map(a => a.name + ' ' + a.n).join(', ') + '.'
+        + (!few.length ? ' Every area has had two: take the thinnest answer of the round.'
+          : few[0] === cur ? ' Stay on ' + cur.name + ' until it has two.' + (few[1] ? ' Then go to ' + few[1].name + ', also when the candidate is on another area.' : '')
+          : ' Go to ' + few[0].name + ', also when the candidate is on another area, and stay there until it has two.'))
+    + ' In an area, go deeper on its thinnest answer: two or three questions on that one point, one at a time.';
 }
 
 /* The candidate draws the model, in the area whose text in the question file has "The drawing.". The clock line says whether a drawing came there, and
@@ -711,7 +756,7 @@ function drawText() {
 
 function diveText(left, about) {        // what the clock line says about the deep dives of this round
   const p = IV.plan[S.phase], here = S.deep.find(d => d.phase === p.phase), topic = d => (d.what ? ' (' + d.what + ')' : '');
-  const wait = S.deep.filter(d => waits(d) && d !== here).map(d => d.phase + ', ' + about(d.minutes * MIN) + topic(d) + (seen(partOf(d.phase)) ? ', which did not start there: go back to it before the round ends' : ''));
+  const wait = S.deep.filter(d => waits(d) && d !== here), open = openAreas().length;
   let s = '';
   if (S.phase > 0 && !here) s = ' No deep dive falls in this area: ask one or two short questions at most.';
   if (here && here.at == null) {
@@ -724,8 +769,13 @@ function diveText(left, about) {        // what the clock line says about the de
     s = here.from == null ? ' The deep dive of this area is over: ask one or two short questions at most.'
       : ' The deep dive of this area has taken ' + fmt(took) + (here.minutes ? ' of ' + about(here.minutes * MIN) : '') + '.' + (here.minutes && took >= here.minutes * MIN ? ' End it in this message: let the candidate go on with the design.' : '');
   }
-  if (wait.length) s += ' Deep dives still to come: ' + wait.join('; ') + '.';
-  else if (S.phase > 0 && upNext() < 0) s += ' Every other area has had its turn. When this one is done and minutes are left, go back to the weakest area and go deeper there.';
+  // A deep dive waits for the candidate. One whose area they left, or have not reached, is asked at the end: when every area has had its turn
+  if (wait.length) {
+    const short = total() - el() - IV.plan[IV.plan.length - 1].minutes * MIN <= minutesOf(wait);       // only their minutes are left
+    s += ' Deep dives that wait: ' + wait.map(d => d.phase + ', ' + about(d.minutes * MIN) + topic(d)).join('; ') + '.'
+      + (open ? ' Start each one when the candidate is on its area, or ask it at the end, when every area has had its turn.'
+        : ' Every area has had its turn. ' + (short ? 'Ask the first one in this message' : 'Ask them when the candidate is done with this area') + ', and say that you would like to go back to that part.');
+  }
   return s;
 }
 
@@ -825,7 +875,7 @@ async function ask() {
     S.log.push(m); S.last = el();
     by.textContent = IV.name + ' at ' + fmt(m.at); paras(body, m.text);
     speakIv(m.text);
-    applyState(state, imgs.length ? you : null);
+    applyState(state, imgs.length ? you : null, answerSpan(m));
     if (sent.some(i => i.board)) S.noBoard = false;      // Claude took this picture of the board
     m.phase = S.phase;                  // the reply that leads into an area belongs to it
     replied = true;
@@ -850,13 +900,40 @@ function lastBoard() {
   return (im && blobs.get(im.id)) || (boardDirty() ? null : boardBlob());
 }
 
-function applyState(st, attached) {
+// The time of the answer that the reply m follows: from the message before that answer to the answer. A reminder of the time is no such message,
+// because the candidate goes on talking. A nudge after a silence is one: the candidate said nothing before it.
+function answerSpan(m) {
+  const i = S.log.indexOf(m), ans = S.log[i - 1];
+  if (!ans || ans.k !== 'you' || ans.hint) return null;
+  for (let j = i - 2; j >= 0; j--) if (S.log[j].k === 'you' || !/^(time_check|five_left)$/.test(S.log[j].local || '')) return [S.log[j].at, ans.at];
+  return null;
+}
+
+/* The time of an answer counts for the area that the answer was about. The candidate sets the order, so the room learns that area only from the reply,
+   which names it ("on"). It is the area before when the candidate ended with "next, the features", and the new one when they went there without a word.
+   The time in a part of the interviewer's own stays there. An answer that went on to another area while a deep dive ran counts for that area,
+   so that it has had its turn, and the deep dive does not count that answer. Until 2027-01-01 such an answer stayed with the deep dive: the room then
+   told the candidate that it had heard nothing on an area that they had just laid out. */
+function credit(i, span) {
+  const cur = S.phase, at = S.phaseAt[cur] || 0, a = Math.max(span[0], at), b = Math.min(span[1], el());
+  if (i < 0 || i === cur || !isArea(i) || !isArea(cur) || b <= a) return;
+  S.spent[cur] = (S.spent[cur] || 0) + (a - at);
+  S.spent[i] = (S.spent[i] || 0) + (b - a);
+  S.phaseAt[cur] = b;
+  for (const d of S.deep) if (d.from != null && d.from < b) d.from = Math.min(b, d.from + b - Math.max(a, d.from));
+}
+
+function applyState(st, attached, span) {       // span: the time of the answer that this reply follows
   if (!st || typeof st !== 'object') return;
-  if (typeof st.phase === 'string') {
-    const k = IV.plan.findIndex(p => p.phase.toLowerCase() === st.phase.trim().toLowerCase());
-    if (k >= 0 && !(S.fired.up && k < IV.plan.length - 1)) setPhase(k);   // after time is up, stay in the last phase
-  }
+  const part = name => (typeof name === 'string' ? IV.plan.findIndex(p => p.phase.toLowerCase() === name.trim().toLowerCase()) : -1), k = part(st.phase);
+  if (span) credit(part(st.on), span);
+  // The last part starts when it is due, and not before: a reply that goes there earlier leaves the round in its area, and the next clock line says again that the round goes on.
+  // Until 2027-01-01 such a reply started the last part, and a round then ended about five minutes early after a question of the candidate's own.
+  const end = IV.plan.length - 1, early = k === end && S.phase !== end && total() - el() - IV.plan[end].minutes * MIN > MIN;
+  if (k >= 0 && !early && !(S.fired.up && k < end)) setPhase(k);   // after time is up, stay in the last phase
   dive(st.deep === true);
+  // a follow-up below the core counts for the area that it is about. Every question of a deep dive is one
+  if ((st.below === true || st.deep === true) && isArea(S.phase)) { const n = IV.plan[S.phase].phase, B = S.below || (S.below = {}); B[n] = (B[n] || 0) + 1; }
   if (st.diagram && attached && !attached.diag) attached.diag = String(st.diagram).slice(0, 800);
   if (st.note) S.notes.push({at: el(), phase: IV.plan[S.phase].phase, note: String(st.note).slice(0, 400)});
   if (st.end === true) finish();
@@ -931,7 +1008,7 @@ function finish() {
 /* ---------- feedback ---------- */
 const timeParts = () => IV.plan.map((p, i) => {
   const d = Q.plan.length ? null : divesIn(i)[0];
-  return p.phase + ' ' + (used(i) ? fmt(used(i)) : 'not reached') + (p.minutes ? ' of ' + need(i) / MIN + ' min' : '') + (!d ? ''
+  return p.phase + ' ' + (seen(i) ? fmt(used(i)) : 'not reached') + (p.minutes ? ' of ' + need(i) / MIN + ' min' : '') + (!d ? ''
     : d.at == null ? ', and its deep dive of ' + d.minutes + ' min did not start' : ', with a deep dive of ' + fmt(d.ms) + (d.minutes ? ' (planned: ' + d.minutes + ' min)' : ''));
 });
 function transcript(forCopy) {
@@ -953,13 +1030,13 @@ function feedbackPrompt(tr, withBoard) {
   return [
 'You were ' + IV.name + ', the interviewer in this mock ML system design interview. The session is over. Step out of character and write the feedback that the persona\'s "Feedback after the session" section asks for. Ground every point in the transcript. Judge completeness against each area\'s core, and depth against the reference answers of the questions the candidate went deep on. A point that is only in a reference, and that the candidate never raised, is not a gap, and neither is a question that nobody asked. Score by the scale under "In the feedback" in what every interviewer looks for. Be specific and plain: say what was wrong.',
 'Candidate lines marked (spoken) are speech-to-text transcripts. Judge what the candidate meant; for the indicator Communication, judge structure and clarity, not filler words or transcription errors.' + (withBoard ? ' The candidate\'s drawing board at the end of the session is attached as an image: treat it as part of the answer.' : ''),
-'Your private notes are a reminder and no evidence: where a note and the transcript disagree, trust the transcript.',
+'Your private notes are a reminder and no evidence: where a note and the transcript disagree, trust the transcript. Take what the candidate said from their own lines, and not from what you said about them in yours. Before you write that a point was missing, look for it in the candidate\'s lines of the whole transcript: it may stand in the part on another area, or in a later answer.',
 '', '=== THE PERSONA ===', IV.md,
 '', '=== THE QUESTION AND ITS RUBRIC ===', Q.md,
 '', '=== WHAT EVERY INTERVIEWER LOOKS FOR ===', M.look.md,
 '', '=== THE TRANSCRIPT ===', tr,
 '', '=== YOUR PRIVATE NOTES FROM THE SESSION ===', S.notes.map(n => '[' + fmt(n.at) + ', ' + n.phase + '] ' + n.note).join('\n') || '(none)',
-'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Time per part, used of planned: ' + timeParts().join('; ') + '. Where these parts and the transcript disagree, trust the transcript. The candidate saw only the clock of the whole round. The deep dives were your choice, so their minutes never count against the candidate.',
+'', '=== TIME ===', 'Used ' + fmt(el()) + ' of ' + fmt(total()) + '. Time per part, used of planned: ' + timeParts().join('; ') + '. Where these parts and the transcript disagree, trust the transcript. The candidate saw only the clock of the whole round. The deep dives were your choice, so their minutes never count against the candidate. The candidate chose the order of the areas, and could come back to one: the order is no fault, and the time of a part is the sum of its visits. Judge each area by everything that the candidate said about it, at any time of the round. Give no advice to take the areas in another order. When you opened an area yourself while the candidate was still laying out the design, that was your choice and no fault of theirs: it is one only when they had said that the design was complete. An end of the round before the time was up was your choice too, unless the candidate asked for it. Advise a cut only when an area came short because the time ran out: a part that the candidate did not know gains nothing from a spare minute. What to cut can only be something that the candidate chose to say: never an answer to your own question, and never a part that they said twice because you held them back. The planned minutes were your own guide.',
 '', 'Reply with only one JSON object of this shape:',
 '{"summary": "two sentences", "time": "one or two sentences on the use of time", "areas": [{"name": "Problem navigation", "why": "one or two sentences: the needed points that were there, what was missing or wrong, and how the follow-ups went", ' + SCORE + '}], "indicators": [{"name": "' + M.look.indicators[0] + '", "why": "one sentence, with the moment", ' + SCORE + '}], "red_flags": [{"name": "' + M.look.flags[0] + '", "moment": "the moment it showed, quoted or described", "instead": "what a good answer says there"}], "strengths": [{"point": "...", "moment": "the moment it showed, quoted or described"}], "gaps": [{"point": "...", "what_to_say": "what the area\'s core or the reference says, from the question file", "read": "the repo topics to read, as numbers with titles, from the question file"}], "practice": "one thing to practice next"' + (Q.signals.length ? ', "signals": [{"name": "' + Q.signals[0] + '", "why": "one sentence, with the moment", ' + SCORE + '}]' : '') + '}',
 '"areas" has one entry for each of the question\'s areas (' + Q.areas.map(a => a.name).join(', ') + '). "indicators" has one entry for each success indicator (' + M.look.indicators.join('; ') + '), in this order. Every "score" is a JSON number with one decimal, by the scale. Score each area on its own: choose the row of the table first, then the tenth inside it. Write "why" first, and let the score follow from it. An area that was not reached gets 0.0. Give no overall score and no hire signal, also not in the summary: the room computes both from your scores. "red_flags" has an entry only for a red flag (' + M.look.flags.join('; ') + ') that the transcript shows and that the candidate did not correct; otherwise it is an empty list. Give 3 strengths, and up to 3 gaps, the most important first. If the candidate said little, say so plainly.' + (Q.signals.length ? ' "signals" has one entry for each of the question\'s signals (' + Q.signals.join('; ') + '), in this order. Score each one by its row in the question file. The signals change no score of an area.' : '')

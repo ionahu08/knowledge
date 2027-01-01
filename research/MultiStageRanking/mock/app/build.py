@@ -143,11 +143,22 @@ def interviewer(path):
     settings = {r[0]: r[1] for r in table(block(md, "Settings for the app"))}
     lines = {r[0]: r[1] for r in table(block(md, "Lines for time and steering"))}
     who = re.findall(r"^- (.+)$", block(md, f"Who {name} is"), re.M)
-    for key in ("length_minutes", "drive", "interrupt", "hints_per_area", "long_answer_words", "idle_minutes"):
+    for key in ("length_minutes", "drive", "interrupt", "time_checks", "hints_per_area", "long_answer_words", "idle_minutes"):
         need(key in settings, f"setting {key}", path)
-    for key in ("open", "area_over", "five_left", "time_up", "idle", "interrupt"):
+    for key in ("open", "five_left", "time_up", "idle", "interrupt"):
         need(key in lines, f"line {key}", path)
     need(plan, "the time plan table under '### Time'", path)
+    # The room reminds the candidate of the time at these minutes before the end, in the persona's words: "none", or numbers such as "20, 10"
+    points = [] if settings["time_checks"] == "none" else settings["time_checks"].split(",")
+    need(all(re.fullmatch(r" ?\d+", m) and 5 < int(m) < float(settings["length_minutes"]) for m in points),
+         "the setting time_checks as 'none', or as minutes before the end, each more than 5, such as '20, 10'", path)
+    if points:
+        need("{left}" in lines.get("time_check", "") and not re.search(r"\{(?!left\}|covered\})", lines["time_check"]), "the line time_check, with {left} and, if wanted, {covered}", path)
+    need(not re.search(r"\{(?!remaining\})", lines.get("time_open", "")), "the line time_open with no other blank than {remaining}", path)
+    # the five-minute line says the time and sends the candidate nowhere: the room adds time_open to it while an area has had no turn
+    need("{" not in lines["five_left"], "the line five_left with no blank", path)
+    # a part of the interviewer's own after the design starts by the clock, with a line of its own
+    need("own_part" in lines or all(p["phase"] != "Deep dives" for p in plan), "the line own_part, for the part 'Deep dives' of the time plan", path)
     return {"id": path.stem.split("-", 1)[1], "num": num, "name": name, "style": style,
             "role": who[0] if who else "", "oneLine": block(md, "The style in one line"),
             "plan": plan, "deep": dives(table(block(md, "Deep dives", 3)), path), "settings": settings, "lines": lines, "md": md, "brief": drop(no_status(md), IV_FEEDBACK_ONLY)}

@@ -43,7 +43,7 @@ The first two answers are the collaborator's words. The others are C1's assumed 
 | Weak grasp of evaluation | judges the value by its order alone, although the bid multiplies the number | "Say every predicted value is 20% too high. Which of your numbers shows it?" |
 | Cannot adapt the design | keeps the old window, or starts again. A good answer adds a part for the later days, which trains only once it is final. The parts for the first days, the features and the auction stay | "New information: advertisers now report conversions up to 30 days after the click. What changes, and what stays?" |
 
-**How this file is laid out.** Five areas, asked in order: problem navigation, training data, features, modeling, and evaluation.
+**How this file is laid out.** Five areas. The candidate chooses the order, and the interviewer follows it: problem navigation, training data, features, modeling, and evaluation.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.

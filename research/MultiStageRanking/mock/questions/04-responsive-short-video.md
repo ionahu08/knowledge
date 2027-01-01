@@ -104,7 +104,7 @@ An area scores 4.0 or more only when its responsiveness part held under follow-u
 | Weak grasp of evaluation | shows a lower loss, and nothing that says whether the system reacts | "How would you show that it reacts?" |
 | Cannot adapt the design | keeps the plan for long sessions, or starts again. A good answer reacts inside the first list, by ranking the rest of it again after a strong action, and lets the earlier sessions count more at the start. The structure of the model stays | "New information: half of the sessions now end after 5 videos. What changes, and what stays?" |
 
-**How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
+**How this file is laid out.** Six areas. The candidate chooses the order, and the interviewer follows it: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each question's title says which part it belongs to: the general system, or responsiveness.
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.

@@ -67,7 +67,7 @@ The answers about the app, the places, the traffic, the logs and the user's sign
 | Weak grasp of evaluation | trusts an offline gain on a log that holds only the closest places | "How far do you trust that result, and why?" |
 | Cannot adapt the design | keeps the phone's location as the center, or starts again. A good answer takes the place and the time from the plan: the places around the destination, the opening hours of that day, and a visit label that comes a week later. The stages and the models stay | "New requirement: people can also plan a visit for next weekend. What changes, and what stays?" |
 
-**How this file is laid out.** Six areas, asked in order: problem navigation, training data, features, modeling, evaluation, and deployment.
+**How this file is laid out.** Six areas. The candidate chooses the order, and the interviewer follows it: problem navigation, training data, features, modeling, evaluation, and deployment.
 
 - Each area opens with **The core**: what a complete answer says in that area, in a few sentences.
 - Modeling also has **The drawing**: the model that the candidate draws, and the parts to ask about.

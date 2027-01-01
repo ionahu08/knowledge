@@ -8,8 +8,9 @@ interviewer's voice, asks for a hint, types commands, jumps the clock forward to
 ends the session and opens the feedback. Then it starts
 each question with each interviewer in turn, and runs a short session of the second question, and of each
 question with its own signals, up to the feedback. For a question with its own time plan it checks the clock line.
-It checks where the deep dives fall and that the candidate sees none of it, and it plays whole rounds, with a candidate
-of any pace, in which the interviewer only does what the clock line says: every area has to get its turn.
+It checks where the deep dives fall and that the candidate sees none of it, and it plays whole rounds in an order of the
+candidate's own, with returns, in which the interviewer only does what the clock line says: the room has to move nobody
+between the areas, and to say only the persona's own reminders of the time.
 It also saves the log of a few sessions. The files go through mock/logs/collect.py here, from a temporary folder to
 another one. Two short runs of their own cover a viewer who turned reading aloud off and a view that cannot save files.
 ?iv=N makes the first Start pick interviewer N (0 is the first).
@@ -130,7 +131,7 @@ def main():
             for name, query in [("start", "?stop=1&theme=light"), ("box", "?stop=3.5&theme=light"), ("room", "?stop=6&theme=light"), ("room-dark", "?stop=6&theme=dark"),
                                 ("talk", "?stop=6.2&theme=light"), ("board-empty", "?stop=6.3&theme=light"), ("board", "?stop=6.4&theme=light"), ("board-dark", "?stop=6.4&theme=dark"),
                                 ("board-label", "?stop=6.43&theme=light"), ("board-zoom", "?stop=6.45&theme=light"), ("board-zoom-dark", "?stop=6.45&theme=dark"),
-                                ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("your-turn", "?stop=6.7&theme=light"), ("your-turn-dark", "?stop=6.7&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"),
+                                ("voice", "?stop=6.5&theme=light"), ("voice-dark", "?stop=6.5&theme=dark"), ("your-turn", "?stop=6.7&theme=light"), ("your-turn-dark", "?stop=6.7&theme=dark"), ("riley", "?stop=2&iv=1&theme=light"), ("remind", "?stop=11&theme=light"), ("remind-dark", "?stop=11&theme=dark"),
                                 ("end", "?stop=12&theme=light"), ("feedback", "?stop=13&theme=light"), ("saved", "?stop=13.5&theme=light"), ("saved-dark", "?stop=13.5&theme=dark"),
                                 ("start-q02", "?stop=1&theme=light"), ("open-q02", "?stop=2&theme=light"),
                                 ("signals", "?stop=17&theme=light"), ("signals-dark", "?stop=17&theme=dark"), ("time", "?stop=21&theme=light"), ("time-dark", "?stop=21&theme=dark")]:
@@ -140,7 +141,7 @@ def main():
             # headless Chrome lays a narrow window out at 500px, so a phone is a 390px iframe, and a pane beside a chat is 720px
             for name, query, w, h in [("phone-room", "?stop=6&theme=light", 390, 844), ("phone-box", "?stop=3.5&theme=dark", 390, 844), ("phone-feedback", "?stop=13&theme=dark", 390, 844), ("phone-saved", "?stop=13.5&theme=light", 390, 844),
                                       ("phone-board", "?stop=6.4&theme=light", 390, 844), ("phone-board-zoom", "?stop=6.45&theme=light", 390, 844), ("pane-board", "?stop=6.4&theme=dark", 720, 800),
-                                      ("phone-voice", "?stop=6.5&theme=light", 390, 844), ("phone-your-turn", "?stop=6.7&theme=light", 390, 844)]:
+                                      ("phone-voice", "?stop=6.5&theme=light", 390, 844), ("phone-your-turn", "?stop=6.7&theme=light", 390, 844), ("phone-remind", "?stop=11&theme=light", 390, 844)]:
                 wrap = work / f"wrap-{name}.html"
                 wrap.write_text(f'<!DOCTYPE html><html><body style="margin:0;background:#888"><iframe src="index.html{query}#q01" '
                                 f'style="width:{w}px;height:{h}px;border:0;display:block"></iframe></body></html>')

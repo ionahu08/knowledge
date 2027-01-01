@@ -56,6 +56,11 @@
       const st = iv.settings, L = iv.lines, phases = iv.plan.map(x => x.phase), sum = iv.plan.reduce((a, x) => a + x.minutes, 0);
       if (!['rare', 'sometimes', 'often'].includes(st.interrupt)) bad.push(iv.name + ' interrupt');
       if (!['candidate', 'balanced', 'interviewer'].includes(st.drive)) bad.push(iv.name + ' drive');
+      // the reminders of the time: none, or minutes before the end with a line of the persona's own. A part after the design has a line that starts it
+      const tc = st.time_checks === 'none' ? [] : st.time_checks.split(', ').map(Number);
+      if (!tc.every(m => m > 5 && m < Number(st.length_minutes)) || !!tc.length !== !!L.time_check || (tc.length && (!L.time_check.includes('{left}') || /\{(?!left\}|covered\})/.test(L.time_check)))
+          || (L.time_open && (!tc.length || !L.time_open.includes('{remaining}') || /\{(?!remaining\})/.test(L.time_open)))) bad.push(iv.name + ' time_checks');
+      if (!!L.own_part !== phases.includes('Deep dives') || 'area_over' in L || Object.values(L).some(l => l.includes('{next}'))) bad.push(iv.name + ' lines');
       if (!/^\d+$/.test(st.hints_per_area)) bad.push(iv.name + ' hints_per_area');
       if (!(Number(st.long_answer_words) > 0 && Number(st.idle_minutes) > 0)) bad.push(iv.name + ' limits');
       // 10 minutes of deep dives: drawn inside the areas, or a part of the plan after the design
@@ -70,12 +75,15 @@
     const sounds = IVS.map(iv => iv.settings.voice + ' ' + Number(iv.settings.voice_rate));
     ok('1 every interviewer complete', IVS.length > 1 && !bad.length, IVS.length + ' | ' + bad.join('; '));
     ok('1 names differ, and no two sound alike', new Set(IVS.map(iv => iv.name)).size === IVS.length && new Set(sounds).size === IVS.length, sounds.join(', '));
+    const minds = IVS.map(iv => iv.settings.time_checks + ' | ' + (iv.lines.time_check || '') + ' ' + (iv.lines.time_open || ''));
+    ok('1 each interviewer reminds of the time in a way of their own', new Set(minds).size === IVS.length && new Set(IVS.map(iv => iv.settings.time_checks)).size > 3, minds.join(' || '));
     // what a text gives away: every three words in a row that it shares with an answer, and not with the prompt
     const grams = s => { const w = s.toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim().split(' '); return new Set(w.slice(2).map((_, i) => w.slice(i, i + 3).join(' '))); };
     const leaks = (x, text) => { const seen = grams(text), own = grams(x.prompt); return x.answers.flatMap(a => [...grams(a)]).filter(g => seen.has(g) && !own.has(g)); };
     ok('1 every question has answers to what its prompt leaves open', QS.every(x => x.answers.length >= 10 && x.answers.every(Boolean) && x.answers.every(a => x.brief.includes(a))), QS.map(x => x.answers.length).join(' '));
     ok('1 start card shows the prompt and gives nothing away', $('log').textContent.includes(QS[0].prompt) && !leaks(QS[0], $('log').textContent).length, leaks(QS[0], $('log').textContent).join(' | '));
     ok('1 start card counts the interviewers', $('log').textContent.includes('one of the ' + IVS.length + ' interviewers'));
+    ok('1 the start card says that the order is free, and who keeps the time', /Lay out your design in the order you like, and come back to a part when you want to\./.test($('log').textContent) && /You keep the time\./.test($('log').textContent), $('log').textContent.slice(0, 1200));
     if (STOP <= 1) return out();
 
     window.__rolls = [0.1, 0.5, 0.5, 0, 0.9];      // Morgan's deep dives: training data 4, modeling 3, evaluation 3
@@ -84,7 +92,7 @@
     ok('2 open line shown', /Hi, I'm Morgan/.test(lastText('#log .msg.them')), lastText('#log .msg.them'));
     ok('2 composer visible', vis($('composer')));
     ok('2 the first phase is problem navigation', nowPhase() === 'Problem navigation', nowPhase());
-    ok('2 the candidate sees the clock of the whole round and the names of the parts, and no other time', $('sideBtn').textContent === 'Phases' && $('clockOf').textContent.includes('45:00') && $('clockPhase').textContent === 'Problem navigation' && qa('#phases li').map(e => e.textContent).join() === [...QS[0].areas.map(a => a.name), 'Questions for Morgan'].join(), $('clockPhase').textContent + ' | ' + $('phases').textContent);
+    ok('2 the candidate sees the clock of the whole round and the names of the parts, and no other time', $('sideBtn').textContent === 'Parts' && $('phasesTitle').textContent === 'Parts, in any order' && $('clockOf').textContent.includes('45:00') && $('clockPhase').textContent === 'Problem navigation' && qa('#phases li').map(e => e.textContent).join() === [...QS[0].areas.map(a => a.name), 'Questions for Morgan'].join(), $('clockPhase').textContent + ' | ' + $('phases').textContent);
     ok('2 who line', /Interviewer: Morgan\. A staff ML engineer/.test($('who').textContent), $('who').textContent);
     ok('2 nothing to log yet', vis($('toLog')) && $('toLog').disabled && $('toLog').textContent === 'Save to the log', $('toLog').textContent);
     ok('2 voice button shown, off', vis($('voice')) && $('voice').getAttribute('aria-pressed') === 'false' && !vis($('hush')));
@@ -141,9 +149,8 @@
 
     window.__skew += 9.2 * 60000;
     await sleep(2500);
-    ok('5 area_over line', /For the sake of time, let's move on to training data\./.test(lastText('#log .msg.clock')), lastText('#log .msg.clock'));
-    ok('5 phase advanced', nowPhase() === 'Training data', nowPhase());
-    ok('5 done phase marked', qa('#phases li.done').length === 1, qa('#phases li.done').length);
+    ok('5 the room moves nobody on: after a long first part it only asks the silent candidate to go on, and the phase stays', nowPhase() === 'Problem navigation' && qa('#log .msg.clock').length === 1 && /Take your time/.test(lastText('#log .msg.clock')) && !qa('#phases li.done').length, nowPhase() + ' ' + qa('#log .msg.clock').map(e => e.textContent).join(' | '));
+    ok('5 the clock line then names no next part', / THE ROUND IS LATE: the parts with no turn yet need the time that is left\./.test(window.clockText()) && / No turn yet, before this message: Training data, about \d+ min; /.test(window.clockText()) && !/After it|OVER TIME|move on/.test(window.clockText()), window.clockText());
     if (STOP <= 5) return out();
 
     const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
@@ -491,11 +498,18 @@
     ok('10 idle nudge', /Take your time/.test(lastText('#log .msg.clock')), lastText('#log .msg.clock'));
     ok('10 the room\'s own line is read too', /Take your time/.test(lastLine().text) && lastLine().voice === MV.voice, JSON.stringify(lastLine()));
 
-    window.__skew += 28 * 60000; await sleep(3500);
-    const clocks = qa('#log .msg.clock').map(e => e.textContent).join(' | ');
-    ok('11 area over to features', /move on to features/.test(clocks), clocks);
-    ok('11 five left line', /five minutes left\. Let's use them on features, modeling and evaluation\./.test(clocks), clocks);
+    // the room reminds the candidate of the time, in Morgan's words: twice, each time with what has been covered so far. It moves nobody
+    const clocks = () => qa('#log .msg.clock').map(e => e.textContent).join(' | '), n11 = qa('#log .msg.clock').length;
+    const skipTo = async min => { const [m, sec] = $('clock').firstChild.nodeValue.split(':').map(Number); window.__skew += (min - m - sec / 60) * 60000; await sleep(1500); };
+    await skipTo(25.2); const check20 = lastText('#log .msg.clock');
+    ok('11 a reminder of the time when about 20 minutes are left, read aloud too', /A time check: we have about 20 minutes left\. So far we have covered problem navigation and training data\. Please mind the time\.$/.test(check20) && /about 20 minutes left/.test(lastLine().text) && lastLine().voice === MV.voice, check20);
+    await skipTo(35.2); const check10 = lastText('#log .msg.clock');
+    ok('11 and one more when about 10 are left', /about 10 minutes left\. So far we have covered problem navigation and training data\./.test(check10) && nowPhase() === 'Training data', check10);
+    await skipTo(41.8); await sleep(1500);
+    ok('11 the room never moves the candidate to another area', nowPhase() === 'Training data' && !/move on|Next,/.test(clocks()) && qa('#log .msg.clock').length === n11 + 3, clocks());
+    ok('11 the five-minute line says the time and sends the candidate nowhere', /at \d\d:\d\dWe have about five minutes left\.$/.test(lastText('#log .msg.clock')), clocks());
     ok('11 clock marked late', $('clock').classList.contains('late'));
+    if (STOP <= 11) return out();
 
     window.__skew += 5 * 60000; await sleep(2500);
     ok('12 time up line', /We are at time/.test(lastText('#log .msg.clock')), lastText('#log .msg.clock'));
@@ -514,7 +528,7 @@
     ok('12 phase stays last after time up', saved().phase === saved().phases.length - 1 && saved().notes.every(n => n.phase !== 'Evaluation'), saved().phase);
     // once the interview is over, the panel says where the time went
     const went12 = qa('#phases li').map(e => e.textContent).join(' | ');
-    ok('12 the panel then shows where the time went', $('phasesTitle').textContent === 'Where the time went' && $('sideBtn').textContent === 'Time' && /^Problem navigation09:\d\d \| Training data3\d:\d\d \| Features\d\d:\d\d \| Modelingnot reached \| Evaluationnot reached \| Questions for Morgan\d\d:\d\d$/.test(went12) && !qa('#phases .now, #phases .done').length, went12);
+    ok('12 the panel then shows where the time went', $('phasesTitle').textContent === 'Where the time went' && $('sideBtn').textContent === 'Time' && /^Problem navigation09:\d\d \| Training data3\d:\d\d \| Featuresnot reached \| Modelingnot reached \| Evaluationnot reached \| Questions for Morgan\d\d:\d\d$/.test(went12) && !qa('#phases .now, #phases .done').length, went12);
     ok('12 ended by state', /The interview is over/.test($('log').textContent));
     ok('12 composer hidden after end', !vis($('composer')));
     ok('12 last turns valid', window.__calls.every(c => c.input[0].role === 'user' && c.input[c.input.length - 1].role === 'user'));
@@ -608,7 +622,7 @@
         const want = own ? own.map(p => p.phase) : [...x.areas.map(a => a.name), ...(iv.deep.length ? [] : ['Deep dives']), 'Questions for ' + iv.name];
         if (names.join() !== want.join()) miss.push('phases: ' + names.join());
         // the minutes of each part are only in the clock line that Claude reads
-        const after = (/ After it: ([^.]*)\./.exec(line) || ['', ''])[1].split('; ').map(s => /^(.*), about (\d+) min$/.exec(s) || []), mins = [Number((/It can take about (\d+) min more\./.exec(line) || [])[1]), ...after.map(m => Number(m[2]))];
+        const after = (/ No turn yet, before this message: ([^.]*)\./.exec(line) || ['', ''])[1].split('; ').map(s => /^(.*), about (\d+) min$/.exec(s) || []), mins = [Number((/It can take about (\d+) min more before /.exec(line) || [])[1]), ...after.map(m => Number(m[2]))];
         if (names.slice(1).join() !== after.map(m => m[1]).join() || mins.reduce((a, b) => a + b, 0) !== Number(st.length_minutes)) miss.push('minutes: ' + line);
         // without the deep dives: the minutes of an area that this question lacks go to its areas after the first one; every other part keeps its own
         const set = n => iv.plan.find(p => p.phase === n).minutes, later = x.areas.slice(1).map(a => a.name), plain = names.map((n, i) => mins[i] - dives.filter(d => d.phase === n).reduce((a, d) => a + d.minutes, 0));
@@ -719,6 +733,8 @@
 
     // a question with its own time plan: the clock line gives the general part its minutes, then says to push to the focus
     const clock = () => { const c = lastCall().input; return c[c.length - 1].content; };
+    // "is due in about N min": N is the time of the round that is left, less the 2 minutes of the last part
+    window.__dueOk = l => { const m = /\[Room clock\] (\d+):(\d\d) used of 45:00\..*is due in about (\d+) min/.exec(l); return !!m && Math.abs(Number(m[3]) - Math.max(1, 43 - Number(m[1]) - Number(m[2]) / 60)) <= 0.51; };
     for (const x of QS.filter(x => x.plan.length)) {
       await start(x, 0);
       const p = x.plan.find(p => p.general);
@@ -728,7 +744,15 @@
       ok('18 ' + x.id + ' the general part gets its minutes', nowPhase() === p.phase && clock().includes('gets at most ' + p.general + ' min'), clock());
       window.__skew += (p.general + 0.5) * 60000;
       reply(); await sendText('And one more detail.');
-      ok('18 ' + x.id + ' then the clock says to push to the focus', clock().includes('push to the focus of the question now') && !/OVER TIME|deep dive/i.test(clock()), clock());
+      ok('18 ' + x.id + ' then the clock says to push to the focus', clock().includes('push to the focus of the question now') && !/THE ROUND IS LATE|deep dive/i.test(clock()), clock());
+      // the minutes that the round drew for one area belong to that area: once it has had its turn, they are kept for nothing
+      const go18 = async n => { window.__replies.push('Go on.\n@@STATE\n' + JSON.stringify({phase: n, end: false, diagram: '', note: ''})); await sendText('Now ' + n + '.'); };
+      const drawn18 = JSON.parse(localStorage.getItem('mock-room-v1-' + x.id)).deep.map(d => d.phase), rest18 = x.areas.map(a => a.name).filter(n => n !== p.phase && !drawn18.includes(n)), open18 = rest18[rest18.length - 1];
+      for (const n of [...drawn18, ...rest18.slice(0, -1)]) await go18(n);
+      const l18 = window.clockText(), m18 = /\[Room clock\] (\d+):(\d\d) used.*It can take about (\d+) min more.*No turn yet, before this message: ([^,]+), about (\d+) min; Questions for \w+, about 2 min\./.exec(l18);
+      ok('18 ' + x.id + ' the minutes drawn for an area are kept for nothing once it has had its turn', drawn18.length === 1 && !!m18 && m18[4] === open18 && Math.abs(Number(m18[3]) + Number(m18[5]) + 2 - (45 - Number(m18[1]) - Number(m18[2]) / 60)) <= 1.1, drawn18 + ' | ' + open18 + ' | ' + l18);
+      await go18(open18); const f18 = window.clockText();
+      ok('18 ' + x.id + ' when every area has had its turn, the last part is due by the clock alone', window.__dueOk(f18) && !/It can take|No turn yet/.test(f18), f18);
     }
 
     {
@@ -755,12 +779,18 @@
 
     // the deep dives take place inside the areas, and only the interviewer knows about them. Taylor's draw here: modeling 6, evaluation 4
     const by = name => IVS.findIndex(iv => iv.name === name), min5 = m => { window.__skew += m * 60000; }, line5 = () => window.clockText(), deep5 = x => JSON.parse(localStorage.getItem('mock-room-v1-' + x.id)).deep;
-    const turn = async (t, phase, deep) => { window.__replies.push('Go on.\n@@STATE\n' + JSON.stringify({phase, deep: !!deep, end: false, diagram: '', note: ''})); await sendText(t, 450); };
+    // on: the area that the reply says the answer was about. Without it the answer counts for the part that the round was on
+    const turn = async (t, phase, deep, on) => { window.__replies.push('Go on.\n@@STATE\n' + JSON.stringify({...(on == null ? {} : {on}), phase, deep: !!deep, end: false, diagram: '', note: ''})); await sendText(t, 450); };
     const hidden = () => !/deep dive|\d+ min\b/i.test(document.body.innerText), leak5 = () => (/.{0,60}(deep dive|\d+ min\b).{0,60}/i.exec(document.body.innerText) || [''])[0];
     await start(QS[1], by('Taylor'), [0, 0.5, 0.5]);
     await turn('What is the goal?', 'Problem navigation'); const c5a = lastCall().input, rules5 = c5a[0].content;
-    ok('21 the clock line names the deep dives of the round', /Deep dives still to come: Modeling, about 6 min; Evaluation, about 4 min\./.test(c5a[c5a.length - 1].content), c5a[c5a.length - 1].content);
-    ok('21 the rules keep the time private, and say how to go deep inside an area', /Never say how many minutes a phase has, and never say that a deep dive is planned, starts or ends/.test(rules5) && /- You go deep inside an area, while the candidate is on it/.test(rules5) && /"deep": false, "end": false/.test(rules5) && /\n- deep: true when your message asks a question of a deep dive/.test(rules5), rules5.slice(-3000, -2000));
+    ok('21 the clock line names the deep dives of the round', /Deep dives that wait: Modeling, about 6 min; Evaluation, about 4 min\. Start each one when the candidate is on its area, or ask it at the end, when every area has had its turn\./.test(c5a[c5a.length - 1].content), c5a[c5a.length - 1].content);
+    ok('21 the rules keep the time private, and say how to go deep inside an area', /Never say how many minutes a phase has, and never say that a deep dive is planned, starts or ends/.test(rules5) && /- You go deep inside an area, while the candidate is on it/.test(rules5) && /"deep": false, "below": false, "end": false/.test(rules5) && /\n- deep: true when your message asks a question of a deep dive/.test(rules5), rules5.slice(-3000, -2000));
+    ok('21 the rules ask for one question per message, and say which area an answer during a deep dive is on', /\n- Ask one question at a time, then stop: one question mark per message, and one thing to answer\. When a second question comes to mind, keep it for your next message\./.test(rules5)
+      && /An answer to a question of your deep dive is on the area of that deep dive, also when it touches another area\. A message that answers it in a few words and then lays out another area is on that other area\./.test(rules5)
+      && /"deep": false, "below": false, "end": false/.test(rules5) && /\n- below: true when your message asks a follow-up that goes below the core of an area: .* Every question of a deep dive is one\. false for a question about a point of the core, also when that point is still missing or when you ask about it a second time, for "go on", and for an answer to the candidate\. The room counts them for each area\./.test(rules5)
+      && /When the candidate moves on to another area in the middle of a deep dive, you may ask one more question of it first, once\. Then follow them\./.test(rules5), rules5.slice(0, 3000));
+    ok('21 the rules say that the candidate sets the order, and that a question on another area waits', /\n- The candidate sets the order of the design\. .* Never tell them which area comes next, and never move them on because an area took long\./.test(rules5) && /\n- A question of yours about another area waits\. Ask it when the candidate is on that area, or at the end of the round/.test(rules5) && /\n- A deep dive waits for the candidate too\./.test(rules5) && /\n- The candidate keeps the time, and the room reminds them of it in your voice/.test(rules5) && !/OVER TIME|After it/.test(rules5), rules5.slice(-6000, -4500));
     min5(7.8); await turn('Now the data.', 'Training data'); const none5 = line5();
     ok('21 an area without a deep dive gets short questions', / No deep dive falls in this area: ask one or two short questions at most\./.test(none5), none5);
     min5(4.8); await turn('The features.', 'Features'); min5(3.8); await turn('The model.', 'Modeling'); min5(3); const falls5 = line5();
@@ -770,13 +800,25 @@
     await turn('Two towers, then a ranker.', 'Modeling', true); min5(4); await turn('Cross entropy.', 'Modeling', true); const run5 = line5();
     ok('21 the clock line counts the running deep dive', / The deep dive of this area has taken 04:0\d of about 6 min\./.test(run5) && !/End it/.test(run5), run5);
     min5(2.5); await sleep(1300); const over5 = line5();
-    ok('21 the room does not cut a deep dive short, and the clock line says when it is over', nowPhase() === 'Modeling' && / has taken 06:3\d of about 6 min\. End it in this message: let the candidate go on with the design\./.test(over5) && !/OVER TIME/.test(over5), nowPhase() + ' ' + over5);
+    ok('21 the room does not cut a deep dive short, and the clock line says when it is over', nowPhase() === 'Modeling' && / has taken 06:3\d of about 6 min\. End it in this message: let the candidate go on with the design\./.test(over5) && !/THE ROUND IS LATE/.test(over5), nowPhase() + ' ' + over5);
     await turn('Because the label is rare.', 'Modeling'); const done5 = line5();
-    ok('21 after it, short questions again', / The deep dive of this area is over: ask one or two short questions at most\./.test(done5) && /Deep dives still to come: Evaluation, about 4 min\./.test(done5), done5);
+    ok('21 after it, short questions again', / The deep dive of this area is over: ask one or two short questions at most\./.test(done5) && /Deep dives that wait: Evaluation, about 4 min\./.test(done5), done5);
     ok('21 the candidate sees none of it', hidden(), leak5());
     min5(1); await turn('Next, the evaluation.', 'Evaluation'); min5(4); await turn('An A/B test.', 'Evaluation', true); min5(3.5); await turn('For two weeks.', 'Evaluation'); await turn('The launch.', 'Deployment'); const last5 = line5();
-    ok('21 when every area had its turn, the rest of the time goes to the weakest one', / Every other area has had its turn\. When this one is done and minutes are left, go back to the weakest area and go deeper there\./.test(last5) && !/still to come/.test(last5), last5);
+    ok('21 when every area had its turn, the time up to the last part goes to a missing point and then to the areas that were tested least', / Every part has had its turn\. "Questions for Taylor" is due in about \d+ min, and until then the round goes on: do not close\. When the candidate asks you a question of their own before that, answer it in a sentence and go on\. When the candidate has nothing to add, ask about each point that the design needs and that is missing from the core of an area, whichever area it is: one question per point\. Only when each of them has had its question, use the time on the areas that you have tested least\. Your follow-ups below the core so far: Problem navigation 0, Training data 0, Features 0, Deployment 0, Evaluation 1, Modeling 2\. Stay on Deployment until it has two\. Then go to Problem navigation, also when the candidate is on another area\. In an area, go deeper on its thinnest answer: two or three questions on that one point, one at a time\./.test(last5)
+      && window.__dueOk(last5) && !/that wait|No turn yet|No deep dive falls|It can take|ask one or two short questions|name no area/.test(last5), last5);
     ok('21 and still the candidate sees none of it', hidden(), leak5());
+    // a short follow-up below the core counts too, for the area that it is about, and the list puts the least tested area first
+    window.__replies.push('Go on.\n@@STATE\n' + JSON.stringify({phase: 'Problem navigation', deep: false, below: true, end: false, diagram: '', note: ''})); await sendText('I would split the 160 ms.', 450); const count5 = line5();
+    ok('21 the room counts each follow-up below the core for the area that it is about', / Your follow-ups below the core so far: Training data 0, Features 0, Deployment 0, Problem navigation 1, Evaluation 1, Modeling 2\. Stay on Problem navigation until it has two\. Then go to Training data, also when the candidate is on another area\. In an area, /.test(count5) && hidden(), count5);
+    window.__replies.push('Go on.\n@@STATE\n' + JSON.stringify({phase: 'Problem navigation', deep: false, below: true, end: false, diagram: '', note: ''})); await sendText('Sixty of them for ranking.', 450); const two5 = line5();
+    ok('21 an area stays until it has two follow-ups, and then the least tested area comes', / Your follow-ups below the core so far: Training data 0, Features 0, Deployment 0, Evaluation 1, Problem navigation 2, Modeling 2\. Go to Training data, also when the candidate is on another area, and stay there until it has two\. In an area, go deeper on its thinnest answer/.test(two5) && hidden(), two5);
+    // the last part starts when it is due, and not before: a reply that goes there earlier leaves the round in its area
+    window.__replies.push('The ranker first.\n@@STATE\n' + JSON.stringify({on: '', phase: 'Questions for Taylor', deep: false, below: false, end: false, diagram: '', note: ''})); await sendText('A question for you: what would the team build first?', 450); const lp5a = line5();
+    ok('21 a reply that goes to the last part before it is due leaves the round in its area', nowPhase() === 'Problem navigation' && / "Questions for Taylor" is due in about \d+ min, and until then the round goes on: do not close\./.test(lp5a) && /"Questions for Taylor" starts only when the clock line says that it is due\./.test(lastCall().input[0].content), nowPhase() + ' ' + lp5a);
+    const lp5m = /\[Room clock\] (\d+):(\d\d) used of 45:00/.exec(lp5a); min5(45 - Number(lp5m[1]) - Number(lp5m[2]) / 60 - 2.5);        // 30 seconds before the last part is due: it may start now
+    window.__replies.push('Any questions for me?\n@@STATE\n' + JSON.stringify({on: '', phase: 'Questions for Taylor', deep: false, below: false, end: false, diagram: '', note: ''})); await sendText('That is all from me.', 450); const lp5b = nowPhase();
+    ok('21 and it starts when it is due', lp5b === 'Questions for Taylor', lp5b);
     await sendText('end'); const f5 = window.__json[window.__json.length - 1].input, rows5 = qa('#phases li').map(e => e.textContent).join(' | '), time5 = f5.slice(f5.indexOf('=== TIME ==='), f5.indexOf('Reply with only one JSON'));
     ok('21 the panel shows them after the end', /Modeling1\d:\d\dwith a deep dive of 06:3\d \| Evaluation07:3\dwith a deep dive of 03:3\d \| Deployment00:0\d/.test(rows5), rows5);
     ok('21 the feedback knows how long they took', /; Modeling 1\d:\d\d of 14 min, with a deep dive of 06:3\d \(planned: 6 min\); Evaluation 07:3\d of 9 min, with a deep dive of 03:3\d \(planned: 4 min\); Deployment 00:0\d of 3 min; /.test(time5), time5);
@@ -787,66 +829,200 @@
     await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); const drawn5 = items();
     await turn('The data first.', 'Training data', true); const moved5 = items(), at5 = line5();
     ok('21 a deep dive in another area takes the minutes of one to come', drawn5 === 'Deployment 4, Evaluation 3, Modeling 3' && moved5 === 'Training data 4, Evaluation 3, Modeling 3' && / has taken 00:0\d of about 4 min\./.test(at5) && /; Deployment, about 3 min; /.test(at5), drawn5 + ' -> ' + moved5 + ' ' + at5);
-    // one that did not start moves to an area that is still to come; when its area used the minutes, it is gone, and the record says so
-    await turn('The model.', 'Modeling'); min5(1); window.__rolls = [0]; await turn('Before that, the features.', 'Features'); const left5 = items();
-    ok('21 one that did not start moves on when the area is left early', left5 === 'Training data 4, Evaluation 3, Features 3', left5);
-    min5(7.5); await turn('And the evaluation.', 'Evaluation'); const gone5 = items(), l5 = line5(); await sendText('end'); const g5 = window.__json[window.__json.length - 1].input;
-    ok('21 one whose minutes are used is gone, and the feedback knows it', gone5 === 'Training data 4, Evaluation 3, Features 3 gone' && !/still to come/.test(l5) && /; Features 07:3\d of 8 min, and its deep dive of 3 min did not start; /.test(g5), gone5 + ' ' + l5);
+    // one that did not start waits in its area, and moves nowhere. The clock line lists it, its time comes when the candidate is back there, and the record says when it never started
+    await turn('The model.', 'Modeling'); min5(1); await turn('Before that, the features.', 'Features'); const left5 = items(), waits5 = line5();
+    ok('21 one that did not start waits in its area', left5 === moved5 && /Deep dives that wait: Evaluation, about 3 min; Modeling, about 3 min\. Start each one when the candidate is on its area, or ask it at the end, when every area has had its turn\./.test(waits5), left5 + ' ' + waits5);
+    min5(2); await turn('Back to the model.', 'Modeling'); const again5 = line5();
+    ok('21 when the candidate comes back its time has come, and the time of the area goes on counting', / A deep dive falls in this area: about 3 min\. Start it (in this message|when the candidate has given the main points of the area)\./.test(again5) && /Phase now: Modeling, 01:0\d in\./.test(again5), again5);
+    min5(7.5); await turn('And the evaluation.', 'Evaluation'); const stay5 = items(), l5 = line5(); await sendText('end'); const g5 = window.__json[window.__json.length - 1].input;
+    ok('21 one that never started is in the record, and the feedback knows that the order is no fault', stay5 === moved5 && /Deep dives that wait: Modeling, about 3 min\./.test(l5) && /; Modeling 08:3\d of 10 min, and its deep dive of 3 min did not start; /.test(g5)
+      && g5.includes('The candidate chose the order of the areas, and could come back to one: the order is no fault, and the time of a part is the sum of its visits. Judge each area by everything that the candidate said about it, at any time of the round.'), stay5 + ' ' + l5 + ' ' + g5.slice(g5.indexOf('=== TIME ==='), g5.indexOf('=== TIME ===') + 900));
     // a specialist's own area keeps its minutes when they go deep elsewhere. Quinn's draw here: training data 6, evaluation 4
     await start(QS[1], by('Quinn'), [0, 0.5, 0.9]); await turn('The model.', 'Modeling', true); min5(2); await turn('A ranker.', 'Modeling'); const extra5 = items(); await sendText('end'); const e5 = window.__json[window.__json.length - 1].input;
     ok('21 a deep dive outside the areas of a specialist takes no minutes from them', extra5 === 'Training data 6, Evaluation 4, Modeling 0' && /; Modeling 02:0\d of 6 min, with a deep dive of 02:0\d; /.test(e5), extra5 + ' ' + e5.slice(e5.indexOf('=== TIME ==='), e5.indexOf('=== TIME ===') + 500));
     // the deep dive of a question stays in its area until it has taken place
     const x5 = QS.find(x => x.deep.length), what5 = x5.deep[0].what;
     await start(x5, by('Taylor')); await turn('The data.', 'Training data'); const own5 = line5(); min5(2); await turn('The features.', 'Features'); const back5 = line5();
-    ok('21 the deep dive of ' + x5.id + ' comes first, and stays in its area', own5.includes(' A deep dive falls in this area: about ' + x5.deep[0].min + ' min (' + what5 + ').') && back5.includes('Training data, about ' + x5.deep[0].min + ' min (' + what5 + '), which did not start there: go back to it before the round ends'), own5 + ' || ' + back5);
+    ok('21 the deep dive of ' + x5.id + ' comes first, and waits in its area', own5.includes(' A deep dive falls in this area: about ' + x5.deep[0].min + ' min (' + what5 + ').') && back5.includes(' Deep dives that wait: Training data, about ' + x5.deep[0].min + ' min (' + what5 + ')') && back5.includes('or ask it at the end, when every area has had its turn.'), own5 + ' || ' + back5);
     await start(x5, by('Taylor')); await turn('The data.', 'Training data'); min5(11.5); await turn('The features.', 'Features'); const kept5 = line5();
-    ok('21 also when the area has used all of its minutes', kept5.includes('(' + what5 + '), which did not start there: go back to it before the round ends'), kept5);
+    ok('21 also when the area has used all of its minutes', kept5.includes(' Deep dives that wait: Training data, about ' + x5.deep[0].min + ' min (' + what5 + ')'), kept5);
     for (const n of ['Modeling', 'Evaluation', 'Deployment']) { min5(3); await turn('Next.', n, n === 'Modeling'); } const wait5 = line5();
-    ok('21 when only that one is left, the clock line does not send the interviewer to the weakest area', wait5.includes('(' + what5 + '), which did not start there') && !/weakest area/.test(wait5), wait5);
+    ok('21 when every area had its turn, the clock line sends the interviewer back to the one that waits, and not to the weakest area', wait5.includes('(' + what5 + ')') && /Every area has had its turn\. Ask (them when the candidate is done with this area|the first one in this message), and say that you would like to go back to that part\./.test(wait5) && !/weakest area/.test(wait5), wait5);
     await turn('My questions.', 'Questions for Taylor'); min5(3); await turn('One more point.', 'Training data', true); const end5 = line5();
-    ok('21 with nothing left to come, the clock line lists nothing', !/After it|still to come/.test(end5) && /has taken 00:0/.test(end5) && /weakest area/.test(end5), end5);
+    ok('21 with nothing left to wait, the clock line lists nothing, and the deep dive that runs is finished first', !/No turn yet|that wait|End it in this message/.test(end5) && / The deep dive of this area has taken 00:0\d of about \d+ min: finish it first\. Then ask about each point that the design needs and that is missing from the core of an area, whichever area it is: one question per point\. Only when each of them has had its question, use the time on the areas that you have tested least\. Your follow-ups below the core so far: /.test(end5), end5);
     // who goes deep after the design, and a question with a plan of its own
     await start(QS[1], by('Riley')); await turn('What is the goal?', 'Problem navigation'); const r5 = lastCall().input;
-    ok('21 Riley goes deep after the design', /- You go deep in the phase "Deep dives", after the design/.test(r5[0].content) && !/inside an area, while/.test(r5[0].content) && /; Deep dives, about 10 min; /.test(line5()) && !/deep dive (falls|of this area)|still to come/.test(line5()), line5());
+    ok('21 Riley goes deep after the design', /- You go deep in the phase "Deep dives", after the design/.test(r5[0].content) && !/inside an area, while/.test(r5[0].content) && /; Deep dives, about 10 min; /.test(line5()) && / Your phase "Deep dives" comes after the design: start it when every area has had its turn, or when this line says that its time has come\./.test(line5()) && !/deep dive (falls|of this area)|that wait/.test(line5()), line5());
     await start(QS.find(x => x.plan.length), by('Taylor')); await turn('What is the goal?', 'Problem navigation'); const p5 = lastCall().input[0].content;
     ok('21 a question with its own plan says how deep to go', /- This question says how deep to go in each area/.test(p5) && !/- You go deep /.test(p5), p5.slice(-5000, -4000));
 
-    // a deep dive that is running ends when the room moves on, and when the interview ends. Taylor's draw here: modeling 6, evaluation 4
+    // a deep dive that is running ends when the candidate goes on to another area, and when the interview ends. The room ends none. Taylor's draw here: modeling 6, evaluation 4
     const until = async (name, max) => { for (let t = 0; t < max && nowPhase() !== name; t += 0.1) { min5(0.1); window.onTick(); } return nowPhase() === name; };
+    const said5 = () => qa('#log .msg.clock').map(e => e.textContent.replace(/^.*? at \d\d:\d\d/, '')).join(' | ');
     await start(QS[1], by('Taylor'), [0, 0.5, 0.5]); min5(8); await turn('The data.', 'Training data'); min5(5); await turn('The features.', 'Features'); min5(4); await turn('The model.', 'Modeling'); min5(8);
-    await turn('A ranker.', 'Modeling', true); const cut5 = await until('Evaluation', 20); min5(1); await turn('The metrics.', 'Evaluation', true); min5(2); await sendText('end'); const cutRows = qa('#phases li').map(e => e.textContent).join(' | ');
-    ok('21 a running deep dive ends when the room moves on, and when the interview ends', cut5 && /Modeling1[45]:\d\dwith a deep dive of 0[67]:\d\d \| Evaluation03:\d\dwith a deep dive of 02:0\d/.test(cutRows), cutRows);
-    // the room moves on to an area that had no turn yet, never to one that is done
-    await start(QS[1], by('Riley')); await turn('The data.', 'Training data'); min5(5); await turn('The evaluation.', 'Evaluation'); min5(5); await turn('Back to the features.', 'Features');
-    const jump5 = [await until('Modeling', 45), await until('Deployment', 45)], said5 = qa('#log .msg.clock').map(e => e.textContent).join(' | ');
-    ok('21 the room moves on to an area that had no turn yet', jump5.join() === 'true,true' && !/move on to evaluation/.test(said5), nowPhase() + ' ' + jump5 + ' ' + said5);
+    await turn('A ranker.', 'Modeling', true); const cut5 = await until('Evaluation', 12); min5(1); await turn('The metrics.', 'Evaluation', true); min5(2); await sendText('end'); const cutRows = qa('#phases li').map(e => e.textContent).join(' | ');
+    ok('21 the room ends no deep dive: it runs until the candidate goes on, and until the interview ends', !cut5 && /Modeling2\d:\d\dwith a deep dive of 1[34]:\d\d \| Evaluation02:\d\dwith a deep dive of 02:0\d/.test(cutRows), cut5 + ' ' + cutRows);
 
-    // a late round: every area still gets a turn, and the room never moves the candidate on twice within a minute
-    const phase5 = () => /Phase now: (.*?), \d+:\d\d in\./.exec(line5())[1], lateRound = async (x, k, late) => {
-      await start(x, k); await turn('The data.', 'Training data'); min5(late); const seq = [];
-      for (let t = late; t < 46 && !/^Questions/.test(phase5()); t += 0.1) { min5(0.1); const was = phase5(); window.onTick(); if (phase5() !== was) seq.push([phase5(), t]); }
-      return seq;
-    };
-    const lates = [await lateRound(QS[1], by('Morgan'), 20), await lateRound(QS[1], by('Riley'), 24), await lateRound(QS[1], by('Taylor'), 32)];
-    ok('21 in a late round every area still gets a turn', lates.every(s => s.map(m => m[0]).filter(n => !/^(Deep|Questions)/.test(n)).join() === 'Features,Modeling,Evaluation,Deployment' && s.every((m, i) => !i || m[1] - s[i - 1][1] > 1)), JSON.stringify(lates));
-    const share5 = lates.map(s => { const at = n => s.find(m => m[0] === n)[1]; return (at('Evaluation') - at('Modeling')).toFixed(1); });
-    ok('21 and a fair share of the time: modeling gets about half of its minutes, or more', share5.every(m => m >= 3.5), share5.join(' '));
-    // whole rounds by the clock line alone: a candidate of any pace, and an interviewer who does what the line says
+    // an order of the candidate's own: the model first, then back and forth. The room follows, and the time of an area adds up over its visits. Morgan's draw: deployment 4, evaluation 3, modeling 3
+    await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); min5(5); await turn('The model first.', 'Modeling'); const first5 = line5(); min5(4); await turn('Now the data.', 'Training data'); min5(3);
+    await turn('Back to the model.', 'Modeling'); min5(2); const return5 = line5(), marks5 = qa('#phases li').map(e => e.className || '-').join(' ');
+    ok('21 the candidate can start with the model: the clock line lists the parts with no turn, and names no next one', /Phase now: Modeling, 00:0\d in\./.test(first5) && / No turn yet, before this message: Training data, about \d+ min; Features, about \d+ min; Evaluation, about \d+ min; Deployment, about \d+ min; Questions for Morgan, about 2 min\./.test(first5) && !/After it|OVER TIME|Next/.test(first5), first5);
+    await turn('The features.', 'Features'); min5(1); await turn('Once more the model.', 'Modeling'); const third5 = line5();
+    ok('21 on a return the time of the area goes on, also the second time, and the panel marks the parts that had a turn', /Phase now: Modeling, 06:0\d in\./.test(return5) && / No turn yet, before this message: Features, about \d+ min; Evaluation, about \d+ min; Deployment, about \d+ min; Questions/.test(return5) && marks5 === 'done done - now - - -'
+      && /Phase now: Modeling, 06:0\d in\./.test(third5), return5 + ' ' + marks5 + ' ' + third5);
+
+    // an answer counts for the area that it was about, and the reply says which one that was: the room learns of a new area only from the reply
+    const parts5 = () => /Time per part, used of planned: (.*?)\. Where/.exec(window.feedbackPrompt('', false))[1];
+    await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); await turn('What is the goal?', 'Problem navigation');
+    min5(4); await turn('The goal is visits. Next, the data.', 'Training data', false, 'Problem navigation'); const said5a = parts5();
+    min5(3); await turn('Two towers, then a ranker.', 'Modeling', false, 'Modeling'); const went5 = parts5();
+    min5(2); await turn('One thing on the features: distance.', 'Modeling', false, 'Features'); const third5b = parts5(), on5 = line5();
+    ok('21 an answer counts for the area that it was about: the part before when the candidate only says where they go next', /^Problem navigation 04:0\d of /.test(said5a) && /; Training data 00:0\d of /.test(said5a), said5a);
+    ok('21 the new area when they went there without a word', /; Training data 00:0\d of /.test(went5) && /; Modeling 03:0\d of /.test(went5), went5);
+    ok('21 and a third one, which then has had its turn', /; Features 02:0\d of /.test(third5b) && /; Modeling 03:0\d of /.test(third5b) && !/No turn yet, before this message: [^.]*Features/.test(on5) && /Phase now: Modeling, 03:0\d in\./.test(on5), third5b + ' || ' + on5);
+    // an answer that went on to another area while a deep dive ran counts for that area, which then has had its turn, and the deep dive does not count it.
+    // A reply that names no area changes nothing
+    min5(1); await turn('The loss.', 'Modeling', true); min5(2); await turn('A sum of two terms. Now the evaluation: an A/B test for two weeks.', 'Modeling', true, 'Evaluation'); const deepOn5 = parts5(), deepLine5 = line5();
+    min5(1); await turn('Done with the loss.', 'Modeling', false, ''); const noArea5 = parts5();
+    ok('21 an answer that went on to another area during a deep dive counts for that area, and not for the deep dive', /; Modeling 04:0\d of /.test(deepOn5) && /; Evaluation 02:0\d of /.test(deepOn5) && !/No turn yet, before this message: [^.]*Evaluation/.test(deepLine5)
+      && / The deep dive of this area has taken 00:0\d/.test(deepLine5) && /; Modeling 05:0\d of \d+ min, with a deep dive of 01:0\d/.test(noArea5), deepOn5 + ' || ' + noArea5 + ' || ' + deepLine5);
+    // the time in a part of the interviewer's own stays there
+    await start(QS[1], by('Jordan')); for (const n of ['Modeling', 'Training data', 'Features', 'Deployment', 'Evaluation']) { min5(2); await turn('Next.', n); } await turn('That is my design.', 'Deep dives');
+    min5(3); await turn('Then the model changes like this.', 'Deep dives', true, 'Modeling'); const ownOn5 = parts5();
+    ok('21 and the time in a part of the interviewer stays there', /; Modeling 02:0\d of /.test(ownOn5) && /; Deep dives 03:0\d of /.test(ownOn5), ownOn5);
+
+    // a late round: the candidate stays 30 minutes in one area. The room says only its reminders, and the clock line tells the interviewer to keep short
+    await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); await turn('The data.', 'Training data'); const stays5 = await until('Features', 30), lateLine5 = line5();
+    ok('21 in a late round the room still moves nobody, and the clock line keeps the interviewer short', !stays5 && nowPhase() === 'Training data' && / THE ROUND IS LATE: the parts with no turn yet need the time that is left\. Ask at most one short question here, and start no deep dive\. The candidate still chooses where to go\. No turn yet, before this message: Features, about \d+ min; /.test(lateLine5) && !/A deep dive falls|Start it/.test(lateLine5) && !/move on|Next,/.test(said5()), nowPhase() + ' ' + lateLine5 + ' ' + said5());
+
+    // deep dives that did not start wait until every area has had its turn: then the clock line sends the interviewer back for them. Taylor's draw: modeling 6, evaluation 4
+    await start(QS[1], by('Taylor'), [0, 0.5, 0.5]); for (const n of ['Modeling', 'Evaluation', 'Training data', 'Features']) { min5(3); await turn('Next.', n); } const mid5 = line5(); min5(3); await turn('And the launch.', 'Deployment'); const all5 = line5();
+    await turn('That is the design.', 'Modeling', true); min5(2); const goes5 = line5();
+    ok('21 deep dives that did not start wait for the end', /Deep dives that wait: Modeling, about 6 min; Evaluation, about 4 min\. Start each one when the candidate is on its area, or ask it at the end, when every area has had its turn\./.test(mid5) && /Deep dives that wait: Modeling, about 6 min; Evaluation, about 4 min\. Every area has had its turn\. Ask them when the candidate is done with this area, and say that you would like to go back to that part\./.test(all5), mid5 + ' || ' + all5);
+    ok('21 and the interviewer goes back for them', / The deep dive of this area has taken 02:0\d of about 6 min\./.test(goes5) && /Deep dives that wait: Evaluation, about 4 min\. Every area has had its turn\./.test(goes5), goes5);
+    await start(QS[1], by('Taylor'), [0, 0.5, 0.5]); for (const n of ['Modeling', 'Evaluation', 'Training data', 'Features', 'Deployment']) { min5(6.7); await turn('Next.', n); } const short5 = line5();
+    ok('21 when only their minutes are left, it goes back at once', /Every area has had its turn\. Ask the first one in this message, and say that you would like to go back to that part\./.test(short5), short5);
+
+    // Riley goes deep after the design. The room starts that part by the clock, when its minutes are what is left of the round. It moves the candidate to no area
+    await start(QS[1], by('Riley')); await turn('The data.', 'Training data'); min5(5); await turn('The evaluation.', 'Evaluation'); min5(5); await turn('Back to the features.', 'Features');
+    const early5 = await until('Deep dives', 23.2), was5 = nowPhase(), soon5 = line5(), due5 = await until('Deep dives', 1.5);
+    ok('21 the room moves the candidate to no area, and starts Riley\'s deep dives when only their minutes are left', !early5 && was5 === 'Features' && due5 && /Let's stop the design there\. Pick the part you want to go deeper on\.$/.test(said5()) && !/move on|Next/.test(said5()), was5 + ' ' + due5 + ' ' + said5());
+    ok('21 the clock line says so first', / No turn yet, before this message: Modeling, about \d+ min; Deployment, about \d+ min; Deep dives, about 10 min; Questions for Riley, about 2 min\. The time that is left is what your phase "Deep dives" needs: start it in this message\./.test(soon5), soon5);
+    // a persona that rarely interrupts lets the candidate finish what they are typing, for up to 3 minutes
+    const typing5 = async (name, max) => { for (let t = 0; t < max && nowPhase() !== name; t += 0.1) { min5(0.1); type('and then'); window.onTick(); } return nowPhase() === name; };
+    await start(QS[1], by('Riley')); await turn('The data.', 'Training data'); min5(33.9); const held5 = await typing5('Deep dives', 1.9), let5 = await typing5('Deep dives', 0.6); type('');
+    await start(QS[1], by('Jordan')); await turn('The data.', 'Training data'); min5(33.5); const cuts5 = await typing5('Deep dives', 0.8), jordan5 = said5(); type('');
+    ok('21 Riley lets the candidate finish typing for up to 3 minutes, and Jordan does not wait', !held5 && let5 && cuts5 && /I have some new information for you\. Ready\?$/.test(jordan5), [held5, let5, cuts5, jordan5].join(' '));
+    // when the design is laid out early, the clock line tells Riley to start the deep dives, and the room adds no line about it
+    await start(QS[1], by('Riley')); for (const n of ['Modeling', 'Training data', 'Features', 'Deployment', 'Evaluation']) { min5(3); await turn('Next.', n); } const done5r = line5();
+    await turn('That is my design.', 'Deep dives'); const ends5 = await until('Questions for Riley', 22);
+    const clock5 = l => { const m = /\[Room clock\] (\d+):(\d\d) used/.exec(l); return Number(m[1]) + Number(m[2]) / 60; };
+    const goesOn5 = line5(); min5(42.5 - clock5(goesOn5)); const near5 = line5(); min5(1.5); const lastDue5 = line5();       // at about 37 minutes, then at 42:30, and then at 44
+    ok('21 the last part is due one question before its own minutes, because a question and its answer take about a minute', /The time that is left is what "Questions for Riley" needs: go to it in this message\./.test(near5) && Math.abs(clock5(near5) - 42.5) < 0.1 && clock5(goesOn5) < 41, near5);
+    ok('21 when every part has had its turn, the round goes on to its end, and the clock line says when the last part is due', / Every part has had its turn\. "Questions for Riley" is due in about \d+ min, and until then the round goes on: do not close\. When the candidate asks you a question of their own before that, answer it in a sentence and go on\. First come the deep dives of this phase, as the persona says\. Then ask about each point that the design needs and that is missing from the core of an area, whichever area it is: one question per point\. Only when each of them has had its question, use the time on the areas that you have tested least\. Take an area where fewer than two of your questions went below the core, and stay there until it has two\. In an area, go deeper on its thinnest answer: two or three questions on that one point, one at a time\./.test(goesOn5) && window.__dueOk(goesOn5) && !/go to it in this message/.test(goesOn5)
+      && / Every part has had its turn\. The time that is left is what "Questions for Riley" needs: go to it in this message\. The round still has about \d+ min: do not say that the time is up\. Hints/.test(lastDue5) && !/do not close|ask what you need most|It can take/.test(lastDue5) && !/Every part has had its turn/.test(done5r), goesOn5 + ' || ' + lastDue5);
+    ok('21 when the design is complete early, Riley starts the deep dives, and the room adds no line of its own', / No turn yet, before this message: Deep dives, about 10 min; Questions for Riley, about 2 min\. Every area has had its turn: start your phase "Deep dives" when the candidate is done with this one\./.test(done5r) && !ends5 && nowPhase() === 'Deep dives' && !/stop the design/.test(said5()), done5r + ' ' + said5());
+    // the last part belongs to the candidate: the clock line tells the interviewer to ask nothing there
+    await turn('I have a question.', 'Questions for Riley'); const lastPart5 = line5();
+    ok('21 in the last part the clock line says how much of the round is left, and asks for no more questions of the interviewer', /Phase now: Questions for Riley/.test(lastPart5)
+      && / This is the last part\. The round has about \d+ min left: answer the candidate's question, and ask whether they have another one\. Close when they have none, and do not say that the time is up\./.test(lastPart5) && !/ask what you need most|do not close|No turn yet/.test(lastPart5), lastPart5);
+
+    // the reminders of the time: each persona has its own points and words, and the lists follow what the candidate has covered
+    const fill5 = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k]), names5 = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]), low5 = n => n.charAt(0).toLowerCase() + n.slice(1);
+    const checks5 = iv => (iv.settings.time_checks === 'none' ? [] : iv.settings.time_checks.split(', ').map(Number)), wrong5 = [];
+    for (let k = 0; k < IVS.length; k++) {
+      const iv = IVS[k], L = iv.lines, got = [];
+      await start(QS[1], k); await turn('The model first.', 'Modeling'); min5(6); await turn('Then the data.', 'Training data');
+      for (let t = 6, n = 0; t < 39.5 && !/^(Deep|Questions)/.test(nowPhase()); t += 0.25) { min5(0.25); window.onTick(); const all = qa('#log .msg.clock'); for (; n < all.length; n++) got.push(all[n].textContent.replace(/^.*? at \d\d:\d\d/, '')); }
+      const want = checks5(iv).map(m => fill5(L.time_check, {left: m, covered: 'problem navigation, training data and modeling'}) + (L.time_open ? ' ' + fill5(L.time_open, {remaining: 'features, evaluation and deployment'}) : ''));
+      if (got.filter(g => g !== L.idle && g !== L.own_part).join(' | ') !== want.join(' | ') || nowPhase() !== (L.own_part ? 'Deep dives' : 'Training data')) wrong5.push(iv.name + ': ' + got.join(' | ') + ' (' + nowPhase() + ')');
+    }
+    ok('21 each interviewer reminds of the time at their own points and in their own words, and moves nobody', !wrong5.length, wrong5.join(' || '));
+    // reminders that are due together say one thing, and the five-minute line takes the place of a reminder
+    await start(QS[1], by('Morgan')); await turn('The data.', 'Training data'); min5(36); window.onTick(); window.onTick(); const both5 = said5();
+    await start(QS[1], by('Morgan')); await turn('The data.', 'Training data'); min5(41); window.onTick(); window.onTick(); const five5 = said5();
+    ok('21 reminders that are due together say one thing', /^A time check: we have about 9 minutes left\. So far we have covered problem navigation and training data\. Please mind the time\.$/.test(both5) && /^We have about five minutes left\.$/.test(five5), both5 + ' || ' + five5);
+    // an area that the candidate has only just begun is not yet in the list of what was covered. After 2 minutes it is
+    await start(QS[1], by('Morgan')); min5(24); await turn('Now the model.', 'Modeling'); min5(1.2); window.onTick(); window.onTick(); const begun5 = said5();
+    await start(QS[1], by('Morgan')); min5(22); await turn('Now the model.', 'Modeling'); min5(3.2); window.onTick(); window.onTick(); const stayed5 = said5();
+    ok('21 a reminder does not call an area covered that the candidate has only just begun', /So far we have covered problem navigation\. Please mind the time\./.test(begun5) && /So far we have covered problem navigation and modeling\. Please mind the time\./.test(stayed5), begun5 + ' || ' + stayed5);
+    // while areas are open, the clock line tells the interviewer to name none of them. In the last five minutes it may ask about one
+    await start(QS[1], by('Quinn')); await turn('The model.', 'Modeling'); const open5a = line5(); min5(41); const open5b = line5();
+    ok('21 while areas are open, the clock line tells the interviewer to name none of them', / No turn yet, before this message: [^.]*\. The candidate chooses when each area comes: name no area that has had no turn, unless they ask what to cover or say that the design is complete\./.test(open5a)
+      && !/name no area/.test(open5b) && /Less than 5 minutes remain: ask what you need most, also about an area that has had no turn\./.test(open5b), open5a + ' || ' + open5b);
+    const fb5 = window.feedbackPrompt('', false);
+    ok('21 the feedback counts a point whenever it came, an ambiguity that was asked about or assumed aloud, and the candidate\'s own words', /A point counts the same at any time of the round: early, late, or on a return to its area\. A return is no fault in itself, also for the indicator Communication\./.test(fb5)
+      && /\n- An ambiguity of the prompt counts as cleared when the candidate asked about it, or said an assumption about it aloud\. It counts also when the interviewer left that question without an answer\./.test(fb5)
+      && /trust the transcript\. Take what the candidate said from their own lines, and not from what you said about them in yours\. Before you write that a point was missing, look for it in the candidate's lines of the whole transcript: it may stand in the part on another area, or in a later answer\./.test(fb5)
+      && /Seven rules go with the table:/.test(fb5) && /\n- When the other needed points of an area are there in full, one needed point may be there in short: the candidate said what the part is and what it does in the design\. It counts, and what it leaves out is a smaller point, which takes off a tenth or two\. It counts as vague when the interviewer asked about it and the answer gave no more\. An area that is short as a whole is thin\./.test(fb5), fb5.slice(0, 1200));
+    ok('21 the feedback counts no move of the interviewer against the candidate', /Give no advice to take the areas in another order\. When you opened an area yourself while the candidate was still laying out the design, that was your choice and no fault of theirs: it is one only when they had said that the design was complete\. An end of the round before the time was up was your choice too, unless the candidate asked for it\. Advise a cut only when an area came short because the time ran out: a part that the candidate did not know gains nothing from a spare minute\. What to cut can only be something that the candidate chose to say: never an answer to your own question, and never a part that they said twice because you held them back\./.test(fb5)
+      && /\n- A follow-up counts for one area: the one that its question is about\./.test(fb5) && / A point that counts is no gap\.\n/.test(fb5) && /When no area lacked time, advise no cut/.test(fb5), fb5.slice(fb5.indexOf('=== TIME'), fb5.indexOf('=== TIME') + 900));
+    // the five-minute line says the time. A persona that names what it has not heard does so here too, and only while the candidate lays out the design
+    await start(QS[1], by('Sam')); await turn('The data.', 'Training data'); min5(41); window.onTick(); window.onTick(); const sam5 = said5();
+    await start(QS[1], by('Sam')); for (const n of ['Modeling', 'Training data', 'Features', 'Deployment', 'Evaluation']) { min5(3); await turn('Next.', n); } min5(25.5); window.onTick(); window.onTick(); const samAll5 = said5();
+    ok('21 the five-minute line names what has had no turn only with a persona that says such things, and sends nobody there', sam5 === "About five minutes left. I have heard nothing on features, modeling, evaluation and deployment yet." && samAll5 === 'About five minutes left.' && !/use them|spend them|Quick ones/.test(sam5 + samAll5), sam5 + ' || ' + samAll5);
+    // once the interviewer's own part has begun, the room gives no reminder of the time before the last five minutes
+    await start(QS[1], by('Jordan')); for (const n of ['Modeling', 'Training data', 'Features', 'Deployment', 'Evaluation']) { min5(2); await turn('Next.', n); } await turn('That is my design.', 'Deep dives');
+    min5(11); window.onTick(); window.onTick(); const inOwn5 = said5(); min5(19.5); window.onTick(); window.onTick(); const ownFive5 = said5();       // at 21:00, past Jordan's point, and at 40:30
+    ok('21 no reminder of the time once the part of the interviewer has begun, and then the five-minute line alone', !/time check|minutes left/.test(inOwn5) && /(^|\| )About five minutes left\.$/.test(ownFive5) && !/time check/.test(ownFive5) && nowPhase() === 'Deep dives', inOwn5 + ' || ' + ownFive5);
+    // a session that was saved before 2026-12-31 can hold a deep dive that is marked as gone: it opens, and that one waits no more
+    await start(QS[1], by('Taylor'), [0, 0.5, 0.5]); await turn('The model.', 'Modeling'); await turn('The data.', 'Training data'); location.hash = 'questions'; await sleep(200);
+    const key5 = 'mock-room-v1-' + QS[1].id, old5 = JSON.parse(localStorage.getItem(key5)); old5.deep[0].gone = true; old5.fired = {over2: 1}; localStorage.setItem(key5, JSON.stringify(old5)); location.hash = QS[1].id; await sleep(300);
+    const open5 = line5();
+    ok('21 a session saved with a deep dive that was gone opens, and only the other one waits', /Deep dives that wait: Evaluation, about 4 min\. Start each one/.test(open5) && !/NaN|undefined/.test(open5), open5.slice(open5.indexOf(' No turn yet')));
+
+    // whole rounds in an order of the candidate's own, with returns: the room moves nobody between the areas, the time of each part adds up over its visits,
+    // and every line that the room says is one of the persona's, with the right lists. The interviewer does what the clock line says
+    const phase5 = () => /Phase now: (.*?), \d+:\d\d in\./.exec(line5())[1], mix5 = a => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+    const fits5 = (tpl, text) => { const keys = [], m = new RegExp('^' + tpl.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, (all, key) => { keys.push(key); return '(.+?)'; }) + '$').exec(text); return m && Object.fromEntries(keys.map((key, i) => [key, m[i + 1]])); };
     const missed5 = [];
     for (const x of QS) for (let k = 0; k < IVS.length; k++) {
       await start(x, k);
-      const pace = 0.5 + Math.random() * 2, seen5 = new Set([phase5()]), told = []; let t = 0, bad5 = '';
-      for (; t < 45 && !/^Questions/.test(phase5()); t += 0.5) {
-        min5(0.5); const was = phase5(); window.onTick(); const l = line5(), at = phase5(); seen5.add(at);
-        if (/NaN|undefined|Infinity/.test(l)) bad5 = l;
-        if (at !== was) { told.push(t); continue; }
-        const inIt = Number(/Phase now: .*?, (\d+):/.exec(l)[1]), next = l.split(' After it: ')[1].split('.')[0].split('; ').map(s => s.split(', about ')[0]).find(n => !seen5.has(n)), base = (IVS[k].plan.find(p => p.phase === at) || {minutes: 5}).minutes;
-        const go = /OVER TIME/.test(l), deep = !go && (/has taken/.test(l) ? !/End it/.test(l) : /falls in this area/.test(l) && (/in this message/.test(l) || inIt >= base / 2));
-        if (go || (!deep && inIt >= pace * base)) { if (next && !/^Questions/.test(next)) { window.applyState({phase: next}); seen5.add(next); } } else window.applyState({phase: at, deep});
+      const iv = IVS[k], L = iv.lines, tc = checks5(iv), names = qa('#phases li').map(e => e.textContent), areas = x.areas.map(a => a.name), own = names.find(n => n === 'Deep dives'), end = names[names.length - 1];
+      // the candidate's order: the areas after the first one in any order, with two returns, one of them to the first area
+      const order = mix5(areas.slice(1)); order.splice(1 + Math.floor(Math.random() * order.length), 0, areas[0]); order.splice(2 + Math.floor(Math.random() * (order.length - 1)), 0, order[0]);
+      const stay = order.map(() => 1 + Math.random() * 6), spent = {}, had = new Set([areas[0]]); let step = 0, here = 0, bad5 = '', n = 0, reminded = 0;
+      for (let t = 0.5; t <= 46; t += 0.5) {
+        min5(0.5); const was = phase5(); window.onTick(); const now = phase5(), l = line5();
+        spent[was] = (spent[was] || 0) + 0.5;
+        if (/NaN|undefined|Infinity|After it|OVER TIME/.test(l)) bad5 = l;
+        // only a part of the interviewer's own starts by the clock, and the last part at time up
+        if (now !== was && !(now === own && 45 - t < 11.01) && !(now === end && t >= 45)) bad5 = 'the room moved from ' + was + ' to ' + now + ' at ' + t;
+        for (const all = qa('#log .msg.clock'); n < all.length; n++) {
+          const text = all[n].textContent.replace(/^.*? at \d\d:\d\d/, ''), open = areas.filter(a => !had.has(a)), f = L.time_check && fits5(L.time_check + (L.time_open && open.length ? ' ' + L.time_open : ''), text);
+          if (f) {
+            // an area that the candidate has only just begun, with less than 2 minutes, is not covered yet. Near 2 minutes both lists are right
+            const all5 = areas.filter(a => had.has(a)), less5 = all5.filter(a => a !== now), short5 = less5.length ? less5 : all5, in5 = spent[now] || 0;
+            const fine5 = [in5 >= 2 ? all5 : short5].concat(Math.abs(in5 - 2) <= 0.51 ? [all5, short5] : []).some(a => f.covered === names5(a.map(low5)));
+            reminded++; if (!tc.some(m => Math.abs(m - Number(f.left)) <= 1) || !fine5 || (f.remaining && f.remaining !== names5(open.map(low5)))) bad5 = 'a wrong reminder at ' + t + ': ' + text + ' (in ' + now + ' for ' + in5 + ' min)';
+          }
+          else if (![L.idle, L.own_part, L.time_up].includes(text)) {
+            // the five-minute line: the persona's words, and what has had no turn only while the candidate is in the design and the persona says such things
+            const inDesign = areas.includes(now), five = L.five_left + (L.time_open && open.length && inDesign ? ' ' + L.time_open.replace('{remaining}', names5(open.map(low5))) : '');
+            if (text !== five) bad5 = 'a line that the persona does not have, at ' + t + ': ' + text + ' (for: ' + five + ')';
+          }
+        }
+        if (now === end) break;
+        const inIt = /Phase now: .*?, (\d+):(\d\d) in\./.exec(l), sum = Number(inIt[1]) + Number(inIt[2]) / 60;
+        if (now === was && Math.abs(sum - spent[now]) > 0.3) bad5 = 'the time of ' + now + ' is ' + sum.toFixed(2) + ' at ' + t + ', and its visits add up to ' + spent[now];
+        if (now === own) continue;                           // the deep dives after the design: the candidate stays there
+        here += 0.5;
+        if (step >= order.length && own && /needs: start it in this message|Every area has had its turn: start your phase/.test(l)) { window.applyState({phase: own}); continue; }
+        if (step < order.length && here >= stay[step]) { here = 0; had.add(order[step]); window.applyState({phase: order[step++]}); continue; }
+        // the design is laid out: the interviewer goes back for a deep dive that waited
+        const back = step >= order.length && here >= 1 && /Every area has had its turn\. Ask (the first one in this message|them when the candidate is done with this area)/.test(l) && (/ Deep dives that wait: ([^,]+),/.exec(l) || [])[1];
+        if (back) { here = 0; window.applyState({phase: back, deep: true}); continue; }
+        window.applyState({phase: now, deep: /has taken/.test(l) ? !/End it/.test(l) : /falls in this area/.test(l) && (/in this message/.test(l) || here >= 1.5)});
       }
-      if (bad5 || x.areas.some(a => !seen5.has(a.name)) || told.some((m, i) => i && m - told[i - 1] <= 1)) missed5.push(x.id + ' ' + IVS[k].name + ' at pace ' + pace.toFixed(2) + ': ' + [...seen5].join(', ') + ' ' + told.join(' ') + ' ' + bad5);
+      if (reminded > tc.length) bad5 = reminded + ' reminders, and the persona has ' + tc.length;
+      // the record that the feedback gets: the time of each part is the sum of its visits
+      for (const part of /Time per part, used of planned: (.*?)\. Where these parts/.exec(window.feedbackPrompt('', false))[1].split('; ')) {
+        const m = /^(.*?) (\d+):(\d\d)\b/.exec(part), name = m ? m[1] : part.split(' not reached')[0], min = m ? Number(m[2]) + Number(m[3]) / 60 : 0;
+        if (Math.abs(min - (spent[name] || 0)) > 0.3) bad5 = 'the record says ' + part + ', and the visits add up to ' + (spent[name] || 0);
+      }
+      if (bad5) missed5.push(x.id + ' ' + iv.name + ' in the order ' + order.join(', ') + ': ' + bad5);
     }
-    ok('21 in ' + QS.length * IVS.length + ' whole rounds every area gets its turn', !missed5.length, missed5.join(' || '));
+    ok('21 in ' + QS.length * IVS.length + ' whole rounds in an order of the candidate\'s own, the room moves nobody and says only the persona\'s lines', !missed5.length, missed5.join(' || '));
 
     // the model gets drawn: in the area with "The drawing.", the clock line says whether a drawing came, and how often it was asked for
     const says = async (t, words, phase) => { window.__replies.push(words + '\n@@STATE\n' + JSON.stringify({phase, deep: false, end: false, diagram: '', note: ''})); type(t); $('send').click(); await sleep(450); };
@@ -856,9 +1032,9 @@
     const some = QS.filter(x => x.areas.filter(a => a.drawing).map(a => a.name).join() !== 'Modeling' || !x.brief.includes('**The drawing.**') || x.brief.includes('x_0') || !x.md.includes('x_0'));
     ok('22 every question names the model to draw, and keeps its own drawing out of the interviewer\'s text', !some.length && window.MOCK.look.brief.includes('- **The model gets drawn.**'), some.map(x => x.id).join());
     await start(QS[1], by('Morgan'), [0.9, 0.5, 0.9, 0, 0.9]); await turn('The data.', 'Training data'); const data6 = line5();
-    await says('Now the model. DCNv2 scores each place.', 'Go on.', 'Modeling'); const none6 = line5(); min5(21.5); const late6 = line5(); min5(-21.5);
+    await says('Now the model. DCNv2 scores each place.', 'Go on.', 'Modeling'); const none6 = line5(); let wait6 = 0; while (wait6 < 40 && !/It can take about 1 min more/.test(line5())) { min5(0.25); wait6 += 0.25; } const late6 = line5(); min5(-wait6);
     ok('22 the clock line asks for a drawing of the model, and only there', NONE.test(none6) && !/drawing/.test(data6), data6 + ' || ' + none6);
-    ok('22 but not when too little time is left for one', !/drawing/.test(late6) && /It can take about [12] min more/.test(late6), late6);
+    ok('22 but not when too little time is left for one', !/drawing/.test(late6) && /It can take about 1 min more/.test(late6), late6);
     ok('22 the rules say how to ask for it', /- The model gets drawn: see "What every interviewer looks for"/.test(lastCall().input[0].content) && lastCall().opts.images === 0, lastCall().opts.images);
     await says('Two networks read the features.', 'Could you draw that on the board?', 'Modeling'); const once6 = line5();
     await says('A cross network and a deep one.', 'Please sketch it for me.', 'Modeling'); const twice6 = line5();
@@ -883,7 +1059,7 @@
     ok('22 a question about the drawing is no request for one', NONE.test(early6), early6);
     await start(QS[1], by('Morgan')); await draws(); await says('Now the model, as drawn here.', 'What is in this box?', 'Modeling'); const with6 = line5();
     ok('22 the message that leads into the area counts, and so does the reply to it', ONCE.test(lead6) && CAME.test(with6), lead6 + ' || ' + with6);
-    await start(QS[1], by('Quinn')); await turn('The data.', 'Training data'); await draws(); await turn('The features, drawn.', 'Features'); const moved6 = await until('Modeling', 45), room6 = line5();
+    await start(QS[1], by('Quinn')); await turn('The data.', 'Training data'); await draws(); await turn('The features, drawn.', 'Features'); await turn('Now the model.', 'Modeling'); const moved6 = nowPhase() === 'Modeling', room6 = line5();
     ok('22 a drawing of the area before does not count', moved6 && NONE.test(room6), moved6 + ' ' + room6);
     // after a reload the pictures are gone, so the board is drawn again from its shapes; a cleared board brings none
     location.hash = 'questions'; await sleep(200); const key6 = 'mock-room-v1-' + QS[1].id, was6 = JSON.parse(localStorage.getItem(key6)); let gone6 = 0;
@@ -915,7 +1091,7 @@
     O.finish(); await sleep(60); D.say('Their value.'); O.late = true; window.__replies.push(samSays('In what?')); await sleep(1600); enter(); await sleep(300); const looks20 = V.lines.length + ' ' + D.state; enter(); await sleep(400);
     ok('20 taking the turn while the room still looks for the voice keeps it silent', reads20 === floor20 + 1 && looks20 === reads20 + ' idle' && V.lines.length === reads20 && D.state === 'listening', [floor20, reads20, looks20, nowOwn()].join(' | '));
     // the clock speaks after the reply, never over it
-    await ownRound('No.', 'Then weigh them.'); const l20 = V.lines.length; window.__skew += 9.5 * 60000; await sleep(1300); const two20 = O.waiting; O.finish(); await sleep(60); const one20 = O.waiting; O.finish(); await sleep(60);
+    await ownRound('No.', 'Then weigh them.'); const l20 = V.lines.length; window.__skew += 30.5 * 60000; await sleep(1300); const two20 = O.waiting; O.finish(); await sleep(60); const one20 = O.waiting; O.finish(); await sleep(60);
     ok('20 a line on the clock waits for the reply before it', V.lines.length === l20 + 1 && lastLine().own && two20 === 2 && one20 === 1 && O.waiting === 0 && D.state === 'listening', [two20, one20, nowOwn()].join(' | '));
     // a page that is hidden falls silent, and listens again when it is back
     const hide = on => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => on}); document.dispatchEvent(new Event('visibilitychange')); };
